@@ -246,7 +246,7 @@ function status(cell) {
   return cell.issue ? `[${cell.status}](${cell.issue})` : cell.status;
 }
 
-function matrix(data, link = (cell) => status(cell)) {
+export function matrix(data, link = (cell) => status(cell)) {
   return [
     '| Row | quality | js-1 | rust-1 | memory |',
     '| --- | --- | --- | --- | --- |',

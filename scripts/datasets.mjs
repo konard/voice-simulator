@@ -206,6 +206,17 @@ const REQUIRED_TEXT = [
   'citation',
 ];
 
+function validByteRange(offset, size) {
+  return (
+    offset === undefined ||
+    (Number.isSafeInteger(offset) &&
+      offset >= 0 &&
+      Number.isSafeInteger(size) &&
+      size > 0 &&
+      Number.isSafeInteger(offset + size))
+  );
+}
+
 function filesProblems(label, source, problem) {
   if (!Array.isArray(source.files) || source.files.length === 0) {
     problem('usage', `${label}: source.files must be a non-empty list`);
@@ -234,6 +245,12 @@ function filesProblems(label, source, problem) {
       problem('checksum', `${where}: size is null; run fetch --record`);
     } else if (!Number.isInteger(file.size) || file.size <= 0) {
       problem('usage', `${where}: size must be a positive integer`);
+    }
+    if (!validByteRange(file.offset, file.size)) {
+      problem(
+        'usage',
+        `${where}: offset needs a nonnegative byte position and a fixed size`
+      );
     }
     if (file.sha256 === null || file.sha256 === undefined) {
       problem('checksum', `${where}: sha256 is null; run fetch --record`);
@@ -548,14 +565,33 @@ async function writeBody(response, url, part, { resumed, budget }) {
 
 /** One request; writes the body to `part`. @returns {'downloaded'|'resumed'} */
 async function requestOnce(url, part, options) {
-  const { fetcher, size, budget } = options;
+  const { fetcher, size, budget, offset } = options;
   const have = sizeOf(part);
   const headers = { 'User-Agent': USER_AGENT };
-  if (have > 0) {
+  const bounded = offset !== undefined;
+  const last = offset + size - 1;
+  if (bounded) {
+    headers.Range = `bytes=${offset + have}-${last}`;
+  } else if (have > 0) {
     headers.Range = `bytes=${have}-`;
   }
   const response = await fetcher(url, { headers, redirect: 'follow' });
-  const resumed = await checkStatus(response, url, part, have);
+  if (
+    bounded &&
+    (response.status !== 206 ||
+      !response.headers
+        .get('content-range')
+        ?.startsWith(`bytes ${offset + have}-${last}/`))
+  ) {
+    await drop(response);
+    throw new DatasetError(
+      `${url} did not return ${headers.Range}`,
+      EXIT.network
+    );
+  }
+  const resumed = bounded
+    ? have > 0
+    : await checkStatus(response, url, part, have);
   const start = resumed ? have : 0;
   const length = await checkLength(response, url, part, {
     size,
@@ -614,7 +650,7 @@ async function retrieve(url, part, options) {
  * @param {string} url
  * @param {string} target
  * @param {{size?: number|null, sha256?: string|null, attempts?: number,
- *   delay?: number, fetcher?: typeof fetch,
+ *   delay?: number, fetcher?: typeof fetch, offset?: number,
  *   maxBytes?: number|{left: number}}} [options]
  * @returns {Promise<{path: string, size: number, sha256: string,
  *   status: 'cached'|'downloaded'|'resumed'}>}
@@ -622,11 +658,15 @@ async function retrieve(url, part, options) {
 export async function downloadFile(url, target, options = {}) {
   const {
     size = null,
+    offset,
     sha256: expected = null,
     attempts = ATTEMPTS,
     delay = DELAY,
     fetcher = globalThis.fetch,
   } = options;
+  if (!validByteRange(offset, size)) {
+    throw new DatasetError('A byte offset requires a fixed size', EXIT.usage);
+  }
   const sizeWrong = (actual) => size !== null && actual.size !== size;
   const matches = (actual) =>
     !sizeWrong(actual) && (expected === null || actual.sha256 === expected);
@@ -642,6 +682,7 @@ export async function downloadFile(url, target, options = {}) {
   const budget = budgetOf(options.maxBytes);
   const status = await retrieve(url, part, {
     size,
+    offset,
     attempts,
     delay,
     fetcher,
@@ -741,7 +782,8 @@ async function fetchFiles(entry, dir, options) {
     const target = path.join(dir, file.name);
     const result = await downloadFile(file.url, target, {
       ...options,
-      size: record ? null : file.size,
+      size: record && file.offset === undefined ? null : file.size,
+      offset: file.offset,
       sha256: record ? null : file.sha256,
       maxBytes: budget,
     });

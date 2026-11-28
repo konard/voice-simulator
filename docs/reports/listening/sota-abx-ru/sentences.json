@@ -1,0 +1,142 @@
+{
+  "id": "sota-abx-ru",
+  "title": "Recording comparison (ru)",
+  "commit": "2089515a42880ea7f6fdc66c2d395bd3dd630e4d",
+  "seed": 1,
+  "sentences": [
+    {
+      "id": "ru-01",
+      "lang": "ru",
+      "text": "Старый больной лев лежал в пещере.",
+      "reference": "golden/ru-01.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-01.wav"
+      }
+    },
+    {
+      "id": "ru-02",
+      "lang": "ru",
+      "text": "Приходили все звери проведывать царя, только лисица не бывала.",
+      "reference": "golden/ru-02.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-02.wav"
+      }
+    },
+    {
+      "id": "ru-03",
+      "lang": "ru",
+      "text": "Только теперь нашла, вот и прибежала.",
+      "reference": "golden/ru-03.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-03.wav"
+      }
+    },
+    {
+      "id": "ru-04",
+      "lang": "ru",
+      "text": "И комар затрубил и стал кусать льва в голые щёки и в нос.",
+      "reference": "golden/ru-04.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-04.wav"
+      }
+    },
+    {
+      "id": "ru-05",
+      "lang": "ru",
+      "text": "Я ещё не знаю, кто из вас мёд делает.",
+      "reference": "golden/ru-05.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-05.wav"
+      }
+    },
+    {
+      "id": "ru-06",
+      "lang": "ru",
+      "text": "Вот через неделю я увижу, кто больше и лучше мёду наделает.",
+      "reference": "golden/ru-06.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-06.wav"
+      }
+    },
+    {
+      "id": "ru-07",
+      "lang": "ru",
+      "text": "Я беру маленький кусочек бумажки.",
+      "clip": {
+        "id": "ru-07",
+        "text": "Я беру маленький кусочек бумажки.",
+        "dataset": "common-voice-22-abx-ru",
+        "file": "common-voice-22-abx-ru/common_voice_ru_18849869.mp3"
+      },
+      "reference": "recordings/ru-07.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-07.wav"
+      }
+    },
+    {
+      "id": "ru-08",
+      "lang": "ru",
+      "text": "О потерях пока не сообщается.",
+      "clip": {
+        "id": "ru-08",
+        "text": "О потерях пока не сообщается.",
+        "dataset": "common-voice-22-abx-ru",
+        "file": "common-voice-22-abx-ru/common_voice_ru_18849870.mp3"
+      },
+      "reference": "recordings/ru-08.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-08.wav"
+      }
+    },
+    {
+      "id": "ru-09",
+      "lang": "ru",
+      "text": "Мы высоко ценим ее роль в этом отношении.",
+      "clip": {
+        "id": "ru-09",
+        "text": "Мы высоко ценим ее роль в этом отношении.",
+        "dataset": "common-voice-22-abx-ru",
+        "file": "common-voice-22-abx-ru/common_voice_ru_18849872.mp3"
+      },
+      "reference": "recordings/ru-09.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-09.wav"
+      }
+    },
+    {
+      "id": "ru-10",
+      "lang": "ru",
+      "text": "Он положил ей букет на книгу.",
+      "clip": {
+        "id": "ru-10",
+        "text": "Он положил ей букет на книгу.",
+        "dataset": "common-voice-22-abx-ru",
+        "file": "common-voice-22-abx-ru/common_voice_ru_18850375.mp3"
+      },
+      "reference": "recordings/ru-10.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-10.wav"
+      }
+    }
+  ]
+}

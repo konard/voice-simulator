@@ -1,0 +1,606 @@
+/** Decision rules and the goals covered by the two sections of VISION.md. Unlicense. */
+import { wilsonInterval } from '../listening-test.mjs';
+import { LANGUAGES, MIN_LISTENERS } from './listening.mjs';
+import { AUDIO_TIERS } from '../../src/index.js';
+
+export const MET = 'met';
+export const NOT_MET = 'not met';
+export const MISSING = 'not measured';
+export const ABX_MAX = 0.6;
+
+const enough = (study) =>
+  !study?.underpowered && study?.listeners >= MIN_LISTENERS;
+const finite = Number.isFinite;
+const intervalExists = (value) => finite(value?.low) && finite(value?.high);
+export const fixed = (value, places = 3) =>
+  finite(value) ? Number(value.toFixed(places)).toString() : '—';
+export const percent = (value) =>
+  finite(value) ? `${fixed(value * 100, 1)}%` : '—';
+export const interval = (row, format = fixed) =>
+  `[${format(row?.low)}, ${format(row?.high)}]`;
+export const label = (name) =>
+  name === 'neural' ? 'neural (yardstick)' : name;
+export const pair = (study, a, b) => {
+  const pairs = study?.mushra?.pairs ?? [];
+  const direct = pairs.find((row) => row.a === a && row.b === b);
+  if (direct) {
+    return direct;
+  }
+  const reverse = pairs.find((row) => row.a === b && row.b === a);
+  return (
+    reverse && {
+      n: reverse.n,
+      mean: -reverse.mean,
+      low: -reverse.high,
+      high: -reverse.low,
+    }
+  );
+};
+
+export function abxSummary(study) {
+  const row = study?.abx?.all;
+  if (!row?.total) {
+    return MISSING;
+  }
+  const [low, high] = wilsonInterval(row.correct, row.total);
+  return `${row.correct}/${row.total} (${percent(row.correct / row.total)}), Wilson 95% ${interval({ low, high }, percent)}, listener bootstrap 95% ${interval(study.abx.listeners, percent)}`;
+}
+
+function decision(status = MISSING, evidence = MISSING) {
+  return { status, evidence };
+}
+
+function recording(lang, data) {
+  const abx = data.listening?.[`sota-abx-${lang}`];
+  const natural = data.listening?.[`sota-naturalness-${lang}`];
+  const rating = pair(natural, 'reference', 'studio');
+  const evidence = `ABX ${abxSummary(abx)}. Reference − studio 95% ${interval(rating)} points`;
+  const score = abx?.abx?.all;
+  if (
+    !enough(abx) ||
+    !enough(natural) ||
+    !score?.total ||
+    !intervalExists(rating)
+  ) {
+    return decision(MISSING, evidence);
+  }
+  const [, high] = wilsonInterval(score.correct, score.total);
+  return decision(
+    high <= ABX_MAX && rating.low <= 0 && rating.high >= 0 ? MET : NOT_MET,
+    evidence
+  );
+}
+
+function naturalness(id, data) {
+  const study = data.listening?.[id];
+  if (!study) {
+    return decision();
+  }
+  const required =
+    id === 'sota-sounds'
+      ? ['espeak-ng', 'klatt', 'pink-trombone', 'vocaltractlab']
+      : ['baseline', 'espeak-ng'];
+  const comparisons = [
+    ...new Set([
+      ...required,
+      ...(study.mushra?.conditions ?? [])
+        .map(({ name }) => name)
+        .filter((name) =>
+          ['klatt', 'pink-trombone', 'vocaltractlab'].includes(name)
+        ),
+    ]),
+  ].map((name) => ({ name, rating: pair(study, 'studio', name) }));
+  const evidence = comparisons
+    .map(({ name, rating }) => `${name} ${interval(rating)}`)
+    .join(', ');
+  const powered =
+    enough(study) &&
+    comparisons.every(
+      ({ rating }) =>
+        intervalExists(rating) && (rating.n ?? study.listeners) >= MIN_LISTENERS
+    );
+  if (!powered) {
+    return decision(MISSING, evidence);
+  }
+  return decision(
+    comparisons.every(({ rating }) => rating.low > 0) ? MET : NOT_MET,
+    evidence
+  );
+}
+
+const allStatuses = (list) =>
+  list.some((value) => value === NOT_MET)
+    ? NOT_MET
+    : list.every((value) => value === MET)
+      ? MET
+      : MISSING;
+const allRecordings = (data) => {
+  const rows = LANGUAGES.map((lang) => [lang, recording(lang, data)]);
+  return decision(
+    allStatuses(rows.map(([, result]) => result.status)),
+    rows.map(([lang, result]) => `${lang} ${result.status}`).join(', ')
+  );
+};
+
+function quality(data, compare = false) {
+  const tiers = compare
+    ? (data.baseline?.settings?.tiers ?? [])
+    : AUDIO_TIERS.map(({ name }) => name);
+  const expected = tiers.length * LANGUAGES.length;
+  const measured = (data.qualityRows ?? []).filter(
+    ({ tier, n, values }) =>
+      tiers.includes(tier) &&
+      n === 6 &&
+      ['mcd', 'lsd', 'f0RmseCents', 'f1Percent', 'timingRms'].every((metric) =>
+        finite(values[metric]?.[compare ? 'delta' : 'value'])
+      )
+  ).length;
+  return decision(
+    expected > 0 && measured === expected ? MET : MISSING,
+    expected
+      ? `${measured}/${expected} full language/tier measurements`
+      : MISSING
+  );
+}
+
+function certified(data, row, column, metric) {
+  const score = data.lowest?.cells?.[row]?.[column]?.metrics?.[metric];
+  return score && typeof score.pass === 'boolean'
+    ? decision(
+        score.pass ? MET : NOT_MET,
+        `${metric} ${fixed(score.value)} (target ${fixed(score.limit)})`
+      )
+    : decision();
+}
+
+function copy(data) {
+  const rows = data.copy?.rows ?? [];
+  if (!rows.length) {
+    return decision();
+  }
+  const thresholds = data.copyThresholds ?? {};
+  const failed = rows.filter((row) =>
+    [
+      [row.f0?.rmseCents, thresholds.f0RmseCents],
+      [row.f0?.vde, thresholds.voicingError],
+      [row.timingError, thresholds.timingErrorMs],
+      [row.mcd, thresholds.mcdDb],
+    ].some(
+      ([value, limit]) => finite(limit) && (!finite(value) || value > limit)
+    )
+  );
+  if (!finite(thresholds.mcdDb)) {
+    return decision(MISSING, `${rows.length} objective comparisons`);
+  }
+  return decision(
+    failed.length ? NOT_MET : MET,
+    `${failed.length}/${rows.length} copy rows missed a gate`
+  );
+}
+
+function copyFit(data) {
+  const failed = data.copyStages?.gates?.find(({ passed }) => !passed);
+  return failed
+    ? decision(
+        NOT_MET,
+        `${failed.mode} ${failed.metric} ${fixed(failed.measured, 4)} (target ${failed.comparison} ${fixed(failed.limit, 4)})`
+      )
+    : certified(data, 'voice-fit', 'quality', 'vocalTractLengthError');
+}
+
+function copyPasses(data) {
+  const { refinement, session } = data.copyStages ?? {};
+  if (!refinement && !session) {
+    return decision();
+  }
+  return decision(
+    session?.golden && session.passed < session.golden ? NOT_MET : MISSING,
+    [
+      refinement &&
+        `${refinement.improved}/${refinement.total} recordings improved in LSD`,
+      session?.golden &&
+        `${session.passed}/${session.golden} met the distance gate`,
+    ]
+      .filter(Boolean)
+      .join('. ')
+  );
+}
+
+function copyStability(data) {
+  const session = data.copyStages?.session;
+  return session?.synthetic && session.converged < session.synthetic
+    ? decision(
+        NOT_MET,
+        `${session.converged}/${session.synthetic} synthetic sessions converged`
+      )
+    : certified(data, 'session', 'quality', 'stable');
+}
+
+function copyTrack(data) {
+  const changes = data.copyStages?.session?.speakerChanges;
+  return changes && !changes.some((time) => time >= 12 && time <= 16)
+    ? decision(
+        NOT_MET,
+        `${changes.length} speaker changes detected. Expected one at 12–16 s`
+      )
+    : decision();
+}
+
+function roundtrip(data) {
+  const rows = data.roundtrip ?? [];
+  const failed = rows.filter(
+    ({ lang, wer, cer }) => (lang === 'zh' ? cer : wer) > 0
+  );
+  if (failed.length) {
+    return decision(
+      NOT_MET,
+      `${failed.length}/${rows.length} telephone language rows had text errors (target 0%)`
+    );
+  }
+  const failure = certified(data, 'synthesis', 'quality', 'wer8k');
+  if (failure.status === NOT_MET) {
+    return failure;
+  }
+  return decision(MISSING, failure.evidence);
+}
+
+function heavy({ workflowTiming }) {
+  const { all, pullRequest } = workflowTiming ?? {};
+  if (!all?.files || !finite(all.seconds)) {
+    return decision();
+  }
+  const manual = `Manual suite ran ${all.files} files in ${all.seconds} s (exit ${all.exitCode})`;
+  return pullRequest?.conclusion === 'success' && finite(pullRequest.seconds)
+    ? decision(MET, `${manual}. PR checks passed in ${pullRequest.seconds} s`)
+    : decision(MISSING, manual);
+}
+
+function recognition(data) {
+  const rows = (data.recognitionRows ?? []).filter(
+    ({ utterances }) => utterances > 0
+  );
+  return decision(
+    MISSING,
+    rows.length
+      ? `${rows.length} dataset/level rows with partial coverage`
+      : MISSING
+  );
+}
+
+function recognitionLanguages(data) {
+  const summary = data.recognition?.fleursLanguage;
+  if (!summary?.length) {
+    return recognition(data);
+  }
+  const fraction = summary.right / summary.length;
+  return decision(
+    fraction < 0.5 ? NOT_MET : MISSING,
+    `FLEURS medium ${summary.right}/${summary.length} (${percent(fraction)}). Benchmark floor 50%. Mixed speech not measured`
+  );
+}
+
+function appFirstSound(app) {
+  return app?.runs?.app?.js?.metrics?.firstSound;
+}
+
+function speed({ performance = {}, app = {}, device = {} }) {
+  const firstSound = appFirstSound(app);
+  const { cpuSeconds, longestSlice } = device;
+  const tiers = new Set(
+    (performance.rows ?? [])
+      .filter(({ task }) => task === 'synthesis')
+      .map(({ tier }) => tier)
+  );
+  const sameRun =
+    performance.runner &&
+    performance.runner === app.runner &&
+    performance.runner === device.runner;
+  const measured = [firstSound, cpuSeconds, longestSlice].every(finite);
+  const coverage =
+    tiers.size === 9 && measured && sameRun
+      ? 'one device class'
+      : 'incomplete same-runner measurements';
+  return decision(
+    MISSING,
+    `${tiers.size || '—'} tiers, first sound ${fixed(firstSound)} s, benchmark ${fixed(cpuSeconds)} s, longest slice ${fixed(longestSlice)} s (${coverage})`
+  );
+}
+
+const objectiveAndListening = (data) => {
+  const tests = LANGUAGES.map((lang) => [
+    lang,
+    data.listening?.[`sota-intelligibility-${lang}`],
+  ]).filter(([, study]) => enough(study) && finite(study.wer?.studio?.mean));
+  return decision(
+    tests.length === LANGUAGES.length && data.recognition ? MET : MISSING,
+    [
+      `${tests.length}/4 languages with a powered human test`,
+      ...tests.map(
+        ([lang, study]) =>
+          `${lang} studio WER ${percent(study.wer.studio.mean)}`
+      ),
+    ].join(', ')
+  );
+};
+const allNaturalness = (data) => {
+  const rows = LANGUAGES.map((lang) =>
+    naturalness(`sota-naturalness-${lang}`, data)
+  );
+  return decision(
+    rows.every((row) => row.status !== MISSING) ? MET : MISSING,
+    `${rows.filter((row) => row.status !== MISSING).length}/4 languages with powered comparisons`
+  );
+};
+
+const missing = () => decision();
+// One entry per sentence in the two vision sections, plus the individual listening decisions.
+export const GOALS = [
+  [
+    'recording',
+    'Speech people cannot distinguish from a real recording',
+    'Pass the two blind-test rules in all four languages',
+    'b',
+    allRecordings,
+  ],
+  [
+    'quality-claim',
+    'Support the blind-test naturalness goal with published numbers',
+    'Publish and pass the four recording comparisons',
+    'b',
+    allRecordings,
+  ],
+  [
+    'speaking-modes',
+    'Produce every common speech mode',
+    'Measure every mode listed in the speaking vision',
+    'a',
+    missing,
+  ],
+  [
+    'physical-model',
+    'Model the physical voice source and tract in 1D and 3D',
+    'Validate coupling, turbulence, losses and radiation in both solvers',
+    'a',
+    missing,
+  ],
+  [
+    'speaking-highlight',
+    'Highlight every syllable as it is spoken',
+    'Verify alignment for every playing syllable',
+    'e',
+    missing,
+  ],
+  [
+    'listening-output',
+    'Return timed IPA, language and text from recordings or a microphone',
+    'Verify all three outputs on recordings and live input, including mixed language',
+    'c',
+    recognition,
+  ],
+  [
+    'listening-modes',
+    'Recognise and mark the same modes the simulator produces',
+    'Verify every mode shared with synthesis',
+    'd',
+    missing,
+  ],
+  [
+    'listening-highlight',
+    'Highlight every syllable as it is recognised',
+    'Verify every highlight against the recognised syllable timing',
+    'c',
+    missing,
+  ],
+  [
+    'copy-passes',
+    'Copy a voice in several mutually refining passes',
+    'Measure fit and inversion passes together on real voices',
+    'b',
+    copyPasses,
+  ],
+  [
+    'copy-fit',
+    'Fit the head, folds and articulation habits',
+    'Measure all three parameter groups against known parameters',
+    'b',
+    copyFit,
+  ],
+  [
+    'copy-invert',
+    'Invert the fitted voice to recover movements and phonemes',
+    'Measure movement and phoneme errors with a fitted voice',
+    'b',
+    copy,
+  ],
+  [
+    'copy-stability',
+    'Refine both estimates until stable',
+    'All lowest-settings voice sessions reach stability',
+    'b',
+    copyStability,
+  ],
+  [
+    'copy-track',
+    'Use the fitted voice for synthesis and follow the speaker',
+    'Measure synthesis and recognition for held-out speech by the fitted speaker',
+    'b',
+    copyTrack,
+  ],
+  [
+    'copy-recording',
+    'Reproduce real words, timing, melody and voice quality',
+    'Pass the copy-synthesis objective gates and publish the blind comparisons',
+    'b',
+    (data) => {
+      const objective = copy(data);
+      const heard =
+        enough(data.listening?.['copy-abx']) &&
+        enough(data.listening?.['copy-similarity']);
+      return objective.status === NOT_MET || heard
+        ? objective
+        : decision(MISSING, objective.evidence);
+    },
+  ],
+  [
+    'rust',
+    'Ship the Rust core in the browser, CLI and server',
+    'Verify the native and default worker engines across the three entry points',
+    'e',
+    missing,
+  ],
+  [
+    'js-fallback',
+    'Keep a JavaScript reference and fallback',
+    'Measure both engines and verify automatic fallback in the app',
+    'e',
+    missing,
+  ],
+  [
+    'startup',
+    'Select precision with a silent background startup benchmark',
+    'Measure benchmark CPU and longest slice and verify that the UI stays responsive',
+    'e',
+    ({ device }) =>
+      decision(
+        MISSING,
+        device
+          ? `Benchmark ${fixed(device.cpuSeconds)} s CPU, longest slice ${fixed(device.longestSlice)} s. UI responsiveness not measured`
+          : MISSING
+      ),
+  ],
+  [
+    'adaptive',
+    'Adapt precision mid-utterance without clicks or gaps',
+    'Measure continuity across every tier transition',
+    'e',
+    missing,
+  ],
+  [
+    'cores',
+    'Use all available cores and run on one core',
+    'Measure multicore tiers and certify the applicable single-core matrix cells',
+    'd',
+    (data) => {
+      const cells = Object.values(data.lowest?.cells ?? {}).flatMap(
+        Object.values
+      );
+      const failed = cells.filter(({ status }) => status === 'failed').length;
+      return decision(
+        failed ? NOT_MET : MISSING,
+        cells.length ? `${failed}/${cells.length} cells failed` : MISSING
+      );
+    },
+  ],
+  [
+    'heavy',
+    'Run expensive checks manually and keep PR checks fast',
+    'Complete the unbounded all-suite run and record the PR run',
+    'a',
+    heavy,
+  ],
+  [
+    'speaking-distance',
+    'Measure spectral, pitch, formant and timing distance to real speech',
+    'Publish the four-language golden-set comparisons',
+    'a',
+    quality,
+  ],
+  [
+    'speaking-words',
+    'Measure intelligibility with people and the recogniser',
+    'Publish intelligibility results in all four languages',
+    'b',
+    objectiveAndListening,
+  ],
+  [
+    'speaking-blind',
+    'Measure naturalness in blind comparisons',
+    'Run adequately powered four-language tests with real recordings and other synthesisers',
+    'b',
+    allNaturalness,
+  ],
+  [
+    'speaking-baseline',
+    'Compare current acoustic measurements with the first golden baseline',
+    'Publish comparisons with the immutable golden-set baseline',
+    'a',
+    (data) => quality(data, true),
+  ],
+  [
+    'listening-errors',
+    'Measure phoneme, syllable, word and character error rates',
+    'Publish rates by language and audio setting, including 8 kHz',
+    'c',
+    recognition,
+  ],
+  [
+    'listening-language',
+    'Measure language identification including mixed speech',
+    'Publish per-language and mixed-speech identification accuracy',
+    'c',
+    recognitionLanguages,
+  ],
+  [
+    'copy-quality',
+    'Measure synthetic parameter recovery and real copy distance',
+    'Publish known-parameter errors and pass objective copy gates',
+    'b',
+    copy,
+  ],
+  [
+    'roundtrip',
+    'Recover the original text in every language, mode and tier',
+    'Word or character error rate of zero for each supported combination',
+    'd',
+    roundtrip,
+  ],
+  [
+    'speed',
+    'Measure RTF, time to first sound and benchmark cost',
+    'Measure all tiers by device class with app and benchmark on the same runner',
+    'e',
+    speed,
+  ],
+  [
+    'provenance',
+    'Report every number with its script, data and commit',
+    'Every evaluation part has attributable measurements at the evaluation commit',
+    'e',
+    missing,
+  ],
+  ...LANGUAGES.flatMap((lang) => [
+    [
+      `recording-${lang}`,
+      `People cannot tell the voice from a recording (${lang})`,
+      'ABX Wilson upper ≤ 0.60 and the paired naturalness interval contains zero',
+      'b',
+      (data) => recording(lang, data),
+    ],
+    [
+      `naturalness-${lang}`,
+      `More natural than other network-free synthesisers (${lang})`,
+      'Studio minus each network-free comparator has a positive lower 95% bound',
+      'b',
+      (data) => naturalness(`sota-naturalness-${lang}`, data),
+    ],
+  ]),
+  [
+    'naturalness-sounds',
+    'More natural than other network-free synthesisers (isolated sounds)',
+    'Studio minus each of eSpeak NG, Klatt, Pink Trombone and VocalTractLab has a positive lower 95% bound',
+    'b',
+    (data) => naturalness('sota-sounds', data),
+  ],
+];
+
+export function goalResult(goal, data) {
+  const entry = GOALS.find(([id]) => id === goal);
+  if (!entry) {
+    throw new Error(`Unknown evaluation goal: ${goal}`);
+  }
+  return entry[4](data);
+}
+
+export function goalStatus(goal, data) {
+  return goalResult(goal, data).status;
+}

@@ -1,0 +1,85 @@
+{
+  "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "quality": {
+    "generated": { "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+    "summary": [
+      {
+        "lang": "en",
+        "tier": "studio",
+        "n": 6,
+        "mean": { "mcd": 44, "f0MeanCents": -20, "durationRatio": 0.8 }
+      }
+    ]
+  },
+  "baseline": {
+    "summary": [
+      {
+        "lang": "en",
+        "tier": "studio",
+        "n": 6,
+        "mean": { "mcd": 42, "f0MeanCents": -30, "durationRatio": 1.1 }
+      }
+    ]
+  },
+  "listening": {
+    "sota-naturalness-en": {
+      "listeners": 20,
+      "mushra": {
+        "conditions": [
+          { "name": "reference" },
+          { "name": "studio" },
+          { "name": "baseline" },
+          { "name": "espeak-ng" },
+          { "name": "neural" }
+        ],
+        "pairs": [
+          { "a": "reference", "b": "studio", "mean": 1, "low": -3, "high": 4 },
+          { "a": "studio", "b": "baseline", "mean": 3, "low": 2, "high": 4 },
+          { "a": "studio", "b": "espeak-ng", "mean": 4, "low": 2, "high": 6 },
+          { "a": "neural", "b": "studio", "mean": 30, "low": 20, "high": 40 }
+        ]
+      }
+    },
+    "sota-abx-en": {
+      "listeners": 20,
+      "abx": { "all": { "correct": 100, "total": 200 } }
+    }
+  },
+  "recognition": {
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sets": {
+      "fleurs-en": {
+        "low": {
+          "rates": {
+            "per": 0.7,
+            "wer": 0.6,
+            "cer": 0.5,
+            "languageRight": 0.9,
+            "utterances": 25
+          }
+        }
+      }
+    }
+  },
+  "lowest": {
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "cells": { "synthesis": { "quality": { "status": "certified" } } }
+  },
+  "performanceHistory": {
+    "runs": [
+      {
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "date": "2026-11-28",
+        "machine": { "cpu": "Fixture CPU" },
+        "rows": [
+          {
+            "tier": "studio",
+            "engine": "rust-mt",
+            "task": "synthesis",
+            "rtf": 1.5
+          }
+        ]
+      }
+    ]
+  }
+}

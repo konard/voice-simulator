@@ -317,6 +317,51 @@ describe('speech dataset downloads', () => {
     })
   );
 
+  run('downloads and resumes a fixed byte range', () => {
+    const offset = 1000;
+    const clip = data.subarray(offset, offset + 32);
+    return withServer(
+      (request, response) => {
+        const [, first, last] = /^bytes=(\d+)-(\d+)$/u.exec(
+          request.headers.range
+        );
+        response.writeHead(206, {
+          'Content-Range': `bytes ${first}-${last}/${data.length}`,
+        });
+        response.end(data.subarray(Number(first), Number(last) + 1));
+      },
+      async ({ base, dir, requests }) => {
+        const target = path.join(dir, 'clip.mp3');
+        const other = path.join(dir, 'resumed.mp3');
+        const options = { offset, size: clip.length, sha256: hex(clip) };
+        const downloaded = await downloadFile(
+          `${base}/archive.tar`,
+          target,
+          options
+        );
+        expect(downloaded.status).toBe('downloaded');
+        writeFileSync(`${other}.part`, clip.subarray(0, 12));
+        const resumed = await downloadFile(
+          `${base}/archive.tar`,
+          other,
+          options
+        );
+        expect(resumed.status).toBe('resumed');
+        expect(resumed.sha256).toBe(hex(clip));
+        const reused = await downloadFile(
+          `${base}/archive.tar`,
+          target,
+          options
+        );
+        expect(reused.status).toBe('cached');
+        expect(requests.map(({ headers }) => headers.range)).toEqual([
+          'bytes=1000-1031',
+          'bytes=1012-1031',
+        ]);
+      }
+    );
+  });
+
   run('detects a wrong checksum', () =>
     withServer(serveData, async ({ base, dir }) => {
       const target = path.join(dir, 'data.bin');

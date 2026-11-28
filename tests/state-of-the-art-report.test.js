@@ -1,0 +1,285 @@
+/** Regression tests for the public evaluation. Unlicense. */
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { URL } from 'node:url';
+import { describe, expect, it } from 'test-anywhere';
+import {
+  buildReport,
+  goalStatus,
+} from '../scripts/state-of-the-art-report.mjs';
+import { analyzeStudy, validateResult } from '../scripts/sota/listening.mjs';
+
+const fixtures = () =>
+  JSON.parse(
+    readFileSync(
+      new URL('./fixtures/sota/inputs.json', import.meta.url),
+      'utf8'
+    )
+  );
+
+describe('public evaluation', () => {
+  it('builds all five parts and the goals table', () => {
+    const { markdown, data } = buildReport(fixtures());
+    for (const part of ['A', 'B', 'C', 'D', 'E']) {
+      expect(markdown).toContain(`## Part ${part}.`);
+    }
+    expect(markdown).toContain('## Goals');
+    expect(markdown).toContain('**44 (+2, worse)**');
+    expect(markdown).toContain('**0.8 (-0.3, worse)**');
+    expect(data.qualityRows[0].values.f0MeanCents.worse).toBe(false);
+    expect(markdown).toContain('Fixture CPU');
+    expect(markdown).toContain('rust-mt');
+  });
+
+  it('decides the recording goal with both confidence intervals', () => {
+    const inputs = fixtures();
+    expect(goalStatus('recording-en', inputs)).toBe('met');
+    expect(buildReport(inputs).markdown).toContain('56.9%');
+    inputs.listening['sota-abx-en'].abx.all.correct = 130;
+    expect(goalStatus('recording-en', inputs)).toBe('not met');
+  });
+
+  it('marks missing and underpowered data and discards mismatched commits', () => {
+    const inputs = fixtures();
+    inputs.listening['sota-abx-en'].listeners = 19;
+    inputs.listening['sota-abx-en'].underpowered = true;
+    expect(goalStatus('recording-en', inputs)).toBe('not measured');
+    expect(buildReport(inputs).markdown).toContain('Underpowered');
+    delete inputs.listening;
+    inputs.quality.generated.commit = 'previous';
+    const { markdown, data } = buildReport(inputs);
+    expect(data.goals.find(({ id }) => id === 'recording-en').status).toBe(
+      'not measured'
+    );
+    expect(data.qualityRows).toEqual([]);
+    expect(markdown).toContain('**not measured**. 0 screened listeners');
+  });
+
+  it('includes a supplemental tier only at the evaluation commit', () => {
+    const inputs = fixtures();
+    inputs.qualitySupplement = {
+      ...inputs.quality,
+      cpu: 'Reference CPU',
+      summary: [{ ...inputs.quality.summary[0], tier: 'reference' }],
+    };
+    const { markdown, data } = buildReport(inputs);
+    expect(markdown).toContain('Reference CPU');
+    expect(data.qualityRows.map(({ tier }) => tier)).toEqual([
+      'studio',
+      'reference',
+    ]);
+    inputs.qualitySupplement.generated = { commit: 'previous' };
+    expect(buildReport(inputs).data.qualityRows.length).toBe(1);
+  });
+
+  it('reports completed workflow timings and measured lowest-settings failures', () => {
+    const inputs = fixtures();
+    inputs.workflowTiming = {
+      all: {
+        commit: inputs.commit,
+        run: 100,
+        seconds: 7555,
+        files: 30,
+        passed: 18,
+        exitCode: 1,
+      },
+      pullRequest: {
+        commit: 'pull-request-revision',
+        run: 101,
+        seconds: 558,
+        conclusion: 'success',
+      },
+    };
+    inputs.lowest = {
+      commit: inputs.commit,
+      cells: {
+        synthesis: {
+          memory: {
+            status: 'failed',
+            metrics: { peakRssMb: { value: 390, limit: 256, pass: false } },
+          },
+        },
+      },
+    };
+    inputs.roundtrip = [{ lang: 'zh', tier: 'telephone', cases: 40, cer: 0.3 }];
+    const { data, markdown } = buildReport(inputs);
+    expect(data.goals.find(({ id }) => id === 'heavy').status).toBe('met');
+    expect(data.goals.find(({ id }) => id === 'roundtrip').status).toBe(
+      'not met'
+    );
+    expect(markdown).toContain('18/30 test files passed');
+    expect(markdown).toContain(
+      '| synthesis | memory | peakRssMb | 390 | 256 |'
+    );
+    expect(markdown).toContain('| zh | telephone | 40 | — | 30% |');
+    inputs.workflowTiming.all.commit = 'previous';
+    expect(buildReport(inputs).data.workflowTiming).toBe(undefined);
+  });
+
+  it('labels the neural yardstick without using it in decisions', () => {
+    const inputs = fixtures();
+    expect(buildReport(inputs).markdown).toContain(
+      'studio − neural (yardstick)'
+    );
+    expect(goalStatus('naturalness-en', inputs)).toBe('met');
+  });
+
+  it('rejects published numbers without a source or quote', () => {
+    const inputs = fixtures();
+    for (const reference of [
+      { quote: '42' },
+      { source: 'https://example.com/results' },
+    ]) {
+      expect(() =>
+        buildReport({ ...inputs, publishedReferences: [reference] })
+      ).toThrow(/source URL and quote/u);
+    }
+  });
+});
+
+describe('listening responses', () => {
+  it('rejects unexpected fields in anonymous answers', () => {
+    const id = 'sota-abx-en';
+    const variants = [[{ id: 'en-01', type: 'abx' }]];
+    const response = {
+      schema: 1,
+      test: id,
+      listener: 'abcdef12',
+      seed: 1,
+      date: ['2026', '11', '28'].join('-'),
+      headphones: true,
+      nativeLanguage: 'en',
+      trials: [
+        {
+          id: 'en-01',
+          type: 'abx',
+          x: 'a',
+          answer: 'a',
+          correct: true,
+          plays: { a: 1, b: 1, x: 1 },
+          seconds: 3,
+        },
+      ],
+    };
+    validateResult(response, id, variants);
+    expect(() =>
+      validateResult({ ...response, email: 'outside-schema' }, id, variants)
+    ).toThrow(/unexpected field "email"/u);
+    response.trials[0].plays.email = 0;
+    expect(() => validateResult(response, id, variants)).toThrow(
+      /unexpected field "email"/u
+    );
+  });
+
+  it('accepts isolated-sound answers with the study’s seven conditions', () => {
+    const id = 'sota-sounds';
+    const alternatives = [
+      'studio',
+      'minimal',
+      'espeak-ng',
+      'klatt',
+      'pink-trombone',
+      'vocaltractlab',
+    ];
+    const order = ['reference', ...alternatives];
+    const study = {
+      id,
+      sentences: [
+        {
+          id: 'a',
+          extra: Object.fromEntries(
+            alternatives.map((name) => [name, `${name}.wav`])
+          ),
+        },
+      ],
+    };
+    const trial = {
+      id: 'a',
+      type: 'mushra',
+      order,
+      ratings: Object.fromEntries(order.map((name) => [name, 95])),
+      plays: Object.fromEntries(order.map((name) => [name, 1])),
+      seconds: 14,
+    };
+    const response = {
+      schema: 1,
+      test: id,
+      listener: 'abcdef12',
+      seed: 1,
+      date: ['2026', '11', '28'].join('-'),
+      headphones: true,
+      nativeLanguage: 'en',
+      trials: [trial],
+    };
+    expect(
+      analyzeStudy(id, [study], [['response.json', response]]).listeners
+    ).toBe(1);
+  });
+
+  it('weights word errors by the reference word count of each sentence', () => {
+    const id = 'sota-intelligibility-en';
+    const sentences = [
+      { id: 'first', text: 'one two three', expected: 'one two three' },
+      { id: 'second', text: 'four', expected: '' },
+    ];
+    const report = analyzeStudy(
+      id,
+      [
+        {
+          sentences: sentences.map((sentence) => ({
+            id: sentence.id,
+            text: sentence.text,
+            type: 'intelligibility',
+            tiers: ['studio'],
+          })),
+        },
+      ],
+      [
+        [
+          'response.json',
+          {
+            schema: 1,
+            test: id,
+            listener: 'abcdef12',
+            seed: 1,
+            date: ['2026', '11', '28'].join('-'),
+            headphones: true,
+            nativeLanguage: 'en',
+            trials: sentences.map(({ id, expected }) => ({
+              id,
+              type: 'intelligibility',
+              typed: expected,
+              plays: 1,
+              seconds: 3,
+            })),
+          },
+        ],
+      ]
+    );
+    expect(report.wer.studio.mean).toBe(0.25);
+  });
+});
+
+describe('public claims', () => {
+  it('fails on an unsupported claim and accepts a link to the report', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'voice-claims-'));
+    try {
+      const file = join(folder, 'README.md');
+      writeFileSync(
+        file,
+        'state-of-the-art speech\n\nThe next paragraph has a goal.\n'
+      );
+      const args = ['scripts/check-claims.mjs', file];
+      expect(spawnSync(process.execPath, args).status).toBe(1);
+      writeFileSync(
+        file,
+        'state-of-the-art speech. [Evaluation](docs/reports/state-of-the-art.md)\n'
+      );
+      execFileSync(process.execPath, args);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+});

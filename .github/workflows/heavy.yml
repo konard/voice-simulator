@@ -30,6 +30,10 @@ on:
         description: Largest number of items each test may process (empty = no limit)
         type: string
         default: ''
+      evaluation:
+        description: Collect the public evaluation measurements in addition to the selected suite
+        type: boolean
+        default: false
       lowest-row:
         description: Run one row of the lowest-settings matrix with its full inputs (empty = all rows)
         type: string
@@ -102,7 +106,7 @@ jobs:
 
       # Suites copy and lowest (issue 81) drive the built example app.
       - name: Install the example app and Playwright Chromium
-        if: inputs.suite == 'copy' || (inputs.suite == 'lowest' && (inputs.lowest-row == '' || inputs.lowest-row == 'app')) || inputs.suite == 'all'
+        if: (inputs.evaluation && inputs.suite == 'performance') || inputs.suite == 'copy' || (inputs.suite == 'lowest' && (inputs.lowest-row == '' || inputs.lowest-row == 'app')) || inputs.suite == 'all'
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
         run: |
@@ -172,8 +176,32 @@ jobs:
         if: inputs.suite == 'gpu' || inputs.suite == 'all'
         run: deno run -A scripts/gpu-adapter.mjs
 
+      - name: Check out public evaluation tools
+        if: inputs.evaluation
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .evaluation-tools
+          persist-credentials: false
+
+      - name: Compare objective quality with the starting baseline
+        if: inputs.evaluation && (inputs.suite == 'quality' || inputs.suite == 'all')
+        run: node .evaluation-tools/experiments/issue-83-evaluation.mjs --mode quality
+
+      - name: Measure device benchmark and first sound on the performance runner
+        if: inputs.evaluation && (inputs.suite == 'performance' || inputs.suite == 'all')
+        run: |
+          core=$(awk '/^Cpus_allowed_list:/ {split($2, allowed, /[-,]/); print allowed[1]}' /proc/self/status)
+          node .evaluation-tools/experiments/issue-83-evaluation.mjs --mode speed-start --runner "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --core "$core"
+
+      - name: Measure recognition at 8 kHz
+        if: inputs.evaluation && inputs.suite == 'recognition'
+        run: |
+          core=$(awk '/^Cpus_allowed_list:/ {split($2, allowed, /[-,]/); print allowed[1]}' /proc/self/status)
+          taskset -c "$core" node .evaluation-tools/experiments/issue-83-evaluation.mjs --mode recognition-8khz
+
       - name: Run heavy checks
-        if: inputs.suite != 'recognition-performance' && inputs.suite != 'recognition-memory-trace' && (inputs.suite != 'lowest' || inputs.lowest-row == '')
+        if: inputs.suite != 'recognition-performance' && inputs.suite != 'recognition-memory-trace' && (inputs.suite != 'lowest' || inputs.lowest-row == '') && !(inputs.evaluation && (inputs.suite == 'quality' || inputs.suite == 'recognition'))
         shell: bash
         env:
           SUITE: ${{ inputs.suite }}
@@ -200,6 +228,10 @@ jobs:
           else
             bash scripts/run-with-budget-warning.sh 18000 "Heavy checks" "${command[@]}"
           fi
+
+      - name: Tag timing measurements from the performance runner
+        if: ${{ !cancelled() && inputs.evaluation && (inputs.suite == 'performance' || inputs.suite == 'all') && hashFiles('reports/heavy/performance-tiers.json') != '' }}
+        run: node .evaluation-tools/experiments/issue-83-evaluation.mjs --mode speed-finish --runner "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 
       - name: Certify one lowest-settings row
         if: inputs.suite == 'lowest' && inputs.lowest-row != '' && inputs.lowest-row != 'app'

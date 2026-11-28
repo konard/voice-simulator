@@ -1,0 +1,142 @@
+{
+  "id": "sota-abx-zh",
+  "title": "Recording comparison (zh)",
+  "commit": "2089515a42880ea7f6fdc66c2d395bd3dd630e4d",
+  "seed": 1,
+  "sentences": [
+    {
+      "id": "zh-01",
+      "lang": "zh",
+      "text": "读书法，有三到，心眼口，信皆要。",
+      "reference": "golden/zh-01.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/zh-01.wav"
+      }
+    },
+    {
+      "id": "zh-02",
+      "lang": "zh",
+      "text": "方读此，勿慕彼，此未终，彼勿起。",
+      "reference": "golden/zh-02.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/zh-02.wav"
+      }
+    },
+    {
+      "id": "zh-03",
+      "lang": "zh",
+      "text": "人不闲，勿事搅，人不安，勿话扰。",
+      "reference": "golden/zh-03.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/zh-03.wav"
+      }
+    },
+    {
+      "id": "zh-04",
+      "lang": "zh",
+      "text": "心有疑，随札记，就人问，求确义。",
+      "reference": "golden/zh-04.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/zh-04.wav"
+      }
+    },
+    {
+      "id": "zh-05",
+      "lang": "zh",
+      "text": "房室清，墙壁净，几案洁，笔砚正。",
+      "reference": "golden/zh-05.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/zh-05.wav"
+      }
+    },
+    {
+      "id": "zh-06",
+      "lang": "zh",
+      "text": "勿谄富，勿骄贫，勿厌故，勿喜新。",
+      "reference": "golden/zh-06.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/zh-06.wav"
+      }
+    },
+    {
+      "id": "zh-07",
+      "lang": "zh",
+      "text": "正巧母亲往外探头",
+      "clip": {
+        "id": "zh-07",
+        "text": "正巧母亲往外探头",
+        "dataset": "common-voice-22-abx-zh",
+        "file": "common-voice-22-abx-zh/common_voice_zh-CN_18524189.mp3"
+      },
+      "reference": "recordings/zh-07.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/zh-07.wav"
+      }
+    },
+    {
+      "id": "zh-08",
+      "lang": "zh",
+      "text": "至今为止，元气火箭总共发行了两张专辑。",
+      "clip": {
+        "id": "zh-08",
+        "text": "至今为止，元气火箭总共发行了两张专辑。",
+        "dataset": "common-voice-22-abx-zh",
+        "file": "common-voice-22-abx-zh/common_voice_zh-CN_18532640.mp3"
+      },
+      "reference": "recordings/zh-08.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/zh-08.wav"
+      }
+    },
+    {
+      "id": "zh-09",
+      "lang": "zh",
+      "text": "失业率降到十七年来的新低点",
+      "clip": {
+        "id": "zh-09",
+        "text": "失业率降到十七年来的新低点",
+        "dataset": "common-voice-22-abx-zh",
+        "file": "common-voice-22-abx-zh/common_voice_zh-CN_18532644.mp3"
+      },
+      "reference": "recordings/zh-09.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/zh-09.wav"
+      }
+    },
+    {
+      "id": "zh-10",
+      "lang": "zh",
+      "text": "强化大众运输系统功能",
+      "clip": {
+        "id": "zh-10",
+        "text": "强化大众运输系统功能",
+        "dataset": "common-voice-22-abx-zh",
+        "file": "common-voice-22-abx-zh/common_voice_zh-CN_18535254.mp3"
+      },
+      "reference": "recordings/zh-10.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/zh-10.wav"
+      }
+    }
+  ]
+}

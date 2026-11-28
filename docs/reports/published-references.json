@@ -1,0 +1,46 @@
+[
+  {
+    "system": "Kaldi GMM-HMM (monophone)",
+    "neural": false,
+    "task": "Speech recognition",
+    "data": "TIMIT Core Test Set",
+    "metric": "PER (%)",
+    "value": 32.7,
+    "source": "https://raw.githubusercontent.com/kaldi-asr/kaldi/bdd752b4bf95079851bac53a22b987d1487a8899/egs/timit/s5/RESULTS",
+    "quote": "%WER 32.7 | 192 7215",
+    "retrieved": "2026-11-28"
+  },
+  {
+    "system": "Kaldi GMM-HMM (tri1)",
+    "neural": false,
+    "task": "Speech recognition",
+    "data": "TIMIT Core Test Set",
+    "metric": "PER (%)",
+    "value": 25.6,
+    "source": "https://raw.githubusercontent.com/kaldi-asr/kaldi/bdd752b4bf95079851bac53a22b987d1487a8899/egs/timit/s5/RESULTS",
+    "quote": "%WER 25.6 | 192 7215",
+    "retrieved": "2026-11-28"
+  },
+  {
+    "system": "Kaldi GMM-HMM (tri2)",
+    "neural": false,
+    "task": "Speech recognition",
+    "data": "TIMIT Core Test Set",
+    "metric": "PER (%)",
+    "value": 23.7,
+    "source": "https://raw.githubusercontent.com/kaldi-asr/kaldi/bdd752b4bf95079851bac53a22b987d1487a8899/egs/timit/s5/RESULTS",
+    "quote": "%WER 23.7 | 192 7215",
+    "retrieved": "2026-11-28"
+  },
+  {
+    "system": "Kaldi GMM-HMM (tri3)",
+    "neural": false,
+    "task": "Speech recognition",
+    "data": "TIMIT Core Test Set",
+    "metric": "PER (%)",
+    "value": 21.6,
+    "source": "https://raw.githubusercontent.com/kaldi-asr/kaldi/bdd752b4bf95079851bac53a22b987d1487a8899/egs/timit/s5/RESULTS",
+    "quote": "%WER 21.6 | 192 7215",
+    "retrieved": "2026-11-28"
+  }
+]
