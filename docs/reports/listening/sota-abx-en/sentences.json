@@ -69,6 +69,74 @@
       "extra": {
         "studio": "fitted/en-06.wav"
       }
+    },
+    {
+      "id": "en-07",
+      "lang": "en",
+      "text": "Same way you did.",
+      "clip": {
+        "id": "en-07",
+        "text": "Same way you did.",
+        "dataset": "common-voice-22-abx-en",
+        "file": "common-voice-22-abx-en/common_voice_en_100540.mp3"
+      },
+      "reference": "recordings/en-07.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/en-07.wav"
+      }
+    },
+    {
+      "id": "en-08",
+      "lang": "en",
+      "text": "Hey look, a flying pig!",
+      "clip": {
+        "id": "en-08",
+        "text": "Hey look, a flying pig!",
+        "dataset": "common-voice-22-abx-en",
+        "file": "common-voice-22-abx-en/common_voice_en_10057619.mp3"
+      },
+      "reference": "recordings/en-08.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/en-08.wav"
+      }
+    },
+    {
+      "id": "en-09",
+      "lang": "en",
+      "text": "There is no lock but a golden key will open it.",
+      "clip": {
+        "id": "en-09",
+        "text": "There is no lock but a golden key will open it.",
+        "dataset": "common-voice-22-abx-en",
+        "file": "common-voice-22-abx-en/common_voice_en_100620.mp3"
+      },
+      "reference": "recordings/en-09.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/en-09.wav"
+      }
+    },
+    {
+      "id": "en-10",
+      "lang": "en",
+      "text": "A glassblower is crafting a beautiful piece of art in his fire.",
+      "clip": {
+        "id": "en-10",
+        "text": "A glassblower is crafting a beautiful piece of art in his fire.",
+        "dataset": "common-voice-22-abx-en",
+        "file": "common-voice-22-abx-en/common_voice_en_101044.mp3"
+      },
+      "reference": "recordings/en-10.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/en-10.wav"
+      }
     }
   ]
 }

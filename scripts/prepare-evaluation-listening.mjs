@@ -13,13 +13,18 @@ import {
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { LANGUAGES, pilotSize, screenedStudy } from './sota/listening.mjs';
+import * as datasets from './datasets.mjs';
+import {
+  LANGUAGES,
+  PENDING_CONDITION,
+  pilotSize,
+  screenedStudy,
+} from './sota/listening.mjs';
 
 const docs = resolve('docs/reports/listening');
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const write = (path, value) =>
   writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
-const notFound = 'Pending tester supply';
 const copyIds = ['copy-abx', 'copy-similarity'];
 const synths = ['espeak-ng', 'klatt', 'pink-trombone', 'vocaltractlab'];
 const speech = ['studio', 'medium', 'telephone'];
@@ -213,7 +218,7 @@ function suppliedCondition(source, id, name) {
     name === 'neural' ? 'neural (yardstick)' : name,
     ...(row
       ? required.map((key) => row[key])
-      : [name, notFound, notFound, notFound]),
+      : [name, PENDING_CONDITION, PENDING_CONDITION, PENDING_CONDITION]),
   ];
 }
 
@@ -259,7 +264,9 @@ function studyConditions(studies, source, build) {
       tier,
       'voice-simulator',
       commit,
-      abx ? 'Multi-pass fit to the reference' : 'Default physical voice',
+      abx
+        ? 'Multi-pass fit to the reference (minVoiced 0.25 s)'
+        : 'Default physical voice',
       build,
     ]);
   }
@@ -300,56 +307,66 @@ function writeDefinitions(groups, picks) {
   }
 }
 
-function allowedSource(clip, datasets) {
-  ensure(
-    clip &&
-      Number.isFinite(clip.start) &&
-      Number.isFinite(clip.end) &&
-      clip.start >= 0 &&
-      clip.end > clip.start,
-    'An excerpt needs start and end seconds'
-  );
-  ensure(clip.end - clip.start <= 30, 'Use an excerpt of at most 30 seconds');
+function allowedSource(clip, lang) {
   const entry = datasets.findEntry(datasets.loadRegistry(), clip.dataset);
   ensure(
     ['Public-Domain', 'CC0-1.0'].includes(entry.licence),
     `${clip.dataset} is not public domain or CC0`
   );
+  ensure(
+    entry.languages.includes(lang),
+    `${clip.dataset} is not registered for ${lang}`
+  );
+  if (clip.start !== undefined || clip.end !== undefined) {
+    ensure(
+      Number.isFinite(clip.start) &&
+        Number.isFinite(clip.end) &&
+        clip.start >= 0 &&
+        clip.end > clip.start &&
+        clip.end - clip.start <= 30,
+      'Use start and end seconds for an excerpt of at most 30 seconds'
+    );
+  }
 }
 
-async function recording(entry, root, assets, datasets) {
+async function recording(entry, root, assets, api) {
   if (!entry.clip) {
     return resolve(root, 'tests/fixtures', entry.reference);
   }
   const clip = entry.clip;
-  allowedSource(clip, datasets);
+  allowedSource(clip, entry.lang);
   const target = join(assets, entry.reference);
   if (existsSync(target)) {
     return target;
   }
-  const fetched = await datasets.fetchDataset(clip.dataset);
-  ensure(fetched.status !== 'skipped', `Unable to fetch ${clip.dataset}`);
+  await datasets.fetchDataset(clip.dataset);
   const files = datasets.readDataset(clip.dataset);
   const file =
     files.find(({ id }) => id === clip.file) ??
     (files.length === 1 && !clip.file ? files[0] : null);
   ensure(file, `Missing recording ${clip.file} in ${clip.dataset}`);
   mkdirSync(resolve(target, '..'), { recursive: true });
+  const excerpt = clip.start !== undefined;
   execFileSync('ffmpeg', [
     '-v',
     'error',
-    '-ss',
-    String(clip.start),
+    ...(excerpt ? ['-ss', String(clip.start)] : []),
     '-i',
     file.audioPath,
-    '-t',
-    String(clip.end - clip.start),
+    ...(excerpt ? ['-t', String(clip.end - clip.start)] : []),
     '-ac',
     '1',
+    '-ar',
+    '16000',
     '-c:a',
     'pcm_s16le',
     target,
   ]);
+  const { samples, sampleRate } = api.decodeAudio(readFileSync(target));
+  ensure(
+    samples.length <= 30 * sampleRate,
+    `${clip.file} is longer than 30 seconds`
+  );
   return target;
 }
 
@@ -358,10 +375,13 @@ function renderSound(entry, tier, api, reference) {
   if (entry.type === 'abx') {
     const fit = api.copyVoice(reference.samples, reference.sampleRate, {
       languages: [entry.lang],
+      minVoiced: 0.25,
       seed: 1,
     });
-    options.head = fit.voice.head;
-    options.articulationOffsets = fit.voice.articulationOffsets;
+    ensure(fit.voice, `${entry.id}: the voice session produced no speaker fit`);
+    const { head, articulationOffsets } = api.loadVoice(fit.voice);
+    options.head = head;
+    options.articulationOffsets = articulationOffsets;
   }
   if (!entry.seconds) {
     return api.synthesize(entry.text, options);
@@ -388,9 +408,9 @@ function renderSound(entry, tier, api, reference) {
   };
 }
 
-async function materialize(entry, root, assets, datasets, api) {
+async function materialize(entry, root, assets, api) {
   const reference =
-    entry.reference && (await recording(entry, root, assets, datasets));
+    entry.reference && (await recording(entry, root, assets, api));
   const extraFiles = { ...entry.extra };
   if (entry.seconds) {
     checkDuration(reference, entry.seconds, api);
@@ -405,6 +425,7 @@ async function materialize(entry, root, assets, datasets, api) {
         target,
         api.encodeWav(result.samples, result.sampleRate, { bitDepth: 16 })
       );
+      console.log(`${entry.id}: fitted ${name}`);
     }
     ensure(existsSync(target), `Missing supplied condition: ${path}`);
     if (entry.seconds) {
@@ -453,10 +474,38 @@ function ownPaths(study) {
 const buildName = (study, variant) =>
   variant ? `${study.id}-${String.fromCharCode(97 + variant)}` : study.id;
 
+function renderProjectSpeech(study, dir, harness, api) {
+  const { STIMULUS, VOLUME_SECONDS, pinkNoise, scaleToRms } = harness;
+  const { sampleRate, bitDepth } = STIMULUS;
+  const write = (file, samples) => {
+    const target = join(dir, 'stimuli', file);
+    mkdirSync(resolve(target, '..'), { recursive: true });
+    writeFileSync(
+      target,
+      api.encodeWav(scaleToRms(samples), sampleRate, { bitDepth })
+    );
+  };
+  for (const entry of study.sentences) {
+    for (const tier of entry.tiers) {
+      const audio = api.synthesize(entry.text, {
+        tier,
+        lang: entry.lang,
+        seed: 1,
+      });
+      write(
+        `${entry.id}/${tier}.wav`,
+        api.resample(audio.samples, audio.sampleRate, sampleRate)
+      );
+    }
+    console.log(`${entry.id}: rendered project conditions`);
+  }
+  write('volume.wav', pinkNoise(VOLUME_SECONDS, sampleRate, 1));
+}
+
 async function buildStudy(
   study,
   variant,
-  { root, assets, out, harness, datasets, api }
+  { root, assets, out, harness, api, projectOnly }
 ) {
   const built = buildName(study, variant);
   const dir = join(out, built);
@@ -468,6 +517,8 @@ async function buildStudy(
         { cwd: root, stdio: 'inherit' }
       );
     }
+  } else if (projectOnly) {
+    renderProjectSpeech(study, dir, harness, api);
   } else {
     if (study.id.startsWith('sota-abx-')) {
       ensure(
@@ -478,13 +529,13 @@ async function buildStudy(
     ensure(study.sentences.length, `${study.id} has no verified references`);
     ensure(
       !readFileSync(join(docs, study.id, 'conditions.md'), 'utf8').includes(
-        notFound
+        PENDING_CONDITION
       ),
       `${study.id} still needs external conditions and their provenance`
     );
     const sentences = [];
     for (const entry of study.sentences) {
-      sentences.push(await materialize(entry, root, assets, datasets, api));
+      sentences.push(await materialize(entry, root, assets, api));
     }
     harness.buildStimuli({ ...study, sentences }, dir, console.log);
     for (const name of ['app.js', 'index.html', 'styles.css']) {
@@ -594,6 +645,7 @@ async function main() {
       out: { type: 'string', default: 'reports/evaluation-listening' },
       define: { type: 'boolean' },
       build: { type: 'string' },
+      'project-only': { type: 'boolean' },
       zip: { type: 'string' },
       pilot: { type: 'string' },
     },
@@ -615,6 +667,10 @@ async function main() {
   }
   if (values.build) {
     ensure(safeName.test(values.build), 'Invalid study ID');
+    ensure(
+      !values['project-only'] || values.build.startsWith('sota-naturalness-'),
+      '--project-only requires a sentence naturalness study'
+    );
     const dir = join(docs, values.build);
     const studies = [0, 1, 2]
       .map((index) => join(dir, variantFile(index)))
@@ -624,7 +680,6 @@ async function main() {
     if (values.pilot) {
       return pilot(studies, values.pilot);
     }
-    const datasets = await imported('scripts/datasets.mjs');
     const api = await imported('src/index.js');
     const hashes = [];
     for (const [index, study] of studies.entries()) {
@@ -634,8 +689,8 @@ async function main() {
           assets,
           out,
           harness,
-          datasets,
           api,
+          projectOnly: values['project-only'],
         }))
       );
     }

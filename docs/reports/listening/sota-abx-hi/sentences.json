@@ -69,6 +69,74 @@
       "extra": {
         "studio": "fitted/hi-06.wav"
       }
+    },
+    {
+      "id": "hi-07",
+      "lang": "hi",
+      "text": "तुम्हारे पास तीन महीने बचे हैं।",
+      "clip": {
+        "id": "hi-07",
+        "text": "तुम्हारे पास तीन महीने बचे हैं।",
+        "dataset": "common-voice-22-abx-hi",
+        "file": "common-voice-22-abx-hi/common_voice_hi_23795238.mp3"
+      },
+      "reference": "recordings/hi-07.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/hi-07.wav"
+      }
+    },
+    {
+      "id": "hi-08",
+      "lang": "hi",
+      "text": "बाईं ओर को एक गुप्त रास्ता है।",
+      "clip": {
+        "id": "hi-08",
+        "text": "बाईं ओर को एक गुप्त रास्ता है।",
+        "dataset": "common-voice-22-abx-hi",
+        "file": "common-voice-22-abx-hi/common_voice_hi_23795241.mp3"
+      },
+      "reference": "recordings/hi-08.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/hi-08.wav"
+      }
+    },
+    {
+      "id": "hi-09",
+      "lang": "hi",
+      "text": "यह स्याही सबसे अच्छी है।",
+      "clip": {
+        "id": "hi-09",
+        "text": "यह स्याही सबसे अच्छी है।",
+        "dataset": "common-voice-22-abx-hi",
+        "file": "common-voice-22-abx-hi/common_voice_hi_23795243.mp3"
+      },
+      "reference": "recordings/hi-09.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/hi-09.wav"
+      }
+    },
+    {
+      "id": "hi-10",
+      "lang": "hi",
+      "text": "डब्बा इतना भारी था कि मैं उसे हिला नहीं सका।",
+      "clip": {
+        "id": "hi-10",
+        "text": "डब्बा इतना भारी था कि मैं उसे हिला नहीं सका।",
+        "dataset": "common-voice-22-abx-hi",
+        "file": "common-voice-22-abx-hi/common_voice_hi_23795244.mp3"
+      },
+      "reference": "recordings/hi-10.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/hi-10.wav"
+      }
     }
   ]
 }

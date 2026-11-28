@@ -9,7 +9,7 @@ import {
   buildReport,
   goalStatus,
 } from '../scripts/state-of-the-art-report.mjs';
-import { validateResult } from '../scripts/sota/listening.mjs';
+import { analyzeStudy, validateResult } from '../scripts/sota/listening.mjs';
 
 const fixtures = () =>
   JSON.parse(
@@ -108,6 +108,49 @@ describe('public evaluation', () => {
     expect(() => validateResult(response, id, variants)).toThrow(
       /unexpected field "email"/u
     );
+  });
+
+  it('weights word errors by the reference word count of each sentence', () => {
+    const id = 'sota-intelligibility-en';
+    const sentences = [
+      { id: 'first', text: 'one two three', expected: 'one two three' },
+      { id: 'second', text: 'four', expected: '' },
+    ];
+    const report = analyzeStudy(
+      id,
+      [
+        {
+          sentences: sentences.map((sentence) => ({
+            id: sentence.id,
+            text: sentence.text,
+            type: 'intelligibility',
+            tiers: ['studio'],
+          })),
+        },
+      ],
+      [
+        [
+          'response.json',
+          {
+            schema: 1,
+            test: id,
+            listener: 'abcdef12',
+            seed: 1,
+            date: ['2026', '11', '28'].join('-'),
+            headphones: true,
+            nativeLanguage: 'en',
+            trials: sentences.map(({ id, expected }) => ({
+              id,
+              type: 'intelligibility',
+              typed: expected,
+              plays: 1,
+              seconds: 3,
+            })),
+          },
+        ],
+      ]
+    );
+    expect(report.wer.studio.mean).toBe(0.25);
   });
 
   it('fails on an unsupported claim and accepts a link to the report', () => {

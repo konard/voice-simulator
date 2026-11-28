@@ -10,6 +10,7 @@ import { errorRate } from '../../src/metrics/text.js';
 
 export const LANGUAGES = ['en', 'ru', 'hi', 'zh'];
 export const MIN_LISTENERS = 20;
+export const PENDING_CONDITION = 'Pending tester supply';
 export const STUDIES = [
   ...LANGUAGES.flatMap((lang) => [
     `sota-naturalness-${lang}`,
@@ -184,13 +185,15 @@ function werByCondition(listeners, spec) {
     const own = new Map();
     for (const { id, typed } of trials) {
       const { condition, text } = byId.get(id);
-      const bucket = own.get(condition) ?? [];
-      bucket.push(errorRate(text, typed).rate);
+      const bucket = own.get(condition) ?? { errors: 0, words: 0 };
+      const { distance, referenceLength } = errorRate(text, typed);
+      bucket.errors += distance;
+      bucket.words += referenceLength;
       own.set(condition, bucket);
     }
-    for (const [condition, rates] of own) {
+    for (const [condition, { errors, words }] of own) {
       const group = groups.get(condition) ?? [];
-      group.push(rates.reduce((sum, rate) => sum + rate, 0) / rates.length);
+      group.push(errors / Math.max(1, words));
       groups.set(condition, group);
     }
   }
@@ -286,12 +289,20 @@ export function loadListening(folder, commit) {
         ),
         `${id}: result stimuli must name the evaluation commit and seed 1`
       );
+      const manifest = join(dir, 'conditions.md');
+      const conditions = existsSync(manifest) && readFileSync(manifest, 'utf8');
+      const hashes = join(dir, 'stimuli.sha256');
       assert(
-        ['conditions.md', 'stimuli.sha256'].every((name) => {
-          const file = join(dir, name);
-          return existsSync(file) && readFileSync(file, 'utf8').trim();
-        }),
-        `${id}: published responses require conditions.md and stimuli.sha256`
+        conditions &&
+          conditions.trim() &&
+          !conditions.includes(PENDING_CONDITION) &&
+          existsSync(hashes) &&
+          readFileSync(hashes, 'utf8').trim(),
+        `${id}: published responses require complete conditions.md and stimuli.sha256`
+      );
+      assert(
+        variants.every((variant) => specs(variant).length),
+        `${id}: empty study`
       );
       assert(
         !id.startsWith('sota-abx-') || study.sentences.length === 10,

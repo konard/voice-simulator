@@ -40,5 +40,111 @@
         "command": "espeak-ng -v en-us -w \"$output\" -- \"$text\""
       }
     }
+  },
+  "abx": {
+    "en": [
+      {
+        "id": "en-07",
+        "text": "Same way you did.",
+        "dataset": "common-voice-22-abx-en",
+        "file": "common-voice-22-abx-en/common_voice_en_100540.mp3"
+      },
+      {
+        "id": "en-08",
+        "text": "Hey look, a flying pig!",
+        "dataset": "common-voice-22-abx-en",
+        "file": "common-voice-22-abx-en/common_voice_en_10057619.mp3"
+      },
+      {
+        "id": "en-09",
+        "text": "There is no lock but a golden key will open it.",
+        "dataset": "common-voice-22-abx-en",
+        "file": "common-voice-22-abx-en/common_voice_en_100620.mp3"
+      },
+      {
+        "id": "en-10",
+        "text": "A glassblower is crafting a beautiful piece of art in his fire.",
+        "dataset": "common-voice-22-abx-en",
+        "file": "common-voice-22-abx-en/common_voice_en_101044.mp3"
+      }
+    ],
+    "ru": [
+      {
+        "id": "ru-07",
+        "text": "Я беру маленький кусочек бумажки.",
+        "dataset": "common-voice-22-abx-ru",
+        "file": "common-voice-22-abx-ru/common_voice_ru_18849869.mp3"
+      },
+      {
+        "id": "ru-08",
+        "text": "О потерях пока не сообщается.",
+        "dataset": "common-voice-22-abx-ru",
+        "file": "common-voice-22-abx-ru/common_voice_ru_18849870.mp3"
+      },
+      {
+        "id": "ru-09",
+        "text": "Мы высоко ценим ее роль в этом отношении.",
+        "dataset": "common-voice-22-abx-ru",
+        "file": "common-voice-22-abx-ru/common_voice_ru_18849872.mp3"
+      },
+      {
+        "id": "ru-10",
+        "text": "Он положил ей букет на книгу.",
+        "dataset": "common-voice-22-abx-ru",
+        "file": "common-voice-22-abx-ru/common_voice_ru_18850375.mp3"
+      }
+    ],
+    "hi": [
+      {
+        "id": "hi-07",
+        "text": "तुम्हारे पास तीन महीने बचे हैं।",
+        "dataset": "common-voice-22-abx-hi",
+        "file": "common-voice-22-abx-hi/common_voice_hi_23795238.mp3"
+      },
+      {
+        "id": "hi-08",
+        "text": "बाईं ओर को एक गुप्त रास्ता है।",
+        "dataset": "common-voice-22-abx-hi",
+        "file": "common-voice-22-abx-hi/common_voice_hi_23795241.mp3"
+      },
+      {
+        "id": "hi-09",
+        "text": "यह स्याही सबसे अच्छी है।",
+        "dataset": "common-voice-22-abx-hi",
+        "file": "common-voice-22-abx-hi/common_voice_hi_23795243.mp3"
+      },
+      {
+        "id": "hi-10",
+        "text": "डब्बा इतना भारी था कि मैं उसे हिला नहीं सका।",
+        "dataset": "common-voice-22-abx-hi",
+        "file": "common-voice-22-abx-hi/common_voice_hi_23795244.mp3"
+      }
+    ],
+    "zh": [
+      {
+        "id": "zh-07",
+        "text": "正巧母亲往外探头",
+        "dataset": "common-voice-22-abx-zh",
+        "file": "common-voice-22-abx-zh/common_voice_zh-CN_18524189.mp3"
+      },
+      {
+        "id": "zh-08",
+        "text": "至今为止，元气火箭总共发行了两张专辑。",
+        "dataset": "common-voice-22-abx-zh",
+        "file": "common-voice-22-abx-zh/common_voice_zh-CN_18532640.mp3"
+      },
+      {
+        "id": "zh-09",
+        "text": "失业率降到十七年来的新低点",
+        "dataset": "common-voice-22-abx-zh",
+        "file": "common-voice-22-abx-zh/common_voice_zh-CN_18532644.mp3"
+      },
+      {
+        "id": "zh-10",
+        "text": "强化大众运输系统功能",
+        "dataset": "common-voice-22-abx-zh",
+        "file": "common-voice-22-abx-zh/common_voice_zh-CN_18535254.mp3"
+      }
+    ]
   }
 }

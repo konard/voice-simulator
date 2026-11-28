@@ -69,6 +69,74 @@
       "extra": {
         "studio": "fitted/ru-06.wav"
       }
+    },
+    {
+      "id": "ru-07",
+      "lang": "ru",
+      "text": "Я беру маленький кусочек бумажки.",
+      "clip": {
+        "id": "ru-07",
+        "text": "Я беру маленький кусочек бумажки.",
+        "dataset": "common-voice-22-abx-ru",
+        "file": "common-voice-22-abx-ru/common_voice_ru_18849869.mp3"
+      },
+      "reference": "recordings/ru-07.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-07.wav"
+      }
+    },
+    {
+      "id": "ru-08",
+      "lang": "ru",
+      "text": "О потерях пока не сообщается.",
+      "clip": {
+        "id": "ru-08",
+        "text": "О потерях пока не сообщается.",
+        "dataset": "common-voice-22-abx-ru",
+        "file": "common-voice-22-abx-ru/common_voice_ru_18849870.mp3"
+      },
+      "reference": "recordings/ru-08.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-08.wav"
+      }
+    },
+    {
+      "id": "ru-09",
+      "lang": "ru",
+      "text": "Мы высоко ценим ее роль в этом отношении.",
+      "clip": {
+        "id": "ru-09",
+        "text": "Мы высоко ценим ее роль в этом отношении.",
+        "dataset": "common-voice-22-abx-ru",
+        "file": "common-voice-22-abx-ru/common_voice_ru_18849872.mp3"
+      },
+      "reference": "recordings/ru-09.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-09.wav"
+      }
+    },
+    {
+      "id": "ru-10",
+      "lang": "ru",
+      "text": "Он положил ей букет на книгу.",
+      "clip": {
+        "id": "ru-10",
+        "text": "Он положил ей букет на книгу.",
+        "dataset": "common-voice-22-abx-ru",
+        "file": "common-voice-22-abx-ru/common_voice_ru_18850375.mp3"
+      },
+      "reference": "recordings/ru-10.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-10.wav"
+      }
     }
   ]
 }

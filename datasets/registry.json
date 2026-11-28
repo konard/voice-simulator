@@ -587,6 +587,222 @@
         "audioColumn": "speech",
         "textSha256": "c5c6f1c7df3eb775a11b4b1460f34a641a081722344b24538218e8665babfeed"
       }
+    },
+    {
+      "id": "common-voice-22-abx-en",
+      "title": "Common Voice 22.0 test set, four approved en recordings for the ABX listening evaluation",
+      "languages": ["en"],
+      "licence": "CC0-1.0",
+      "licenceUrl": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/blob/ae911de250fe9375d08e2daa2105b671d659d446/README.md#licensing-information",
+      "licenceQuote": "Public Domain, CC-0",
+      "licenceChecked": "2026-11-28",
+      "redistribution": true,
+      "citation": "Mozilla Common Voice Corpus 22.0, en test split (pinned mirror). https://huggingface.co/datasets/fsicoli/common_voice_22_0/blob/ae911de250fe9375d08e2daa2105b671d659d446/README.md",
+      "source": {
+        "kind": "files",
+        "files": [
+          {
+            "name": "common_voice_en_100540.mp3",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/en/test/en_test_0.tar?download=true&clip=common_voice_en_100540.mp3",
+            "offset": 96768,
+            "size": 18081,
+            "sha256": "079f5df74f6b10e89c54ae2e75b545d6a7f1579beeddd7e99b1ada6405c16937",
+            "transcripts": "test.tsv"
+          },
+          {
+            "name": "common_voice_en_10057619.mp3",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/en/test/en_test_0.tar?download=true&clip=common_voice_en_10057619.mp3",
+            "offset": 115712,
+            "size": 36321,
+            "sha256": "310fc330f58b27c555cc4382b4db0b412defc44481b93a9f787261ba884e050a",
+            "transcripts": "test.tsv"
+          },
+          {
+            "name": "common_voice_en_100620.mp3",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/en/test/en_test_0.tar?download=true&clip=common_voice_en_100620.mp3",
+            "offset": 152576,
+            "size": 44769,
+            "sha256": "0ad3a65d25b8f530b07870a34bf6596025930a75de16786efc3ab8b8926a5447",
+            "transcripts": "test.tsv"
+          },
+          {
+            "name": "common_voice_en_101044.mp3",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/en/test/en_test_0.tar?download=true&clip=common_voice_en_101044.mp3",
+            "offset": 284160,
+            "size": 47841,
+            "sha256": "1d82a4fd7997ced63c67c243dd306a64ef6fb790fcceab4fb016894890e39447",
+            "transcripts": "test.tsv"
+          },
+          {
+            "name": "test.tsv",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/transcript/en/test.tsv",
+            "size": 4913285,
+            "sha256": "d2d3b5fc7b8194ecf1f7d1e17e6fda6332cc2d6179b81112e85c2c538ca153c8"
+          }
+        ]
+      }
+    },
+    {
+      "id": "common-voice-22-abx-ru",
+      "title": "Common Voice 22.0 test set, four approved ru recordings for the ABX listening evaluation",
+      "languages": ["ru"],
+      "licence": "CC0-1.0",
+      "licenceUrl": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/blob/ae911de250fe9375d08e2daa2105b671d659d446/README.md#licensing-information",
+      "licenceQuote": "Public Domain, CC-0",
+      "licenceChecked": "2026-11-28",
+      "redistribution": true,
+      "citation": "Mozilla Common Voice Corpus 22.0, ru test split (pinned mirror). https://huggingface.co/datasets/fsicoli/common_voice_22_0/blob/ae911de250fe9375d08e2daa2105b671d659d446/README.md",
+      "source": {
+        "kind": "files",
+        "files": [
+          {
+            "name": "common_voice_ru_18849869.mp3",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/ru/test/ru_test_0.tar?download=true&clip=common_voice_ru_18849869.mp3",
+            "offset": 1024,
+            "size": 23277,
+            "sha256": "bdd90a1852c4d8a0d996ddb5240e73936b4d7575c303c3cba6070ee4242b1726",
+            "transcripts": "test.tsv"
+          },
+          {
+            "name": "common_voice_ru_18849870.mp3",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/ru/test/ru_test_0.tar?download=true&clip=common_voice_ru_18849870.mp3",
+            "offset": 25088,
+            "size": 24813,
+            "sha256": "cfd41c33c01089af9c3ace87e5551b075e43a7a95b76d6e1cc46dd7046a64584",
+            "transcripts": "test.tsv"
+          },
+          {
+            "name": "common_voice_ru_18849872.mp3",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/ru/test/ru_test_0.tar?download=true&clip=common_voice_ru_18849872.mp3",
+            "offset": 65536,
+            "size": 28077,
+            "sha256": "fe59c2acdd9a0c85a647ff6a698eccd00e65d773bf5f4fe1a2efaa5349d1c30f",
+            "transcripts": "test.tsv"
+          },
+          {
+            "name": "common_voice_ru_18850375.mp3",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/ru/test/ru_test_0.tar?download=true&clip=common_voice_ru_18850375.mp3",
+            "offset": 125952,
+            "size": 20973,
+            "sha256": "1ebb8b6ef1808e268df701ca4160cb681d0bade412b2282cefb03fbc89044c02",
+            "transcripts": "test.tsv"
+          },
+          {
+            "name": "test.tsv",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/transcript/ru/test.tsv",
+            "size": 3664576,
+            "sha256": "420fe842c94fc953f4cf9de30524d2beb1587ca9ae1b3993b07e898c99bd7ed2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "common-voice-22-abx-hi",
+      "title": "Common Voice 22.0 test set, four approved hi recordings for the ABX listening evaluation",
+      "languages": ["hi"],
+      "licence": "CC0-1.0",
+      "licenceUrl": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/blob/ae911de250fe9375d08e2daa2105b671d659d446/README.md#licensing-information",
+      "licenceQuote": "Public Domain, CC-0",
+      "licenceChecked": "2026-11-28",
+      "redistribution": true,
+      "citation": "Mozilla Common Voice Corpus 22.0, hi test split (pinned mirror). https://huggingface.co/datasets/fsicoli/common_voice_22_0/blob/ae911de250fe9375d08e2daa2105b671d659d446/README.md",
+      "source": {
+        "kind": "files",
+        "files": [
+          {
+            "name": "common_voice_hi_23795238.mp3",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/hi/test/hi_test_0.tar?download=true&clip=common_voice_hi_23795238.mp3",
+            "offset": 1024,
+            "size": 34413,
+            "sha256": "84cfd9dbf0b98d797c3ed201d2b010f9a02f1f6f078e24ed7f8e62f0e2f0e15d",
+            "transcripts": "test.tsv"
+          },
+          {
+            "name": "common_voice_hi_23795241.mp3",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/hi/test/hi_test_0.tar?download=true&clip=common_voice_hi_23795241.mp3",
+            "offset": 60416,
+            "size": 30573,
+            "sha256": "79c026b23f4e306569d0bde95d313da1dae767059a6977a9213fa68fa1059420",
+            "transcripts": "test.tsv"
+          },
+          {
+            "name": "common_voice_hi_23795243.mp3",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/hi/test/hi_test_0.tar?download=true&clip=common_voice_hi_23795243.mp3",
+            "offset": 91648,
+            "size": 23661,
+            "sha256": "b17c92ef10daaa02db512b9233873203775d1007332be2479f3a8636bd494ae9",
+            "transcripts": "test.tsv"
+          },
+          {
+            "name": "common_voice_hi_23795244.mp3",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/hi/test/hi_test_0.tar?download=true&clip=common_voice_hi_23795244.mp3",
+            "offset": 116224,
+            "size": 31725,
+            "sha256": "23ee163af01b6c9bff5d27f11fd1a7d61e4dc6352a8f5e89cca508539122c30b",
+            "transcripts": "test.tsv"
+          },
+          {
+            "name": "test.tsv",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/transcript/hi/test.tsv",
+            "size": 1209788,
+            "sha256": "c9a17adc1116c2960df0068656c28e9e9d37578a3797c10ed3d7d0d314c3df33"
+          }
+        ]
+      }
+    },
+    {
+      "id": "common-voice-22-abx-zh",
+      "title": "Common Voice 22.0 test set, four approved zh-CN recordings for the ABX listening evaluation",
+      "languages": ["zh"],
+      "licence": "CC0-1.0",
+      "licenceUrl": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/blob/ae911de250fe9375d08e2daa2105b671d659d446/README.md#licensing-information",
+      "licenceQuote": "Public Domain, CC-0",
+      "licenceChecked": "2026-11-28",
+      "redistribution": true,
+      "citation": "Mozilla Common Voice Corpus 22.0, zh-CN test split (pinned mirror). https://huggingface.co/datasets/fsicoli/common_voice_22_0/blob/ae911de250fe9375d08e2daa2105b671d659d446/README.md",
+      "source": {
+        "kind": "files",
+        "files": [
+          {
+            "name": "common_voice_zh-CN_18524189.mp3",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/zh-CN/test/zh-CN_test_0.tar?download=true&clip=common_voice_zh-CN_18524189.mp3",
+            "offset": 1024,
+            "size": 25965,
+            "sha256": "280cf5978858aaa83d36234533e93c6afd7a31f98ad053609983b0891dad0e4e",
+            "transcripts": "test.tsv"
+          },
+          {
+            "name": "common_voice_zh-CN_18532640.mp3",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/zh-CN/test/zh-CN_test_0.tar?download=true&clip=common_voice_zh-CN_18532640.mp3",
+            "offset": 27648,
+            "size": 40557,
+            "sha256": "ecbf7aef7ce5197fbc9a2eaf1bc59fab51e3e77dc630bec63eb0e149566cd35a",
+            "transcripts": "test.tsv"
+          },
+          {
+            "name": "common_voice_zh-CN_18532644.mp3",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/zh-CN/test/zh-CN_test_0.tar?download=true&clip=common_voice_zh-CN_18532644.mp3",
+            "offset": 69120,
+            "size": 35757,
+            "sha256": "c3afa6564d5b8a6db1db3e42259012cc743ed583ccaf3d8f87df1718d01c9a3d",
+            "transcripts": "test.tsv"
+          },
+          {
+            "name": "common_voice_zh-CN_18535254.mp3",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/zh-CN/test/zh-CN_test_0.tar?download=true&clip=common_voice_zh-CN_18535254.mp3",
+            "offset": 314368,
+            "size": 29805,
+            "sha256": "7ff7772a2a1a80851b718e1d7f23535a8938135ed786a4666c9025cd22247c0a",
+            "transcripts": "test.tsv"
+          },
+          {
+            "name": "test.tsv",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/transcript/zh-CN/test.tsv",
+            "size": 3180270,
+            "sha256": "a9aceaa8fb1e771ae20b8b162603cf0891e1acb2585dc95c26e0020a11621268"
+          }
+        ]
+      }
     }
   ]
 }

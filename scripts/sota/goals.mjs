@@ -224,15 +224,18 @@ function speed({ performance = {}, app = {}, device = {} }) {
       .filter(({ task }) => task === 'synthesis')
       .map(({ tier }) => tier)
   );
-  const evidence = `${tiers.size || '—'} tiers, first sound ${fixed(firstSound)} s, benchmark ${fixed(cpuSeconds)} s`;
   const sameRun =
     performance.runner &&
     performance.runner === app.runner &&
     performance.runner === device.runner;
   const measured = [firstSound, cpuSeconds, longestSlice].every(finite);
+  const coverage =
+    tiers.size === 9 && measured && sameRun
+      ? 'one device class'
+      : 'incomplete same-runner measurements';
   return decision(
-    tiers.size === 9 && measured && sameRun ? MET : MISSING,
-    evidence
+    MISSING,
+    `${tiers.size || '—'} tiers, first sound ${fixed(firstSound)} s, benchmark ${fixed(cpuSeconds)} s, longest slice ${fixed(longestSlice)} s (${coverage})`
   );
 }
 
@@ -390,7 +393,13 @@ export const GOALS = [
     'Select precision with a silent background startup benchmark',
     'Measure benchmark CPU and longest slice and verify that the UI stays responsive',
     'e',
-    missing,
+    ({ device }) =>
+      decision(
+        MISSING,
+        device
+          ? `Benchmark ${fixed(device.cpuSeconds)} s CPU, longest slice ${fixed(device.longestSlice)} s. UI responsiveness not measured`
+          : MISSING
+      ),
   ],
   [
     'adaptive',
