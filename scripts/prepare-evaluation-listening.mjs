@@ -240,11 +240,11 @@ function studyConditions(studies, source, build) {
       'reference',
       'Golden fixture or registered source',
       commit,
-      'Public-domain reader',
+      'Public-domain or CC0 speaker',
       build,
     ]);
   }
-  if (!abx && !intelligibility) {
+  if (!abx && !intelligibility && id !== 'sota-sounds') {
     rows.push([
       'anchor35 / anchor70',
       'listening-test.mjs',
@@ -518,6 +518,7 @@ async function buildStudy(
       );
     }
   } else if (projectOnly) {
+    ensure(study.sentences.length, `${study.id} has no verified references`);
     renderProjectSpeech(study, dir, harness, api);
   } else {
     if (study.id.startsWith('sota-abx-')) {
@@ -537,7 +538,19 @@ async function buildStudy(
     for (const entry of study.sentences) {
       sentences.push(await materialize(entry, root, assets, api));
     }
-    harness.buildStimuli({ ...study, sentences }, dir, console.log);
+    const config = harness.buildStimuli(
+      { ...study, sentences },
+      dir,
+      console.log
+    );
+    if (study.id === 'sota-sounds') {
+      for (const { conditions } of config.trials) {
+        for (const anchor of Object.keys(harness.ANCHORS)) {
+          delete conditions[anchor];
+        }
+      }
+      writeFileSync(join(dir, 'config.js'), harness.configSource(config));
+    }
     for (const name of ['app.js', 'index.html', 'styles.css']) {
       copyFileSync(
         join(root, 'examples/listening-test', name),

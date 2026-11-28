@@ -153,7 +153,11 @@ function specs(study) {
         {
           id: row.id,
           type,
-          conditions: ['reference', 'anchor35', 'anchor70', ...names],
+          conditions: [
+            'reference',
+            ...(study.id === 'sota-sounds' ? [] : ['anchor35', 'anchor70']),
+            ...names,
+          ],
         },
       ];
     }

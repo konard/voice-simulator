@@ -76,7 +76,9 @@ describe('public evaluation', () => {
       ).toThrow(/source URL and quote/u);
     }
   });
+});
 
+describe('listening responses', () => {
   it('rejects unexpected fields in anonymous answers', () => {
     const id = 'sota-abx-en';
     const variants = [[{ id: 'en-01', type: 'abx' }]];
@@ -108,6 +110,51 @@ describe('public evaluation', () => {
     expect(() => validateResult(response, id, variants)).toThrow(
       /unexpected field "email"/u
     );
+  });
+
+  it('accepts isolated-sound answers with the study’s seven conditions', () => {
+    const id = 'sota-sounds';
+    const alternatives = [
+      'studio',
+      'minimal',
+      'espeak-ng',
+      'klatt',
+      'pink-trombone',
+      'vocaltractlab',
+    ];
+    const order = ['reference', ...alternatives];
+    const study = {
+      id,
+      sentences: [
+        {
+          id: 'a',
+          extra: Object.fromEntries(
+            alternatives.map((name) => [name, `${name}.wav`])
+          ),
+        },
+      ],
+    };
+    const trial = {
+      id: 'a',
+      type: 'mushra',
+      order,
+      ratings: Object.fromEntries(order.map((name) => [name, 95])),
+      plays: Object.fromEntries(order.map((name) => [name, 1])),
+      seconds: 14,
+    };
+    const response = {
+      schema: 1,
+      test: id,
+      listener: 'abcdef12',
+      seed: 1,
+      date: ['2026', '11', '28'].join('-'),
+      headphones: true,
+      nativeLanguage: 'en',
+      trials: [trial],
+    };
+    expect(
+      analyzeStudy(id, [study], [['response.json', response]]).listeners
+    ).toBe(1);
   });
 
   it('weights word errors by the reference word count of each sentence', () => {
@@ -152,7 +199,9 @@ describe('public evaluation', () => {
     );
     expect(report.wer.studio.mean).toBe(0.25);
   });
+});
 
+describe('public claims', () => {
   it('fails on an unsupported claim and accepts a link to the report', () => {
     const folder = mkdtempSync(join(tmpdir(), 'voice-claims-'));
     try {

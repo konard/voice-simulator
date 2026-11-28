@@ -589,6 +589,40 @@
       }
     },
     {
+      "id": "freesound-antoinevg-vowels",
+      "title": "Three sustained vowels from antoinevg's Vowels pack",
+      "languages": ["en"],
+      "licence": "CC0-1.0",
+      "licenceUrl": "https://freesound.org/people/antoinevg/packs/20716/",
+      "licenceQuote": "Creative Commons 0",
+      "licenceChecked": "2026-11-28",
+      "redistribution": true,
+      "citation": "antoinevg, Vowels. CC0 marked per sound at https://freesound.org/people/antoinevg/sounds/368728/, https://freesound.org/people/antoinevg/sounds/368727/ and https://freesound.org/people/antoinevg/sounds/368729/.",
+      "source": {
+        "kind": "files",
+        "files": [
+          {
+            "name": "a-110.mp3",
+            "url": "https://cdn.freesound.org/previews/368/368728_6763637-hq.mp3",
+            "size": 98946,
+            "sha256": "b51826c43bd3ab1716c35182cdc75e72e6f5327aaa07605aa7a4303b6ef18795"
+          },
+          {
+            "name": "e-110.mp3",
+            "url": "https://cdn.freesound.org/previews/368/368727_6763637-hq.mp3",
+            "size": 99992,
+            "sha256": "cfa67657245a8ca2810b05c270bb99a509e5c75055646a312d6f9e68d8dd2aa4"
+          },
+          {
+            "name": "u-110.mp3",
+            "url": "https://cdn.freesound.org/previews/368/368729_6763637-hq.mp3",
+            "size": 92261,
+            "sha256": "08680d281e2de2a2eb0af29a393b5b4c573c1bc89c01b6af8900fd259262b11f"
+          }
+        ]
+      }
+    },
+    {
       "id": "common-voice-22-abx-en",
       "title": "Common Voice 22.0 test set, four approved en recordings for the ABX listening evaluation",
       "languages": ["en"],
