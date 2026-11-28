@@ -227,11 +227,32 @@ function copyTrack(data) {
 }
 
 function roundtrip(data) {
+  const rows = data.roundtrip ?? [];
+  const failed = rows.filter(
+    ({ lang, wer, cer }) => (lang === 'zh' ? cer : wer) > 0
+  );
+  if (failed.length) {
+    return decision(
+      NOT_MET,
+      `${failed.length}/${rows.length} telephone language rows had text errors (target 0%)`
+    );
+  }
   const failure = certified(data, 'synthesis', 'quality', 'wer8k');
   if (failure.status === NOT_MET) {
     return failure;
   }
   return decision(MISSING, failure.evidence);
+}
+
+function heavy({ workflowTiming }) {
+  const { all, pullRequest } = workflowTiming ?? {};
+  if (!all?.files || !finite(all.seconds)) {
+    return decision();
+  }
+  const manual = `Manual suite ran ${all.files} files in ${all.seconds} s (exit ${all.exitCode})`;
+  return pullRequest?.conclusion === 'success' && finite(pullRequest.seconds)
+    ? decision(MET, `${manual}. PR checks passed in ${pullRequest.seconds} s`)
+    : decision(MISSING, manual);
 }
 
 function recognition(data) {
@@ -475,7 +496,7 @@ export const GOALS = [
     'Run expensive checks manually and keep PR checks fast',
     'Complete the unbounded all-suite run and record the PR run',
     'a',
-    missing,
+    heavy,
   ],
   [
     'speaking-distance',

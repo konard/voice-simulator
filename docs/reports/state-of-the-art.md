@@ -10,6 +10,8 @@ Heavy checks on the evaluation commit: [all](https://github.com/konard/voice-sim
 
 ## Part A. Objective quality
 
+The [unbounded manual run](https://github.com/konard/voice-simulator/actions/runs/46172293455) used `LOWEST_PARALLEL=4 npm run test:heavy -- --suite all`. The test step took 7555 seconds. 18/30 test files passed and the command exited 1. The [PR workflow](https://github.com/konard/voice-simulator/actions/runs/46182415299) on `0004136c89b0dcd3f718e15972b0a9713614c3bb` finished in 558 seconds with conclusion `success`. Run `gh run view 46182415299 --json headSha,conclusion,createdAt,updatedAt` to retrieve its timing.
+
 Commit `2089515a42880ea7f6fdc66c2d395bd3dd630e4d`. CPU Intel(R) Xeon(R) 6975P-C. Command `node experiments/issue-83-evaluation.mjs --mode quality (node scripts/quality-report.mjs --tiers telephone,narrowband,wideband,minimal,low,medium,high,ultra,studio --baseline docs/reports/baseline-quality.json --detailed --out reports/heavy)`.
 
 Commit `2089515a42880ea7f6fdc66c2d395bd3dd630e4d`. CPU AMD EPYC Processor (with IBPB). Command `node experiments/issue-83-evaluation.mjs --mode quality --tiers reference (node scripts/quality-report.mjs --tiers reference --baseline docs/reports/baseline-quality.json --detailed --out reports/heavy)`.
@@ -319,7 +321,30 @@ AISHELL-3 Mandarin tone error: 149/6088 (2.4%).
 
 ## Part D. Lowest-settings matrix
 
-**not measured** at the evaluation commit.
+Commit `2089515a42880ea7f6fdc66c2d395bd3dd630e4d`. CPU Intel(R) Xeon(R) 6975P-C. Command `node scripts/run-heavy.mjs --suite lowest`.
+
+| Row | quality | js-1 | rust-1 | memory |
+| --- | --- | --- | --- | --- |
+| synthesis | certified | certified | certified | [failed](https://github.com/konard/voice-simulator/issues/173) |
+| recognition | certified | certified | certified | [failed](https://github.com/konard/voice-simulator/issues/173) |
+| streaming | certified | certified | certified | [failed](https://github.com/konard/voice-simulator/issues/173) |
+| voice-fit | certified | certified | certified | certified |
+| session | certified | certified | certified | [failed](https://github.com/konard/voice-simulator/issues/173) |
+| copy | [failed](https://github.com/konard/voice-simulator/issues/178) | certified | certified | [failed](https://github.com/konard/voice-simulator/issues/173) |
+| modes | certified | certified | certified | [failed](https://github.com/konard/voice-simulator/issues/173) |
+| app | certified | certified | — | — |
+
+| Row | Column | Failed metric | Value | Limit |
+| --- | --- | --- | --- | --- |
+| synthesis | memory | peakRssMb | 394.785 | 256 |
+| recognition | memory | peakRssMb | 393.367 | 256 |
+| streaming | memory | peakRssMb | 316.699 | 256 |
+| session | memory | peakRssMb | 267.434 | 256 |
+| copy | quality | f0RmseSemitones | 4.734 | 1.5 |
+| copy | quality | timingErrorMs | 305.2 | 30 |
+| copy | quality | phonemeAgreement | 0.363 | 0.9 |
+| copy | memory | peakRssMb | 400.918 | 256 |
+| modes | memory | peakRssMb | 333.859 | 256 |
 
 Published [lowest-settings certification](lowest-settings.md), with its original matrix.
 
@@ -335,6 +360,15 @@ Commit `afdb237be16c0e0f4e59fd156bc0c80cc58228a2`. CPU AMD EPYC 7763 64-Core Pro
 | copy | [failed](https://github.com/konard/voice-simulator/issues/178) | certified | certified | certified |
 | modes | certified | certified | certified | certified |
 | app | certified | certified | — | — |
+
+The manual run also measured synthetic telephone round trips. The target is zero word error, or zero character error for Mandarin. Command `npm run test:heavy -- --suite all` (file `roundtrip-sentences.test.js`; also available as `--suite roundtrip`).
+
+| Language | Tier | Cases | WER | CER |
+| --- | --- | --- | --- | --- |
+| en | telephone | 40 | 26.1% | 14% |
+| ru | telephone | 40 | 55.2% | 21.5% |
+| hi | telephone | 40 | 32.7% | 18.8% |
+| zh | telephone | 40 | — | 36.6% |
 
 ## Part E. Speed
 
@@ -425,8 +459,8 @@ The app, device benchmark and evaluation RTF came from runner `46173728547-1`.
 | Keep a JavaScript reference and fallback | not measured. [Part E](#part-e-speed) | not measured | [Issue #207](https://github.com/konard/voice-simulator/issues/207) |
 | Select precision with a silent background startup benchmark | Benchmark 0.247 s CPU, longest slice 0.146 s. UI responsiveness not measured. [Part E](#part-e-speed) | not measured | [Issue #208](https://github.com/konard/voice-simulator/issues/208) |
 | Adapt precision mid-utterance without clicks or gaps | not measured. [Part E](#part-e-speed) | not measured | [Issue #209](https://github.com/konard/voice-simulator/issues/209) |
-| Use all available cores and run on one core | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | [Issue #210](https://github.com/konard/voice-simulator/issues/210) |
-| Run expensive checks manually and keep PR checks fast | not measured. [Part A](#part-a-objective-quality) | not measured | [Issue #211](https://github.com/konard/voice-simulator/issues/211) |
+| Use all available cores and run on one core | 7/30 cells failed. [Part D](#part-d-lowest-settings-matrix) | not met | [Issue #210](https://github.com/konard/voice-simulator/issues/210) |
+| Run expensive checks manually and keep PR checks fast | Manual suite ran 30 files in 7555 s (exit 1). PR checks passed in 558 s. [Part A](#part-a-objective-quality) | met | — |
 | Measure spectral, pitch, formant and timing distance to real speech | 40/40 full language/tier measurements. [Part A](#part-a-objective-quality) | met | — |
 | Measure intelligibility with people and the recogniser | 0/4 languages with a powered human test. [Part B](#part-b-listening-tests) | not measured | [Issue #212](https://github.com/konard/voice-simulator/issues/212) |
 | Measure naturalness in blind comparisons | 0/4 languages with powered comparisons. [Part B](#part-b-listening-tests) | not measured | [Issue #213](https://github.com/konard/voice-simulator/issues/213) |
@@ -434,7 +468,7 @@ The app, device benchmark and evaluation RTF came from runner `46173728547-1`.
 | Measure phoneme, syllable, word and character error rates | 28 dataset/level rows with partial coverage. [Part C](#part-c-recognition-accuracy) | not measured | [Issue #214](https://github.com/konard/voice-simulator/issues/214) |
 | Measure language identification including mixed speech | FLEURS medium 25/87 (28.7%). Benchmark floor 50%. Mixed speech not measured. [Part C](#part-c-recognition-accuracy) | not met | [Issue #215](https://github.com/konard/voice-simulator/issues/215) |
 | Measure synthetic parameter recovery and real copy distance | 48/48 copy rows missed a gate. [Part B](#part-b-listening-tests) | not met | [Issue #216](https://github.com/konard/voice-simulator/issues/216) |
-| Recover the original text in every language, mode and tier | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | [Issue #217](https://github.com/konard/voice-simulator/issues/217) |
+| Recover the original text in every language, mode and tier | 4/4 telephone language rows had text errors (target 0%). [Part D](#part-d-lowest-settings-matrix) | not met | [Issue #217](https://github.com/konard/voice-simulator/issues/217) |
 | Measure RTF, time to first sound and benchmark cost | 9 tiers, first sound 0.858 s, benchmark 0.247 s, longest slice 0.146 s (one device class). [Part E](#part-e-speed) | not measured | [Issue #218](https://github.com/konard/voice-simulator/issues/218) |
 | Report every number with its script, data and commit | not measured. [Part E](#part-e-speed) | not measured | [Issue #219](https://github.com/konard/voice-simulator/issues/219) |
 | People cannot tell the voice from a recording (en) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](#part-b-listening-tests) | not measured | [Issue #220](https://github.com/konard/voice-simulator/issues/220) |

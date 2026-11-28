@@ -74,6 +74,50 @@ describe('public evaluation', () => {
     expect(buildReport(inputs).data.qualityRows.length).toBe(1);
   });
 
+  it('reports completed workflow timings and measured lowest-settings failures', () => {
+    const inputs = fixtures();
+    inputs.workflowTiming = {
+      all: {
+        commit: inputs.commit,
+        run: 100,
+        seconds: 7555,
+        files: 30,
+        passed: 18,
+        exitCode: 1,
+      },
+      pullRequest: {
+        commit: 'pull-request-revision',
+        run: 101,
+        seconds: 558,
+        conclusion: 'success',
+      },
+    };
+    inputs.lowest = {
+      commit: inputs.commit,
+      cells: {
+        synthesis: {
+          memory: {
+            status: 'failed',
+            metrics: { peakRssMb: { value: 390, limit: 256, pass: false } },
+          },
+        },
+      },
+    };
+    inputs.roundtrip = [{ lang: 'zh', tier: 'telephone', cases: 40, cer: 0.3 }];
+    const { data, markdown } = buildReport(inputs);
+    expect(data.goals.find(({ id }) => id === 'heavy').status).toBe('met');
+    expect(data.goals.find(({ id }) => id === 'roundtrip').status).toBe(
+      'not met'
+    );
+    expect(markdown).toContain('18/30 test files passed');
+    expect(markdown).toContain(
+      '| synthesis | memory | peakRssMb | 390 | 256 |'
+    );
+    expect(markdown).toContain('| zh | telephone | 40 | — | 30% |');
+    inputs.workflowTiming.all.commit = 'previous';
+    expect(buildReport(inputs).data.workflowTiming).toBe(undefined);
+  });
+
   it('labels the neural yardstick without using it in decisions', () => {
     const inputs = fixtures();
     expect(buildReport(inputs).markdown).toContain(

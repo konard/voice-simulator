@@ -122,6 +122,7 @@ export function buildReport(inputs = {}) {
   const recognitionNarrow = pinned(inputs.recognitionNarrow);
   const copy = pinned(inputs.copy);
   const lowestSource = pinned(inputs.lowest);
+  const allChecks = pinned(inputs.workflowTiming?.all);
   const publishedLowest = inputs.publishedLowest;
   const app =
     pinned(inputs.app) ?? (lowestSource?.runs?.app ? lowestSource : undefined);
@@ -135,6 +136,10 @@ export function buildReport(inputs = {}) {
     commit,
     seed: 1,
     runs: inputs.runs,
+    workflowTiming: allChecks && {
+      all: allChecks,
+      pullRequest: inputs.workflowTiming.pullRequest,
+    },
     quality: qualitySource,
     qualityRows: qualityRows(qualitySource, baseline, qualitySupplement),
     baseline,
@@ -149,6 +154,7 @@ export function buildReport(inputs = {}) {
     copy,
     copyStages: copy && inputs.copyStages,
     lowest: lowestSource,
+    roundtrip: lowestSource && inputs.roundtrip,
     publishedLowest,
     app,
     device,
@@ -220,6 +226,7 @@ function loadInputs(heavy, docs) {
   const fit = fromHeavy('copy-voice-fit');
   const session = fromHeavy('copy-voice-session');
   const refinement = fromHeavy('copy-refinement');
+  const roundtrip = fromHeavy('roundtrip');
   if (!/^[0-9a-f]{40}$/u.test(evaluation?.commit)) {
     throw new Error('evaluation.json needs a full main commit SHA');
   }
@@ -253,6 +260,18 @@ function loadInputs(heavy, docs) {
       },
     },
     lowest: fromHeavy('lowest-settings'),
+    roundtrip: roundtrip?.groups
+      .filter(
+        ({ set, tier, presets }) =>
+          set === 'main' && tier === 'telephone' && presets.length > 1
+      )
+      .map(({ lang, tier, items, stats }) => ({
+        lang,
+        tier,
+        cases: items.length,
+        wer: stats.wer?.rate,
+        cer: stats.cer?.rate,
+      })),
     app: fromHeavy('app-evaluation'),
     publishedLowest: fromDocs('lowest-settings'),
     performance: fromHeavy('performance-tiers'),

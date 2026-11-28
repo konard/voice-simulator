@@ -11,6 +11,22 @@
     "detailed quality": 46174359171,
     "same-runner speed": 46173728547
   },
+  "workflowTiming": {
+    "all": {
+      "commit": "2089515a42880ea7f6fdc66c2d395bd3dd630e4d",
+      "run": 46172293455,
+      "files": 30,
+      "passed": 18,
+      "seconds": 7555,
+      "exitCode": 1
+    },
+    "pullRequest": {
+      "commit": "0004136c89b0dcd3f718e15972b0a9713614c3bb",
+      "run": 46182415299,
+      "seconds": 558,
+      "conclusion": "success"
+    }
+  },
   "gaps": {
     "recording": "https://github.com/konard/voice-simulator/issues/192",
     "quality-claim": "https://github.com/konard/voice-simulator/issues/193",

@@ -122,10 +122,26 @@ function qualityCell(measurement, scale) {
 }
 
 export function objective(data) {
+  const { all, pullRequest } = data.workflowTiming ?? {};
+  const workflow =
+    all &&
+    [
+      `The [unbounded manual run](https://github.com/konard/voice-simulator/actions/runs/${all.run}) used \`LOWEST_PARALLEL=4 npm run test:heavy -- --suite all\`. The test step took ${all.seconds} seconds. ${all.passed}/${all.files} test files passed and the command exited ${all.exitCode}.`,
+      pullRequest &&
+        `The [PR workflow](https://github.com/konard/voice-simulator/actions/runs/${pullRequest.run}) on \`${pullRequest.commit}\` finished in ${pullRequest.seconds} seconds with conclusion \`${pullRequest.conclusion}\`. Run \`gh run view ${pullRequest.run} --json headSha,conclusion,createdAt,updatedAt\` to retrieve its timing.`,
+    ]
+      .filter(Boolean)
+      .join(' ');
   if (!data.qualityRows.length) {
-    return `**${MISSING}** at the evaluation commit. [Golden-set baseline](baseline-quality.md).`;
+    return [
+      `**${MISSING}** at the evaluation commit. [Golden-set baseline](baseline-quality.md).`,
+      workflow,
+    ]
+      .filter(Boolean)
+      .join('\n\n');
   }
   return [
+    workflow,
     provenance(data.provenance.quality),
     provenance(data.provenance.qualitySupplement),
     'Language and tier means. Parentheses give the change from the [golden-set baseline](baseline-quality.md) at the same sample count. **Worse** marks a regression. A dash in parentheses indicates a missing historical value. The frozen baseline covers minimal, low, medium, high, ultra and studio. For pitch bias the ideal is 0 cents and for duration ratio the ideal is 1. Render time and RTF depend on the hardware.',
@@ -461,6 +477,24 @@ export function lowest(data) {
       provenance(data.provenance.lowest),
       matrix(data.lowest).join('\n')
     );
+    const failed = Object.entries(data.lowest.cells).flatMap(([row, cells]) =>
+      Object.entries(cells).flatMap(([column, cell]) =>
+        Object.entries(cell.metrics ?? {})
+          .filter(([, metric]) => metric.pass === false)
+          .map(([metric, { value, limit }]) => [
+            row,
+            column,
+            metric,
+            fixed(value),
+            fixed(limit),
+          ])
+      )
+    );
+    if (failed.length) {
+      lines.push(
+        table(['Row', 'Column', 'Failed metric', 'Value', 'Limit'], failed)
+      );
+    }
   } else {
     lines.push('**not measured** at the evaluation commit.');
   }
@@ -472,6 +506,21 @@ export function lowest(data) {
       'Published [lowest-settings certification](lowest-settings.md), with its original matrix.',
       provenance(data.provenance.publishedLowest),
       matrix(data.publishedLowest).join('\n')
+    );
+  }
+  if (data.roundtrip?.length) {
+    lines.push(
+      'The manual run also measured synthetic telephone round trips. The target is zero word error, or zero character error for Mandarin. Command `npm run test:heavy -- --suite all` (file `roundtrip-sentences.test.js`; also available as `--suite roundtrip`).',
+      table(
+        ['Language', 'Tier', 'Cases', 'WER', 'CER'],
+        data.roundtrip.map(({ lang, tier, cases, wer, cer }) => [
+          lang,
+          tier,
+          cases,
+          lang === 'zh' ? '—' : percent(wer),
+          percent(cer),
+        ])
+      )
     );
   }
   return lines.filter(Boolean).join('\n\n');
