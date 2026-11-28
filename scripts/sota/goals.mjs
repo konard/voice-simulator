@@ -180,6 +180,54 @@ function copy(data) {
   );
 }
 
+function copyFit(data) {
+  const failed = data.copyStages?.gates?.find(({ passed }) => !passed);
+  return failed
+    ? decision(
+        NOT_MET,
+        `${failed.mode} ${failed.metric} ${fixed(failed.measured, 4)} (target ${failed.comparison} ${fixed(failed.limit, 4)})`
+      )
+    : certified(data, 'voice-fit', 'quality', 'vocalTractLengthError');
+}
+
+function copyPasses(data) {
+  const { refinement, session } = data.copyStages ?? {};
+  if (!refinement && !session) {
+    return decision();
+  }
+  return decision(
+    session?.golden && session.passed < session.golden ? NOT_MET : MISSING,
+    [
+      refinement &&
+        `${refinement.improved}/${refinement.total} recordings improved in LSD`,
+      session?.golden &&
+        `${session.passed}/${session.golden} met the distance gate`,
+    ]
+      .filter(Boolean)
+      .join('. ')
+  );
+}
+
+function copyStability(data) {
+  const session = data.copyStages?.session;
+  return session?.synthetic && session.converged < session.synthetic
+    ? decision(
+        NOT_MET,
+        `${session.converged}/${session.synthetic} synthetic sessions converged`
+      )
+    : certified(data, 'session', 'quality', 'stable');
+}
+
+function copyTrack(data) {
+  const changes = data.copyStages?.session?.speakerChanges;
+  return changes && !changes.some((time) => time >= 12 && time <= 16)
+    ? decision(
+        NOT_MET,
+        `${changes.length} speaker changes detected. Expected one at 12–16 s`
+      )
+    : decision();
+}
+
 function roundtrip(data) {
   const failure = certified(data, 'synthesis', 'quality', 'wer8k');
   if (failure.status === NOT_MET) {
@@ -328,15 +376,15 @@ export const GOALS = [
     'copy-passes',
     'Copy a voice in several mutually refining passes',
     'Measure fit and inversion passes together on real voices',
-    'd',
-    missing,
+    'b',
+    copyPasses,
   ],
   [
     'copy-fit',
     'Fit the head, folds and articulation habits',
     'Measure all three parameter groups against known parameters',
-    'd',
-    (data) => certified(data, 'voice-fit', 'quality', 'vocalTractLengthError'),
+    'b',
+    copyFit,
   ],
   [
     'copy-invert',
@@ -349,15 +397,15 @@ export const GOALS = [
     'copy-stability',
     'Refine both estimates until stable',
     'All lowest-settings voice sessions reach stability',
-    'd',
-    (data) => certified(data, 'session', 'quality', 'stable'),
+    'b',
+    copyStability,
   ],
   [
     'copy-track',
     'Use the fitted voice for synthesis and follow the speaker',
     'Measure synthesis and recognition for held-out speech by the fitted speaker',
-    'd',
-    missing,
+    'b',
+    copyTrack,
   ],
   [
     'copy-recording',

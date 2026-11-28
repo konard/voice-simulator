@@ -146,6 +146,7 @@ export function buildReport(inputs = {}) {
       recognitionSource
     ),
     copy,
+    copyStages: copy && inputs.copyStages,
     lowest: lowestSource,
     publishedLowest,
     app,
@@ -192,13 +193,14 @@ function publicData(data) {
     },
     copy: copy && {
       rows: copy.rows.map(
-        ({ id, tier, mcd, f0, timingError, phonemeAgreement }) => ({
+        ({ id, tier, mcd, lsd, f0, timingError, phonemes }) => ({
           id,
           tier,
           mcd,
+          lsd,
           f0,
           timingError,
-          phonemeAgreement,
+          phonemes,
         })
       ),
     },
@@ -213,6 +215,9 @@ function loadInputs(heavy, docs) {
   const fromDocs = (name) => read(resolve(docs, `${name}.json`));
   const evaluation = fromDocs('evaluation');
   const standardQuality = fromHeavy('baseline-quality');
+  const fit = fromHeavy('copy-voice-fit');
+  const session = fromHeavy('copy-voice-session');
+  const refinement = fromHeavy('copy-refinement');
   if (!/^[0-9a-f]{40}$/u.test(evaluation?.commit)) {
     throw new Error('evaluation.json needs a full main commit SHA');
   }
@@ -228,6 +233,22 @@ function loadInputs(heavy, docs) {
     recognition: fromHeavy('recognition-benchmark'),
     recognitionNarrow: fromHeavy('recognition-8khz'),
     copy: fromHeavy('copy-synthesis'),
+    copyStages: (fit || session || refinement) && {
+      gates: fit?.gates,
+      refinement: refinement && {
+        improved: refinement.improved,
+        total: refinement.rows.length,
+      },
+      session: session && {
+        converged: session.synthetic.filter(({ converged }) => converged)
+          .length,
+        synthetic: session.synthetic.length,
+        passed: session.golden.filter(({ passed }) => passed).length,
+        golden: session.golden.length,
+        speakerChanges: session.speakerChange.changes,
+        telephoneCpu: session.realtime.cpu,
+      },
+    },
     lowest: fromHeavy('lowest-settings'),
     app: fromHeavy('app-evaluation'),
     publishedLowest: fromDocs('lowest-settings'),

@@ -139,7 +139,127 @@ Intelligibility reports the mean of per-listener word error rates with listener-
 
 [Copy synthesis methods and previous measurements](copy-synthesis.md).
 
-**not measured** at the evaluation commit.
+Commit `2089515a42880ea7f6fdc66c2d395bd3dd630e4d`. Command `npm run test:heavy -- --suite copy`.
+
+| Recording | Tier | MCD (dB) | LSD (dB) | f0 RMSE (cents) | Voicing error | Timing (ms) | Phone error rate |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| en-01 | medium | 60.842 | 9.267 | 414.103 | 24.9% | 656 | 90.9% |
+| en-01 | studio | 53.566 | 8.825 | 501.379 | 20.6% | 878 | 90.9% |
+| en-02 | medium | 80.958 | 12.851 | 218.64 | 31.5% | 180 | 81.6% |
+| en-02 | studio | 75.999 | 12.937 | 399.719 | 30.1% | 218.889 | 81.6% |
+| en-03 | medium | 75.086 | 10.732 | 406.643 | 17.7% | 856.667 | 86% |
+| en-03 | studio | 76.004 | 11.133 | 466.086 | 23.7% | 405 | 86% |
+| en-04 | medium | 74.441 | 12.808 | 765.244 | 39.7% | 146.667 | 82.1% |
+| en-04 | studio | 70.963 | 12.296 | 810.569 | 40.1% | 102.5 | 82.1% |
+| en-05 | medium | 57.027 | 8.524 | 777.499 | 24.9% | 140.667 | 84.1% |
+| en-05 | studio | 59.848 | 8.818 | 784.375 | 23.3% | 239.231 | 84.1% |
+| en-06 | medium | 58.093 | 12.718 | 705.161 | 25.5% | 353 | 86% |
+| en-06 | studio | 60.245 | 12.674 | 623.342 | 24% | 543.5 | 86% |
+| ru-01 | medium | 59.555 | 10.13 | 786.032 | 29.5% | 177.143 | 96.3% |
+| ru-01 | studio | 59.628 | 10.81 | 784.282 | 31.2% | 211.429 | 96.3% |
+| ru-02 | medium | 52.549 | 8.926 | 471.921 | 23.6% | 459.231 | 76% |
+| ru-02 | studio | 53.868 | 9.081 | 652.351 | 23.8% | 555.455 | 76% |
+| ru-03 | medium | 56.648 | 8.654 | 462.678 | 30.7% | 74.444 | 85.7% |
+| ru-03 | studio | 57.125 | 7.838 | 662.214 | 29% | 50 | 85.7% |
+| ru-04 | medium | 72.166 | 9.735 | 289.856 | 25.4% | 411.25 | 81.4% |
+| ru-04 | studio | 69.103 | 9.889 | 622.355 | 28.1% | 164.583 | 81.4% |
+| ru-05 | medium | 76.433 | 10.914 | 210.347 | 16.1% | 785 | 83.9% |
+| ru-05 | studio | 71.625 | 10.313 | 302.178 | 36.8% | 122.5 | 83.9% |
+| ru-06 | medium | 70.622 | 9.749 | 511.601 | 14.5% | 298.75 | 85.4% |
+| ru-06 | studio | 66.587 | 9.366 | 468.086 | 12.6% | 190.909 | 85.4% |
+| hi-01 | medium | 67.603 | 8.64 | 310.121 | 25.3% | 187.045 | 86.4% |
+| hi-01 | studio | 66.462 | 8.697 | 387.426 | 32.7% | 431.136 | 86.4% |
+| hi-02 | medium | 60.197 | 7.858 | 374.01 | 22.4% | 6.154 | 92.1% |
+| hi-02 | studio | 61.275 | 8.195 | 484.62 | 19.2% | 227.692 | 92.1% |
+| hi-03 | medium | 58.947 | 8.8 | 509.58 | 14.7% | 302.667 | 79.1% |
+| hi-03 | studio | 60.349 | 9.63 | 382.03 | 13.1% | 56.667 | 79.1% |
+| hi-04 | medium | 56.555 | 7.632 | 514.284 | 19.5% | 190 | 71.9% |
+| hi-04 | studio | 56.421 | 7.676 | 648.477 | 18.7% | 361.538 | 71.9% |
+| hi-05 | medium | 55.393 | 7.485 | 359.666 | 19% | 69 | 93.3% |
+| hi-05 | studio | 55.434 | 7.693 | 413.647 | 17.3% | 316.25 | 93.3% |
+| hi-06 | medium | 51.536 | 8.42 | 373.228 | 13.4% | 60 | 81.8% |
+| hi-06 | studio | 52.312 | 8.861 | 252.698 | 13.4% | 77.778 | 81.8% |
+| zh-01 | medium | 73.119 | 11.023 | 693.616 | 33.9% | 445 | 87.9% |
+| zh-01 | studio | 71.789 | 11.358 | 747.103 | 34.9% | 511 | 87.9% |
+| zh-02 | medium | 72.717 | 9.078 | 793.121 | 12.3% | 427.273 | 88% |
+| zh-02 | studio | 71.121 | 8.853 | 623.645 | 16.7% | 941 | 88% |
+| zh-03 | medium | 67.655 | 9.005 | 736.99 | 25.9% | 180 | 86.7% |
+| zh-03 | studio | 68.181 | 9.738 | 528.953 | 27% | 375.455 | 86.7% |
+| zh-04 | medium | 66.811 | 9.252 | 591.506 | 26.1% | 153.333 | 75.8% |
+| zh-04 | studio | 66.111 | 9.194 | 471.183 | 27.5% | 137.273 | 75.8% |
+| zh-05 | medium | 69.432 | 10.254 | 841.795 | 30.4% | 240 | 75% |
+| zh-05 | studio | 68.868 | 9.913 | 697.05 | 29.2% | 175.455 | 75% |
+| zh-06 | medium | 70.636 | 10.332 | 680.411 | 20.1% | 380 | 84.6% |
+| zh-06 | studio | 68.364 | 10.537 | 547.745 | 18% | 235.556 | 84.6% |
+
+| Fit mode | Metric | Measured | Requirement | Pass |
+| --- | --- | --- | --- | --- |
+| transcript | median vocalTractLength error | 0.0066 | <= 0.04 | yes |
+| transcript | median pitch error | 0.0183 | <= 0.02 | yes |
+| transcript | median speechRate error | 0.0199 | <= 0.08 | yes |
+| transcript | median tenseness error | 0.0342 | <= 0.15 | yes |
+| transcript | median breathiness error | 0.0426 | <= 0.2 | yes |
+| transcript | maximum tract error | 0.0245 | <= 0.1 | yes |
+| transcript | tract 3 SD coverage | 20 | >= 16 | yes |
+| no transcript | median vocalTractLength error | 0.0217 | <= 0.06 | yes |
+| no transcript | median pitch error | 0.0138 | <= 0.02 | yes |
+| no transcript | median speechRate error | 0.0924 | <= 0.08 | **no** |
+| no transcript | median tenseness error | 0.0452 | <= 0.15 | yes |
+| no transcript | median breathiness error | 0.0496 | <= 0.2 | yes |
+| no transcript | maximum tract error | 0.075 | <= 0.1 | yes |
+| no transcript | tract 3 SD coverage | 20 | >= 16 | yes |
+| transcript | en-01 distance | 17.9184 | <= 21.8966 | yes |
+| no transcript | en-01 distance | 1.3326 | <= 2.8234 | yes |
+| transcript | en-02 distance | 20.7869 | <= 22.1717 | yes |
+| no transcript | en-02 distance | 1.8018 | <= 2.9536 | yes |
+| transcript | en-03 distance | 20.9203 | <= 25.0962 | yes |
+| no transcript | en-03 distance | 1.9213 | <= 4.5119 | yes |
+| transcript | en-04 distance | 19.3803 | <= 23.1978 | yes |
+| no transcript | en-04 distance | 6.9038 | <= 8.9625 | yes |
+| transcript | en-05 distance | 16.6454 | <= 20.5022 | yes |
+| no transcript | en-05 distance | 6.6058 | <= 9.0671 | yes |
+| transcript | en-06 distance | 19.5303 | <= 22.8762 | yes |
+| no transcript | en-06 distance | 1.771 | <= 3.2744 | yes |
+| transcript | ru-01 distance | 17.654 | <= 20.2697 | yes |
+| no transcript | ru-01 distance | 1.7413 | <= 3.3296 | yes |
+| transcript | ru-02 distance | 17.3452 | <= 20.4764 | yes |
+| no transcript | ru-02 distance | 1.6903 | <= 3.6044 | yes |
+| transcript | ru-03 distance | 17.87 | <= 20.5043 | yes |
+| no transcript | ru-03 distance | 1.9423 | <= 3.2278 | yes |
+| transcript | ru-04 distance | 18.7031 | <= 21.4272 | yes |
+| no transcript | ru-04 distance | 1.9126 | <= 2.8498 | yes |
+| transcript | ru-05 distance | 24.8085 | <= 28.5912 | yes |
+| no transcript | ru-05 distance | 2.0998 | <= 4.2277 | yes |
+| transcript | ru-06 distance | 20.1455 | <= 23.1891 | yes |
+| no transcript | ru-06 distance | 2.1149 | <= 3.1017 | yes |
+| transcript | hi-01 distance | 17.932 | <= 19.9808 | yes |
+| no transcript | hi-01 distance | 1.9094 | <= 3.1321 | yes |
+| transcript | hi-02 distance | 17.2559 | <= 17.8929 | yes |
+| no transcript | hi-02 distance | 1.3089 | <= 2.2372 | yes |
+| transcript | hi-03 distance | 17.354 | <= 20.446 | yes |
+| no transcript | hi-03 distance | 1.8797 | <= 3.3747 | yes |
+| transcript | hi-04 distance | 17.3149 | <= 17.818 | yes |
+| no transcript | hi-04 distance | 1.1707 | <= 3.0228 | yes |
+| transcript | hi-05 distance | 15.4799 | <= 17.133 | yes |
+| no transcript | hi-05 distance | 2.4566 | <= 3.9866 | yes |
+| transcript | hi-06 distance | 16.4524 | <= 16.6843 | yes |
+| no transcript | hi-06 distance | 1.8354 | <= 3.6501 | yes |
+| transcript | zh-01 distance | 20.1626 | <= 24.3035 | yes |
+| no transcript | zh-01 distance | 1.584 | <= 3.1073 | yes |
+| transcript | zh-02 distance | 19.6477 | <= 22.1461 | yes |
+| no transcript | zh-02 distance | 2.348 | <= 3.69 | yes |
+| transcript | zh-03 distance | 18.8013 | <= 24.7046 | yes |
+| no transcript | zh-03 distance | 2.5154 | <= 4.9301 | yes |
+| transcript | zh-04 distance | 18.6224 | <= 25.356 | yes |
+| no transcript | zh-04 distance | 1.7883 | <= 3.3374 | yes |
+| transcript | zh-05 distance | 20.0304 | <= 25.3169 | yes |
+| no transcript | zh-05 distance | 2.1009 | <= 3.5887 | yes |
+| transcript | zh-06 distance | 18.1142 | <= 21.0528 | yes |
+| no transcript | zh-06 distance | 4.0714 | <= 5.8575 | yes |
+
+Refinement reduced log-spectral distance for 19/24 golden recordings.
+
+The multi-pass session met the distance gate on 0/24 golden recordings and converged for 0/4 synthetic voices. It reported 0 speaker changes and used 1.221 CPU seconds on the telephone check.
 
 ## Part C. Recognition accuracy
 
@@ -289,12 +409,12 @@ The app, device benchmark and evaluation RTF came from runner `46173728547-1`.
 | Return timed IPA, language and text from recordings or a microphone | 28 dataset/level rows with partial coverage. [Part C](#part-c-recognition-accuracy) | not measured | [Issue #197](https://github.com/konard/voice-simulator/issues/197) |
 | Recognise and mark the same modes the simulator produces | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | [Issue #198](https://github.com/konard/voice-simulator/issues/198) |
 | Highlight every syllable as it is recognised | not measured. [Part C](#part-c-recognition-accuracy) | not measured | [Issue #199](https://github.com/konard/voice-simulator/issues/199) |
-| Copy a voice in several mutually refining passes | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | [Issue #200](https://github.com/konard/voice-simulator/issues/200) |
-| Fit the head, folds and articulation habits | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | [Issue #201](https://github.com/konard/voice-simulator/issues/201) |
-| Invert the fitted voice to recover movements and phonemes | not measured. [Part B](#part-b-listening-tests) | not measured | [Issue #202](https://github.com/konard/voice-simulator/issues/202) |
-| Refine both estimates until stable | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | [Issue #203](https://github.com/konard/voice-simulator/issues/203) |
-| Use the fitted voice for synthesis and follow the speaker | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | [Issue #204](https://github.com/konard/voice-simulator/issues/204) |
-| Reproduce real words, timing, melody and voice quality | not measured. [Part B](#part-b-listening-tests) | not measured | [Issue #205](https://github.com/konard/voice-simulator/issues/205) |
+| Copy a voice in several mutually refining passes | 19/24 recordings improved in LSD. 0/24 met the distance gate. [Part B](#part-b-listening-tests) | not met | [Issue #200](https://github.com/konard/voice-simulator/issues/200) |
+| Fit the head, folds and articulation habits | no transcript median speechRate error 0.0924 (target <= 0.08). [Part B](#part-b-listening-tests) | not met | [Issue #201](https://github.com/konard/voice-simulator/issues/201) |
+| Invert the fitted voice to recover movements and phonemes | 48/48 copy rows missed a gate. [Part B](#part-b-listening-tests) | not met | [Issue #202](https://github.com/konard/voice-simulator/issues/202) |
+| Refine both estimates until stable | 0/4 synthetic sessions converged. [Part B](#part-b-listening-tests) | not met | [Issue #203](https://github.com/konard/voice-simulator/issues/203) |
+| Use the fitted voice for synthesis and follow the speaker | 0 speaker changes detected. Expected one at 12–16 s. [Part B](#part-b-listening-tests) | not met | [Issue #204](https://github.com/konard/voice-simulator/issues/204) |
+| Reproduce real words, timing, melody and voice quality | 48/48 copy rows missed a gate. [Part B](#part-b-listening-tests) | not met | [Issue #205](https://github.com/konard/voice-simulator/issues/205) |
 | Ship the Rust core in the browser, CLI and server | not measured. [Part E](#part-e-speed) | not measured | [Issue #206](https://github.com/konard/voice-simulator/issues/206) |
 | Keep a JavaScript reference and fallback | not measured. [Part E](#part-e-speed) | not measured | [Issue #207](https://github.com/konard/voice-simulator/issues/207) |
 | Select precision with a silent background startup benchmark | Benchmark 0.247 s CPU, longest slice 0.146 s. UI responsiveness not measured. [Part E](#part-e-speed) | not measured | [Issue #208](https://github.com/konard/voice-simulator/issues/208) |
@@ -307,7 +427,7 @@ The app, device benchmark and evaluation RTF came from runner `46173728547-1`.
 | Compare current acoustic measurements with the first golden baseline | 24/24 full language/tier measurements. [Part A](#part-a-objective-quality) | met | — |
 | Measure phoneme, syllable, word and character error rates | 28 dataset/level rows with partial coverage. [Part C](#part-c-recognition-accuracy) | not measured | [Issue #214](https://github.com/konard/voice-simulator/issues/214) |
 | Measure language identification including mixed speech | FLEURS medium 25/87 (28.7%). Benchmark floor 50%. Mixed speech not measured. [Part C](#part-c-recognition-accuracy) | not met | [Issue #215](https://github.com/konard/voice-simulator/issues/215) |
-| Measure synthetic parameter recovery and real copy distance | not measured. [Part B](#part-b-listening-tests) | not measured | [Issue #216](https://github.com/konard/voice-simulator/issues/216) |
+| Measure synthetic parameter recovery and real copy distance | 48/48 copy rows missed a gate. [Part B](#part-b-listening-tests) | not met | [Issue #216](https://github.com/konard/voice-simulator/issues/216) |
 | Recover the original text in every language, mode and tier | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | [Issue #217](https://github.com/konard/voice-simulator/issues/217) |
 | Measure RTF, time to first sound and benchmark cost | 9 tiers, first sound 0.858 s, benchmark 0.247 s, longest slice 0.146 s (one device class). [Part E](#part-e-speed) | not measured | [Issue #218](https://github.com/konard/voice-simulator/issues/218) |
 | Report every number with its script, data and commit | not measured. [Part E](#part-e-speed) | not measured | [Issue #219](https://github.com/konard/voice-simulator/issues/219) |

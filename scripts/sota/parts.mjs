@@ -262,20 +262,25 @@ export function listening(data) {
           'Recording',
           'Tier',
           'MCD (dB)',
+          'LSD (dB)',
           'f0 RMSE (cents)',
+          'Voicing error',
           'Timing (ms)',
-          'Phone agreement',
+          'Phone error rate',
         ],
         rows.map((row) => [
           row.id,
           row.tier,
           fixed(row.mcd),
+          fixed(row.lsd),
           fixed(row.f0?.rmseCents),
+          percent(row.f0?.vde),
           fixed(row.timingError),
-          percent(row.phonemeAgreement),
+          percent(row.phonemes?.rate),
         ])
       )
     : '**not measured** at the evaluation commit.';
+  const { gates, refinement, session } = data.copyStages ?? {};
   return [
     ...rules,
     ...entries,
@@ -283,6 +288,21 @@ export function listening(data) {
     '[Copy synthesis methods and previous measurements](copy-synthesis.md).',
     provenance(data.provenance.copy),
     objective,
+    gates?.length &&
+      table(
+        ['Fit mode', 'Metric', 'Measured', 'Requirement', 'Pass'],
+        gates.map(({ mode, metric, measured, comparison, limit, passed }) => [
+          mode,
+          metric,
+          fixed(measured, 4),
+          `${comparison} ${fixed(limit, 4)}`,
+          passed ? 'yes' : '**no**',
+        ])
+      ),
+    refinement &&
+      `Refinement reduced log-spectral distance for ${refinement.improved}/${refinement.total} golden recordings.`,
+    session &&
+      `The multi-pass session met the distance gate on ${session.passed}/${session.golden} golden recordings and converged for ${session.converged}/${session.synthetic} synthetic voices. It reported ${session.speakerChanges.length} speaker changes and used ${fixed(session.telephoneCpu)} CPU seconds on the telephone check.`,
   ]
     .filter(Boolean)
     .join('\n\n');
