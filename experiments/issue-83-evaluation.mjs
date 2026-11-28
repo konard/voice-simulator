@@ -1,7 +1,13 @@
 #!/usr/bin/env node
 /** Companion measurements executed from the pinned main working directory. Unlicense. */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdirSync,
+  readFileSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { cpus } from 'node:os';
 import { join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
@@ -91,23 +97,39 @@ if (values.mode === 'speed-start') {
   const tiers = AUDIO_TIERS.filter(({ name }) => name !== 'reference').map(
     ({ name }) => name
   );
-  const { main } = await fromMain('scripts/quality-report.mjs');
+  // Collect the larger result schema while importing the engine and golden
+  // inputs from the untouched evaluation checkout.
+  const report = join(
+    root,
+    'scripts',
+    `.evaluation-quality-${process.pid}.mjs`
+  );
+  copyFileSync(
+    new globalThis.URL('../scripts/quality-report.mjs', import.meta.url),
+    report
+  );
   const args = [
     '--tiers',
     tiers.join(','),
     '--baseline',
     'docs/reports/baseline-quality.json',
+    '--detailed',
     '--out',
     out,
   ];
-  main(args);
+  try {
+    const { main } = await import(pathToFileURL(report).href);
+    main(args);
+  } finally {
+    unlinkSync(report);
+  }
   const raw = JSON.parse(
     readFileSync(join(out, 'baseline-quality.json'), 'utf8')
   );
   write('quality-evaluation', {
     ...raw,
     cpu,
-    command: `node scripts/quality-report.mjs ${args.slice(0, -1).join(' ')} reports/heavy`,
+    command: `${script} --mode quality (node scripts/quality-report.mjs ${args.slice(0, -1).join(' ')} reports/heavy)`,
   });
 } else {
   const api = await fromMain('src/index.js');
@@ -136,7 +158,7 @@ if (values.mode === 'speed-start') {
     let unscored = 0;
     let audioSeconds = 0;
     let languageRight = 0;
-    const started = performance.now();
+    let recognitionSeconds = 0;
     for await (const row of benchmarkRecordings({ set, limit: set.rows })) {
       const reference = prepareReference(row, set.language);
       if (!reference) {
@@ -145,6 +167,7 @@ if (values.mode === 'speed-start') {
       }
       const samples = api.resample(row.samples, row.sampleRate, 8000);
       let recognized;
+      const started = performance.now();
       try {
         recognized = api.recognize(samples, 8000, { level: 'low' });
       } catch (error) {
@@ -155,6 +178,8 @@ if (values.mode === 'speed-start') {
           throw error;
         }
         recognized = {};
+      } finally {
+        recognitionSeconds += (performance.now() - started) / 1000;
       }
       const score = scoreUtterance(row, recognized, set.language, {
         reference,
@@ -182,9 +207,7 @@ if (values.mode === 'speed-start') {
           ...rates,
           utterances,
           languageRight: utterances ? languageRight / utterances : null,
-          rtf: audioSeconds
-            ? (performance.now() - started) / 1000 / audioSeconds
-            : null,
+          rtf: audioSeconds ? recognitionSeconds / audioSeconds : null,
         },
       },
     };
