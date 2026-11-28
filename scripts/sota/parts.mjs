@@ -128,7 +128,7 @@ export function objective(data) {
   return [
     provenance(data.provenance.quality),
     provenance(data.provenance.qualitySupplement),
-    'Language and tier means. Parentheses give the change from the [golden-set baseline](baseline-quality.md) at the same sample count. **Worse** marks a regression. The frozen baseline covers minimal, low, medium, high, ultra and studio. For pitch bias the ideal is 0 cents and for duration ratio the ideal is 1.',
+    'Language and tier means. Parentheses give the change from the [golden-set baseline](baseline-quality.md) at the same sample count. **Worse** marks a regression. A dash in parentheses indicates a missing historical value. The frozen baseline covers minimal, low, medium, high, ultra and studio. For pitch bias the ideal is 0 cents and for duration ratio the ideal is 1. Render time and RTF depend on the hardware.',
     table(
       [
         'Language',

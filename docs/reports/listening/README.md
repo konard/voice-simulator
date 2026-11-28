@@ -24,6 +24,13 @@ Each `abx` entry in the source definitions has `id`, `text`, `dataset` and optio
 
 Complete `conditions` in the source definitions with `tool`, `version`, `voice` and `command` for every outside synthesizer used. The current naturalness sets require `baseline` (the npm release recorded in [baseline-quality.json](../baseline-quality.json)) and `espeak-ng`. Optional `klatt`, `vocaltractlab` and `neural` conditions are added when their metadata is supplied. npm returned `E404` for `voice-simulator@0.11.31`. Use `--project-only` with `--build sota-naturalness-<lang>` to render and hash the three project conditions while the baseline is unavailable. That command produces audio without a study configuration.
 
+When the baseline release is available, render each sentence with the default physical voice at the studio tier. Use its `lang` and `text` for `$lang` and `$text`, save it to the `extra.baseline` path, and record the command in the condition metadata.
+
+```sh
+npm exec --yes --package=voice-simulator@0.11.31 -- \
+  voice-simulator say --lang "$lang" --tier studio --seed 1 --out "$output" -- "$text"
+```
+
 To supply the isolated-sound comparisons, install eSpeak NG and FFmpeg locally. Install `klatt-syn@1.0.9` and `dsp-collection@1.0.0` in a separate npm directory and set `$klatt` to its `node_modules/klatt-syn` directory. Save the pinned Pink Trombone HTML to `$pink`. Check out the VocalTractLab Backend revision listed in the conditions file into `$vtl` and build its `VocalTractLabApi` target in release mode. On Linux the library appears at `$vtl/lib/Release/libVocalTractLabApi.so`. Set `$raw` to a temporary WAV path and run the four recorded commands for each `$text` in `a`, `i`, `u`. Then run `--build sota-sounds`. [Conditions and commands](sota-sounds/conditions.md)
 
 Pilot with three independent headphone listeners per test before opening the full test. For MUSHRA, take the sample standard deviation of each paired condition difference across the three listener means. Use the largest observed spread to plan at least `ceil(((1.96 + 0.84) * sd / 10) ** 2)` completed listeners, with a minimum of 20. Invite at least 24 or 120% of the required number, rounded up. ABX targets ten trials per listener and 20 screened listeners. Use a separate pilot result directory before final recruitment.

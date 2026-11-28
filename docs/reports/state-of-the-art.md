@@ -12,7 +12,9 @@ Heavy checks on the evaluation commit: [all](https://github.com/konard/voice-sim
 
 Commit `2089515a42880ea7f6fdc66c2d395bd3dd630e4d`. CPU Intel(R) Xeon(R) 6975P-C. Command `node experiments/issue-83-evaluation.mjs --mode quality (node scripts/quality-report.mjs --tiers telephone,narrowband,wideband,minimal,low,medium,high,ultra,studio --baseline docs/reports/baseline-quality.json --detailed --out reports/heavy)`.
 
-Language and tier means. Parentheses give the change from the [golden-set baseline](baseline-quality.md) at the same sample count. **Worse** marks a regression. The frozen baseline covers minimal, low, medium, high, ultra and studio. For pitch bias the ideal is 0 cents and for duration ratio the ideal is 1.
+Commit `2089515a42880ea7f6fdc66c2d395bd3dd630e4d`. CPU AMD EPYC Processor (with IBPB). Command `node experiments/issue-83-evaluation.mjs --mode quality --tiers reference (node scripts/quality-report.mjs --tiers reference --baseline docs/reports/baseline-quality.json --detailed --out reports/heavy)`.
+
+Language and tier means. Parentheses give the change from the [golden-set baseline](baseline-quality.md) at the same sample count. **Worse** marks a regression. A dash in parentheses indicates a missing historical value. The frozen baseline covers minimal, low, medium, high, ultra and studio. For pitch bias the ideal is 0 cents and for duration ratio the ideal is 1. Render time and RTF depend on the hardware.
 
 | Language | Tier | n | LSD (dB) | MCD (dB) | f0 RMSE (cents) | f0 bias (cents) | GPE (%) | VDE (%) | FFE (%) | F1 error (%) | F2 error (%) | F3 error (%) | timing (s) | duration ratio | Render (s) | RTF | f0 correlation | F1 error (Hz) | F2 error (Hz) | F3 error (Hz) | Max timing error (s) | Normalized DTW cost |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -52,6 +54,10 @@ Language and tier means. Parentheses give the change from the [golden-set baseli
 | ru | studio | 6 | 11.36 (-0.65) | 68.74 (-2.19) | **776.4 (+94.6, worse)** | **-226.9 (-178.65, worse)** | **75.5 (+12.41, worse)** | **19.85 (+0.47, worse)** | **57.45 (+6.3, worse)** | 29.95 (-2.94) | 34.01 (-4.52) | 24.02 (-4.48) | 0.1176 (-0.0007) | 1.028 (-0.119) | 15.58 (-4) | 4.036 (-0.478) | 0.1819 (—) | 286.1 (—) | 887.4 (—) | 936.4 (—) | 0.2417 (—) | 10.12 (—) |
 | hi | studio | 6 | 8.879 (-0.214) | **55.88 (+1.3, worse)** | **497.2 (+122.1, worse)** | **-241.1 (-131.6, worse)** | **38.92 (+7.73, worse)** | **14.31 (+0.05, worse)** | **39.33 (+4.34, worse)** | 32 (-0.89) | **37.72 (+0.97, worse)** | 25.43 (-4.24) | 0.1159 (-0.0503) | 1.143 (-0.146) | 17.84 (-5.11) | 4.016 (-0.571) | 0.3054 (—) | 147 (—) | 724 (—) | 919.4 (—) | 0.2511 (—) | 8.33 (—) |
 | zh | studio | 6 | 10.65 (-1.72) | 71.52 (-4.64) | **710.1 (+20.6, worse)** | -432.5 (+39.6) | 61.11 (-5.29) | **26.69 (+1.43, worse)** | 47.71 (-1.29) | **27.19 (+1.28, worse)** | 37.28 (-8.56) | 26.33 (-1.82) | **0.1085 (+0.00968, worse)** | 0.8276 (+0.0488) | 18.84 (-1.14) | 4.032 (-0.453) | 0.2453 (—) | 177.5 (—) | 1010 (—) | 1001 (—) | 0.232 (—) | 10.04 (—) |
+| en | reference | 6 | 12.27 (—) | 71.71 (—) | 877.6 (—) | -24.04 (—) | 54.88 (—) | 28.19 (—) | 51.45 (—) | 39.72 (—) | 38.29 (—) | 26.94 (—) | 0.3073 (—) | 0.9894 (—) | 98.6 (—) | 24.26 (—) | 0.07351 (—) | 384.1 (—) | 940.4 (—) | 1035 (—) | 0.5946 (—) | 10.94 (—) |
+| ru | reference | 6 | 11.6 (—) | 70.7 (—) | 767.1 (—) | -207.9 (—) | 75.37 (—) | 20.67 (—) | 57.94 (—) | 32.21 (—) | 35.2 (—) | 24.19 (—) | 0.1188 (—) | 1.024 (—) | 85.65 (—) | 22.13 (—) | 0.1728 (—) | 292.4 (—) | 897.1 (—) | 953.8 (—) | 0.2333 (—) | 10.4 (—) |
+| hi | reference | 6 | 9.026 (—) | 57.27 (—) | 484.3 (—) | -232 (—) | 37.63 (—) | 14.64 (—) | 38.87 (—) | 35.55 (—) | 36.27 (—) | 24.2 (—) | 0.1143 (—) | 1.143 (—) | 100.7 (—) | 22.57 (—) | 0.3468 (—) | 159 (—) | 722.5 (—) | 899.1 (—) | 0.256 (—) | 8.521 (—) |
+| zh | reference | 6 | 10.82 (—) | 72.68 (—) | 734 (—) | -463.8 (—) | 61.93 (—) | 26.12 (—) | 47.64 (—) | 25.38 (—) | 40.26 (—) | 26.65 (—) | 0.1105 (—) | 0.8313 (—) | 101.1 (—) | 21.63 (—) | 0.2428 (—) | 168.3 (—) | 1062 (—) | 1019 (—) | 0.2376 (—) | 10.16 (—) |
 
 ## Part B. Listening tests
 
@@ -421,7 +427,7 @@ The app, device benchmark and evaluation RTF came from runner `46173728547-1`.
 | Adapt precision mid-utterance without clicks or gaps | not measured. [Part E](#part-e-speed) | not measured | [Issue #209](https://github.com/konard/voice-simulator/issues/209) |
 | Use all available cores and run on one core | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | [Issue #210](https://github.com/konard/voice-simulator/issues/210) |
 | Run expensive checks manually and keep PR checks fast | not measured. [Part A](#part-a-objective-quality) | not measured | [Issue #211](https://github.com/konard/voice-simulator/issues/211) |
-| Measure spectral, pitch, formant and timing distance to real speech | 36/36 full language/tier measurements. [Part A](#part-a-objective-quality) | met | — |
+| Measure spectral, pitch, formant and timing distance to real speech | 40/40 full language/tier measurements. [Part A](#part-a-objective-quality) | met | — |
 | Measure intelligibility with people and the recogniser | 0/4 languages with a powered human test. [Part B](#part-b-listening-tests) | not measured | [Issue #212](https://github.com/konard/voice-simulator/issues/212) |
 | Measure naturalness in blind comparisons | 0/4 languages with powered comparisons. [Part B](#part-b-listening-tests) | not measured | [Issue #213](https://github.com/konard/voice-simulator/issues/213) |
 | Compare current acoustic measurements with the first golden baseline | 24/24 full language/tier measurements. [Part A](#part-a-objective-quality) | met | — |
