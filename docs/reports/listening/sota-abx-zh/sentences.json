@@ -1,0 +1,74 @@
+{
+  "id": "sota-abx-zh",
+  "title": "Recording comparison (zh)",
+  "commit": "2089515a42880ea7f6fdc66c2d395bd3dd630e4d",
+  "seed": 1,
+  "sentences": [
+    {
+      "id": "zh-01",
+      "lang": "zh",
+      "text": "读书法，有三到，心眼口，信皆要。",
+      "reference": "golden/zh-01.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/zh-01.wav"
+      }
+    },
+    {
+      "id": "zh-02",
+      "lang": "zh",
+      "text": "方读此，勿慕彼，此未终，彼勿起。",
+      "reference": "golden/zh-02.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/zh-02.wav"
+      }
+    },
+    {
+      "id": "zh-03",
+      "lang": "zh",
+      "text": "人不闲，勿事搅，人不安，勿话扰。",
+      "reference": "golden/zh-03.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/zh-03.wav"
+      }
+    },
+    {
+      "id": "zh-04",
+      "lang": "zh",
+      "text": "心有疑，随札记，就人问，求确义。",
+      "reference": "golden/zh-04.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/zh-04.wav"
+      }
+    },
+    {
+      "id": "zh-05",
+      "lang": "zh",
+      "text": "房室清，墙壁净，几案洁，笔砚正。",
+      "reference": "golden/zh-05.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/zh-05.wav"
+      }
+    },
+    {
+      "id": "zh-06",
+      "lang": "zh",
+      "text": "勿谄富，勿骄贫，勿厌故，勿喜新。",
+      "reference": "golden/zh-06.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/zh-06.wav"
+      }
+    }
+  ]
+}

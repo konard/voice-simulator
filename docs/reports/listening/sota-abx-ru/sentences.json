@@ -1,0 +1,74 @@
+{
+  "id": "sota-abx-ru",
+  "title": "Recording comparison (ru)",
+  "commit": "2089515a42880ea7f6fdc66c2d395bd3dd630e4d",
+  "seed": 1,
+  "sentences": [
+    {
+      "id": "ru-01",
+      "lang": "ru",
+      "text": "Старый больной лев лежал в пещере.",
+      "reference": "golden/ru-01.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-01.wav"
+      }
+    },
+    {
+      "id": "ru-02",
+      "lang": "ru",
+      "text": "Приходили все звери проведывать царя, только лисица не бывала.",
+      "reference": "golden/ru-02.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-02.wav"
+      }
+    },
+    {
+      "id": "ru-03",
+      "lang": "ru",
+      "text": "Только теперь нашла, вот и прибежала.",
+      "reference": "golden/ru-03.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-03.wav"
+      }
+    },
+    {
+      "id": "ru-04",
+      "lang": "ru",
+      "text": "И комар затрубил и стал кусать льва в голые щёки и в нос.",
+      "reference": "golden/ru-04.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-04.wav"
+      }
+    },
+    {
+      "id": "ru-05",
+      "lang": "ru",
+      "text": "Я ещё не знаю, кто из вас мёд делает.",
+      "reference": "golden/ru-05.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-05.wav"
+      }
+    },
+    {
+      "id": "ru-06",
+      "lang": "ru",
+      "text": "Вот через неделю я увижу, кто больше и лучше мёду наделает.",
+      "reference": "golden/ru-06.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/ru-06.wav"
+      }
+    }
+  ]
+}

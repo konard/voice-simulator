@@ -6,15 +6,44 @@ Evaluation commit on `main`: `2089515a42880ea7f6fdc66c2d395bd3dd630e4d`. Render 
 
 Build the report with `node scripts/state-of-the-art-report.mjs --heavy reports/heavy`. Local study definitions and the publication procedure are in [Listening studies](listening/README.md).
 
-[Heavy checks, all suites](https://github.com/konard/voice-simulator/actions/runs/46172293455) on the evaluation commit.
+Heavy checks on the evaluation commit: [all](https://github.com/konard/voice-simulator/actions/runs/46172293455), [recognition](https://github.com/konard/voice-simulator/actions/runs/46172295707), [app](https://github.com/konard/voice-simulator/actions/runs/46172298063), [quality](https://github.com/konard/voice-simulator/actions/runs/46172401446), [performance](https://github.com/konard/voice-simulator/actions/runs/46172404155), [copy](https://github.com/konard/voice-simulator/actions/runs/46172406787), [8 kHz recognition](https://github.com/konard/voice-simulator/actions/runs/46174363200), [detailed quality](https://github.com/konard/voice-simulator/actions/runs/46174359171), [same-runner speed](https://github.com/konard/voice-simulator/actions/runs/46173728547).
 
 ## Part A. Objective quality
 
-**not measured** at the evaluation commit. [Golden-set baseline](baseline-quality.md).
+Commit `2089515a42880ea7f6fdc66c2d395bd3dd630e4d`. Command `node scripts/run-heavy.mjs --suite quality`.
+
+Language and tier means. Parentheses give the change from the [golden-set baseline](baseline-quality.md) at the same sample count. **Worse** marks a regression. The frozen baseline covers minimal, low, medium, high, ultra and studio. For pitch bias the ideal is 0 cents and for duration ratio the ideal is 1.
+
+| Language | Tier | n | LSD (dB) | MCD (dB) | f0 RMSE (cents) | f0 bias (cents) | GPE (%) | VDE (%) | FFE (%) | F1 error (%) | F2 error (%) | F3 error (%) | timing (s) | duration ratio | Render (s) | RTF | f0 correlation | F1 error (Hz) | F2 error (Hz) | F3 error (Hz) | Max timing error (s) | Normalized DTW cost |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| en | minimal | 6 | 12.16 (-0.47) | 70.77 (-3.88) | 804.8 (-1.2) | -7.273 (-49.073) | **55.02 (+1.94, worse)** | 25.56 (-1.11) | 50.19 (-1.31) | 43.23 (-0.23) | 36.27 (-0.95) | **38.11 (+7.92, worse)** | **0.3518 (+0.0882, worse)** | 0.9877 (-0.1193) | 0.1105 (-0.0204) | 0.03039 (-0.00008) | — | — | — | — | — | — |
+| ru | minimal | 6 | 11.36 (-0.72) | 70.61 (-1.77) | **723.8 (+52.2, worse)** | **-216.7 (-174.89, worse)** | **75.42 (+12.8, worse)** | **21.45 (+2.25, worse)** | **59.54 (+8.96, worse)** | 29.33 (-3.73) | 32.54 (-3.96) | **34.92 (+2.37, worse)** | 0.1022 (-0.0244) | 1.022 (-0.13) | 0.07764 (-0.03266) | 0.02025 (-0.00531) | — | — | — | — | — | — |
+| hi | minimal | 6 | 8.603 (-0.733) | 56.11 (-1.98) | **428.1 (+58.8, worse)** | **-214.5 (-111.2, worse)** | **36.61 (+5.25, worse)** | 12.36 (-2.53) | **36.34 (+0.64, worse)** | 34.83 (-7.48) | **32.79 (+1.93, worse)** | **31.97 (+3.94, worse)** | 0.1103 (-0.0563) | 1.13 (-0.159) | 0.09004 (-0.03516) | 0.02013 (-0.00506) | — | — | — | — | — | — |
+| zh | minimal | 6 | 11.07 (-1.31) | 72.74 (-4.09) | 684.9 (-3.5) | -460.4 (+12) | 60.19 (-6.09) | **26.27 (+0.93, worse)** | 47.4 (-1.53) | 29.64 (-1.15) | 38 (-4.33) | **29.88 (+0.56, worse)** | **0.108 (+0.0099, worse)** | 0.8277 (+0.0485) | 0.09486 (-0.01054) | 0.02027 (-0.0034) | — | — | — | — | — | — |
+| en | low | 6 | 12.14 (-0.64) | 71.77 (-3.31) | **807.3 (+4.7, worse)** | 6.506 (-41.584) | **54.9 (+1.2, worse)** | 25.59 (-1.14) | 49.88 (-1.53) | **44.55 (+1.99, worse)** | 36.74 (-0.9) | **36.74 (+4, worse)** | **0.3687 (+0.1047, worse)** | 0.988 (-0.118) | 0.1352 (-0.0502) | 0.03452 (-0.00647) | — | — | — | — | — | — |
+| ru | low | 6 | 11.56 (-0.69) | 72.09 (-1.21) | **717.7 (+33.9, worse)** | **-211.6 (-162.24, worse)** | **75.88 (+12.77, worse)** | **21.81 (+2.38, worse)** | **59.88 (+8.86, worse)** | 27.81 (-3.56) | 33.46 (-3.04) | **35.98 (+4.82, worse)** | 0.1081 (-0.0203) | 1.021 (-0.13) | 0.1175 (-0.0561) | 0.03052 (-0.00939) | — | — | — | — | — | — |
+| hi | low | 6 | 8.489 (-0.785) | 56.25 (-0.88) | **437.9 (+72.2, worse)** | **-216.3 (-103.6, worse)** | **37.33 (+6.04, worse)** | 11.89 (-1.6) | **36.36 (+1.97, worse)** | 34.32 (-4.9) | **34.7 (+5.38, worse)** | **36.22 (+7.44, worse)** | 0.1093 (-0.0804) | 1.131 (-0.158) | 0.1398 (-0.0604) | 0.03131 (-0.00864) | — | — | — | — | — | — |
+| zh | low | 6 | 11.34 (-1.12) | 74.74 (-2.27) | **697.5 (+1.8, worse)** | -470.4 (+9.9) | 61.48 (-4.81) | **25.84 (+0.92, worse)** | 47.58 (-1.01) | 29.5 (-2.1) | 37.71 (-3.91) | **29 (+1.27, worse)** | **0.1092 (+0.00942, worse)** | 0.8264 (+0.0476) | 0.1474 (-0.0238) | 0.03149 (-0.00698) | — | — | — | — | — | — |
+| en | medium | 6 | 12.2 (-0.73) | 72.45 (-3.97) | 792.8 (-8.3) | 27.28 (-13.78) | **54.52 (+1.32, worse)** | 24.95 (-1.72) | 49.02 (-2.01) | **44.2 (+2.21, worse)** | **36.73 (+0.89, worse)** | **36.88 (+5.17, worse)** | **0.3769 (+0.113, worse)** | 0.9887 (-0.1173) | 0.1966 (-0.1056) | 0.04884 (-0.01776) | — | — | — | — | — | — |
+| ru | medium | 6 | 11.69 (-0.72) | 73.98 (-1.72) | **737.6 (+63, worse)** | **-211.4 (-173.32, worse)** | **75.84 (+12.25, worse)** | **21.82 (+2.52, worse)** | **59.96 (+9.03, worse)** | 27.97 (-4.66) | 32.7 (-6.32) | **36.33 (+3.91, worse)** | 0.1141 (-0.0086) | 1.015 (-0.133) | 0.1776 (-0.1108) | 0.04605 (-0.02036) | — | — | — | — | — | — |
+| hi | medium | 6 | 8.548 (-0.818) | 58.43 (-1.92) | **433.6 (+68.2, worse)** | **-220 (-110.7, worse)** | **37.46 (+6, worse)** | 12.17 (-2.3) | **36.59 (+1.3, worse)** | 33.75 (-6.53) | 32.12 (-1.42) | **37.84 (+5.37, worse)** | 0.1094 (-0.0495) | 1.131 (-0.158) | 0.2148 (-0.115) | 0.0481 (-0.01769) | — | — | — | — | — | — |
+| zh | medium | 6 | 11.5 (-1.17) | 76.25 (-3.1) | **695.6 (+6.7, worse)** | -465 (+6.5) | 60.1 (-5.49) | **27.39 (+2.53, worse)** | **48.25 (+0.11, worse)** | **31.78 (+4.35, worse)** | 38.33 (-6.05) | **32.01 (+0.63, worse)** | **0.1126 (+0.0112, worse)** | 0.8272 (+0.0487) | 0.2271 (-0.0571) | 0.04859 (-0.01527) | — | — | — | — | — | — |
+| en | high | 6 | 12.26 (-0.41) | 70.25 (-3.29) | **862.5 (+75.8, worse)** | -20.52 (-59.56) | **55.26 (+2.23, worse)** | **26 (+0.24, worse)** | 48.8 (-1.57) | 46.44 (-8.02) | 40.19 (-2.51) | **27.88 (+0.79, worse)** | **0.3728 (+0.1173, worse)** | 0.989 (-0.11) | 1.587 (-0.35) | 0.3961 (-0.0336) | — | — | — | — | — | — |
+| ru | high | 6 | 11.55 (-0.09) | 69.74 (-1.74) | **730.4 (+47.2, worse)** | **-221 (-179.72, worse)** | **75.87 (+13.57, worse)** | **20.89 (+1.61, worse)** | **58.51 (+7.68, worse)** | 33.93 (-1.73) | 35.35 (-5.42) | **24.87 (+1.24, worse)** | 0.1005 (-0.0225) | 1.017 (-0.114) | 1.452 (-0.348) | 0.3766 (-0.0392) | — | — | — | — | — | — |
+| hi | high | 6 | 8.824 (-0.38) | 51.99 (-1.56) | **490.7 (+128.3, worse)** | **-237.3 (-126.9, worse)** | **39.99 (+9.03, worse)** | **13.58 (+0.56, worse)** | **39.56 (+6.07, worse)** | 29.69 (-3.15) | **38.2 (+1.57, worse)** | **24.67 (+1.46, worse)** | 0.1099 (-0.0587) | 1.143 (-0.147) | 1.637 (-0.445) | 0.3684 (-0.0472) | — | — | — | — | — | — |
+| zh | high | 6 | 11.11 (-1.35) | 70.31 (-2.96) | **720.9 (+24.5, worse)** | **-480 (-15.8, worse)** | 60.64 (-6.43) | **26.44 (+1.71, worse)** | 47.52 (-0.74) | 40.76 (-1.85) | 36.99 (-10.36) | 24.8 (-2.42) | **0.1097 (+0.0073, worse)** | 0.8256 (+0.0474) | 1.76 (-0.059) | 0.3767 (-0.0319) | — | — | — | — | — | — |
+| en | ultra | 6 | 12.2 (-0.6) | 68.95 (-4.58) | **837.8 (+44.1, worse)** | 2.878 (-43.562) | **54.28 (+0.35, worse)** | **25.89 (+0.61, worse)** | 49.09 (-0.7) | 40.13 (-5.63) | 39.5 (-1.96) | 28.14 (-0.99) | **0.331 (+0.0647, worse)** | 0.9883 (-0.1147) | 8.429 (-2.221) | 2.08 (-0.267) | — | — | — | — | — | — |
+| ru | ultra | 6 | 11.42 (-0.85) | 67.49 (-4.08) | **778.8 (+93.9, worse)** | **-228.5 (-180.03, worse)** | **75.61 (+12.69, worse)** | **20.17 (+1.82, worse)** | **57.68 (+7.51, worse)** | 31.23 (-1.12) | **35.21 (+0.19, worse)** | 24.9 (-1.92) | 0.1136 (-0.0025) | 1.02 (-0.121) | 8.047 (-1.94) | 2.084 (-0.22) | — | — | — | — | — | — |
+| hi | ultra | 6 | 8.835 (-0.178) | 52.94 (-0.41) | **506.7 (+135.7, worse)** | **-247.5 (-135.5, worse)** | **39.21 (+8.33, worse)** | **13.58 (+0.27, worse)** | **38.85 (+4.99, worse)** | 31.56 (-0.07) | **40.34 (+10.04, worse)** | **26.4 (+1.25, worse)** | 0.1114 (-0.0741) | 1.143 (-0.146) | 9.124 (-2.576) | 2.054 (-0.282) | — | — | — | — | — | — |
+| zh | ultra | 6 | 10.65 (-2.03) | 70.09 (-6.78) | **693.8 (+3.1, worse)** | -442.4 (+24.3) | 60.98 (-4.51) | **27.21 (+2.17, worse)** | 48.17 (-0.2) | **30.54 (+2.56, worse)** | 36.31 (-5.73) | 26.72 (-0.6) | **0.1091 (+0.007, worse)** | 0.8253 (+0.0485) | 9.783 (-0.307) | 2.094 (-0.173) | — | — | — | — | — | — |
+| en | studio | 6 | 12.13 (-0.39) | 71.15 (-2.15) | **874.8 (+70.8, worse)** | -19.99 (-66.33) | **54.66 (+1.61, worse)** | **28.63 (+3.37, worse)** | **52.22 (+2.57, worse)** | 39.46 (-7.67) | 37.29 (-4.53) | 28.06 (-5.32) | **0.268 (+0.0067, worse)** | 0.9898 (-0.1152) | 16.42 (-4.4) | 4.052 (-0.53) | — | — | — | — | — | — |
+| ru | studio | 6 | 11.36 (-0.65) | 68.74 (-2.19) | **776.4 (+94.6, worse)** | **-226.9 (-178.65, worse)** | **75.5 (+12.41, worse)** | **19.85 (+0.47, worse)** | **57.45 (+6.3, worse)** | 29.95 (-2.94) | 34.01 (-4.52) | 24.02 (-4.48) | 0.1176 (-0.0007) | 1.028 (-0.119) | 15.63 (-3.95) | 4.051 (-0.463) | — | — | — | — | — | — |
+| hi | studio | 6 | 8.879 (-0.214) | **55.88 (+1.3, worse)** | **497.2 (+122.1, worse)** | **-241.1 (-131.6, worse)** | **38.92 (+7.73, worse)** | **14.31 (+0.05, worse)** | **39.33 (+4.34, worse)** | 32 (-0.89) | **37.72 (+0.97, worse)** | 25.43 (-4.24) | 0.1159 (-0.0503) | 1.143 (-0.146) | 17.98 (-4.97) | 4.045 (-0.542) | — | — | — | — | — | — |
+| zh | studio | 6 | 10.65 (-1.72) | 71.52 (-4.64) | **710.1 (+20.6, worse)** | -432.5 (+39.6) | 61.11 (-5.29) | **26.69 (+1.43, worse)** | 47.71 (-1.29) | **27.19 (+1.28, worse)** | 37.28 (-8.56) | 26.33 (-1.82) | **0.1085 (+0.00968, worse)** | 0.8276 (+0.0488) | 18.89 (-1.09) | 4.042 (-0.443) | — | — | — | — | — | — |
 
 ## Part B. Listening tests
 
-Headphone listeners must complete a study before screening. Sentence naturalness and ABX also require native speakers. Studies with fewer than 20 screened listeners are underpowered and cannot decide a goal.
+Headphone listeners must complete a study before screening. Sentence naturalness and ABX also require native speakers. The minimum is 20 screened listeners per study, or more if the pilot calls for it. Underpowered studies cannot decide a goal.
 
 The recording goal passes per language when the 95% Wilson upper bound for correct ABX answers is at most 0.60 and the paired listener bootstrap interval for reference minus studio contains zero. ABX also reports a bootstrap over listeners to account for the repeated answers from each person.
 
@@ -24,51 +53,75 @@ Intelligibility reports the mean of per-listener word error rates with listener-
 
 ### sota-naturalness-en
 
-**not measured**. 0 screened listeners.
+[Study files](listening/sota-naturalness-en/report.md).
+
+**not measured**. 0 screened listeners. **Underpowered.**
 
 ### sota-abx-en
 
-**not measured**. 0 screened listeners.
+[Study files](listening/sota-abx-en/report.md).
+
+**not measured**. 0 screened listeners. **Underpowered.**
 
 ### sota-naturalness-ru
 
-**not measured**. 0 screened listeners.
+[Study files](listening/sota-naturalness-ru/report.md).
+
+**not measured**. 0 screened listeners. **Underpowered.**
 
 ### sota-abx-ru
 
-**not measured**. 0 screened listeners.
+[Study files](listening/sota-abx-ru/report.md).
+
+**not measured**. 0 screened listeners. **Underpowered.**
 
 ### sota-naturalness-hi
 
-**not measured**. 0 screened listeners.
+[Study files](listening/sota-naturalness-hi/report.md).
+
+**not measured**. 0 screened listeners. **Underpowered.**
 
 ### sota-abx-hi
 
-**not measured**. 0 screened listeners.
+[Study files](listening/sota-abx-hi/report.md).
+
+**not measured**. 0 screened listeners. **Underpowered.**
 
 ### sota-naturalness-zh
 
-**not measured**. 0 screened listeners.
+[Study files](listening/sota-naturalness-zh/report.md).
+
+**not measured**. 0 screened listeners. **Underpowered.**
 
 ### sota-abx-zh
 
-**not measured**. 0 screened listeners.
+[Study files](listening/sota-abx-zh/report.md).
+
+**not measured**. 0 screened listeners. **Underpowered.**
 
 ### sota-sounds
 
-**not measured**. 0 screened listeners.
+[Study files](listening/sota-sounds/report.md).
+
+**not measured**. 0 screened listeners. **Underpowered.**
 
 ### sota-intelligibility-en
 
-**not measured**. 0 screened listeners.
+[Study files](listening/sota-intelligibility-en/report.md).
+
+**not measured**. 0 screened listeners. **Underpowered.**
 
 ### copy-abx
 
-**not measured**. 0 screened listeners.
+[Study files](listening/copy-abx/report.md).
+
+**not measured**. 0 screened listeners. **Underpowered.**
 
 ### copy-similarity
 
-**not measured**. 0 screened listeners.
+[Study files](listening/copy-similarity/report.md).
+
+**not measured**. 0 screened listeners. **Underpowered.**
 
 ### Objective copies
 
@@ -78,14 +131,44 @@ Intelligibility reports the mean of per-listener word error rates with listener-
 
 ## Part C. Recognition accuracy
 
-**not measured** at the evaluation commit. [Earlier recognition benchmark](recognition-benchmark.md).
+Commit `2089515a42880ea7f6fdc66c2d395bd3dd630e4d`. Command `node scripts/run-heavy.mjs --suite recognition`.
+
+Commit `2089515a42880ea7f6fdc66c2d395bd3dd630e4d`. CPU Intel(R) Xeon(R) 6975P-C. Command `node experiments/issue-83-evaluation.mjs --mode recognition-8khz`.
 
 | Language | Data | Level | Utterances | Skipped | Audio (min) | PER | Class error | WER | CER | Tone error | Language ID | RTF |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| en | — | 8 kHz | not measured | — | — | — | — | — | — | — | — | — |
-| ru | — | 8 kHz | not measured | — | — | — | — | — | — | — | — | — |
-| hi | — | 8 kHz | not measured | — | — | — | — | — | — | — | — | — |
-| zh | — | 8 kHz | not measured | — | — | — | — | — | — | — | — | — |
+| en | fleurs-en | low | 23 | 2 | 3.318 | 88% | 66.1% | 98.2% | 86.3% | — | 65.2% | 0.082 |
+| en | fleurs-en | medium | 23 | 2 | 3.318 | 85.4% | 55.6% | 98.2% | 86% | — | 60.9% | 0.237 |
+| en | fleurs-en | high | 23 | 2 | 3.318 | 85.4% | 55.6% | 98.2% | 86% | — | 60.9% | 0.236 |
+| en | fleurs-en | mediumKnown | 23 | 2 | 3.318 | 83.1% | 54.8% | 98.2% | 76.9% | — | 100% | 0.143 |
+| ru | fleurs-ru | low | 22 | 3 | 3.829 | 88% | 59.5% | 125.3% | 95.7% | — | 18.2% | 0.067 |
+| ru | fleurs-ru | medium | 22 | 3 | 3.829 | 86.9% | 54.5% | 119.6% | 98.2% | — | 13.6% | 0.253 |
+| ru | fleurs-ru | high | 22 | 3 | 3.829 | 86.9% | 54.5% | 119.6% | 98.2% | — | 13.6% | 0.252 |
+| ru | fleurs-ru | mediumKnown | 22 | 3 | 3.829 | 82.4% | 55.3% | 146.9% | 78.2% | — | 100% | 0.139 |
+| hi | fleurs-hi | low | 23 | 2 | 4.346 | 88.1% | 55.2% | 100.9% | 94.5% | — | 39.1% | 0.067 |
+| hi | fleurs-hi | medium | 23 | 2 | 4.346 | 88% | 51.7% | 105% | 97.4% | — | 34.8% | 0.268 |
+| hi | fleurs-hi | high | 23 | 2 | 4.346 | 88% | 51.7% | 105% | 97.4% | — | 34.8% | 0.268 |
+| hi | fleurs-hi | mediumKnown | 23 | 2 | 4.346 | 80.9% | 51.2% | 98.8% | 82.8% | — | 100% | 0.165 |
+| zh | fleurs-zh | low | 19 | 6 | 3.53 | 91.3% | 63% | — | 179.7% | 92.1% | 0% | 0.056 |
+| zh | fleurs-zh | medium | 19 | 6 | 3.53 | 89.7% | 54% | — | 214.7% | 92.6% | 0% | 0.218 |
+| zh | fleurs-zh | high | 19 | 6 | 3.53 | 89.7% | 54% | — | 214.7% | 92.6% | 0% | 0.219 |
+| zh | fleurs-zh | mediumKnown | 19 | 6 | 3.53 | 80.5% | 55.8% | — | 98.1% | 72.6% | 100% | 0.108 |
+| en | libritts-r-dev-clean | low | 20 | 0 | 1.724 | 80.4% | 48.8% | 101.6% | 81.2% | — | 70% | 0.088 |
+| en | libritts-r-dev-clean | medium | 20 | 0 | 1.724 | 79% | 48.3% | 98.7% | 75.1% | — | 85% | 0.252 |
+| en | libritts-r-dev-clean | high | 20 | 0 | 1.724 | 79% | 48.3% | 98.7% | 75.1% | — | 85% | 0.253 |
+| ru | sova-rudevices-test | low | 20 | 0 | 1.117 | 90.9% | 56.4% | 112.9% | 100.9% | — | 15% | 0.195 |
+| ru | sova-rudevices-test | medium | 20 | 0 | 1.117 | 89.8% | 56.7% | 110.8% | 102.9% | — | 15% | 0.339 |
+| ru | sova-rudevices-test | high | 20 | 0 | 1.117 | 89.8% | 56.7% | 110.8% | 102.9% | — | 15% | 0.337 |
+| en | fleurs-en | 8 kHz (low) | 23 | 2 | 3.318 | 88% | 66.1% | 98.2% | 86.3% | — | 65.2% | 0.076 |
+| ru | fleurs-ru | 8 kHz (low) | 22 | 3 | 3.829 | 88% | 59.5% | 125.3% | 95.7% | — | 18.2% | 0.064 |
+| hi | fleurs-hi | 8 kHz (low) | 23 | 2 | 4.346 | 88.1% | 55.2% | 100.9% | 94.5% | — | 39.1% | 0.062 |
+| zh | fleurs-zh | 8 kHz (low) | 19 | 6 | 3.53 | 91.3% | 63% | — | 179.7% | 92.1% | 0% | 0.052 |
+| en | libritts-r-dev-clean | 8 kHz (low) | 20 | 0 | 1.724 | 80.4% | 48.8% | 101.6% | 81.2% | — | 70% | 0.082 |
+| ru | sova-rudevices-test | 8 kHz (low) | 20 | 0 | 1.117 | 90.9% | 56.4% | 112.9% | 100.9% | — | 15% | 0.186 |
+
+FLEURS medium language identification across the four languages: 25/87 (28.7%).
+
+AISHELL-3 Mandarin tone error: 149/6088 (2.4%).
 
 ### Published numbers
 
@@ -117,7 +200,31 @@ Commit `afdb237be16c0e0f4e59fd156bc0c80cc58228a2`. CPU AMD EPYC 7763 64-Core Pro
 
 ## Part E. Speed
 
-**not measured** at the evaluation commit.
+Evaluation run. Commit `2089515a42880ea7f6fdc66c2d395bd3dd630e4d`. CPU Intel(R) Xeon(R) 6975P-C. Command `node scripts/run-heavy.mjs --suite performance`.
+
+| Tier | Engine | RTF |
+| --- | --- | --- |
+| telephone | js | 0.0127 |
+| telephone | rust | 0.00949 |
+| narrowband | js | 0.01529 |
+| narrowband | rust | 0.01099 |
+| wideband | js | 0.01897 |
+| wideband | rust | 0.01281 |
+| minimal | js | 0.01864 |
+| minimal | rust | 0.01245 |
+| low | js | 0.02928 |
+| low | rust | 0.02007 |
+| medium | js | 0.04501 |
+| medium | rust | 0.02904 |
+| high | js | 0.46266 |
+| high | rust | 0.41393 |
+| high | rust-mt | 0.41531 |
+| ultra | js | 2.55828 |
+| ultra | rust | 2.34101 |
+| ultra | rust-mt | 2.35569 |
+| studio | js | 4.88693 |
+| studio | rust | 4.48277 |
+| studio | rust-mt | 4.49345 |
 
 Newest run in the [published performance history](performance-history.json).
 
@@ -156,46 +263,48 @@ RTF is render time divided by audio time. The single-thread rows are JavaScript 
 | benchmarkDevice cpuSeconds | not measured | — |
 | benchmarkDevice longestSlice | not measured | — |
 
+Shared runner for all speed measurements: **not measured**.
+
 ## Goals
 
 | Goal | Evidence | Status | Gap |
 | --- | --- | --- | --- |
-| Speech people cannot distinguish from a real recording | en not measured, ru not measured, hi not measured, zh not measured. [Part B](#part-b-listening-tests) | not measured | — |
-| Support the blind-test naturalness goal with published numbers | en not measured, ru not measured, hi not measured, zh not measured. [Part B](#part-b-listening-tests) | not measured | — |
-| Produce every common speech mode | not measured. [Part A](#part-a-objective-quality) | not measured | — |
-| Model the physical voice source and tract in 1D and 3D | not measured. [Part A](#part-a-objective-quality) | not measured | — |
-| Highlight every syllable as it is spoken | not measured. [Part E](#part-e-speed) | not measured | — |
-| Return timed IPA, language and text from recordings or a microphone | not measured. [Part C](#part-c-recognition-accuracy) | not measured | — |
-| Recognise and mark the same modes the simulator produces | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | — |
-| Highlight every syllable as it is recognised | not measured. [Part C](#part-c-recognition-accuracy) | not measured | — |
-| Copy a voice in several mutually refining passes | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | — |
-| Fit the head, folds and articulation habits | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | — |
-| Invert the fitted voice to recover movements and phonemes | not measured. [Part B](#part-b-listening-tests) | not measured | — |
-| Refine both estimates until stable | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | — |
-| Use the fitted voice for synthesis and follow the speaker | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | — |
-| Reproduce real words, timing, melody and voice quality | not measured. [Part B](#part-b-listening-tests) | not measured | — |
-| Ship the Rust core in the browser, CLI and server | not measured. [Part E](#part-e-speed) | not measured | — |
-| Keep a JavaScript reference and fallback | not measured. [Part E](#part-e-speed) | not measured | — |
-| Select precision with a silent background startup benchmark | not measured. [Part E](#part-e-speed) | not measured | — |
-| Adapt precision mid-utterance without clicks or gaps | not measured. [Part E](#part-e-speed) | not measured | — |
-| Use all available cores and run on one core | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | — |
-| Run expensive checks manually and keep PR checks fast | not measured. [Part A](#part-a-objective-quality) | not measured | — |
-| Measure spectral, pitch, formant and timing distance to real speech | not measured. [Part A](#part-a-objective-quality) | not measured | — |
-| Measure intelligibility with people and the recogniser | 0/4 languages with a powered human test. [Part B](#part-b-listening-tests) | not measured | — |
-| Measure naturalness in blind comparisons | 0/4 languages with powered comparisons. [Part B](#part-b-listening-tests) | not measured | — |
-| Compare current acoustic measurements with the first golden baseline | not measured. [Part A](#part-a-objective-quality) | not measured | — |
-| Measure phoneme, syllable, word and character error rates | not measured. [Part C](#part-c-recognition-accuracy) | not measured | — |
-| Measure language identification including mixed speech | not measured. [Part C](#part-c-recognition-accuracy) | not measured | — |
-| Measure synthetic parameter recovery and real copy distance | not measured. [Part B](#part-b-listening-tests) | not measured | — |
-| Recover the original text in every language, mode and tier | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | — |
-| Measure RTF, time to first sound and benchmark cost | — tiers, first sound 0.659 s, benchmark — s. [Part E](#part-e-speed) | not measured | — |
-| Report every number with its script, data and commit | not measured. [Part E](#part-e-speed) | not measured | — |
-| People cannot tell the voice from a recording (en) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](#part-b-listening-tests) | not measured | — |
-| More natural than other network-free synthesisers (en) | not measured. [Part B](#part-b-listening-tests) | not measured | — |
-| People cannot tell the voice from a recording (ru) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](#part-b-listening-tests) | not measured | — |
-| More natural than other network-free synthesisers (ru) | not measured. [Part B](#part-b-listening-tests) | not measured | — |
-| People cannot tell the voice from a recording (hi) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](#part-b-listening-tests) | not measured | — |
-| More natural than other network-free synthesisers (hi) | not measured. [Part B](#part-b-listening-tests) | not measured | — |
-| People cannot tell the voice from a recording (zh) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](#part-b-listening-tests) | not measured | — |
-| More natural than other network-free synthesisers (zh) | not measured. [Part B](#part-b-listening-tests) | not measured | — |
-| More natural than other network-free synthesisers (isolated sounds) | not measured. [Part B](#part-b-listening-tests) | not measured | — |
+| Speech people cannot distinguish from a real recording | en not measured, ru not measured, hi not measured, zh not measured. [Part B](#part-b-listening-tests) | not measured | [Issue #192](https://github.com/konard/voice-simulator/issues/192) |
+| Support the blind-test naturalness goal with published numbers | en not measured, ru not measured, hi not measured, zh not measured. [Part B](#part-b-listening-tests) | not measured | [Issue #193](https://github.com/konard/voice-simulator/issues/193) |
+| Produce every common speech mode | not measured. [Part A](#part-a-objective-quality) | not measured | [Issue #194](https://github.com/konard/voice-simulator/issues/194) |
+| Model the physical voice source and tract in 1D and 3D | not measured. [Part A](#part-a-objective-quality) | not measured | [Issue #195](https://github.com/konard/voice-simulator/issues/195) |
+| Highlight every syllable as it is spoken | not measured. [Part E](#part-e-speed) | not measured | [Issue #196](https://github.com/konard/voice-simulator/issues/196) |
+| Return timed IPA, language and text from recordings or a microphone | 28 dataset/level rows with partial coverage. [Part C](#part-c-recognition-accuracy) | not measured | [Issue #197](https://github.com/konard/voice-simulator/issues/197) |
+| Recognise and mark the same modes the simulator produces | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | [Issue #198](https://github.com/konard/voice-simulator/issues/198) |
+| Highlight every syllable as it is recognised | not measured. [Part C](#part-c-recognition-accuracy) | not measured | [Issue #199](https://github.com/konard/voice-simulator/issues/199) |
+| Copy a voice in several mutually refining passes | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | [Issue #200](https://github.com/konard/voice-simulator/issues/200) |
+| Fit the head, folds and articulation habits | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | [Issue #201](https://github.com/konard/voice-simulator/issues/201) |
+| Invert the fitted voice to recover movements and phonemes | not measured. [Part B](#part-b-listening-tests) | not measured | [Issue #202](https://github.com/konard/voice-simulator/issues/202) |
+| Refine both estimates until stable | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | [Issue #203](https://github.com/konard/voice-simulator/issues/203) |
+| Use the fitted voice for synthesis and follow the speaker | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | [Issue #204](https://github.com/konard/voice-simulator/issues/204) |
+| Reproduce real words, timing, melody and voice quality | not measured. [Part B](#part-b-listening-tests) | not measured | [Issue #205](https://github.com/konard/voice-simulator/issues/205) |
+| Ship the Rust core in the browser, CLI and server | not measured. [Part E](#part-e-speed) | not measured | [Issue #206](https://github.com/konard/voice-simulator/issues/206) |
+| Keep a JavaScript reference and fallback | not measured. [Part E](#part-e-speed) | not measured | [Issue #207](https://github.com/konard/voice-simulator/issues/207) |
+| Select precision with a silent background startup benchmark | not measured. [Part E](#part-e-speed) | not measured | [Issue #208](https://github.com/konard/voice-simulator/issues/208) |
+| Adapt precision mid-utterance without clicks or gaps | not measured. [Part E](#part-e-speed) | not measured | [Issue #209](https://github.com/konard/voice-simulator/issues/209) |
+| Use all available cores and run on one core | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | [Issue #210](https://github.com/konard/voice-simulator/issues/210) |
+| Run expensive checks manually and keep PR checks fast | not measured. [Part A](#part-a-objective-quality) | not measured | [Issue #211](https://github.com/konard/voice-simulator/issues/211) |
+| Measure spectral, pitch, formant and timing distance to real speech | 24/36 full language/tier measurements. [Part A](#part-a-objective-quality) | not measured | [Issue #229](https://github.com/konard/voice-simulator/issues/229) |
+| Measure intelligibility with people and the recogniser | 0/4 languages with a powered human test. [Part B](#part-b-listening-tests) | not measured | [Issue #212](https://github.com/konard/voice-simulator/issues/212) |
+| Measure naturalness in blind comparisons | 0/4 languages with powered comparisons. [Part B](#part-b-listening-tests) | not measured | [Issue #213](https://github.com/konard/voice-simulator/issues/213) |
+| Compare current acoustic measurements with the first golden baseline | 24/24 full language/tier measurements. [Part A](#part-a-objective-quality) | met | — |
+| Measure phoneme, syllable, word and character error rates | 28 dataset/level rows with partial coverage. [Part C](#part-c-recognition-accuracy) | not measured | [Issue #214](https://github.com/konard/voice-simulator/issues/214) |
+| Measure language identification including mixed speech | FLEURS medium 25/87 (28.7%). Benchmark floor 50%. Mixed speech not measured. [Part C](#part-c-recognition-accuracy) | not met | [Issue #215](https://github.com/konard/voice-simulator/issues/215) |
+| Measure synthetic parameter recovery and real copy distance | not measured. [Part B](#part-b-listening-tests) | not measured | [Issue #216](https://github.com/konard/voice-simulator/issues/216) |
+| Recover the original text in every language, mode and tier | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | [Issue #217](https://github.com/konard/voice-simulator/issues/217) |
+| Measure RTF, time to first sound and benchmark cost | 9 tiers, first sound 0.659 s, benchmark — s. [Part E](#part-e-speed) | not measured | [Issue #218](https://github.com/konard/voice-simulator/issues/218) |
+| Report every number with its script, data and commit | not measured. [Part E](#part-e-speed) | not measured | [Issue #219](https://github.com/konard/voice-simulator/issues/219) |
+| People cannot tell the voice from a recording (en) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](#part-b-listening-tests) | not measured | [Issue #220](https://github.com/konard/voice-simulator/issues/220) |
+| More natural than other network-free synthesisers (en) | baseline [—, —], espeak-ng [—, —]. [Part B](#part-b-listening-tests) | not measured | [Issue #221](https://github.com/konard/voice-simulator/issues/221) |
+| People cannot tell the voice from a recording (ru) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](#part-b-listening-tests) | not measured | [Issue #222](https://github.com/konard/voice-simulator/issues/222) |
+| More natural than other network-free synthesisers (ru) | baseline [—, —], espeak-ng [—, —]. [Part B](#part-b-listening-tests) | not measured | [Issue #223](https://github.com/konard/voice-simulator/issues/223) |
+| People cannot tell the voice from a recording (hi) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](#part-b-listening-tests) | not measured | [Issue #224](https://github.com/konard/voice-simulator/issues/224) |
+| More natural than other network-free synthesisers (hi) | baseline [—, —], espeak-ng [—, —]. [Part B](#part-b-listening-tests) | not measured | [Issue #225](https://github.com/konard/voice-simulator/issues/225) |
+| People cannot tell the voice from a recording (zh) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](#part-b-listening-tests) | not measured | [Issue #226](https://github.com/konard/voice-simulator/issues/226) |
+| More natural than other network-free synthesisers (zh) | baseline [—, —], espeak-ng [—, —]. [Part B](#part-b-listening-tests) | not measured | [Issue #227](https://github.com/konard/voice-simulator/issues/227) |
+| More natural than other network-free synthesisers (isolated sounds) | espeak-ng [—, —], klatt [—, —], pink-trombone [—, —], vocaltractlab [—, —]. [Part B](#part-b-listening-tests) | not measured | [Issue #228](https://github.com/konard/voice-simulator/issues/228) |

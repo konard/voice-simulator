@@ -1,13 +1,15 @@
 /** Decision rules and the goals covered by the two sections of VISION.md. Unlicense. */
 import { wilsonInterval } from '../listening-test.mjs';
 import { LANGUAGES, MIN_LISTENERS } from './listening.mjs';
+import { AUDIO_TIERS } from '../../src/index.js';
 
 export const MET = 'met';
 export const NOT_MET = 'not met';
 export const MISSING = 'not measured';
 export const ABX_MAX = 0.6;
 
-const enough = (study) => study?.listeners >= MIN_LISTENERS;
+const enough = (study) =>
+  !study?.underpowered && study?.listeners >= MIN_LISTENERS;
 const finite = Number.isFinite;
 const intervalExists = (value) => finite(value?.low) && finite(value?.high);
 export const fixed = (value, places = 3) =>
@@ -120,14 +122,26 @@ const allRecordings = (data) => {
   );
 };
 
-function quality(data) {
-  const rows =
-    data.quality?.summary?.filter(
-      ({ tier }) => !['noise', 'lowpass'].includes(tier)
-    ) ?? [];
+function quality(data, compare = false) {
+  const tiers = compare
+    ? (data.baseline?.settings?.tiers ?? [])
+    : AUDIO_TIERS.filter(({ name }) => name !== 'reference').map(
+        ({ name }) => name
+      );
+  const expected = tiers.length * LANGUAGES.length;
+  const measured = (data.qualityRows ?? []).filter(
+    ({ tier, n, values }) =>
+      tiers.includes(tier) &&
+      n === 6 &&
+      ['mcd', 'lsd', 'f0RmseCents', 'f1Percent', 'timingRms'].every((metric) =>
+        finite(values[metric]?.[compare ? 'delta' : 'value'])
+      )
+  ).length;
   return decision(
-    rows.length ? MET : MISSING,
-    rows.length ? `${rows.length} language/tier measurements` : MISSING
+    expected > 0 && measured === expected ? MET : MISSING,
+    expected
+      ? `${measured}/${expected} full language/tier measurements`
+      : MISSING
   );
 }
 
@@ -175,14 +189,26 @@ function roundtrip(data) {
 }
 
 function recognition(data) {
-  const rows = Object.values(data.recognition?.sets ?? {}).flatMap((levels) =>
-    Object.values(levels)
+  const rows = (data.recognitionRows ?? []).filter(
+    ({ utterances }) => utterances > 0
   );
   return decision(
     MISSING,
     rows.length
       ? `${rows.length} dataset/level rows with partial coverage`
       : MISSING
+  );
+}
+
+function recognitionLanguages(data) {
+  const summary = data.recognition?.fleursLanguage;
+  if (!summary?.length) {
+    return recognition(data);
+  }
+  const fraction = summary.right / summary.length;
+  return decision(
+    fraction < 0.5 ? NOT_MET : MISSING,
+    `FLEURS medium ${summary.right}/${summary.length} (${percent(fraction)}). Benchmark floor 50%. Mixed speech not measured`
   );
 }
 
@@ -211,13 +237,19 @@ function speed({ performance = {}, app = {}, device = {} }) {
 }
 
 const objectiveAndListening = (data) => {
-  const test = data.listening?.['sota-intelligibility-en'];
-  const wer = test?.wer?.studio;
+  const tests = LANGUAGES.map((lang) => [
+    lang,
+    data.listening?.[`sota-intelligibility-${lang}`],
+  ]).filter(([, study]) => enough(study) && finite(study.wer?.studio?.mean));
   return decision(
-    MISSING,
-    enough(test) && wer
-      ? `English studio WER ${percent(wer.mean)}`
-      : '0/4 languages with a powered human test'
+    tests.length === LANGUAGES.length && data.recognition ? MET : MISSING,
+    [
+      `${tests.length}/4 languages with a powered human test`,
+      ...tests.map(
+        ([lang, study]) =>
+          `${lang} studio WER ${percent(study.wer.studio.mean)}`
+      ),
+    ].join(', ')
   );
 };
 const allNaturalness = (data) => {
@@ -416,7 +448,7 @@ export const GOALS = [
     'Compare current acoustic measurements with the first golden baseline',
     'Publish comparisons with the immutable golden-set baseline',
     'a',
-    (data) => (data.baseline ? quality(data) : decision()),
+    (data) => quality(data, true),
   ],
   [
     'listening-errors',
@@ -430,7 +462,7 @@ export const GOALS = [
     'Measure language identification including mixed speech',
     'Publish per-language and mixed-speech identification accuracy',
     'c',
-    recognition,
+    recognitionLanguages,
   ],
   [
     'copy-quality',

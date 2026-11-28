@@ -1,7 +1,7 @@
 /** The tables of the public evaluation. Unlicense. */
 import { URL } from 'node:url';
 import { matrix } from '../lowest-report.mjs';
-import { COLUMNS, METRICS } from '../quality-report.mjs';
+import { COLUMNS, DETAILED_COLUMNS, METRICS } from '../quality-report.mjs';
 import {
   abxSummary,
   fixed,
@@ -46,11 +46,13 @@ const listened = (study) => study?.received > 0 || study?.listeners > 0;
 const COLUMNS_BY_KEY = Object.fromEntries(
   [
     ...COLUMNS,
+    ...DETAILED_COLUMNS,
     { key: 'f0MeanCents', label: 'f0 bias (cents)', scale: 1 },
     { key: 'ffe', label: 'FFE (%)', scale: 100 },
     { key: 'renderSeconds', label: 'Render (s)', scale: 1 },
   ].map((column) => [column.key, column])
 );
+const QUALITY_METRICS = [...METRICS, ...DETAILED_COLUMNS.map(({ key }) => key)];
 
 function gapFromIdeal(value, key) {
   if (key === 'durationRatio') {
@@ -58,6 +60,9 @@ function gapFromIdeal(value, key) {
   }
   if (key === 'f0MeanCents') {
     return Math.abs(value);
+  }
+  if (key === 'f0Correlation') {
+    return 1 - value;
   }
   return value;
 }
@@ -70,11 +75,14 @@ export function qualityRows(quality, baseline) {
     ])
   );
   return (quality?.summary ?? [])
-    .filter(({ tier }) => !['noise', 'lowpass'].includes(tier))
+    .filter(
+      ({ lang, tier }) =>
+        LANGUAGES.includes(lang) && !['noise', 'lowpass'].includes(tier)
+    )
     .map((row) => {
       const before = older.get(`${row.lang}/${row.tier}`);
       const values = Object.fromEntries(
-        METRICS.map((key) => {
+        QUALITY_METRICS.map((key) => {
           const value = row.mean?.[key];
           const base = before?.mean?.[key];
           const comparable =
@@ -118,19 +126,19 @@ export function objective(data) {
   }
   return [
     provenance(data.provenance.quality),
-    'Language and tier means. Parentheses give the change from the [golden-set baseline](baseline-quality.md) at the same sample count. **Worse** marks a regression. For pitch bias the ideal is 0 cents and for duration ratio the ideal is 1.',
+    'Language and tier means. Parentheses give the change from the [golden-set baseline](baseline-quality.md) at the same sample count. **Worse** marks a regression. The frozen baseline covers minimal, low, medium, high, ultra and studio. For pitch bias the ideal is 0 cents and for duration ratio the ideal is 1.',
     table(
       [
         'Language',
         'Tier',
         'n',
-        ...METRICS.map((key) => COLUMNS_BY_KEY[key].label),
+        ...QUALITY_METRICS.map((key) => COLUMNS_BY_KEY[key].label),
       ],
       data.qualityRows.map(({ lang, tier, n, values }) => [
         lang,
         tier,
         n,
-        ...METRICS.map((key) =>
+        ...QUALITY_METRICS.map((key) =>
           qualityCell(values[key], COLUMNS_BY_KEY[key].scale)
         ),
       ])
@@ -140,12 +148,12 @@ export function objective(data) {
     .join('\n\n');
 }
 
-function studyTables(study) {
+export function studyTables(study) {
   if (!listened(study)) {
-    return '**not measured**. 0 screened listeners.';
+    return '**not measured**. 0 screened listeners. **Underpowered.**';
   }
   const lines = [
-    `${study.listeners} screened listeners of ${study.received ?? study.listeners} received and ${study.eligible ?? study.listeners} eligible.${study.underpowered ? ' **Underpowered.**' : ''}`,
+    `${study.listeners} screened listeners of ${study.received ?? study.listeners} received and ${study.eligible ?? study.listeners} eligible.${study.underpowered ? ` **Underpowered.** Target: ${study.minimum ?? 20} screened listeners.` : ''}`,
     command(study.command),
   ];
   if (study.mushra) {
@@ -234,7 +242,7 @@ function studyTables(study) {
 
 export function listening(data) {
   const rules = [
-    'Headphone listeners must complete a study before screening. Sentence naturalness and ABX also require native speakers. Studies with fewer than 20 screened listeners are underpowered and cannot decide a goal.',
+    'Headphone listeners must complete a study before screening. Sentence naturalness and ABX also require native speakers. The minimum is 20 screened listeners per study, or more if the pilot calls for it. Underpowered studies cannot decide a goal.',
     'The recording goal passes per language when the 95% Wilson upper bound for correct ABX answers is at most 0.60 and the paired listener bootstrap interval for reference minus studio contains zero. ABX also reports a bootstrap over listeners to account for the repeated answers from each person.',
     'A naturalness improvement requires a positive lower bound for studio minus each network-free comparator. The optional neural (yardstick) condition is reported in points and excluded from decisions.',
     'Intelligibility reports the mean of per-listener word error rates with listener-bootstrap intervals. Russian, Hindi and Mandarin are **not measured by people** unless the corresponding study includes tester-authored sentences and results.',
@@ -244,6 +252,7 @@ export function listening(data) {
   );
   const entries = tests.flatMap((id) => [
     `### ${id}`,
+    data.listening[id] ? `[Study files](listening/${id}/report.md).` : '',
     studyTables(data.listening[id]),
   ]);
   const rows = data.copy?.rows ?? [];
@@ -312,23 +321,27 @@ export function publishedRows(entries, recognition) {
   });
 }
 
-export function recognitionRows(data) {
-  const rows = Object.entries(data?.sets ?? {}).flatMap(([set, levels]) =>
-    Object.entries(levels).map(([level, scores]) => ({
-      set,
-      level,
-      ...scores.rates,
-      lang:
-        scores.lang ??
-        { 'libritts-r-dev-clean': 'en', 'sova-rudevices-test': 'ru' }[set] ??
-        set.split('-').at(-1),
-      rate: scores.sampleRate,
-      skipped: scores.totals?.skipped,
-      audioSeconds: scores.totals?.audioSeconds,
-    }))
+export function recognitionRows(...sources) {
+  const rows = sources.flatMap((source) =>
+    Object.entries(source?.sets ?? {}).flatMap(([set, levels]) =>
+      Object.entries(levels).map(([level, scores]) => ({
+        set,
+        level,
+        ...scores.rates,
+        lang:
+          scores.lang ??
+          { 'libritts-r-dev-clean': 'en', 'sova-rudevices-test': 'ru' }[set] ??
+          set.split('-').at(-1),
+        rate: scores.sampleRate,
+        skipped: scores.totals?.skipped,
+        audioSeconds: scores.totals?.audioSeconds,
+      }))
+    )
   );
   const narrow = new Set(
-    rows.filter(({ rate }) => rate === 8000).map(({ lang }) => lang)
+    rows
+      .filter(({ rate, utterances }) => rate === 8000 && utterances > 0)
+      .map(({ lang }) => lang)
   );
   return [
     ...rows,
@@ -361,7 +374,11 @@ export function recognition(data) {
   return [
     data.recognition
       ? provenance(data.provenance.recognition)
-      : '**not measured** at the evaluation commit. [Earlier recognition benchmark](recognition-benchmark.md).',
+      : 'Low, medium and high recognition levels are **not measured** at the evaluation commit. [Earlier recognition benchmark](recognition-benchmark.md).',
+    data.recognitionNarrow && provenance(data.provenance.recognitionNarrow),
+    ...(data.recognitionNarrow?.skipped ?? []).map(
+      ({ id, reason }) => `8 kHz ${id} skipped (${reason}).`
+    ),
     table(
       columns,
       rows.map((row) => [
@@ -377,6 +394,10 @@ export function recognition(data) {
         fixed(row.rtf),
       ])
     ),
+    data.recognition?.fleursLanguage?.length &&
+      `FLEURS medium language identification across the four languages: ${data.recognition.fleursLanguage.right}/${data.recognition.fleursLanguage.length} (${percent(data.recognition.fleursLanguage.right / data.recognition.fleursLanguage.length)}).`,
+    data.recognition?.aishell?.length &&
+      `AISHELL-3 Mandarin tone error: ${data.recognition.aishell.errors}/${data.recognition.aishell.length} (${percent(data.recognition.aishell.errors / data.recognition.aishell.length)}).`,
     '### Published numbers',
     entries.length
       ? table(
@@ -479,11 +500,11 @@ export function speed(data) {
     data.publishedPerformance && rtf(data.publishedPerformance),
     'RTF is render time divided by audio time. The single-thread rows are JavaScript and Rust, with separate rust-mt rows when recorded.',
     table(['Metric', 'Seconds', 'Provenance'], timingRows(data)),
-    data.device &&
-      (!data.performance?.runner ||
-        data.performance.runner !== data.device.runner ||
-        data.app?.runner !== data.device.runner) &&
-      'Shared runner for all speed measurements: **not measured**.',
+    data.device?.runner &&
+    data.performance?.runner === data.device.runner &&
+    data.app?.runner === data.device.runner
+      ? `The app, device benchmark and evaluation RTF came from runner \`${data.device.runner}\`.`
+      : 'Shared runner for all speed measurements: **not measured**.',
   ]
     .filter(Boolean)
     .join('\n\n');

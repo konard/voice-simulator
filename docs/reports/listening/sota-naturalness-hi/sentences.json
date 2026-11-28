@@ -1,0 +1,98 @@
+{
+  "id": "sota-naturalness-hi",
+  "title": "Sentence naturalness (hi)",
+  "commit": "2089515a42880ea7f6fdc66c2d395bd3dd630e4d",
+  "seed": 1,
+  "sentences": [
+    {
+      "id": "hi-01",
+      "lang": "hi",
+      "text": "ईश्वर को धन्यवाद देती हूँ कि मेरे पिताजी पुरानी लकीर पीटने वालों में नहीं।",
+      "reference": "golden/hi-01.flac",
+      "tiers": [
+        "studio",
+        "medium",
+        "telephone"
+      ],
+      "extra": {
+        "baseline": "external/hi-01/baseline.wav",
+        "espeak-ng": "external/hi-01/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "hi-02",
+      "lang": "hi",
+      "text": "यह उन पर न्योछावर होने के लिए विकल हो जाता है।",
+      "reference": "golden/hi-02.flac",
+      "tiers": [
+        "studio",
+        "medium",
+        "telephone"
+      ],
+      "extra": {
+        "baseline": "external/hi-02/baseline.wav",
+        "espeak-ng": "external/hi-02/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "hi-03",
+      "lang": "hi",
+      "text": "अगर माता-पिता अकाल मर जायँ, तो लड़की का विवाह कौन करे।",
+      "reference": "golden/hi-03.flac",
+      "tiers": [
+        "studio",
+        "medium",
+        "telephone"
+      ],
+      "extra": {
+        "baseline": "external/hi-03/baseline.wav",
+        "espeak-ng": "external/hi-03/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "hi-04",
+      "lang": "hi",
+      "text": "योग्यता का फूल लगा और अधिकार का फल आया।",
+      "reference": "golden/hi-04.flac",
+      "tiers": [
+        "studio",
+        "medium",
+        "telephone"
+      ],
+      "extra": {
+        "baseline": "external/hi-04/baseline.wav",
+        "espeak-ng": "external/hi-04/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "hi-05",
+      "lang": "hi",
+      "text": "कभी कोठे पर जाती थी, कभी नीचे आती थी।",
+      "reference": "golden/hi-05.flac",
+      "tiers": [
+        "studio",
+        "medium",
+        "telephone"
+      ],
+      "extra": {
+        "baseline": "external/hi-05/baseline.wav",
+        "espeak-ng": "external/hi-05/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "hi-06",
+      "lang": "hi",
+      "text": "इस विषय में तुम्हें मुझसे उपदेश लेना चाहिए।",
+      "reference": "golden/hi-06.flac",
+      "tiers": [
+        "studio",
+        "medium",
+        "telephone"
+      ],
+      "extra": {
+        "baseline": "external/hi-06/baseline.wav",
+        "espeak-ng": "external/hi-06/espeak-ng.wav"
+      }
+    }
+  ]
+}

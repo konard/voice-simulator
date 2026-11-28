@@ -1,0 +1,44 @@
+{
+  "conditions": {
+    "sota-naturalness-en": {
+      "espeak-ng": {
+        "tool": "eSpeak NG",
+        "version": "1.51 (Ubuntu 1.51+dfsg-12build1)",
+        "voice": "en-us",
+        "command": "espeak-ng -v en-us -w \"$output\" -- \"$text\""
+      }
+    },
+    "sota-naturalness-ru": {
+      "espeak-ng": {
+        "tool": "eSpeak NG",
+        "version": "1.51 (Ubuntu 1.51+dfsg-12build1)",
+        "voice": "ru",
+        "command": "espeak-ng -v ru -w \"$output\" -- \"$text\""
+      }
+    },
+    "sota-naturalness-hi": {
+      "espeak-ng": {
+        "tool": "eSpeak NG",
+        "version": "1.51 (Ubuntu 1.51+dfsg-12build1)",
+        "voice": "hi",
+        "command": "espeak-ng -v hi -w \"$output\" -- \"$text\""
+      }
+    },
+    "sota-naturalness-zh": {
+      "espeak-ng": {
+        "tool": "eSpeak NG",
+        "version": "1.51 (Ubuntu 1.51+dfsg-12build1)",
+        "voice": "cmn",
+        "command": "espeak-ng -v cmn -w \"$output\" -- \"$text\""
+      }
+    },
+    "sota-intelligibility-en": {
+      "espeak-ng": {
+        "tool": "eSpeak NG",
+        "version": "1.51 (Ubuntu 1.51+dfsg-12build1)",
+        "voice": "en-us",
+        "command": "espeak-ng -v en-us -w \"$output\" -- \"$text\""
+      }
+    }
+  }
+}

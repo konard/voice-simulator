@@ -17,6 +17,7 @@ import {
   recognition,
   recognitionRows,
   speed,
+  studyTables,
   table,
 } from './sota/parts.mjs';
 
@@ -84,8 +85,10 @@ function render(data) {
       '`main`' +
       `: \`${data.commit ?? 'unknown'}\`. Render seed: \`${data.seed}\`.`,
     'Build the report with `node scripts/state-of-the-art-report.mjs --heavy reports/heavy`. Local study definitions and the publication procedure are in [Listening studies](listening/README.md).',
-    data.runs?.all &&
-      `[Heavy checks, all suites](${STOP}/actions/runs/${data.runs.all}) on the evaluation commit.`,
+    data.runs &&
+      `Heavy checks on the evaluation commit: ${Object.entries(data.runs)
+        .map(([name, id]) => `[${name}](${STOP}/actions/runs/${id})`)
+        .join(', ')}.`,
     ...[
       ['a', objective],
       ['b', listening],
@@ -115,6 +118,7 @@ export function buildReport(inputs = {}) {
     !commit || provenance(input)?.commit === commit ? input : undefined;
   const qualitySource = pinned(inputs.quality);
   const recognitionSource = pinned(inputs.recognition);
+  const recognitionNarrow = pinned(inputs.recognitionNarrow);
   const copy = pinned(inputs.copy);
   const lowestSource = pinned(inputs.lowest);
   const publishedLowest = inputs.publishedLowest;
@@ -135,7 +139,8 @@ export function buildReport(inputs = {}) {
     baseline,
     listening: inputs.listening ?? {},
     recognition: recognitionSource,
-    recognitionRows: recognitionRows(recognitionSource),
+    recognitionNarrow,
+    recognitionRows: recognitionRows(recognitionSource, recognitionNarrow),
     publishedReferences: publishedRows(
       inputs.publishedReferences ?? [],
       recognitionSource
@@ -152,6 +157,7 @@ export function buildReport(inputs = {}) {
       quality: provenance(qualitySource, COMMANDS.quality),
       baseline: provenance(baseline, COMMANDS.baseline),
       recognition: provenance(recognitionSource, COMMANDS.recognition),
+      recognitionNarrow: provenance(recognitionNarrow),
       copy: provenance(copy, COMMANDS.copy),
       lowest: provenance(lowestSource, COMMANDS.lowest),
       publishedLowest: provenance(publishedLowest, COMMANDS.lowest),
@@ -175,6 +181,11 @@ function publicData(data) {
     ...data,
     quality: undefined,
     recognition: undefined,
+    recognitionNarrow: undefined,
+    recognitionSummary: data.recognition && {
+      fleursLanguage: data.recognition.fleursLanguage,
+      aishell: data.recognition.aishell,
+    },
     baseline: baseline && {
       generated: baseline.generated,
       settings: baseline.settings,
@@ -201,14 +212,21 @@ function loadInputs(heavy, docs) {
   const fromHeavy = (name) => read(resolve(heavy, `${name}.json`));
   const fromDocs = (name) => read(resolve(docs, `${name}.json`));
   const evaluation = fromDocs('evaluation');
+  const standardQuality = fromHeavy('baseline-quality');
   if (!/^[0-9a-f]{40}$/u.test(evaluation?.commit)) {
     throw new Error('evaluation.json needs a full main commit SHA');
   }
   return {
     ...evaluation,
     baseline: fromDocs('baseline-quality'),
-    quality: fromHeavy('quality-evaluation') ?? fromHeavy('baseline-quality'),
+    quality:
+      fromHeavy('quality-evaluation') ??
+      (standardQuality && {
+        ...standardQuality,
+        command: COMMANDS.baseline,
+      }),
     recognition: fromHeavy('recognition-benchmark'),
+    recognitionNarrow: fromHeavy('recognition-8khz'),
     copy: fromHeavy('copy-synthesis'),
     lowest: fromHeavy('lowest-settings'),
     app: fromHeavy('app-evaluation'),
@@ -260,6 +278,13 @@ export function main(args = process.argv.slice(2)) {
     resolve(values.docs, `${REPORT}.json`),
     `${formatJson(data)}\n`
   );
+  for (const [id, study] of Object.entries(data.listening)) {
+    const directory = resolve(values.docs, 'listening', id);
+    writeFileSync(
+      resolve(directory, 'report.md'),
+      `# ${id}\n\n${studyTables(study)}\n\n[Full evaluation](../../${REPORT}.md#part-b-listening-tests) · [Conditions](conditions.md) · [Sentences](sentences.json) · [Stimulus hashes](stimuli.sha256)\n`
+    );
+  }
   if (readme) {
     const [start, , end] = readme.split(MATRIX);
     const rows = renderGoals(data.goals, `${DOCS}/${REPORT}.md`);

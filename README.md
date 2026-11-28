@@ -335,45 +335,45 @@ The [public evaluation](docs/reports/state-of-the-art.md) tracks audio quality, 
 <!-- prettier-ignore-start -->
 | Goal | Evidence | Status | Gap |
 | --- | --- | --- | --- |
-| Speech people cannot distinguish from a real recording | en not measured, ru not measured, hi not measured, zh not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
-| Support the blind-test naturalness goal with published numbers | en not measured, ru not measured, hi not measured, zh not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
-| Produce every common speech mode | not measured. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | not measured | — |
-| Model the physical voice source and tract in 1D and 3D | not measured. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | not measured | — |
-| Highlight every syllable as it is spoken | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | — |
-| Return timed IPA, language and text from recordings or a microphone | not measured. [Part C](docs/reports/state-of-the-art.md#part-c-recognition-accuracy) | not measured | — |
-| Recognise and mark the same modes the simulator produces | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | — |
-| Highlight every syllable as it is recognised | not measured. [Part C](docs/reports/state-of-the-art.md#part-c-recognition-accuracy) | not measured | — |
-| Copy a voice in several mutually refining passes | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | — |
-| Fit the head, folds and articulation habits | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | — |
-| Invert the fitted voice to recover movements and phonemes | not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
-| Refine both estimates until stable | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | — |
-| Use the fitted voice for synthesis and follow the speaker | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | — |
-| Reproduce real words, timing, melody and voice quality | not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
-| Ship the Rust core in the browser, CLI and server | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | — |
-| Keep a JavaScript reference and fallback | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | — |
-| Select precision with a silent background startup benchmark | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | — |
-| Adapt precision mid-utterance without clicks or gaps | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | — |
-| Use all available cores and run on one core | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | — |
-| Run expensive checks manually and keep PR checks fast | not measured. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | not measured | — |
-| Measure spectral, pitch, formant and timing distance to real speech | not measured. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | not measured | — |
-| Measure intelligibility with people and the recogniser | 0/4 languages with a powered human test. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
-| Measure naturalness in blind comparisons | 0/4 languages with powered comparisons. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
-| Compare current acoustic measurements with the first golden baseline | not measured. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | not measured | — |
-| Measure phoneme, syllable, word and character error rates | not measured. [Part C](docs/reports/state-of-the-art.md#part-c-recognition-accuracy) | not measured | — |
-| Measure language identification including mixed speech | not measured. [Part C](docs/reports/state-of-the-art.md#part-c-recognition-accuracy) | not measured | — |
-| Measure synthetic parameter recovery and real copy distance | not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
-| Recover the original text in every language, mode and tier | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | — |
-| Measure RTF, time to first sound and benchmark cost | — tiers, first sound 0.659 s, benchmark — s. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | — |
-| Report every number with its script, data and commit | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | — |
-| People cannot tell the voice from a recording (en) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
-| More natural than other network-free synthesisers (en) | not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
-| People cannot tell the voice from a recording (ru) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
-| More natural than other network-free synthesisers (ru) | not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
-| People cannot tell the voice from a recording (hi) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
-| More natural than other network-free synthesisers (hi) | not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
-| People cannot tell the voice from a recording (zh) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
-| More natural than other network-free synthesisers (zh) | not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
-| More natural than other network-free synthesisers (isolated sounds) | not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
+| Speech people cannot distinguish from a real recording | en not measured, ru not measured, hi not measured, zh not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #192](https://github.com/konard/voice-simulator/issues/192) |
+| Support the blind-test naturalness goal with published numbers | en not measured, ru not measured, hi not measured, zh not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #193](https://github.com/konard/voice-simulator/issues/193) |
+| Produce every common speech mode | not measured. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | not measured | [Issue #194](https://github.com/konard/voice-simulator/issues/194) |
+| Model the physical voice source and tract in 1D and 3D | not measured. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | not measured | [Issue #195](https://github.com/konard/voice-simulator/issues/195) |
+| Highlight every syllable as it is spoken | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | [Issue #196](https://github.com/konard/voice-simulator/issues/196) |
+| Return timed IPA, language and text from recordings or a microphone | 28 dataset/level rows with partial coverage. [Part C](docs/reports/state-of-the-art.md#part-c-recognition-accuracy) | not measured | [Issue #197](https://github.com/konard/voice-simulator/issues/197) |
+| Recognise and mark the same modes the simulator produces | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | [Issue #198](https://github.com/konard/voice-simulator/issues/198) |
+| Highlight every syllable as it is recognised | not measured. [Part C](docs/reports/state-of-the-art.md#part-c-recognition-accuracy) | not measured | [Issue #199](https://github.com/konard/voice-simulator/issues/199) |
+| Copy a voice in several mutually refining passes | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | [Issue #200](https://github.com/konard/voice-simulator/issues/200) |
+| Fit the head, folds and articulation habits | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | [Issue #201](https://github.com/konard/voice-simulator/issues/201) |
+| Invert the fitted voice to recover movements and phonemes | not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #202](https://github.com/konard/voice-simulator/issues/202) |
+| Refine both estimates until stable | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | [Issue #203](https://github.com/konard/voice-simulator/issues/203) |
+| Use the fitted voice for synthesis and follow the speaker | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | [Issue #204](https://github.com/konard/voice-simulator/issues/204) |
+| Reproduce real words, timing, melody and voice quality | not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #205](https://github.com/konard/voice-simulator/issues/205) |
+| Ship the Rust core in the browser, CLI and server | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | [Issue #206](https://github.com/konard/voice-simulator/issues/206) |
+| Keep a JavaScript reference and fallback | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | [Issue #207](https://github.com/konard/voice-simulator/issues/207) |
+| Select precision with a silent background startup benchmark | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | [Issue #208](https://github.com/konard/voice-simulator/issues/208) |
+| Adapt precision mid-utterance without clicks or gaps | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | [Issue #209](https://github.com/konard/voice-simulator/issues/209) |
+| Use all available cores and run on one core | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | [Issue #210](https://github.com/konard/voice-simulator/issues/210) |
+| Run expensive checks manually and keep PR checks fast | not measured. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | not measured | [Issue #211](https://github.com/konard/voice-simulator/issues/211) |
+| Measure spectral, pitch, formant and timing distance to real speech | 24/36 full language/tier measurements. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | not measured | [Issue #229](https://github.com/konard/voice-simulator/issues/229) |
+| Measure intelligibility with people and the recogniser | 0/4 languages with a powered human test. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #212](https://github.com/konard/voice-simulator/issues/212) |
+| Measure naturalness in blind comparisons | 0/4 languages with powered comparisons. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #213](https://github.com/konard/voice-simulator/issues/213) |
+| Compare current acoustic measurements with the first golden baseline | 24/24 full language/tier measurements. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | met | — |
+| Measure phoneme, syllable, word and character error rates | 28 dataset/level rows with partial coverage. [Part C](docs/reports/state-of-the-art.md#part-c-recognition-accuracy) | not measured | [Issue #214](https://github.com/konard/voice-simulator/issues/214) |
+| Measure language identification including mixed speech | FLEURS medium 25/87 (28.7%). Benchmark floor 50%. Mixed speech not measured. [Part C](docs/reports/state-of-the-art.md#part-c-recognition-accuracy) | not met | [Issue #215](https://github.com/konard/voice-simulator/issues/215) |
+| Measure synthetic parameter recovery and real copy distance | not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #216](https://github.com/konard/voice-simulator/issues/216) |
+| Recover the original text in every language, mode and tier | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | [Issue #217](https://github.com/konard/voice-simulator/issues/217) |
+| Measure RTF, time to first sound and benchmark cost | 9 tiers, first sound 0.659 s, benchmark — s. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | [Issue #218](https://github.com/konard/voice-simulator/issues/218) |
+| Report every number with its script, data and commit | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | [Issue #219](https://github.com/konard/voice-simulator/issues/219) |
+| People cannot tell the voice from a recording (en) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #220](https://github.com/konard/voice-simulator/issues/220) |
+| More natural than other network-free synthesisers (en) | baseline [—, —], espeak-ng [—, —]. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #221](https://github.com/konard/voice-simulator/issues/221) |
+| People cannot tell the voice from a recording (ru) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #222](https://github.com/konard/voice-simulator/issues/222) |
+| More natural than other network-free synthesisers (ru) | baseline [—, —], espeak-ng [—, —]. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #223](https://github.com/konard/voice-simulator/issues/223) |
+| People cannot tell the voice from a recording (hi) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #224](https://github.com/konard/voice-simulator/issues/224) |
+| More natural than other network-free synthesisers (hi) | baseline [—, —], espeak-ng [—, —]. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #225](https://github.com/konard/voice-simulator/issues/225) |
+| People cannot tell the voice from a recording (zh) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #226](https://github.com/konard/voice-simulator/issues/226) |
+| More natural than other network-free synthesisers (zh) | baseline [—, —], espeak-ng [—, —]. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #227](https://github.com/konard/voice-simulator/issues/227) |
+| More natural than other network-free synthesisers (isolated sounds) | espeak-ng [—, —], klatt [—, —], pink-trombone [—, —], vocaltractlab [—, —]. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #228](https://github.com/konard/voice-simulator/issues/228) |
 <!-- prettier-ignore-end -->
 
 <!-- evaluation-goals -->

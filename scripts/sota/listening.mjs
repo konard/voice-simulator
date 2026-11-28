@@ -137,7 +137,12 @@ export function validateResult(result, id, variants, context = id) {
 
 function specs(study) {
   if (study.trials) {
-    return study.trials;
+    return study.trials.map((trial) => ({
+      ...trial,
+      conditions: Array.isArray(trial.conditions)
+        ? trial.conditions
+        : Object.keys(trial.conditions ?? {}),
+    }));
   } // The two existing copy configurations.
   return study.sentences.flatMap((row) => {
     const type = row.type ?? 'mushra';
@@ -197,7 +202,7 @@ function werByCondition(listeners, spec) {
   );
 }
 
-export function analyzeStudy(id, studies, results) {
+export function screenedStudy(id, studies, results) {
   const variants = studies.map(specs);
   const all = variants.flat();
   const counted = new Set();
@@ -216,6 +221,11 @@ export function analyzeStudy(id, studies, results) {
   const config = { trials: all };
   const analysis = analyzeResults(eligible, { config });
   const { kept } = screenListeners(eligible);
+  return { eligible, kept, analysis, all };
+}
+
+export function analyzeStudy(id, studies, results, minimum = MIN_LISTENERS) {
+  const { eligible, kept, analysis, all } = screenedStudy(id, studies, results);
   const suite = all[0]?.type;
   return {
     id,
@@ -224,7 +234,8 @@ export function analyzeStudy(id, studies, results) {
     received: results.length,
     eligible: eligible.length,
     listeners: analysis.listeners,
-    underpowered: analysis.listeners < MIN_LISTENERS,
+    minimum,
+    underpowered: analysis.listeners < minimum,
     mushra: suite === 'mushra' ? analysis.mushra : undefined,
     abx:
       suite === 'abx'
@@ -270,16 +281,30 @@ export function loadListening(folder, commit) {
       : [];
     if (results.length) {
       assert(
-        study.commit === commit && study.seed === 1,
+        variants.every(
+          (variant) => variant.commit === commit && variant.seed === 1
+        ),
         `${id}: result stimuli must name the evaluation commit and seed 1`
       );
       assert(
-        existsSync(join(dir, 'conditions.md')) &&
-          existsSync(join(dir, 'stimuli.sha256')),
+        ['conditions.md', 'stimuli.sha256'].every((name) => {
+          const file = join(dir, name);
+          return existsSync(file) && readFileSync(file, 'utf8').trim();
+        }),
         `${id}: published responses require conditions.md and stimuli.sha256`
       );
+      assert(
+        !id.startsWith('sota-abx-') || study.sentences.length === 10,
+        `${id}: an ABX study needs ten recordings`
+      );
     }
-    data[id] = analyzeStudy(id, variants, results);
+    const pilot = join(dir, 'pilot.json');
+    const minimum = existsSync(pilot) ? readJson(pilot).minimum : MIN_LISTENERS;
+    assert(
+      Number.isSafeInteger(minimum) && minimum >= MIN_LISTENERS,
+      `${id}: invalid pilot minimum`
+    );
+    data[id] = analyzeStudy(id, variants, results, minimum);
   }
   return data;
 }
