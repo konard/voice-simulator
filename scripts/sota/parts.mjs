@@ -67,14 +67,15 @@ function gapFromIdeal(value, key) {
   return value;
 }
 
-export function qualityRows(quality, baseline) {
-  const older = new Map(
-    (baseline?.summary ?? []).map((entry) => [
-      `${entry.lang}/${entry.tier}`,
-      entry,
-    ])
+export function qualityRows(quality, baseline, supplement) {
+  const byLanguageAndTier = (entry) => [`${entry.lang}/${entry.tier}`, entry];
+  const older = new Map((baseline?.summary ?? []).map(byLanguageAndTier));
+  const current = new Map(
+    [...(quality?.summary ?? []), ...(supplement?.summary ?? [])].map(
+      byLanguageAndTier
+    )
   );
-  return (quality?.summary ?? [])
+  return [...current.values()]
     .filter(
       ({ lang, tier }) =>
         LANGUAGES.includes(lang) && !['noise', 'lowpass'].includes(tier)
@@ -126,6 +127,7 @@ export function objective(data) {
   }
   return [
     provenance(data.provenance.quality),
+    provenance(data.provenance.qualitySupplement),
     'Language and tier means. Parentheses give the change from the [golden-set baseline](baseline-quality.md) at the same sample count. **Worse** marks a regression. The frozen baseline covers minimal, low, medium, high, ultra and studio. For pitch bias the ideal is 0 cents and for duration ratio the ideal is 1.',
     table(
       [

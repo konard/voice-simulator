@@ -125,9 +125,7 @@ const allRecordings = (data) => {
 function quality(data, compare = false) {
   const tiers = compare
     ? (data.baseline?.settings?.tiers ?? [])
-    : AUDIO_TIERS.filter(({ name }) => name !== 'reference').map(
-        ({ name }) => name
-      );
+    : AUDIO_TIERS.map(({ name }) => name);
   const expected = tiers.length * LANGUAGES.length;
   const measured = (data.qualityRows ?? []).filter(
     ({ tier, n, values }) =>

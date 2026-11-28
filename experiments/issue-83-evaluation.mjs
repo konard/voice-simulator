@@ -20,6 +20,7 @@ const { values } = parseArgs({
     out: { type: 'string', default: 'reports/heavy' },
     runner: { type: 'string' },
     core: { type: 'string' },
+    tiers: { type: 'string' },
   },
 });
 const root = process.cwd();
@@ -94,9 +95,7 @@ if (values.mode === 'speed-start') {
   });
 } else if (values.mode === 'quality') {
   const { AUDIO_TIERS } = await fromMain('src/index.js');
-  const tiers = AUDIO_TIERS.filter(({ name }) => name !== 'reference').map(
-    ({ name }) => name
-  );
+  const tiers = values.tiers ?? AUDIO_TIERS.map(({ name }) => name).join(',');
   // Collect the larger result schema while importing the engine and golden
   // inputs from the untouched evaluation checkout.
   const report = join(
@@ -110,7 +109,7 @@ if (values.mode === 'speed-start') {
   );
   const args = [
     '--tiers',
-    tiers.join(','),
+    tiers,
     '--baseline',
     'docs/reports/baseline-quality.json',
     '--detailed',
@@ -129,7 +128,7 @@ if (values.mode === 'speed-start') {
   write('quality-evaluation', {
     ...raw,
     cpu,
-    command: `${script} --mode quality (node scripts/quality-report.mjs ${args.slice(0, -1).join(' ')} reports/heavy)`,
+    command: `${script} --mode quality --tiers ${tiers} (node scripts/quality-report.mjs ${args.slice(0, -1).join(' ')} reports/heavy)`,
   });
 } else {
   const api = await fromMain('src/index.js');

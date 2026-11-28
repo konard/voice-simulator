@@ -117,6 +117,7 @@ export function buildReport(inputs = {}) {
   const pinned = (input) =>
     !commit || provenance(input)?.commit === commit ? input : undefined;
   const qualitySource = pinned(inputs.quality);
+  const qualitySupplement = pinned(inputs.qualitySupplement);
   const recognitionSource = pinned(inputs.recognition);
   const recognitionNarrow = pinned(inputs.recognitionNarrow);
   const copy = pinned(inputs.copy);
@@ -135,7 +136,7 @@ export function buildReport(inputs = {}) {
     seed: 1,
     runs: inputs.runs,
     quality: qualitySource,
-    qualityRows: qualityRows(qualitySource, baseline),
+    qualityRows: qualityRows(qualitySource, baseline, qualitySupplement),
     baseline,
     listening: inputs.listening ?? {},
     recognition: recognitionSource,
@@ -156,6 +157,7 @@ export function buildReport(inputs = {}) {
     copyThresholds: inputs.copyThresholds,
     provenance: {
       quality: provenance(qualitySource, COMMANDS.quality),
+      qualitySupplement: provenance(qualitySupplement),
       baseline: provenance(baseline, COMMANDS.baseline),
       recognition: provenance(recognitionSource, COMMANDS.recognition),
       recognitionNarrow: provenance(recognitionNarrow),
@@ -230,6 +232,7 @@ function loadInputs(heavy, docs) {
         ...standardQuality,
         command: COMMANDS.baseline,
       }),
+    qualitySupplement: fromHeavy('quality-reference'),
     recognition: fromHeavy('recognition-benchmark'),
     recognitionNarrow: fromHeavy('recognition-8khz'),
     copy: fromHeavy('copy-synthesis'),

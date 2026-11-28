@@ -57,6 +57,23 @@ describe('public evaluation', () => {
     expect(markdown).toContain('**not measured**. 0 screened listeners');
   });
 
+  it('includes a supplemental tier only at the evaluation commit', () => {
+    const inputs = fixtures();
+    inputs.qualitySupplement = {
+      ...inputs.quality,
+      cpu: 'Reference CPU',
+      summary: [{ ...inputs.quality.summary[0], tier: 'reference' }],
+    };
+    const { markdown, data } = buildReport(inputs);
+    expect(markdown).toContain('Reference CPU');
+    expect(data.qualityRows.map(({ tier }) => tier)).toEqual([
+      'studio',
+      'reference',
+    ]);
+    inputs.qualitySupplement.generated = { commit: 'previous' };
+    expect(buildReport(inputs).data.qualityRows.length).toBe(1);
+  });
+
   it('labels the neural yardstick without using it in decisions', () => {
     const inputs = fixtures();
     expect(buildReport(inputs).markdown).toContain(
