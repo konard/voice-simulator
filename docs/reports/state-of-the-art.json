@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "commit": "2089515a42880ea7f6fdc66c2d395bd3dd630e4d",
+  "seed": 1,
+  "runs": {
+    "all": 46172293455,
+    "recognition": 46172295707,
+    "app": 46172298063,
+    "quality": 46172401446,
+    "performance": 46172404155,
+    "copy": 46172406787
+  },
+  "qualityRows": [],
+  "baseline": {
+    "generated": {"date":"2026-11-15T10:39:22.414Z","commit":"fcfb8b5149501bae14f835c3469eafd9ff8454f2","version":"0.11.31","node":"v24.22.2"},
+    "settings": {"tiers":["minimal","low","medium","high","ultra","studio"],"languages":["en","ru","hi","zh"],"seed":1,"limit":6}
+  },
+  "listening": {},
+  "recognitionRows": [
+    {"lang":"en","level":"8 kHz","missing":true},
+    {"lang":"ru","level":"8 kHz","missing":true},
+    {"lang":"hi","level":"8 kHz","missing":true},
+    {"lang":"zh","level":"8 kHz","missing":true}
+  ],
+  "publishedReferences": [
+    {"system":"Kaldi GMM-HMM (monophone)","neural":false,"task":"Speech recognition","data":"TIMIT Core Test Set","metric":"PER (%)","value":32.7,"source":"https://raw.githubusercontent.com/kaldi-asr/kaldi/bdd752b4bf95079851bac53a22b987d1487a8899/egs/timit/s5/RESULTS","quote":"%WER 32.7 | 192 7215","retrieved":"2026-11-28","comparable":false},
+    {"system":"Kaldi GMM-HMM (tri1)","neural":false,"task":"Speech recognition","data":"TIMIT Core Test Set","metric":"PER (%)","value":25.6,"source":"https://raw.githubusercontent.com/kaldi-asr/kaldi/bdd752b4bf95079851bac53a22b987d1487a8899/egs/timit/s5/RESULTS","quote":"%WER 25.6 | 192 7215","retrieved":"2026-11-28","comparable":false},
+    {"system":"Kaldi GMM-HMM (tri2)","neural":false,"task":"Speech recognition","data":"TIMIT Core Test Set","metric":"PER (%)","value":23.7,"source":"https://raw.githubusercontent.com/kaldi-asr/kaldi/bdd752b4bf95079851bac53a22b987d1487a8899/egs/timit/s5/RESULTS","quote":"%WER 23.7 | 192 7215","retrieved":"2026-11-28","comparable":false},
+    {"system":"Kaldi GMM-HMM (tri3)","neural":false,"task":"Speech recognition","data":"TIMIT Core Test Set","metric":"PER (%)","value":21.6,"source":"https://raw.githubusercontent.com/kaldi-asr/kaldi/bdd752b4bf95079851bac53a22b987d1487a8899/egs/timit/s5/RESULTS","quote":"%WER 21.6 | 192 7215","retrieved":"2026-11-28","comparable":false}
+  ],
+  "publishedLowest": {
+    "synthesis": {"quality":{"status":"certified","metrics":{"werIncrease":{"value":0.0022,"limit":0.05,"pass":true}}},"js-1":{"status":"certified","metrics":{"rtf":{"value":0.0355,"limit":0.25,"pass":true}}},"rust-1":{"status":"certified","metrics":{"rtf":{"value":0.0254,"limit":0.25,"pass":true}}},"memory":{"status":"certified","metrics":{"peakRssMb":{"value":249.51953125,"limit":256,"pass":true}}}},
+    "recognition": {"quality":{"status":"certified","metrics":{"perIncrease":{"value":0.0125,"limit":0.05,"pass":true},"werIncrease":{"value":-0.0732,"limit":0.08,"pass":true}}},"js-1":{"status":"certified","metrics":{"rtf":{"value":0.1196,"limit":0.25,"pass":true}}},"rust-1":{"status":"certified","metrics":{"rtf":{"value":0.1381,"limit":0.25,"pass":true}}},"memory":{"status":"certified","metrics":{"peakRssMb":{"value":245.55078125,"limit":256,"pass":true}}}},
+    "streaming": {"quality":{"status":"certified","metrics":{"textMismatch":{"value":0,"limit":0,"pass":true}}},"js-1":{"status":"certified","metrics":{"firstPartial":{"value":0.2704,"limit":1,"pass":true},"load":{"value":0.1504,"limit":0.25,"pass":true}}},"rust-1":{"status":"certified","metrics":{"firstPartial":{"value":0.2643,"limit":1,"pass":true},"load":{"value":0.1299,"limit":0.25,"pass":true}}},"memory":{"status":"certified","metrics":{"peakRssMb":{"value":176.671875,"limit":256,"pass":true}}}},
+    "voice-fit": {"quality":{"status":"certified","metrics":{"vocalTractLengthError":{"value":0.0275,"limit":0.05,"pass":true},"pitchError":{"value":0.0214,"limit":0.03,"pass":true}}},"js-1":{"status":"certified","metrics":{"cpuRatio":{"value":0.3512,"limit":1,"pass":true}}},"rust-1":{"status":"certified","metrics":{"cpuRatio":{"value":0.2693,"limit":1,"pass":true}}},"memory":{"status":"certified","metrics":{"peakRssMb":{"value":161.8203125,"limit":256,"pass":true}}}},
+    "session": {"quality":{"status":"certified","metrics":{"stable":{"value":1,"limit":1,"pass":true},"vocalTractLengthError":{"value":0.019,"limit":0.05,"pass":true},"pitchError":{"value":0.0112,"limit":0.03,"pass":true}}},"js-1":{"status":"certified","metrics":{"cpuRatio":{"value":0.1143,"limit":0.5,"pass":true}}},"rust-1":{"status":"certified","metrics":{"cpuRatio":{"value":0.1035,"limit":0.5,"pass":true}}},"memory":{"status":"certified","metrics":{"peakRssMb":{"value":186.16796875,"limit":256,"pass":true}}}},
+    "copy": {"quality":{"status":"failed","metrics":{"f0RmseSemitones":{"value":4.7335,"limit":1.5,"pass":false},"timingErrorMs":{"value":305.2,"limit":30,"pass":false},"phonemeAgreement":{"value":0.3628,"limit":0.9,"pass":false}},"issue":"https://github.com/konard/voice-simulator/issues/178"},"js-1":{"status":"certified","reason":"reported, no limit: CPU time / audio time 1.6101","metrics":{}},"rust-1":{"status":"certified","reason":"reported, no limit: CPU time / audio time 1.12","metrics":{}},"memory":{"status":"certified","metrics":{"peakRssMb":{"value":248.75390625,"limit":256,"pass":true}}}},
+    "modes": {"quality":{"status":"certified","metrics":{"modeShare":{"value":0.9,"limit":0.8,"pass":true}}},"js-1":{"status":"certified","metrics":{"rtf":{"value":0.1467,"limit":0.25,"pass":true}}},"rust-1":{"status":"certified","metrics":{"rtf":{"value":0.1341,"limit":0.25,"pass":true}}},"memory":{"status":"certified","metrics":{"peakRssMb":{"value":203.34765625,"limit":256,"pass":true}}}},
+    "app": {"quality":{"status":"certified","metrics":{"textBack":{"value":1,"limit":1,"pass":true}}},"js-1":{"status":"certified","metrics":{"workerRtf":{"value":0.2029,"limit":1,"pass":true},"firstSound":{"value":0.307,"limit":1,"pass":true}}}}
+  },
+  "app": {
+    "textBack": 1,
+    "workerRtf": 0.1401,
+    "workerRtfMeasured": 0.0233,
+    "firstSound": 0.659,
+    "firstChunk": 0.659,
+    "coldFirstSound": 2.248,
+    "startDelay": 0.656,
+    "sampleRate": 8000,
+    "chunks": 89,
+    "heard": "The quick brown fox jumps over the lazy dog. She sells sea shells by the sea shore. We measure the treasure every morning before the sun comes up over the quiet hills."
+  },
+  "publishedPerformance": {
+    "schema": 1,
+    "date": "2026-11-17T12:17:42.189Z",
+    "commit": "d6a904fffc7da7162d4d5d0882d0b6f3b0155932",
+    "version": "0.11.31",
+    "machine": {"cpu":"Intel(R) Xeon(R) 6975P-C","cores":4,"platform":"linux","arch":"x64","runtime":"node 24.22.2"},
+    "text": "The quick brown fox jumps over the dog.",
+    "calibration": 0.009441815000027418,
+    "rows": [{"task":"synthesis","engine":"js","tier":"telephone","solver":"waveguide","sampleRate":8000,"duration":3.31725,"runs":5,"seconds":0.05115397399999995,"median":0.06015023700000006,"rtf":0.015420596578491205},{"task":"synthesis","engine":"rust","tier":"telephone","solver":"waveguide","sampleRate":8000,"duration":3.31725,"runs":5,"seconds":0.04100295799999992,"median":0.042048520000000054,"rtf":0.012360526942497528},{"task":"synthesis","engine":"js","tier":"narrowband","solver":"waveguide","sampleRate":11025,"duration":3.31718820861678,"runs":5,"seconds":0.062001604999999925,"median":0.067258108,"rtf":0.018691012116509875},{"task":"synthesis","engine":"rust","tier":"narrowband","solver":"waveguide","sampleRate":11025,"duration":3.31718820861678,"runs":5,"seconds":0.045986288000000056,"median":0.048094369000000144,"rtf":0.013863032516679443},{"task":"synthesis","engine":"js","tier":"wideband","solver":"waveguide","sampleRate":16000,"duration":3.3171875,"runs":5,"seconds":0.0771875030000001,"median":0.07974043200000006,"rtf":0.02326895992463498},{"task":"synthesis","engine":"rust","tier":"wideband","solver":"waveguide","sampleRate":16000,"duration":3.3171875,"runs":5,"seconds":0.05555289300000004,"median":0.05757804399999986,"rtf":0.01674698611398965},{"task":"synthesis","engine":"js","tier":"minimal","solver":"waveguide","sampleRate":22050,"duration":3.31718820861678,"runs":5,"seconds":0.07673012500000004,"median":0.079505361,"rtf":0.02313107372101609},{"task":"synthesis","engine":"rust","tier":"minimal","solver":"waveguide","sampleRate":22050,"duration":3.31718820861678,"runs":5,"seconds":0.05457972000000018,"median":0.05623412700000017,"rtf":0.016453609674067646},{"task":"synthesis","engine":"js","tier":"low","solver":"waveguide","sampleRate":32000,"duration":3.31715625,"runs":5,"seconds":0.12033119399999986,"median":0.1313863839999999,"rtf":0.03627540728598475},{"task":"synthesis","engine":"rust","tier":"low","solver":"waveguide","sampleRate":32000,"duration":3.31715625,"runs":5,"seconds":0.08907806400000026,"median":0.09081678200000033,"rtf":0.026853743775259384},{"task":"synthesis","engine":"js","tier":"medium","solver":"waveguide","sampleRate":48000,"duration":3.3171666666666666,"runs":5,"seconds":0.17897887700000045,"median":0.17901122900000063,"rtf":0.0539553465306739},{"task":"synthesis","engine":"rust","tier":"medium","solver":"waveguide","sampleRate":48000,"duration":3.3171666666666666,"runs":5,"seconds":0.13609055900000022,"median":0.13692154100000062,"rtf":0.04102614450082909},{"task":"synthesis","engine":"js","tier":"high","solver":"fdtd3d","sampleRate":48000,"duration":3.3171666666666666,"runs":2,"seconds":1.5481307659999983,"median":1.5783280824999992,"rtf":0.466702738079686},{"task":"synthesis","engine":"rust","tier":"high","solver":"fdtd3d","sampleRate":48000,"duration":3.3171666666666666,"runs":2,"seconds":1.3920546799999993,"median":1.3940726069999991,"rtf":0.4196517148168616},{"task":"synthesis","engine":"rust-mt","tier":"high","solver":"fdtd3d","sampleRate":48000,"duration":3.3171666666666666,"runs":2,"seconds":1.3930146129999994,"median":1.3958348579999993,"rtf":0.41994109822639786},{"task":"synthesis","engine":"js","tier":"ultra","solver":"fdtd3d","sampleRate":48000,"duration":3.3171666666666666,"runs":2,"seconds":8.505411724999998,"median":8.5116170375,"rtf":2.5640592046425157},{"task":"synthesis","engine":"rust","tier":"ultra","solver":"fdtd3d","sampleRate":48000,"duration":3.3171666666666666,"runs":2,"seconds":7.799763230999997,"median":7.825305201499999,"rtf":2.351332934030045},{"task":"synthesis","engine":"rust-mt","tier":"ultra","solver":"fdtd3d","sampleRate":48000,"duration":3.3171666666666666,"runs":2,"seconds":7.757518687999997,"median":7.762953061500001,"rtf":2.338597805757925},{"task":"synthesis","engine":"js","tier":"studio","solver":"fdtd3d","sampleRate":48000,"duration":3.3171666666666666,"runs":2,"seconds":16.142540577000005,"median":16.148165801500006,"rtf":4.866364038687637},{"task":"synthesis","engine":"rust","tier":"studio","solver":"fdtd3d","sampleRate":48000,"duration":3.3171666666666666,"runs":2,"seconds":14.906927555999996,"median":14.909155696999996,"rtf":4.493873553534642},{"task":"synthesis","engine":"rust-mt","tier":"studio","solver":"fdtd3d","sampleRate":48000,"duration":3.3171666666666666,"runs":2,"seconds":14.947618358000007,"median":14.995550980000015,"rtf":4.506140287795811}]
+  },
+  "copyThresholds": {
+    "f0RmseCents": 100,
+    "voicingError": 0.1,
+    "timingErrorMs": 20,
+    "mcdDb": 70.96893133156956,
+    "refinementMissRate": 0.2
+  },
+  "provenance": {
+    "baseline": {"commit":"fcfb8b5149501bae14f835c3469eafd9ff8454f2","command":"node scripts/run-heavy.mjs --suite quality"},
+    "publishedLowest": {"commit":"afdb237be16c0e0f4e59fd156bc0c80cc58228a2","cpu":"AMD EPYC 7763 64-Core Processor","command":"node scripts/run-heavy.mjs --suite lowest"},
+    "publishedPerformance": {"commit":"d6a904fffc7da7162d4d5d0882d0b6f3b0155932","cpu":"Intel(R) Xeon(R) 6975P-C","command":"node scripts/run-heavy.mjs --suite performance"},
+    "app": {"commit":"2089515a42880ea7f6fdc66c2d395bd3dd630e4d","cpu":"Intel(R) Xeon(R) 6975P-C","command":"UV_THREADPOOL_SIZE=1 taskset -c 0 node --max-old-space-size=192 scripts/check-app-lowest.mjs --skip-build --core 0 --out reports/heavy"}
+  },
+  "goals": [
+    {"id":"recording","goal":"Speech people cannot distinguish from a real recording","target":"Pass the two blind-test rules in all four languages","part":"b","status":"not measured","evidence":"en not measured, ru not measured, hi not measured, zh not measured"},
+    {"id":"quality-claim","goal":"Support the blind-test naturalness goal with published numbers","target":"Publish and pass the four recording comparisons","part":"b","status":"not measured","evidence":"en not measured, ru not measured, hi not measured, zh not measured"},
+    {"id":"speaking-modes","goal":"Produce every common speech mode","target":"Measure every mode listed in the speaking vision","part":"a","status":"not measured","evidence":"not measured"},
+    {"id":"physical-model","goal":"Model the physical voice source and tract in 1D and 3D","target":"Validate coupling, turbulence, losses and radiation in both solvers","part":"a","status":"not measured","evidence":"not measured"},
+    {"id":"speaking-highlight","goal":"Highlight every syllable as it is spoken","target":"Verify alignment for every playing syllable","part":"e","status":"not measured","evidence":"not measured"},
+    {"id":"listening-output","goal":"Return timed IPA, language and text from recordings or a microphone","target":"Verify all three outputs on recordings and live input, including mixed language","part":"c","status":"not measured","evidence":"not measured"},
+    {"id":"listening-modes","goal":"Recognise and mark the same modes the simulator produces","target":"Verify every mode shared with synthesis","part":"d","status":"not measured","evidence":"not measured"},
+    {"id":"listening-highlight","goal":"Highlight every syllable as it is recognised","target":"Verify every highlight against the recognised syllable timing","part":"c","status":"not measured","evidence":"not measured"},
+    {"id":"copy-passes","goal":"Copy a voice in several mutually refining passes","target":"Measure fit and inversion passes together on real voices","part":"d","status":"not measured","evidence":"not measured"},
+    {"id":"copy-fit","goal":"Fit the head, folds and articulation habits","target":"Measure all three parameter groups against known parameters","part":"d","status":"not measured","evidence":"not measured"},
+    {"id":"copy-invert","goal":"Invert the fitted voice to recover movements and phonemes","target":"Measure movement and phoneme errors with a fitted voice","part":"b","status":"not measured","evidence":"not measured"},
+    {"id":"copy-stability","goal":"Refine both estimates until stable","target":"All lowest-settings voice sessions reach stability","part":"d","status":"not measured","evidence":"not measured"},
+    {"id":"copy-track","goal":"Use the fitted voice for synthesis and follow the speaker","target":"Measure synthesis and recognition for held-out speech by the fitted speaker","part":"d","status":"not measured","evidence":"not measured"},
+    {"id":"copy-recording","goal":"Reproduce real words, timing, melody and voice quality","target":"Pass the copy-synthesis objective gates and publish the blind comparisons","part":"b","status":"not measured","evidence":"not measured"},
+    {"id":"rust","goal":"Ship the Rust core in the browser, CLI and server","target":"Verify the native and default worker engines across the three entry points","part":"e","status":"not measured","evidence":"not measured"},
+    {"id":"js-fallback","goal":"Keep a JavaScript reference and fallback","target":"Measure both engines and verify automatic fallback in the app","part":"e","status":"not measured","evidence":"not measured"},
+    {"id":"startup","goal":"Select precision with a silent background startup benchmark","target":"Measure benchmark CPU and longest slice and verify that the UI stays responsive","part":"e","status":"not measured","evidence":"not measured"},
+    {"id":"adaptive","goal":"Adapt precision mid-utterance without clicks or gaps","target":"Measure continuity across every tier transition","part":"e","status":"not measured","evidence":"not measured"},
+    {"id":"cores","goal":"Use all available cores and run on one core","target":"Measure multicore tiers and certify the applicable single-core matrix cells","part":"d","status":"not measured","evidence":"not measured"},
+    {"id":"heavy","goal":"Run expensive checks manually and keep PR checks fast","target":"Complete the unbounded all-suite run and record the PR run","part":"a","status":"not measured","evidence":"not measured"},
+    {"id":"speaking-distance","goal":"Measure spectral, pitch, formant and timing distance to real speech","target":"Publish the four-language golden-set comparisons","part":"a","status":"not measured","evidence":"not measured"},
+    {"id":"speaking-words","goal":"Measure intelligibility with people and the recogniser","target":"Publish intelligibility results in all four languages","part":"b","status":"not measured","evidence":"0/4 languages with a powered human test"},
+    {"id":"speaking-blind","goal":"Measure naturalness in blind comparisons","target":"Run adequately powered four-language tests with real recordings and other synthesisers","part":"b","status":"not measured","evidence":"0/4 languages with powered comparisons"},
+    {"id":"speaking-baseline","goal":"Compare current acoustic measurements with the first golden baseline","target":"Publish comparisons with the immutable golden-set baseline","part":"a","status":"not measured","evidence":"not measured"},
+    {"id":"listening-errors","goal":"Measure phoneme, syllable, word and character error rates","target":"Publish rates by language and audio setting, including 8 kHz","part":"c","status":"not measured","evidence":"not measured"},
+    {"id":"listening-language","goal":"Measure language identification including mixed speech","target":"Publish per-language and mixed-speech identification accuracy","part":"c","status":"not measured","evidence":"not measured"},
+    {"id":"copy-quality","goal":"Measure synthetic parameter recovery and real copy distance","target":"Publish known-parameter errors and pass objective copy gates","part":"b","status":"not measured","evidence":"not measured"},
+    {"id":"roundtrip","goal":"Recover the original text in every language, mode and tier","target":"Word or character error rate of zero for each supported combination","part":"d","status":"not measured","evidence":"not measured"},
+    {"id":"speed","goal":"Measure RTF, time to first sound and benchmark cost","target":"Measure all tiers by device class with app and benchmark on the same runner","part":"e","status":"not measured","evidence":"— tiers, first sound 0.659 s, benchmark — s"},
+    {"id":"provenance","goal":"Report every number with its script, data and commit","target":"Every evaluation part has attributable measurements at the evaluation commit","part":"e","status":"not measured","evidence":"not measured"},
+    {"id":"recording-en","goal":"People cannot tell the voice from a recording (en)","target":"ABX Wilson upper ≤ 0.60 and the paired naturalness interval contains zero","part":"b","status":"not measured","evidence":"ABX not measured. Reference − studio 95% [—, —] points"},
+    {"id":"naturalness-en","goal":"More natural than other network-free synthesisers (en)","target":"Studio minus each network-free comparator has a positive lower 95% bound","part":"b","status":"not measured","evidence":"not measured"},
+    {"id":"recording-ru","goal":"People cannot tell the voice from a recording (ru)","target":"ABX Wilson upper ≤ 0.60 and the paired naturalness interval contains zero","part":"b","status":"not measured","evidence":"ABX not measured. Reference − studio 95% [—, —] points"},
+    {"id":"naturalness-ru","goal":"More natural than other network-free synthesisers (ru)","target":"Studio minus each network-free comparator has a positive lower 95% bound","part":"b","status":"not measured","evidence":"not measured"},
+    {"id":"recording-hi","goal":"People cannot tell the voice from a recording (hi)","target":"ABX Wilson upper ≤ 0.60 and the paired naturalness interval contains zero","part":"b","status":"not measured","evidence":"ABX not measured. Reference − studio 95% [—, —] points"},
+    {"id":"naturalness-hi","goal":"More natural than other network-free synthesisers (hi)","target":"Studio minus each network-free comparator has a positive lower 95% bound","part":"b","status":"not measured","evidence":"not measured"},
+    {"id":"recording-zh","goal":"People cannot tell the voice from a recording (zh)","target":"ABX Wilson upper ≤ 0.60 and the paired naturalness interval contains zero","part":"b","status":"not measured","evidence":"ABX not measured. Reference − studio 95% [—, —] points"},
+    {"id":"naturalness-zh","goal":"More natural than other network-free synthesisers (zh)","target":"Studio minus each network-free comparator has a positive lower 95% bound","part":"b","status":"not measured","evidence":"not measured"},
+    {"id":"naturalness-sounds","goal":"More natural than other network-free synthesisers (isolated sounds)","target":"Studio minus each of eSpeak NG, Klatt, Pink Trombone and VocalTractLab has a positive lower 95% bound","part":"b","status":"not measured","evidence":"not measured"}
+  ]
+}

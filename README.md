@@ -326,6 +326,58 @@ The example app supports local recognition and initial voice fitting from microp
 
 The plan is [docs/ROADMAP.md](docs/ROADMAP.md): GitHub issues marked as bugs and features, grouped in six milestones, with the blockers between them. The analysis, the survey of similar projects and the research behind the plan are in [docs/case-studies/issue-11](docs/case-studies/issue-11/README.md).
 
+## How good is it?
+
+The [public evaluation](docs/reports/state-of-the-art.md) tracks audio quality, listening studies, recognition accuracy, the 8 kHz certification and speed. [Volunteer for a listening study](docs/reports/listening/README.md).
+
+<!-- evaluation-goals -->
+
+<!-- prettier-ignore-start -->
+| Goal | Evidence | Status | Gap |
+| --- | --- | --- | --- |
+| Speech people cannot distinguish from a real recording | en not measured, ru not measured, hi not measured, zh not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
+| Support the blind-test naturalness goal with published numbers | en not measured, ru not measured, hi not measured, zh not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
+| Produce every common speech mode | not measured. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | not measured | — |
+| Model the physical voice source and tract in 1D and 3D | not measured. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | not measured | — |
+| Highlight every syllable as it is spoken | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | — |
+| Return timed IPA, language and text from recordings or a microphone | not measured. [Part C](docs/reports/state-of-the-art.md#part-c-recognition-accuracy) | not measured | — |
+| Recognise and mark the same modes the simulator produces | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | — |
+| Highlight every syllable as it is recognised | not measured. [Part C](docs/reports/state-of-the-art.md#part-c-recognition-accuracy) | not measured | — |
+| Copy a voice in several mutually refining passes | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | — |
+| Fit the head, folds and articulation habits | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | — |
+| Invert the fitted voice to recover movements and phonemes | not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
+| Refine both estimates until stable | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | — |
+| Use the fitted voice for synthesis and follow the speaker | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | — |
+| Reproduce real words, timing, melody and voice quality | not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
+| Ship the Rust core in the browser, CLI and server | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | — |
+| Keep a JavaScript reference and fallback | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | — |
+| Select precision with a silent background startup benchmark | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | — |
+| Adapt precision mid-utterance without clicks or gaps | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | — |
+| Use all available cores and run on one core | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | — |
+| Run expensive checks manually and keep PR checks fast | not measured. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | not measured | — |
+| Measure spectral, pitch, formant and timing distance to real speech | not measured. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | not measured | — |
+| Measure intelligibility with people and the recogniser | 0/4 languages with a powered human test. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
+| Measure naturalness in blind comparisons | 0/4 languages with powered comparisons. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
+| Compare current acoustic measurements with the first golden baseline | not measured. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | not measured | — |
+| Measure phoneme, syllable, word and character error rates | not measured. [Part C](docs/reports/state-of-the-art.md#part-c-recognition-accuracy) | not measured | — |
+| Measure language identification including mixed speech | not measured. [Part C](docs/reports/state-of-the-art.md#part-c-recognition-accuracy) | not measured | — |
+| Measure synthetic parameter recovery and real copy distance | not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
+| Recover the original text in every language, mode and tier | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | — |
+| Measure RTF, time to first sound and benchmark cost | — tiers, first sound 0.659 s, benchmark — s. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | — |
+| Report every number with its script, data and commit | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | — |
+| People cannot tell the voice from a recording (en) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
+| More natural than other network-free synthesisers (en) | not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
+| People cannot tell the voice from a recording (ru) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
+| More natural than other network-free synthesisers (ru) | not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
+| People cannot tell the voice from a recording (hi) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
+| More natural than other network-free synthesisers (hi) | not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
+| People cannot tell the voice from a recording (zh) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
+| More natural than other network-free synthesisers (zh) | not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
+| More natural than other network-free synthesisers (isolated sounds) | not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | — |
+<!-- prettier-ignore-end -->
+
+<!-- evaluation-goals -->
+
 ## Quick Start
 
 ### Web app
@@ -1220,40 +1272,7 @@ npm run example:desktop:package
 
 ## Project Structure
 
-```
-.
-├── bin/voice-simulator.js # CLI
-├── crates/                # Rust engine: core (no_std), wasm (vs_* exports), cli
-├── Cargo.toml             # Rust workspace (Cargo.lock, rust-toolchain.toml)
-├── datasets/              # Speech dataset registry (data is fetched, never committed)
-├── Dockerfile             # Server image
-├── docs/case-studies/     # Research, requirements and plans
-├── examples/
-│   ├── basic-usage.js     # Library example
-│   ├── listening-test/    # Blind listening test page (MUSHRA, ABX, intelligibility)
-│   └── universal-app/     # Web app (GitHub Pages, Electron, Capacitor)
-├── experiments/           # Measurement and debugging scripts
-├── scripts/               # Repository tools (listening-test.mjs, golden.mjs, ...)
-├── src/
-│   ├── g2p/               # Text normalisation, accents, text to IPA
-│   ├── accent/            # Accent files, rules, regional and foreign accents
-│   ├── ipa/               # IPA parsing, phone inventory, syllables
-│   ├── articulation/      # Plan, prosody, timeline and tract shapes
-│   ├── geometry/          # Head model, centrelines and meshes
-│   ├── animation/         # ARKit, VRM and Oculus face animation
-│   ├── acoustics/         # Glottis, waveguide, voxel model, 3D FDTD,
-│   │                      # microphone and room
-│   ├── analysis/          # Voice features and voice matching
-│   ├── metrics/           # Objective speech metrics and recording comparison
-│   ├── perf/              # Benchmarks and LOD governor
-│   ├── audio/             # WAV, FLAC, AIFF, AU, raw and resampling
-│   ├── server/            # HTTP API (voice-simulator/server)
-│   ├── engine/            # Rust engine: loader, layouts, RustVoiceRenderer (the .wasm is built, never committed)
-│   ├── index.js           # Library entry point
-│   └── index.d.ts         # TypeScript definitions
-└── tests/                 # test-anywhere tests (Node, Bun, Deno)
-    └── fixtures/golden/   # 24 public-domain sentences with text and IPA
-```
+See the [contributor guide](docs/CONTRIBUTING.md#project-structure).
 
 ## Design Choices
 
@@ -1462,27 +1481,7 @@ Prettier is configured in `.prettierrc`: single quotes, semicolons, 2-space inde
 
 ## Scripts Reference
 
-| Script                               | Description                                           |
-| ------------------------------------ | ----------------------------------------------------- |
-| `bun test --timeout 30000`           | Run tests with Bun and a 30s per-test cap             |
-| `npm test`                           | Run tests with Node.js and a 30s per-test cap         |
-| `npm run test:heavy`                 | Run the slow tests of `tests/heavy/` (CONTRIBUTING)   |
-| `npm run datasets -- list`           | List, fetch or verify speech datasets (CONTRIBUTING)  |
-| `node scripts/golden.mjs verify`     | Check the golden set of `tests/fixtures/golden/`      |
-| `node scripts/quality-report.mjs`    | Score the tiers against the golden set (Quality)      |
-| `node scripts/lowest-settings.mjs`   | Measure or publish the lowest-settings matrix         |
-| `bun run lint`                       | Check code with ESLint                                |
-| `bun run lint:fix`                   | Fix ESLint issues automatically                       |
-| `bun run format`                     | Format code with Prettier                             |
-| `bun run format:check`               | Check formatting without changing files               |
-| `bun run check`                      | Run all checks (lint + format)                        |
-| `npm run example:web:dev`            | Start the universal app Vite dev server               |
-| `npm run example:web:build`          | Build the universal app static web bundle             |
-| `npm run example:web:preview-images` | Regenerate preview screenshots via browser-commander  |
-| `npm run example:desktop:package`    | Package the Electron desktop app locally              |
-| `npm run example:mobile:sync`        | Build and sync the app bundle into Capacitor projects |
-| `npm run build:wasm`                 | Build the Rust engine into `src/engine/` (optional)   |
-| `bun run changeset`                  | Create a new changeset                                |
+See the [contributor guide](docs/CONTRIBUTING.md#scripts-reference).
 
 ## Contributing
 

@@ -1,0 +1,490 @@
+/** The tables of the public evaluation. Unlicense. */
+import { URL } from 'node:url';
+import { matrix } from '../lowest-report.mjs';
+import { COLUMNS, METRICS } from '../quality-report.mjs';
+import {
+  abxSummary,
+  fixed,
+  interval,
+  label,
+  MISSING,
+  pair,
+  percent,
+} from './goals.mjs';
+import { LANGUAGES, STUDIES } from './listening.mjs';
+
+export const PARTS = {
+  a: 'Part A. Objective quality',
+  b: 'Part B. Listening tests',
+  c: 'Part C. Recognition accuracy',
+  d: 'Part D. Lowest-settings matrix',
+  e: 'Part E. Speed',
+};
+export const anchor = (part) =>
+  PARTS[part].toLowerCase().replaceAll('.', '').replaceAll(' ', '-');
+const cell = (value) =>
+  String(value ?? '—')
+    .replaceAll('|', '\\|')
+    .replace(/\s*\n\s*/gu, ' ');
+export function table(head, rows) {
+  const line = (cells) => `| ${cells.map(cell).join(' | ')} |`;
+  return [line(head), line(head.map(() => '---')), ...rows.map(line)].join(
+    '\n'
+  );
+}
+const command = (value) => (value ? `Command \`${value}\`.` : '');
+const provenance = (source = {}) =>
+  [
+    source.commit ? `Commit \`${source.commit}\`.` : '',
+    source.cpu ? `CPU ${source.cpu}.` : '',
+    command(source.command),
+  ]
+    .filter(Boolean)
+    .join(' ');
+const listened = (study) => study?.received > 0 || study?.listeners > 0;
+
+const COLUMNS_BY_KEY = Object.fromEntries(
+  [
+    ...COLUMNS,
+    { key: 'f0MeanCents', label: 'f0 bias (cents)', scale: 1 },
+    { key: 'ffe', label: 'FFE (%)', scale: 100 },
+    { key: 'renderSeconds', label: 'Render (s)', scale: 1 },
+  ].map((column) => [column.key, column])
+);
+
+function gapFromIdeal(value, key) {
+  if (key === 'durationRatio') {
+    return Math.abs(value - 1);
+  }
+  if (key === 'f0MeanCents') {
+    return Math.abs(value);
+  }
+  return value;
+}
+
+export function qualityRows(quality, baseline) {
+  const older = new Map(
+    (baseline?.summary ?? []).map((entry) => [
+      `${entry.lang}/${entry.tier}`,
+      entry,
+    ])
+  );
+  return (quality?.summary ?? [])
+    .filter(({ tier }) => !['noise', 'lowpass'].includes(tier))
+    .map((row) => {
+      const before = older.get(`${row.lang}/${row.tier}`);
+      const values = Object.fromEntries(
+        METRICS.map((key) => {
+          const value = row.mean?.[key];
+          const base = before?.mean?.[key];
+          const comparable =
+            Number.isFinite(value) &&
+            Number.isFinite(base) &&
+            before.n === row.n;
+          return [
+            key,
+            {
+              value: value ?? null,
+              delta: comparable ? Number((value - base).toPrecision(10)) : null,
+              worse: comparable
+                ? gapFromIdeal(value, key) > gapFromIdeal(base, key)
+                : null,
+            },
+          ];
+        })
+      );
+      return { lang: row.lang, tier: row.tier, n: row.n, values };
+    });
+}
+
+function qualityCell(measurement, scale) {
+  const { value, delta, worse } = measurement;
+  if (value === null) {
+    return '—';
+  }
+  const number = fixed(value * scale, 5);
+  if (delta === null) {
+    return `${number} (—)`;
+  }
+  const difference = `${delta >= 0 ? '+' : ''}${fixed(delta * scale, 5)}`;
+  return worse
+    ? `**${number} (${difference}, worse)**`
+    : `${number} (${difference})`;
+}
+
+export function objective(data) {
+  if (!data.qualityRows.length) {
+    return `**${MISSING}** at the evaluation commit. [Golden-set baseline](baseline-quality.md).`;
+  }
+  return [
+    provenance(data.provenance.quality),
+    'Language and tier means. Parentheses give the change from the [golden-set baseline](baseline-quality.md) at the same sample count. **Worse** marks a regression. For pitch bias the ideal is 0 cents and for duration ratio the ideal is 1.',
+    table(
+      [
+        'Language',
+        'Tier',
+        'n',
+        ...METRICS.map((key) => COLUMNS_BY_KEY[key].label),
+      ],
+      data.qualityRows.map(({ lang, tier, n, values }) => [
+        lang,
+        tier,
+        n,
+        ...METRICS.map((key) =>
+          qualityCell(values[key], COLUMNS_BY_KEY[key].scale)
+        ),
+      ])
+    ),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+function studyTables(study) {
+  if (!listened(study)) {
+    return '**not measured**. 0 screened listeners.';
+  }
+  const lines = [
+    `${study.listeners} screened listeners of ${study.received ?? study.listeners} received and ${study.eligible ?? study.listeners} eligible.${study.underpowered ? ' **Underpowered.**' : ''}`,
+    command(study.command),
+  ];
+  if (study.mushra) {
+    lines.push(
+      table(
+        ['Condition', 'Listeners', 'Mean (points)', 'Bootstrap 95%'],
+        study.mushra.conditions.map(({ name, n, mean, low, high }) => [
+          label(name),
+          n,
+          fixed(mean),
+          interval({ low, high }),
+        ])
+      )
+    );
+    const paired = [
+      'reference',
+      ...study.mushra.conditions
+        .map(({ name }) => name)
+        .filter((name) => !['reference', 'studio'].includes(name)),
+    ];
+    const comparisons = paired
+      .map((name) => [
+        name,
+        name === 'reference'
+          ? pair(study, name, 'studio')
+          : pair(study, 'studio', name),
+      ])
+      .filter(([, delta]) => delta);
+    if (comparisons.length) {
+      lines.push(
+        table(
+          [
+            'Comparison',
+            'Listeners',
+            'Difference (points)',
+            'Paired bootstrap 95%',
+          ],
+          comparisons.map(([name, delta]) => [
+            name === 'reference'
+              ? 'reference − studio'
+              : `studio − ${label(name)}`,
+            delta.n,
+            fixed(delta.mean),
+            interval(delta),
+          ])
+        )
+      );
+    }
+    if (study.id === 'copy-similarity' && study.mushra.pairs.length) {
+      lines.push(
+        table(
+          [
+            'Speaker similarity comparison',
+            'Listeners',
+            'Difference (points)',
+            'Paired bootstrap 95%',
+          ],
+          study.mushra.pairs.map((row) => [
+            `${label(row.a)} − ${label(row.b)}`,
+            row.n,
+            fixed(row.mean),
+            interval(row),
+          ])
+        )
+      );
+    }
+  }
+  if (study.abx) {
+    lines.push(abxSummary(study));
+  }
+  if (study.wer) {
+    lines.push(
+      table(
+        ['Condition', 'Listeners', 'Word error rate', 'Listener bootstrap 95%'],
+        Object.entries(study.wer).map(([name, row]) => [
+          label(name),
+          row.n,
+          percent(row.mean),
+          interval(row, percent),
+        ])
+      )
+    );
+  }
+  return lines.filter(Boolean).join('\n\n');
+}
+
+export function listening(data) {
+  const rules = [
+    'Headphone listeners must complete a study before screening. Sentence naturalness and ABX also require native speakers. Studies with fewer than 20 screened listeners are underpowered and cannot decide a goal.',
+    'The recording goal passes per language when the 95% Wilson upper bound for correct ABX answers is at most 0.60 and the paired listener bootstrap interval for reference minus studio contains zero. ABX also reports a bootstrap over listeners to account for the repeated answers from each person.',
+    'A naturalness improvement requires a positive lower bound for studio minus each network-free comparator. The optional neural (yardstick) condition is reported in points and excluded from decisions.',
+    'Intelligibility reports the mean of per-listener word error rates with listener-bootstrap intervals. Russian, Hindi and Mandarin are **not measured by people** unless the corresponding study includes tester-authored sentences and results.',
+  ];
+  const tests = STUDIES.filter(
+    (id) => data.listening[id] || !/^sota-intelligibility-(ru|hi|zh)$/u.test(id)
+  );
+  const entries = tests.flatMap((id) => [
+    `### ${id}`,
+    studyTables(data.listening[id]),
+  ]);
+  const rows = data.copy?.rows ?? [];
+  const objective = rows.length
+    ? table(
+        [
+          'Recording',
+          'Tier',
+          'MCD (dB)',
+          'f0 RMSE (cents)',
+          'Timing (ms)',
+          'Phone agreement',
+        ],
+        rows.map((row) => [
+          row.id,
+          row.tier,
+          fixed(row.mcd),
+          fixed(row.f0?.rmseCents),
+          fixed(row.timingError),
+          percent(row.phonemeAgreement),
+        ])
+      )
+    : '**not measured** at the evaluation commit.';
+  return [
+    ...rules,
+    ...entries,
+    '### Objective copies',
+    '[Copy synthesis methods and previous measurements](copy-synthesis.md).',
+    provenance(data.provenance.copy),
+    objective,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+export function publishedRows(entries, recognition) {
+  if (!Array.isArray(entries)) {
+    throw new TypeError('Published references must be an array');
+  }
+  return entries.map((entry) => {
+    let source;
+    try {
+      source = new URL(entry.source);
+    } catch {
+      /* validated below */
+    }
+    if (
+      !source ||
+      !['https:', 'http:'].includes(source.protocol) ||
+      typeof entry.quote !== 'string' ||
+      !entry.quote.trim()
+    ) {
+      throw new Error(
+        `Published number for ${entry.system} needs a source URL and quote`
+      );
+    }
+    for (const field of ['system', 'task', 'data', 'metric', 'retrieved']) {
+      if (typeof entry[field] !== 'string' || !entry[field].trim()) {
+        throw new Error(`Published number needs ${field}`);
+      }
+    }
+    if (!Number.isFinite(entry.value) || typeof entry.neural !== 'boolean') {
+      throw new Error(`Invalid published number for ${entry.system}`);
+    }
+    return { ...entry, comparable: Boolean(recognition?.sets?.[entry.data]) };
+  });
+}
+
+export function recognitionRows(data) {
+  const rows = Object.entries(data?.sets ?? {}).flatMap(([set, levels]) =>
+    Object.entries(levels).map(([level, scores]) => ({
+      set,
+      level,
+      ...scores.rates,
+      lang:
+        scores.lang ??
+        { 'libritts-r-dev-clean': 'en', 'sova-rudevices-test': 'ru' }[set] ??
+        set.split('-').at(-1),
+      rate: scores.sampleRate,
+      skipped: scores.totals?.skipped,
+      audioSeconds: scores.totals?.audioSeconds,
+    }))
+  );
+  const narrow = new Set(
+    rows.filter(({ rate }) => rate === 8000).map(({ lang }) => lang)
+  );
+  return [
+    ...rows,
+    ...LANGUAGES.filter((lang) => !narrow.has(lang)).map((lang) => ({
+      lang,
+      level: '8 kHz',
+      missing: true,
+    })),
+  ];
+}
+
+export function recognition(data) {
+  const entries = data.publishedReferences;
+  const rows = data.recognitionRows;
+  const columns = [
+    'Language',
+    'Data',
+    'Level',
+    'Utterances',
+    'Skipped',
+    'Audio (min)',
+    'PER',
+    'Class error',
+    'WER',
+    'CER',
+    'Tone error',
+    'Language ID',
+    'RTF',
+  ];
+  return [
+    data.recognition
+      ? provenance(data.provenance.recognition)
+      : '**not measured** at the evaluation commit. [Earlier recognition benchmark](recognition-benchmark.md).',
+    table(
+      columns,
+      rows.map((row) => [
+        row.lang,
+        row.set,
+        row.level,
+        row.missing ? MISSING : row.utterances,
+        row.skipped,
+        fixed(row.audioSeconds / 60),
+        ...['per', 'classErr', 'wer', 'cer', 'toneErr', 'languageRight'].map(
+          (name) => percent(row[name])
+        ),
+        fixed(row.rtf),
+      ])
+    ),
+    '### Published numbers',
+    entries.length
+      ? table(
+          [
+            'System',
+            'Neural',
+            'Task',
+            'Data',
+            'Metric',
+            'Value',
+            'Comparable',
+            'Source',
+            'Quote',
+            'Retrieved',
+          ],
+          entries.map((entry) => [
+            entry.system,
+            entry.neural ? 'yes' : 'no',
+            entry.task,
+            entry.data,
+            entry.metric,
+            entry.value,
+            entry.comparable ? 'yes' : 'no, other data',
+            `[Results](${entry.source})`,
+            entry.quote,
+            entry.retrieved,
+          ])
+        )
+      : MISSING,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+export function lowest(data) {
+  const lines = [];
+  if (data.lowest?.cells) {
+    lines.push(
+      provenance(data.provenance.lowest),
+      matrix(data.lowest).join('\n')
+    );
+  } else {
+    lines.push('**not measured** at the evaluation commit.');
+  }
+  if (
+    data.publishedLowest?.cells &&
+    data.lowest?.commit !== data.publishedLowest.commit
+  ) {
+    lines.push(
+      'Published [lowest-settings certification](lowest-settings.md), with its original matrix.',
+      provenance(data.provenance.publishedLowest),
+      matrix(data.publishedLowest).join('\n')
+    );
+  }
+  return lines.filter(Boolean).join('\n\n');
+}
+
+function timingRows(data) {
+  const app = data.app?.runs?.app?.js?.metrics;
+  const benchmark = data.device;
+  return [
+    ['App first sound', app?.firstSound, data.provenance.app],
+    ['App cold first sound', app?.coldFirstSound, data.provenance.app],
+    [
+      'benchmarkDevice cpuSeconds',
+      benchmark?.cpuSeconds,
+      data.provenance.device,
+    ],
+    [
+      'benchmarkDevice longestSlice',
+      benchmark?.longestSlice,
+      data.provenance.device,
+    ],
+  ].map(([metric, value, source]) => [
+    metric,
+    Number.isFinite(value) ? `${fixed(value, 5)} s` : MISSING,
+    source ? provenance(source) : '—',
+  ]);
+}
+
+function rtf(run) {
+  return table(
+    ['Tier', 'Engine', 'RTF'],
+    (run?.rows ?? [])
+      .filter(({ task }) => task === 'synthesis')
+      .map(({ tier, engine, rtf }) => [tier, engine, fixed(rtf, 5)])
+  );
+}
+
+export function speed(data) {
+  return [
+    data.performance
+      ? `Evaluation run. ${provenance(data.provenance.performance)}`
+      : '**not measured** at the evaluation commit.',
+    data.performance && rtf(data.performance),
+    data.publishedPerformance &&
+      'Newest run in the [published performance history](performance-history.json).',
+    data.publishedPerformance &&
+      provenance(data.provenance.publishedPerformance),
+    data.publishedPerformance && rtf(data.publishedPerformance),
+    'RTF is render time divided by audio time. The single-thread rows are JavaScript and Rust, with separate rust-mt rows when recorded.',
+    table(['Metric', 'Seconds', 'Provenance'], timingRows(data)),
+    data.device &&
+      (!data.performance?.runner ||
+        data.performance.runner !== data.device.runner ||
+        data.app?.runner !== data.device.runner) &&
+      'Shared runner for all speed measurements: **not measured**.',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}

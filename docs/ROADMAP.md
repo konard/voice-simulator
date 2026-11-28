@@ -67,7 +67,7 @@ and sources are in
 
 Clean up, policy checks, manually triggered heavy checks, public datasets, objective metrics and listening tests. Everything later is measured with these.
 
-The first measurement of [#19](https://github.com/konard/voice-simulator/issues/19) is [reports/baseline-quality.md](reports/baseline-quality.md) (`scripts/quality-report.mjs`, suite `quality` of the heavy checks). An issue that claims an improvement runs the script with `--baseline docs/reports/baseline-quality.json` and puts the table into its pull request; the baseline files stay unchanged until [#83](https://github.com/konard/voice-simulator/issues/83).
+The first measurement of [#19](https://github.com/konard/voice-simulator/issues/19) is [reports/baseline-quality.md](reports/baseline-quality.md) (`scripts/quality-report.mjs`, suite `quality` of the heavy checks). An issue that claims an improvement runs the script with `--baseline docs/reports/baseline-quality.json` and puts the table into its pull request; the baseline files remain the starting snapshot for [#83](https://github.com/konard/voice-simulator/issues/83).
 
 | Issue                                                      | Type    | Title                                                                 | Blocked by                                                                                                                                                                         | Requirements |
 | ---------------------------------------------------------- | ------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
@@ -289,6 +289,8 @@ committed recognition text is kept as new hypotheses arrive.
 | [#77](https://github.com/konard/voice-simulator/issues/77) | Feature | Scalar Rust recognition kernels, private-memory batch workers and a native WAV-to-IPA command | [#73](https://github.com/konard/voice-simulator/issues/73), [#21](https://github.com/konard/voice-simulator/issues/21)                                                                                                                                                                                                                                                 | R2, R6, R12, R13                |
 
 ### Roadmap 5: Voice copy and state-of-the-art validation
+
+The [public evaluation](reports/state-of-the-art.md) records the measured goals, the blind listening studies and their prerequisites, and the linked gaps. The [study guide](reports/listening/README.md) explains how to prepare trials and contribute anonymous answers.
 
 Multi-pass voice copy with continuous recognition, copy synthesis of real recordings, lowest-settings certification and the final evaluation.
 
