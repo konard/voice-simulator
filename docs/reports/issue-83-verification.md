@@ -77,3 +77,31 @@ delivered 13 and 12 animation frames respectively with no task of at least
 smoke checks. The [published benchmark](state-of-the-art.md#part-e-speed)
 uses the pinned runner. Rust in the Node engine by itself means WebAssembly
 and does not demonstrate native execution.
+
+### Solver controls (#195)
+
+Run `node experiments/issue-83-physics.mjs` from the root. To reproduce the
+published revision with the same driver, extract `src`, `data` and
+`package.json` with `git archive 2089515a` into a separate directory,
+give it access to the installed dependencies and pass the directory to
+the command. The two revisions (2089515a and a9fec76f) gave the same
+reported values. Seed 1, JS, fixed 12 dB headroom and a coupled fold
+source were used throughout. Each cell is 10 log10 of the ratio of the
+modified signal energy to the control energy.
+
+| Intervention | Medium (waveguide), dB | High (3D), dB |
+| --- | ---: | ---: |
+| Disable pressure feedback on [ˈama] | −1.5250 | +0.7239 |
+| Disconnect only the trachea on [ˈama] | +1.8708 | +0.9402 |
+| Double wall losses on [ˈama] | −1.0753 | −2.4312 |
+| Halve turbulence amplitude on [sː] | −5.7757 | −6.0045 |
+| Move microphone from 10 to 20 cm on [ˈa] | −6.0189 | −6.2244 |
+| Move microphone from 10 to 20 cm on [mː] | −6.0205 | −6.4102 |
+
+The probe checks for finite, nonzero output, sensitivity to both
+coupling paths, attenuation and agreement within 1 dB of free-field
+distance doubling. It measures the entire radiation and microphone
+chain. Independent measurements of pressure inside and outside a
+human tract are still needed to calibrate the coefficients. Run
+`node --test --test-concurrency=1 tests/{interaction,acoustics,radiation,losses,surface-losses}.test.js`
+for the solver and boundary tests.
