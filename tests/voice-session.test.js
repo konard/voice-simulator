@@ -306,6 +306,17 @@ describe('voice session reductions', () => {
     expect(rejected).toEqual({ candidate: voice, distance: 1 });
   });
 
+  it('uses the tracked rate for an independent step after convergence', () => {
+    const target = { ...voice, head: { ...head, pitch: 124, speechRate: 0.9 } };
+    const objective = ({ head: h }) =>
+      Math.abs(h.pitch - head.pitch) + Math.abs(h.speechRate - 0.9);
+    const chosen = consume(
+      refineFromPhones(voice, tokens, objective, objective(voice), target)
+    );
+    expect(chosen.candidate.head).toEqual({ ...head, speechRate: 0.9 });
+    expect(chosen.distance).toBe(0);
+  });
+
   it('backs off a timing-only correction when the full change overshoots', () => {
     const objective = ({ head: h }) =>
       Math.abs(h.pitch - head.pitch) + (h.speechRate - 0.993) ** 2;
@@ -692,6 +703,34 @@ it('keeps the speaker through an isolated formant shift in three voiced seconds'
     )
   );
   expect(changes).toEqual([false, false, false, true]);
+});
+
+it('accepts a new tract length when the last voiced second confirms a pitch shift', () => {
+  const tracker = createSpeakerTracking({
+    sampleRate: SAMPLE_RATE,
+    halfLife: 30,
+    driftFactor: 1.5,
+  });
+  tracker.start(1, 2);
+  const frames = (f0, length) => Array.from({ length }, () => ({ f0 }));
+  tracker.addPitch(frames(head.pitch, 300));
+  const observe = (time, tractLength) =>
+    tracker.observe(
+      {
+        samples: new Float32Array(3 * SAMPLE_RATE),
+        tokens: [],
+        distance: 1,
+        tractLength,
+      },
+      voice,
+      time * SAMPLE_RATE,
+      time
+    );
+  expect(observe(5, head.vocalTractLength)).toBe(null);
+  tracker.addPitch(frames(210, 100));
+  expect(tracker.pitchChanged(head.pitch)).toBe(false);
+  expect(observe(6, 16.1)).toBe(null);
+  expect(observe(7, 15)).toEqual({ speakerChanged: true });
 });
 
 it('tracks tract length independently of errors in the recognised vowels', () => {

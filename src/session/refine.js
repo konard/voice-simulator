@@ -356,8 +356,8 @@ export function* controlledRefit(voice, tokens, objective, limit, seed) {
 // The aligned phone lengths can support a full tempo correction even
 // when inaccurate vowel estimates force a small joint step. Check that
 // direction independently with the same render-back objective.
-export function* refineFromPhones(voice, tokens, objective, limit) {
-  const target = refit(voice, tokens);
+export function* refineFromPhones(voice, tokens, objective, limit, seed) {
+  const target = seed ?? refit(voice, tokens);
   const joint = yield* controlledRefit(voice, tokens, objective, limit, target);
   const { speechRate } = target.head;
   if (speechRate === voice.head.speechRate || joint.candidate === target) {

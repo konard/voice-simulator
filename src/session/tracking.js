@@ -15,6 +15,24 @@ function tempoWeight(tokens, elapsed, voiced, halfLife) {
   return weight(elapsed) / weight(voiced);
 }
 
+function tractChanged(head, pitch, median, tractLength) {
+  if (pitch.length < 300) {
+    return false;
+  }
+  const shifted = (length) =>
+    Math.abs(length / head.vocalTractLength - 1) > 0.08;
+  // Each new measurement already covers at least three voiced seconds.
+  // Do not wait for another overlapping window when an independent
+  // pitch shift corroborates this tract change.
+  return (
+    shifted(median) ||
+    (shifted(tractLength) &&
+      Math.abs(
+        semitones(quantile(pitch.slice(-100).map(({ f0 }) => f0)), head.pitch)
+      ) > 4)
+  );
+}
+
 export function createSpeakerTracking({
   sampleRate,
   halfLife,
@@ -74,7 +92,7 @@ export function createSpeakerTracking({
     const head = blend(averaged, latest.head);
     if (fraction) {
       profile?.(
-        `Speaker rate ${latest.head.speechRate} weighted to ${head.speechRate} at ${voiced}s`
+        `Speaker rate ${latest.head.speechRate} from ${tokens.length} tokens weighted to ${head.speechRate} at ${voiced}s`
       );
     }
     // Track the same estimate in each delete-one fold. Keep the global
@@ -121,6 +139,7 @@ export function createSpeakerTracking({
         return false;
       }
       const median = quantile(pitch.map(({ f0 }) => f0));
+      profile?.(`Speaker median pitch ${median} Hz against ${reference} Hz`);
       const change = Math.abs(semitones(median, reference)) > 4;
       if (change) {
         profile?.(`Speaker pitch shift from ${reference} to ${median} Hz`);
@@ -146,10 +165,7 @@ export function createSpeakerTracking({
         profile?.(
           `Speaker tracking at ${time}s, tract ${voice.head.vocalTractLength} to ${tractLength} cm, median ${median} cm`
         );
-        if (
-          pitch.length >= 300 &&
-          Math.abs(median / voice.head.vocalTractLength - 1) > 0.08
-        ) {
+        if (tractChanged(voice.head, pitch, median, tractLength)) {
           return { speakerChanged: true };
         }
       }

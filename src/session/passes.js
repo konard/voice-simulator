@@ -12,7 +12,6 @@ import {
   usesWordDecoder,
 } from '../recognition/recognizer.js';
 import {
-  controlledRefit,
   measuredRate,
   phoneObservations,
   refineFromPhones,
@@ -287,8 +286,14 @@ export const sessionPasses = {
 
   *updating(samples, context, settings) {
     const { voice, candidate: seed, tokens, fit, distance } = context;
-    const objective = (head) => scoreVoice(head, fit, samples, settings);
-    const { candidate, distance: error } = yield* controlledRefit(
+    const objective = (candidateVoice) => {
+      const value = scoreVoice(candidateVoice, fit, samples, settings);
+      settings.profile?.(
+        `Speaker update from ${voice.head.speechRate} to ${candidateVoice.head.speechRate}, distance ${distance} to ${value}`
+      );
+      return value;
+    };
+    const { candidate, distance: error } = yield* refineFromPhones(
       voice,
       tokens,
       objective,
