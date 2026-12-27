@@ -30,13 +30,22 @@ export interface CopyOptions extends ScoreRenderOptions {
   >;
   refine?: boolean;
   refineBudget?: number;
-  /** Optional diagnostic of log-spectral distances for whispery source candidates (dB). */
-  trace?: (event: {
-    stage: 'copy-source';
-    fittedError: number;
-    modalError: number;
-    quieterError: number;
-  }) => void;
+  /** Whispery source distances in dB and, for waveguide replays, syllable timing errors in ms. */
+  trace?: (
+    event:
+      | {
+          stage: 'copy-source';
+          fittedError: number;
+          modalError: number;
+          quieterError: number;
+        }
+      | {
+          stage: 'copy-timing';
+          quieterMs: number | null;
+          standardMs: number | null;
+          reducedAspiration: boolean;
+        }
+  ) => void;
 }
 export interface ScoreTrack {
   /** Frames per second. */

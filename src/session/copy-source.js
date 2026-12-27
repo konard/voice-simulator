@@ -37,7 +37,7 @@ export function chooseSource(
   samples,
   sampleRate,
   seed,
-  { trace, impose } = {}
+  { trace, impose, onAlternative } = {}
 ) {
   const { ipa, languages, modes, segments } = recognition;
   const modal = modalSource(voice);
@@ -94,5 +94,19 @@ export function chooseSource(
     modalError,
     quieterError: error,
   });
-  return error < Math.min(fittedError, modalError) ? candidate : selected;
+  if (error < Math.min(fittedError, modalError)) {
+    onAlternative?.(selected);
+    return candidate;
+  }
+  return selected;
+}
+
+// Matching spectra can obscure syllable boundaries. Prefer the lower
+// spectral error on ties, or when neither replay yields aligned syllables.
+export function selectTimedSource(quieter, standard, trace) {
+  const quieterMs = quieter.metrics.timingError;
+  const standardMs = standard.metrics.timingError;
+  const reducedAspiration = (quieterMs ?? Infinity) <= (standardMs ?? Infinity);
+  trace?.({ stage: 'copy-timing', quieterMs, standardMs, reducedAspiration });
+  return reducedAspiration ? quieter : standard;
 }

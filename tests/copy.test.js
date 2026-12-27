@@ -16,7 +16,11 @@ import {
   repairOctaves,
   rmsTrack,
 } from '../src/session/copy-prosody.js';
-import { chooseSource, modalSource } from '../src/session/copy-source.js';
+import {
+  chooseSource,
+  modalSource,
+  selectTimedSource,
+} from '../src/session/copy-source.js';
 import { selectRefinement } from '../src/session/copy-refinement.js';
 import { planRecording, scorePlan } from '../src/session/score.js';
 import { groupPhones, warpPlan } from '../src/session/warp.js';
@@ -98,6 +102,7 @@ it('fits aspiration in whispery speech without erasing the mode', () => {
     );
     const samples = renderPlan(plan, draft);
     const events = [];
+    const alternatives = [];
     const fitted = chooseSource(
       { voice, recognition },
       samples,
@@ -105,8 +110,13 @@ it('fits aspiration in whispery speech without erasing the mode', () => {
       1,
       {
         trace: (event) => events.push(event),
+        onAlternative: (v) => alternatives.push(v),
       }
     );
+    assert.equal(alternatives.length, expected === quiet ? 1 : 0);
+    if (alternatives.length) {
+      assert.equal(loadVoice(alternatives[0]).head.aspirationLevel, 1);
+    }
     assert.equal(events.length, 1);
     const { stage, fittedError, modalError, quieterError } = events[0];
     assert.equal(stage, 'copy-source');
@@ -120,6 +130,36 @@ it('fits aspiration in whispery speech without erasing the mode', () => {
     );
     assert.equal(modes[0].phonation.whisper, 0.5);
     assert.equal(loadVoice(voice).head.aspirationLevel, 1);
+  }
+});
+
+it('checks the quieter source against syllable starts on replay', () => {
+  for (const [quietMs, standardMs, expected] of [
+    [418.9, 237.8, 'standard'],
+    [114, 298.5, 'quiet'],
+    [12, 12, 'quiet'],
+    [null, 71, 'standard'],
+    [24, null, 'quiet'],
+    [null, null, 'quiet'],
+  ]) {
+    const quieter = { score: 'quiet', metrics: { timingError: quietMs } };
+    const standard = {
+      score: 'standard',
+      metrics: { timingError: standardMs },
+    };
+    const events = [];
+    const result = selectTimedSource(quieter, standard, (event) =>
+      events.push(event)
+    );
+    assert.equal(result, expected === 'standard' ? standard : quieter);
+    assert.deepEqual(events, [
+      {
+        stage: 'copy-timing',
+        quieterMs: quietMs,
+        standardMs,
+        reducedAspiration: expected === 'quiet',
+      },
+    ]);
   }
 });
 

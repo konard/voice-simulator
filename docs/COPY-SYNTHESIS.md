@@ -131,6 +131,18 @@ affects the whole voice, any full whisper in the recording disables this
 extra search. In JavaScript, pass `trace: console.log` to `copyRecording`
 to inspect the three distances in dB when this comparison runs.
 
+Lower spectral error in the short draft can make syllables harder to
+recover from the full copy. On waveguide tiers without articulation
+refinement, the copier renders both versions when the quieter draft
+wins. Each replay uses its own gain track. It recognizes each version
+and compares syllable starts with the input score. It restores the
+standard aspiration if that gives lower mean absolute timing error or
+if only that replay has aligned syllables. In a tie it keeps the draft
+with the lower spectral error. The `copy-timing` trace reports both
+errors in milliseconds and the resulting choice. This comparison can
+cost an extra render and recognition pass. It does not tell us whether
+the original transcription was accurate.
+
 Run `node experiments/issue-83-copy-controls.mjs` to compare both sources
 on the first English and Russian recordings. In the earlier source comparison,
 the selected source reduced medium-tier pitch error from 1,293 to 322 cents

@@ -19,7 +19,7 @@ import {
   scoreRenderSettings,
   toScore,
 } from './score.js';
-import { chooseSource } from './copy-source.js';
+import { chooseSource, selectTimedSource } from './copy-source.js';
 import { copyVoice } from './voice-session.js';
 import { warpPlan } from './warp.js';
 
@@ -145,14 +145,19 @@ function analyze(samples, sampleRate, options, impose) {
     engine: options.engine,
   });
   options.profile?.('Fit and transcribe');
+  let alternative;
   const voice =
     copied.voice && impose.durations && impose.pitch && impose.modes
       ? chooseSource(copied, samples, sampleRate, options.seed ?? 1, {
           trace: options.trace,
+          onAlternative: (v) => {
+            alternative = v;
+          },
           impose,
         })
       : copied.voice;
   return {
+    alternative,
     voice: voice ?? saveVoice(DEFAULT_HEAD),
     recognition: voice ? { ...copied.recognition, voice } : copied.recognition,
     warnings: copied.voice
@@ -167,14 +172,50 @@ export function copyRecording(samples, sampleRate, options = {}) {
     throw new RangeError('copyRecording needs a nonempty recording');
   }
   validateSamples(samples);
-  const { seed = 1, refine = false, refineBudget = 200 } = options;
+  const { refineBudget = 200 } = options;
   if (!Number.isSafeInteger(refineBudget) || refineBudget < 0) {
     throw new RangeError('refineBudget must be a nonnegative integer');
   }
   const impose = { ...DEFAULT_IMPOSE, ...options.impose };
   const analyzed = analyze(samples, sampleRate, options, impose);
   options.profile?.('Analyze');
-  let score = makeScore(analyzed, samples, sampleRate, options, impose, seed);
+  const first = replayCopy(analyzed, samples, sampleRate, options, impose);
+  // Recheck the fitted noise level on the output solver. The full 3D
+  // solvers and the separate articulation search already require costly
+  // renders, so keep this second pass to unrefined waveguide copies.
+  if (
+    !analyzed.alternative ||
+    (options.refine && refineBudget) ||
+    scoreRenderSettings(first.score.render, options).solver !== 'waveguide'
+  ) {
+    return first;
+  }
+  const voice = analyzed.alternative;
+  const other = replayCopy(
+    {
+      ...analyzed,
+      voice,
+      recognition: { ...analyzed.recognition, voice },
+    },
+    samples,
+    sampleRate,
+    options,
+    impose
+  );
+  return selectTimedSource(first, other, options.trace);
+}
+
+function replayCopy(analyzed, samples, sampleRate, options, impose) {
+  const { seed = 1, refine = false, refineBudget = 200 } = options;
+  const warnings = [...analyzed.warnings];
+  let score = makeScore(
+    { ...analyzed, warnings },
+    samples,
+    sampleRate,
+    options,
+    impose,
+    seed
+  );
   let output;
   let measured;
   if (refine && refineBudget) {
@@ -201,7 +242,7 @@ export function copyRecording(samples, sampleRate, options = {}) {
     output,
     score,
     options,
-    { ...analyzed, measured }
+    { ...analyzed, warnings, measured }
   );
   return { ...output, score, voice, recognition, metrics };
 }
