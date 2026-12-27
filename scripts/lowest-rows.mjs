@@ -529,6 +529,7 @@ async function copyRow({ engine, limit, profile, traceCopy }) {
   const f0 = [];
   const timing = [];
   const phonemes = [];
+  const cases = [];
   for await (const item of goldenRecordings({ limit, storage })) {
     const samples = convertRecording(item, RATE, conversion);
     const copy = copyForScoring(samples, engine, profile);
@@ -546,7 +547,7 @@ async function copyRow({ engine, limit, profile, traceCopy }) {
     });
     const phones = errorRate(copy.ipa, again.ipa, 'phone');
     phonemes.push(phones);
-    traceCopy?.({
+    const result = {
       id: item.id,
       language,
       f0RmseSemitones: round(pitchError),
@@ -554,11 +555,14 @@ async function copyRow({ engine, limit, profile, traceCopy }) {
       phoneEdits: phones.distance,
       referencePhones: phones.referenceLength,
       seconds: round(cpu, 3),
-    });
+    };
+    cases.push(result);
+    traceCopy?.(result);
   }
   const mean = (values) =>
     values.reduce((sum, value) => sum + value, 0) / values.length;
   return {
+    cases,
     seconds,
     audioSeconds,
     metrics: {

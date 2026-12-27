@@ -233,6 +233,19 @@ function commit() {
 
 function checkMeasurement(measured) {
   assert.ok(!measured.error, measured.error);
+  if (measured.row === 'copy' && measured.metrics) {
+    const { cases, metrics } = measured;
+    assert.equal(cases.length, metrics.recordings);
+    assert.equal(new Set(cases.map(({ id }) => id)).size, cases.length);
+    assert.equal(
+      Math.max(...cases.map(({ timingErrorMs }) => timingErrorMs)),
+      metrics.maxTimingErrorMs
+    );
+    assert.equal(
+      Math.max(...cases.map(({ f0RmseSemitones }) => f0RmseSemitones)),
+      metrics.maxF0RmseSemitones
+    );
+  }
   if (measured.row === 'modes' && !Number.isFinite(limit)) {
     certifyModes(measured.engine, measured);
   }
