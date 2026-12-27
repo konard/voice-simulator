@@ -533,6 +533,45 @@ it('requires live drift in the same direction on the same parameter', () => {
   expect(shift(0, 15).drift).toBe(true);
 });
 
+it('uses the newest accepted fit at a pause after a long phrase', () => {
+  let pending;
+  let updates = 0;
+  const session = createSession(options, {
+    passes: {
+      ...passes,
+      *tracking(samples) {
+        yield;
+        const end = samples.length / SAMPLE_RATE;
+        return { samples, tokens: [{ end, durationRatio: 1 }], distance: 1 };
+      },
+      *updating() {
+        yield;
+        const pitch = adjusted.head.pitch + ++updates;
+        return {
+          voice: { ...adjusted, head: { ...adjusted.head, pitch } },
+          distance: 1,
+          uncertainty: { pitch: 1 },
+        };
+      },
+    },
+    openRecognizer: () => ({
+      ...openRecognizer(),
+      setVoice(_head, _offsets, _immediate, onApplied) {
+        pending = onApplied;
+      },
+    }),
+  });
+  session.push(samples);
+  session.push(samples);
+  expect(updates > 1).toBe(true);
+  expect(loadVoice(session.voice).head.pitch).toBe(adjusted.head.pitch);
+  pending();
+  expect(loadVoice(session.voice).head.pitch).toBe(
+    adjusted.head.pitch + updates
+  );
+  session.flush();
+});
+
 it('weights the first tempo estimate by its voiced duration', () => {
   const tracker = createSpeakerTracking({
     sampleRate: SAMPLE_RATE,

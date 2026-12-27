@@ -281,7 +281,10 @@ export function createSession(
       stableCount = iterations = 0;
       refinement = null;
       transition('refining', 'drift');
-    } else if (action?.candidate && !awaitingPause) {
+    } else if (action?.candidate && (!awaitingPause || !realtime)) {
+      // Offline tracking can verify a fresher estimate before the next
+      // pause. The recognizer holds only the last accepted update.
+      // Avoid extra acoustic searches on the real-time path.
       enqueue('updating', samples, {
         voice,
         ...result,

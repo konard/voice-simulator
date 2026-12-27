@@ -89,7 +89,9 @@ seconds of voicing, the first second carries nearly half the weight at
 the default 30-second half-life. Vowel habits appear as
 `voice.articulationOffsets`, keyed by IPA. `planUtterance` and `synthesize`
 accept the same mapping. In `stable`, the recognizer applies parameter updates
-when it detects a pause of at least 200 ms.
+when it detects a pause of at least 200 ms. A standard session keeps
+the latest update that passed the acoustic check during a long phrase.
+Real-time sessions limit work to one pending update per pause.
 
 With `realtime: true`, 16 kHz microphone streams and 8 kHz streams at
 `level: 'low'` or `'auto'` use the incremental word decoder. It limits
