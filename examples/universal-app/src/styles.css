@@ -112,12 +112,15 @@ input,
 select,
 textarea {
   width: 100%;
+  min-width: 0;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--canvas);
 }
 
 input:not([type]),
+input[type='search'],
+input[type='url'],
 select {
   min-height: 38px;
   padding: 0 10px;
@@ -136,7 +139,8 @@ textarea {
 .app-shell {
   display: grid;
   gap: 24px;
-  width: min(1240px, 100%);
+  width: min(1540px, 100%);
+  grid-template-columns: minmax(0, 1fr);
   min-height: 100vh;
   margin: 0 auto;
   padding: 28px;
@@ -189,7 +193,8 @@ h2 {
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
+  grid-template-columns: minmax(0, 1fr) minmax(390px, 0.92fr);
+  align-items: start;
   gap: 24px;
 }
 
@@ -202,6 +207,9 @@ h2 {
 }
 
 .panel {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   display: grid;
   gap: 14px;
   align-content: start;
@@ -210,7 +218,7 @@ h2 {
 
 .stage {
   position: relative;
-  min-height: 460px;
+  min-height: min(66dvh, 760px);
   overflow: hidden;
   background: linear-gradient(180deg, var(--stage-top), var(--stage-bottom));
 }
@@ -646,7 +654,7 @@ h2 {
   accent-color: var(--accent);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 820px) {
   .app-shell {
     padding: 16px;
   }
@@ -660,7 +668,7 @@ h2 {
   }
 
   .stage {
-    min-height: 360px;
+    min-height: clamp(265px, 43dvh, 430px);
   }
 }
 

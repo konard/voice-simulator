@@ -11,6 +11,10 @@ export const CHUNK_SIZE_LIMIT_KB = 500;
 // chunkSizeWarningLimit. The workers use the same rules
 // (worker.rollupOptions in vite.config.js).
 const vendorChunks = [
+  [
+    /[\\/]node_modules[\\/](@link-foundation[\\/]ui|links-notation)[\\/]/,
+    'link-ui',
+  ],
   [/[\\/]node_modules[\\/]three[\\/]build[\\/]three\.core\.js$/, 'three-core'],
   [/[\\/]node_modules[\\/]three[\\/]build[\\/]/, 'three'],
   [/[\\/]node_modules[\\/]three[\\/]examples[\\/]/, 'three-addons'],

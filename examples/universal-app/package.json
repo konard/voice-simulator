@@ -32,6 +32,7 @@
     "@capacitor/android": "^7.4.4",
     "@capacitor/core": "^7.4.4",
     "@capacitor/ios": "^7.4.4",
+    "@link-foundation/ui": "0.11.31",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "three": "^0.186.1"

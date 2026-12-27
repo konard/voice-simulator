@@ -58,7 +58,7 @@ describe('universal React example app', () => {
     expect(appSource).toContain("id: 'app-title'");
     expect(appSource).toContain('useSimulator(');
     expect(appSource).toContain(
-      'textToIpa(text, { lang, accent, accentLevel, weakForms })'
+      'textToIpa(text, { lang, accent, accentLevel, weakForms, lexicon })'
     );
     expect(appSource).toContain('randomHeadConfig(');
     expect(engineSource).toContain('LodGovernor');
