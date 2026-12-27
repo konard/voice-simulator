@@ -8,10 +8,34 @@ export const NOT_MET = 'not met';
 export const MISSING = 'not measured';
 export const ABX_MAX = 0.6;
 
+const minimumFor = (study) => Math.max(MIN_LISTENERS, study?.minimum ?? 0);
 const enough = (study) =>
-  !study?.underpowered && study?.listeners >= MIN_LISTENERS;
+  !study?.underpowered &&
+  Number.isSafeInteger(study?.listeners) &&
+  study.listeners >= minimumFor(study);
 const finite = Number.isFinite;
-const intervalExists = (value) => finite(value?.low) && finite(value?.high);
+function paired(study, rating) {
+  const n = rating?.n ?? study?.listeners;
+  return (
+    enough(study) &&
+    Number.isSafeInteger(n) &&
+    n >= minimumFor(study) &&
+    n <= study.listeners &&
+    finite(rating?.low) &&
+    finite(rating?.high) &&
+    rating.low <= rating.high
+  );
+}
+
+function validCounts(row) {
+  return (
+    Number.isSafeInteger(row?.total) &&
+    row.total > 0 &&
+    Number.isSafeInteger(row.correct) &&
+    row.correct >= 0 &&
+    row.correct <= row.total
+  );
+}
 export const fixed = (value, places = 3) =>
   finite(value) ? Number(value.toFixed(places)).toString() : '—';
 export const percent = (value) =>
@@ -39,7 +63,7 @@ export const pair = (study, a, b) => {
 
 export function abxSummary(study) {
   const row = study?.abx?.all;
-  if (!row?.total) {
+  if (!validCounts(row)) {
     return MISSING;
   }
   const [low, high] = wilsonInterval(row.correct, row.total);
@@ -58,9 +82,9 @@ function recording(lang, data) {
   const score = abx?.abx?.all;
   if (
     !enough(abx) ||
-    !enough(natural) ||
-    !score?.total ||
-    !intervalExists(rating)
+    !validCounts(score) ||
+    score.total !== abx.listeners * 10 ||
+    !paired(natural, rating)
   ) {
     return decision(MISSING, evidence);
   }
@@ -93,12 +117,7 @@ function naturalness(id, data) {
   const evidence = comparisons
     .map(({ name, rating }) => `${name} ${interval(rating)}`)
     .join(', ');
-  const powered =
-    enough(study) &&
-    comparisons.every(
-      ({ rating }) =>
-        intervalExists(rating) && (rating.n ?? study.listeners) >= MIN_LISTENERS
-    );
+  const powered = comparisons.every(({ rating }) => paired(study, rating));
   if (!powered) {
     return decision(MISSING, evidence);
   }
@@ -127,14 +146,17 @@ function quality(data, compare = false) {
     ? (data.baseline?.settings?.tiers ?? [])
     : AUDIO_TIERS.map(({ name }) => name);
   const expected = tiers.length * LANGUAGES.length;
-  const measured = (data.qualityRows ?? []).filter(
-    ({ tier, n, values }) =>
+  const complete = (data.qualityRows ?? []).filter(
+    ({ lang, tier, n, values }) =>
+      LANGUAGES.includes(lang) &&
       tiers.includes(tier) &&
       n === 6 &&
       ['mcd', 'lsd', 'f0RmseCents', 'f1Percent', 'timingRms'].every((metric) =>
-        finite(values[metric]?.[compare ? 'delta' : 'value'])
+        finite(values?.[metric]?.[compare ? 'delta' : 'value'])
       )
-  ).length;
+  );
+  const measured = new Set(complete.map(({ lang, tier }) => `${lang}/${tier}`))
+    .size;
   return decision(
     expected > 0 && measured === expected ? MET : MISSING,
     expected

@@ -111,11 +111,19 @@ function latest(history) {
   )[0];
 }
 
+function correctSeed(input) {
+  return [input?.seed, input?.generated?.seed, input?.settings?.seed].every(
+    (value) => value === undefined || value === 1
+  );
+}
+
 /** Return both renderings. Project measurements must name the evaluation revision. */
 export function buildReport(inputs = {}) {
   const commit = inputs.commit;
   const pinned = (input) =>
-    !commit || provenance(input)?.commit === commit ? input : undefined;
+    correctSeed(input) && (!commit || provenance(input)?.commit === commit)
+      ? input
+      : undefined;
   const qualitySource = pinned(inputs.quality);
   const qualitySupplement = pinned(inputs.qualitySupplement);
   const recognitionSource = pinned(inputs.recognition);
@@ -223,10 +231,19 @@ function loadInputs(heavy, docs) {
   const fromDocs = (name) => read(resolve(docs, `${name}.json`));
   const evaluation = fromDocs('evaluation');
   const standardQuality = fromHeavy('baseline-quality');
-  const fit = fromHeavy('copy-voice-fit');
-  const session = fromHeavy('copy-voice-session');
-  const refinement = fromHeavy('copy-refinement');
-  const roundtrip = fromHeavy('roundtrip');
+  // Legacy detail files inherit the revision of their parent suite. Never
+  // override an explicit mismatch when combining downloaded artifacts.
+  const detail = (name) => {
+    const input = fromHeavy(name);
+    const commit = provenance(input)?.commit ?? evaluation?.commit;
+    return correctSeed(input) && commit === evaluation?.commit
+      ? input
+      : undefined;
+  };
+  const fit = detail('copy-voice-fit');
+  const session = detail('copy-voice-session');
+  const refinement = detail('copy-refinement');
+  const roundtrip = detail('roundtrip');
   if (!/^[0-9a-f]{40}$/u.test(evaluation?.commit)) {
     throw new Error('evaluation.json needs a full main commit SHA');
   }

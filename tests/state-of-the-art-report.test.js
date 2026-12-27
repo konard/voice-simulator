@@ -41,6 +41,57 @@ describe('public evaluation', () => {
     expect(goalStatus('recording-en', inputs)).toBe('not met');
   });
 
+  it('requires complete and internally consistent listening evidence', () => {
+    const inputs = fixtures();
+    const abx = inputs.listening['sota-abx-en'];
+    const natural = inputs.listening['sota-naturalness-en'];
+    for (const counts of [
+      { correct: 0, total: 10 },
+      { correct: -1, total: 200 },
+      { correct: 100.5, total: 200 },
+    ]) {
+      abx.abx.all = counts;
+      expect(goalStatus('recording-en', inputs)).toBe('not measured');
+    }
+    abx.abx.all = { correct: 100, total: 200 };
+    natural.mushra.pairs[0].n = 18;
+    expect(goalStatus('recording-en', inputs)).toBe('not measured');
+    natural.minimum = 24;
+    expect(goalStatus('naturalness-en', inputs)).toBe('not measured');
+    natural.listeners = 24;
+    natural.mushra.pairs[1].n = 20;
+    expect(goalStatus('naturalness-en', inputs)).toBe('not measured');
+  });
+
+  it('separates render seeds as well as evaluation commits', () => {
+    const inputs = fixtures();
+    inputs.quality.settings = { seed: 7 };
+    expect(buildReport(inputs).data.qualityRows).toEqual([]);
+    inputs.quality.settings.seed = 1;
+    expect(buildReport(inputs).data.qualityRows.length).toBe(1);
+  });
+
+  it('requires distinct language and tier rows to meet the baseline goal', () => {
+    const values = Object.fromEntries(
+      ['mcd', 'lsd', 'f0RmseCents', 'f1Percent', 'timingRms'].map((key) => [
+        key,
+        { delta: 1 },
+      ])
+    );
+    const input = {
+      baseline: { settings: { tiers: ['studio'] } },
+      qualityRows: ['en', 'en', 'ru', 'hi'].map((lang) => ({
+        lang,
+        tier: 'studio',
+        n: 6,
+        values,
+      })),
+    };
+    expect(goalStatus('speaking-baseline', input)).toBe('not measured');
+    input.qualityRows[1].lang = 'zh';
+    expect(goalStatus('speaking-baseline', input)).toBe('met');
+  });
+
   it('marks missing and underpowered data and discards mismatched commits', () => {
     const inputs = fixtures();
     inputs.listening['sota-abx-en'].listeners = 19;
@@ -273,6 +324,14 @@ describe('public claims', () => {
       );
       const args = ['scripts/check-claims.mjs', file];
       expect(spawnSync(process.execPath, args).status).toBe(1);
+      for (const suffix of [
+        ' \n \nThis paragraph describes a goal.',
+        ' [unrelated](https://example.org/docs/reports/state-of-the-art.md)',
+        ' https://github.com/konard/voice-simulator/blob/main/docs/reports/state-of-the-art.md.fake',
+      ]) {
+        writeFileSync(file, 'Human-like speech.' + suffix);
+        expect(spawnSync(process.execPath, args).status).toBe(1);
+      }
       writeFileSync(
         file,
         'state-of-the-art speech. [Evaluation](docs/reports/state-of-the-art.md)\n'

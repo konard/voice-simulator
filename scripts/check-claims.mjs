@@ -13,11 +13,11 @@ const files = [
 const claim =
   /\b(?:state(?:\s+|-)of(?:\s+|-)the(?:\s+|-)art|indistinguishable|human-like)\b/iu;
 const support =
-  /\bgoal\b|\]\([^\s)]*(?:docs\/)?reports\/state-of-the-art\.md(?:#[^\s)]*)?\)|https?:\/\/[^\s)>]+\/docs\/reports\/state-of-the-art\.md(?:#[^\s)>]*)?/iu;
+  /\bgoal\b|\]\((?:\/|(?:\.\.?\/)*)(?:docs\/)?reports\/state-of-the-art\.md(?:#[^\s)]*)?\)|https:\/\/github\.com\/konard\/voice-simulator\/blob\/[^\s)]+\/docs\/reports\/state-of-the-art\.md(?:#[^\s)>]*)?(?=[)>]|[.,!?]?(?:\s|$))/iu;
 
 function paragraphs(text) {
   return text
-    .split(/(?:\r?\n){2,}/u)
+    .split(/\r?\n(?:[ \t]*\r?\n)+/u)
     .flatMap((block) =>
       block.split(/\r?\n(?=\||#{1,6}\s|\s*[-*+]\s|\s*\d+[.)]\s)/u)
     );
