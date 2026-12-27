@@ -111,6 +111,38 @@ function observeTasks(diagnostics) {
   };
 }
 
+// Compare the first painted colors with the settled colors. Background
+// transitions can leave light active text on a light background for most
+// of a short syllable. Use a clone so the live transcript can keep moving.
+async function checkHighlightColors(panel) {
+  const syllable = panel.locator('.spoken-text [data-syllable]').first();
+  const colors = await syllable.evaluate((span) => {
+    const probe = span.cloneNode(true);
+    probe.className = 'word-current';
+    span.after(probe);
+    try {
+      const read = () => {
+        const style = globalThis.getComputedStyle(probe);
+        return [style.color, style.backgroundColor];
+      };
+      const inactive = read();
+      probe.classList.add('syllable-current');
+      const first = read();
+      for (const animation of probe.getAnimations()) {
+        animation.finish();
+      }
+      const active = read();
+      probe.classList.remove('syllable-current');
+      return { inactive, first, active, last: read() };
+    } finally {
+      probe.remove();
+    }
+  });
+  assert.notDeepEqual(colors.active, colors.inactive);
+  assert.deepEqual(colors.first, colors.active);
+  assert.deepEqual(colors.last, colors.inactive);
+}
+
 // Exercise the installed React adapter outside the timed capture. A valid
 // navigation document alone does not guarantee that the buttons emit actions.
 export async function checkWorkspace(page) {
@@ -278,6 +310,9 @@ async function checkRate(browser, url, rate, screenshot) {
     }
     if (rate === 1) {
       context.off('request', recordRequest);
+      if (stable) {
+        await checkHighlightColors(panel);
+      }
       await checkWorkspace(page);
     }
     return result;
