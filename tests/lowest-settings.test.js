@@ -24,10 +24,10 @@ import {
   README_END,
   README_START,
   REPORT_PATH,
+  ROW_HEAP_FLAGS,
   judge,
   replaceReadmeTable,
 } from '../scripts/lowest-report.mjs';
-import { checkBlockedGate } from './helpers/blocked-gate.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const SCRIPT = path.join(ROOT, 'scripts/lowest-settings.mjs');
@@ -37,10 +37,20 @@ let spoken;
 const speak = () =>
   (spoken ??= synthesize(text, { lang: 'en', tier: 'telephone', seed: 1 }));
 
-// The row runs in its own process, alongside the recognition below.
+// The matrix measures a Node subprocess even when Bun or Deno hosts
+// the test. The speech and recognition tests below use the host runtime.
 const oneRow = run(
-  process.execPath,
-  [SCRIPT, '--row', 'synthesis', '--engine', 'js', '--limit', '1'],
+  'node',
+  [
+    ...ROW_HEAP_FLAGS,
+    SCRIPT,
+    '--row',
+    'synthesis',
+    '--engine',
+    'js',
+    '--limit',
+    '1',
+  ],
   { cwd: ROOT, env: { ...process.env, UV_THREADPOOL_SIZE: '1' } }
 );
 oneRow.catch(() => {});
@@ -135,13 +145,7 @@ describe('lowest settings', () => {
     assert.ok(Number.isFinite(result.metrics.rtf), stdout);
     assert.ok(result.seconds > 0 && result.audioSeconds > 0, stdout);
     assert.ok(Number.isFinite(result.peakRssMb), stdout);
-    checkBlockedGate({
-      criterion: 'one synthesis row runs in under 256 MB (issue 81)',
-      passed: result.peakRssMb < 256,
-      measured: `peak resident memory ${result.peakRssMb} MB, most of it the recognition network that scores the speech`,
-      action:
-        'shrink the recognition network (https://github.com/konard/voice-simulator/issues/173) or raise the memory limit in issue 81',
-    });
+    assert.ok(result.peakRssMb < 256, stdout);
   });
 });
 

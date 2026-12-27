@@ -38,8 +38,10 @@ The `lowest` suite (issue 81) runs every row of the lowest-settings matrix
 (synthesis, recognition, streaming, voice-fit, session, copy and modes) on
 8000 Hz audio with the JavaScript engine and the Rust engine on one thread
 without SIMD. Each row and engine is one process,
-`taskset -c 0 node --max-old-space-size=192 scripts/lowest-settings.mjs --row <row> --engine <js|rust>`
-with `UV_THREADPOOL_SIZE=1`; without `taskset` it runs unpinned and the
+`taskset -c 0 node --max-old-space-size=192 --max-semi-space-size=2 scripts/lowest-settings.mjs --row <row> --engine <js|rust>`
+with `UV_THREADPOOL_SIZE=1`. The old generation and each young-generation
+semi-space are capped separately. The memory cell measures peak RSS of
+the whole process. Without `taskset` it runs unpinned and the
 report says so, and `LOWEST_PARALLEL=<n>` spreads the processes over `n`
 cores (the Heavy checks workflow uses four, one process per core). The app
 row comes from [lowest-app.test.js](lowest-app.test.js), which runs first;
