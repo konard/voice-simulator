@@ -36,15 +36,11 @@ import { SpokenText } from './components/SpokenText.js';
 import { useSimulator } from './engine/use-simulator.js';
 import { detectLocale, strings } from './i18n.js';
 import { download } from './download.js';
-import { versionLinks } from './versions.js';
-import previousVersions from '../previous-versions.json';
 
 const repositoryUrl =
   import.meta.env.VITE_REPOSITORY_URL ??
   'https://github.com/konard/voice-simulator';
 
-// Every release stays published next to the current one (see versions.js).
-const VERSIONS = versionLinks(previousVersions);
 const THEMES = ['system', 'light', 'dark'];
 
 /** `?debug` shows the long tasks of the device benchmark in the HUD. */
@@ -552,27 +548,6 @@ function AppHeader({ theme, nextTheme, t }) {
         'button',
         { type: 'button', className: 'ghost', onClick: nextTheme },
         `${t.theme}: ${t.themes[theme]}`
-      ),
-      h(
-        'span',
-        { className: 'versions' },
-        `${t.versions}:`,
-        VERSIONS.map((version) =>
-          h(
-            'a',
-            {
-              key: version.path,
-              href: version.href,
-              target: '_blank',
-              rel: 'noreferrer',
-              title: version.current
-                ? t.currentVersion
-                : `${t.version} ${version.number}`,
-              'aria-current': version.current ? 'page' : undefined,
-            },
-            version.path
-          )
-        )
       ),
       h(
         'a',

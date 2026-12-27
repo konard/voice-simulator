@@ -396,11 +396,7 @@ solver) by the simulated acoustic pressure. **Recognise speech** processes a
 microphone stream or dropped audio file on the device and shows text and
 IPA with the same live syllable highlighting.
 
-Every published release stays online at its own path so all versions can be
-compared: `/v1/`, `/v2/` (the release before issue 9) and so on, with the
-current version at both `/` and the next path (`/v3/` for this one). The
-header of the app links every version
-(`https://konard.github.io/voice-simulator/v2/`).
+GitHub Pages serves the latest app. Earlier releases remain in Git history.
 
 ### Library
 
