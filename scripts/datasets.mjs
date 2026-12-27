@@ -37,6 +37,8 @@ import { open } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 
+import { isSovaTest, sovaPage, sovaRanges } from './sova-rows.mjs';
+
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(SCRIPT_DIR, '..');
 export const REGISTRY_FILE = path.join(REPO_ROOT, 'datasets', 'registry.json');
@@ -173,7 +175,12 @@ export function entryUrls(entry, { endpoint = ROWS_ENDPOINT } = {}) {
   if (source.kind === 'rows') {
     const splits = new URL(endpoint.replace(/\/rows$/, '/splits'));
     splits.searchParams.set('dataset', source.dataset);
-    urls.push(splits.toString(), rowsUrl(source, { endpoint }));
+    urls.push(splits.toString());
+    if (endpoint === ROWS_ENDPOINT && isSovaTest(source)) {
+      urls.push(...sovaRanges);
+    } else {
+      urls.push(rowsUrl(source, { endpoint }));
+    }
     urls.push(`https://huggingface.co/datasets/${source.dataset}`);
   } else if (Array.isArray(source.files)) {
     urls.push(...source.files.map((file) => file?.url).filter(Boolean));
@@ -814,8 +821,29 @@ async function cachedRows(dir, previous, limit) {
   return cached;
 }
 
+async function loadPage(source, dir, options) {
+  const { endpoint, budget } = options;
+  if (endpoint !== ROWS_ENDPOINT || !isSovaTest(source)) {
+    return { page: await fetchJson(rowsUrl(source, { endpoint }), options) };
+  }
+  const { rows, audioOptions } = await sovaPage(
+    async (url, { offset, size, sha256: expected }) => {
+      const target = path.join(dir, `shard-${offset}`);
+      await downloadFile(url, target, {
+        ...options,
+        offset,
+        size,
+        sha256: expected,
+        maxBytes: budget,
+      });
+      return readFileSync(target);
+    }
+  );
+  return { page: { rows }, audioOptions };
+}
+
 async function fetchRows(entry, dir, options) {
-  const { record, limit, budget, endpoint } = options;
+  const { record, limit, budget } = options;
   const source = entry.source;
   const want = Math.min(limit, source.length);
   const previous = readRowsJson(dir);
@@ -833,7 +861,7 @@ async function fetchRows(entry, dir, options) {
       }));
     }
   }
-  const page = await fetchJson(rowsUrl(source, { endpoint }), options);
+  const { page, audioOptions } = await loadPage(source, dir, options);
   const rows = (Array.isArray(page?.rows) ? page.rows : [])
     .filter((item) => Number.isInteger(item?.row_idx))
     .sort((a, b) => a.row_idx - b.row_idx)
@@ -875,6 +903,7 @@ async function fetchRows(entry, dir, options) {
             ? stored.sha256
             : null,
         maxBytes: budget,
+        ...audioOptions?.(at),
       });
       kept.set(at, { audio, sha256: result.sha256 });
       return { name: audio, status: result.status, bytes: result.size };

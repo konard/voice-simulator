@@ -401,6 +401,15 @@ source and citation) next to the data. The workflow `Heavy checks` keeps
 `datasets-<hash of datasets/registry.json>`, so a changed registry fetches
 again.
 
+For the first 20 SOVA RuDevices test rows the dataset viewer rejects the
+333,043,097-byte scan (HTTP 422). `scripts/sova-rows.mjs` reads two
+SHA-256-pinned ranges of the original Parquet shard. Their dictionary
+prefixes preserve the original transcript hash and 2,145,104 WAV bytes.
+These offsets and dictionary order are specific to that shard revision.
+Verify a fresh download with `npm run datasets -- fetch sova-rudevices-test`
+and `npm run datasets -- verify sova-rudevices-test`. Keep both compressed
+ranges and extracted files in the ignored cache.
+
 In a test, `datasetSkipReason(id)` of `tests/helpers/datasets.js` returns
 `null` when the dataset is in the cache and verifies, otherwise the reason
 why its first URL cannot be reached (or `null` when it can); pass it to

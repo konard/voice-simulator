@@ -32,6 +32,7 @@ import {
   readDataset,
   validateRegistry,
 } from '../scripts/datasets.mjs';
+import { dictionaryEntries, snappyPrefix } from '../scripts/sova-rows.mjs';
 import { itUnless, sandboxed } from './helpers/skip.js';
 
 const run = itUnless(sandboxed);
@@ -511,5 +512,70 @@ describe('speech dataset rows', () => {
         expect(error.message).toMatch(/the dataset changed/);
       }
     );
+  });
+});
+
+describe('SOVA test shard', () => {
+  run(
+    'fetches verified ranges without asking the viewer to scan 333 MB',
+    async () => {
+      const requests = [];
+      const cache = mkdtempSync(path.join(tmpdir(), 'sova-'));
+      try {
+        const error = await failure(
+          fetchDataset('sova-rudevices-test', {
+            cache,
+            attempts: 1,
+            async fetcher(url, { headers }) {
+              requests.push([url, headers.Range]);
+              if (!headers.Range) {
+                return new globalThis.Response('Scan size limit exceeded', {
+                  status: 422,
+                });
+              }
+              const range = headers.Range.slice(6);
+              const [start, end] = range.split('-').map(Number);
+              return new globalThis.Response(new Uint8Array(end - start + 1), {
+                status: 206,
+                headers: { 'content-range': `bytes ${range}/327360000` },
+              });
+            },
+          })
+        );
+        expect(error.code).toBe(EXIT.checksum);
+        expect(requests.length).toBe(1);
+        expect(requests[0][0]).toMatch(
+          /sova_rudevices\/resolve\/[a-f0-9]{40}\//
+        );
+        expect(requests[0][1]).toBe('bytes=327219066-327221113');
+        expect(
+          existsSync(path.join(cache, 'sova-rudevices-test', 'rows.json'))
+        ).toBe(false);
+      } finally {
+        rmSync(cache, { recursive: true, force: true });
+      }
+    }
+  );
+});
+
+describe('SOVA dictionary prefixes', () => {
+  it('stops inside a literal and reads length-prefixed records', () => {
+    const bytes = snappyPrefix(
+      Buffer.from([128, 1, 240, 61, 1, 0, 0, 0, 65, 1, 0, 0, 0, 66]),
+      10
+    );
+    expect(dictionaryEntries(bytes, 2).map((item) => item.toString())).toEqual([
+      'A',
+      'B',
+    ]);
+    expect(() => dictionaryEntries(bytes.subarray(0, 9), 2)).toThrow();
+    expect(() => snappyPrefix(Buffer.from([3, 8, 0]), 3)).toThrow();
+  });
+
+  it('handles overlapping copies of each width and stops within a run', () => {
+    const data = Buffer.from([19, 4, 65, 66, 1, 2, 22, 2, 0, 26, 2, 0, 0, 0]);
+    expect(snappyPrefix(data, 16).toString()).toBe('ABABABABABABABAB');
+    expect(() => snappyPrefix(Buffer.from([4, 1, 0]), 4)).toThrow();
+    expect(() => snappyPrefix(Buffer.from([4, 1, 1]), 4)).toThrow();
   });
 });
