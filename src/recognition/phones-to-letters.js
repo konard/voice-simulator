@@ -1,4 +1,5 @@
 /** Rule spelling for sounds absent from the reverse vocabulary. */
+import { packSpelling } from './pack-spelling.js';
 import { formatIpa, parseIpa } from '../ipa/parse.js';
 import { syllabifyTokens } from '../ipa/syllables.js';
 import { characterReadings } from '../g2p/chinese-readings.js';
@@ -270,7 +271,9 @@ export function spellSounds(tokens, language = 'en') {
       return hindi(tokens);
     case 'zh':
       return chinese(tokens);
-    default:
+    case 'en':
       return english(tokens) || formatIpa(tokens);
+    default:
+      return packSpelling(tokens, language) || formatIpa(tokens);
   }
 }

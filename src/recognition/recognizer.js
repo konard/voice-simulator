@@ -1,7 +1,7 @@
 /** Public audio recognition and shared batch/stream composition. Unlicense. */
 import { resample } from '../audio/resample.js';
 import { samplesAreFinite } from '../audio/sample-validation.js';
-import { LANGUAGES } from '../g2p/index.js';
+import { AUTO_LANGUAGES, RECOGNITION_LANGUAGES } from './languages.js';
 import { registeredLexicons } from '../g2p/lexicon.js';
 import { decoderWhisperSpans } from './decode-pipeline.js';
 import { audioToIpa, audioToIpaParallel } from './decode.js';
@@ -59,12 +59,12 @@ export class RecognitionError extends Error {
   }
 }
 
-export function recognitionLanguages(languages = Object.keys(LANGUAGES)) {
+export function recognitionLanguages(languages = AUTO_LANGUAGES) {
   if (
     !Array.isArray(languages) ||
     !languages.length ||
     new Set(languages).size !== languages.length ||
-    languages.some((language) => !Object.hasOwn(LANGUAGES, language))
+    languages.some((language) => !RECOGNITION_LANGUAGES.includes(language))
   ) {
     throw new RangeError('languages must contain distinct supported codes');
   }

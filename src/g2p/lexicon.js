@@ -8,8 +8,8 @@
  * `'dictionary'`; then the language falls back to its suffix rules
  * (`'morphology'`) and letter rules (`'rules'`).
  *
- * A user lexicon maps words to pronunciations: IPA for English, Hindi and
- * Russian (`{quinoa: 'kiˈnoʊə'}`), toned pinyin with one syllable per
+ * A user lexicon maps words to pronunciations: IPA for every language except Mandarin Chinese
+ * (`{quinoa: 'kiˈnoʊə'}`), toned pinyin with one syllable per
  * character for Chinese (`{重庆: 'chóng qìng'}`). A value may also be a
  * list of variants, the first being the default. A user lexicon is either
  * such a plain object, the JSON written by `build-lexicon.mjs --full`
@@ -23,6 +23,8 @@
  * decoded before the first lookup.
  */
 
+import { PACKS, PACK_CODES } from './language-packs.js';
+import { packReading } from './pack-rules.js';
 import { EN_LEXICON } from './lexicon/en.js';
 import { HI_LEXICON } from './lexicon/hi.js';
 import { RU_FORMS, RU_STEMS } from './lexicon/ru.js';
@@ -39,7 +41,7 @@ import { pinyinSyllableToIpa } from './pinyin.js';
 import { parseIpa } from '../ipa/parse.js';
 
 /** Languages that take a lexicon. */
-const LANGS = ['en', 'ru', 'hi', 'zh'];
+const LANGS = ['en', 'ru', 'hi', 'zh', ...PACK_CODES];
 
 const SHIPPED_DATA = {
   en: { words: EN_LEXICON },
@@ -178,12 +180,26 @@ function checkLang(lang) {
 
 /**
  * The shipped lexicon of a language, opened on first use, or null.
- * @param {string} lang `en`, `hi`, `ru` or `zh`
- * @param {string} [part] `words` (en, hi), `forms`, `stems` or `stress`
+ * @param {string} lang a supported language code
+ * @param {string} [part] `words` (en, hi, compact packs), `forms`, `stems` or `stress`
  *   (ru) or `phrases` (zh);
  *   the first part of the language by default
  */
 export function lexiconFor(lang, part) {
+  if (PACK_CODES.includes(lang) && (part === undefined || part === 'words')) {
+    const pack = PACKS[lang];
+    if (!opened.has(pack)) {
+      opened.set(
+        pack,
+        openObject(
+          Object.fromEntries(
+            pack.words.map((word) => [word, packReading(lang, word)])
+          )
+        )
+      );
+    }
+    return opened.get(pack);
+  }
   const parts = SHIPPED_DATA[lang];
   const name = part ?? (parts ? Object.keys(parts)[0] : undefined);
   const data = parts?.[name];
@@ -257,7 +273,7 @@ function openUser(lang, entries) {
 /**
  * Add a user lexicon of a language; it wins over the shipped one and over
  * lexicons added before it.
- * @param {string} lang `en`, `ru`, `hi` or `zh`
+ * @param {string} lang a supported language code
  * @param {object} entries a plain `{word: pronunciation}` object, the
  *   JSON of `build-lexicon.mjs --full` or a `vslex` container
  * @returns {number} the number of words added
@@ -406,7 +422,7 @@ function userIpa(lang, value, word) {
 /**
  * Every known pronunciation of a word as IPA: user lexicons first, then
  * the shipped lexicon (empty when the word is in neither).
- * @param {string} lang `en`, `ru`, `hi` or `zh`
+ * @param {string} lang a supported language code
  * @param {string} word
  * @returns {string[]}
  */

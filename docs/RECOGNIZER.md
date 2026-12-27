@@ -7,7 +7,9 @@
 array when greater than one.
 
 `languages` defaults to English, Russian, Hindi and Mandarin. Pass a single
-code to skip language identification. `voice` accepts a head configuration.
+code in the array to skip language identification. Select
+[compact languages](language-packs.md) explicitly, for example
+`languages: ['bn']`. `voice` accepts a head configuration.
 Set `modes: false` to skip tone, stress, punctuation and mode analysis, or
 `rescoring: true` to compare alternative IPA readings. The `low`, `medium` and `high` levels use
 8/16/16 kHz rate ceilings, 10/5/5 ms frame hops, and beams of 8/32/128.

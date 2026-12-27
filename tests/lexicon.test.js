@@ -178,7 +178,7 @@ describe('pronunciation lexicons', () => {
       });
       expect(pronunciations('en', 'tomato')[0]).toBe('təˈmɑtoʊ');
       expect(spellingsOf('en', 'təˈmɑtoʊ')).toContain('tomato');
-      expect(() => addLexicon('fr', { chat: 'ʃa' })).toThrow('fr');
+      expect(() => addLexicon('xx', { chat: 'ʃa' })).toThrow('xx');
       expect(() => addLexicon('en', { bad: '¤' })).toThrow('"bad"');
     } finally {
       clearLexicons();

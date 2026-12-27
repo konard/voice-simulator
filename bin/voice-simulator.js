@@ -132,10 +132,10 @@ function usage() {
     'Usage: voice-simulator <command> [options]',
     '',
     'Commands:',
-    '  ipa <text>          Print the IPA transcription (en, ru, hi, zh)',
+    '  ipa <text>          Print the IPA transcription (--lang code)',
     '                      (Russian: + before a vowel or U+0301 after it sets',
     '                      the stress, з+амок; ё is restored from е)',
-    '  text <ipa>          Decode IPA into words (--lang en, ru, hi, zh)',
+    '  text <ipa>          Decode IPA into words (--lang code)',
     '                      --boundaries given|search --beam 32 --nbest 1 --json',
     '  language <ipa>      Identify languages and print language, sound range, confidence',
     '                      --languages en,ru,hi,zh --switch-penalty 6 --min-sounds 8 --json',
@@ -172,6 +172,7 @@ function usage() {
     ...LIBRARY_USAGE,
     'Options:',
     '  -l, --lang <code>     auto | en | ru | hi | zh (default auto)',
+    '                        es | fr | pt | id | bn | ar | ur (select for listening)',
     '      --accent <code|file.json>',
     '                        Accent of the language (docs/accents.md): en-US |',
     '                        en-GB | en-AU | en-IN | en-CA | ru-x-north |',
@@ -578,7 +579,7 @@ export function loadLexiconFiles(files, lang) {
     const target = typeof data?.format === 'string' ? data.lang : lang;
     if (!target || target === 'auto') {
       throw new Error(
-        `--lexicon ${file}: the file has no "lang"; give --lang en, ru, hi or zh`
+        `--lexicon ${file}: the file has no "lang"; give --lang with a supported language code`
       );
     }
     try {
@@ -925,7 +926,8 @@ const COMMANDS = {
     const { matchVoice } = await import('../src/analysis/voice-match.js');
     const { samples, sampleRate } = decodeAudio(readFileSync(file));
     const result = matchVoice(samples, sampleRate, {
-      initialHead: values.head || values.voice ? resolveHead(values) : undefined,
+      initialHead:
+        values.head || values.voice ? resolveHead(values) : undefined,
       renderTier: values.tier,
       preset: values.preset,
       transcript: values.transcript,

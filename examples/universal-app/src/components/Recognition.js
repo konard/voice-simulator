@@ -99,7 +99,7 @@ function LanguageChoice({ lang, onChange, disabled, t }) {
         onChange: (event) => onChange(event.target.value),
         disabled,
       },
-      h('option', { value: 'auto' }, t.recognitionAuto),
+      h('option', { value: 'auto' }, `${t.recognitionAuto} (en, ru, hi, zh)`),
       Object.values(LANGUAGES).map(({ code, native }) =>
         h('option', { key: code, value: code, lang: code }, native)
       )

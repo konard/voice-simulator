@@ -23,7 +23,16 @@ export {
   type CopyVoiceResult,
 } from './session/voice-session.js';
 
-export type LanguageCode = 'en' | 'ru' | 'hi' | 'zh';
+type CoreLanguage = 'en' | 'ru' | 'hi' | 'zh';
+export type LanguageCode =
+  | CoreLanguage
+  | 'es'
+  | 'fr'
+  | 'pt'
+  | 'id'
+  | 'bn'
+  | 'ar'
+  | 'ur';
 export {
   identifyLanguage,
   languageShares,
@@ -797,7 +806,7 @@ export declare function textToIpa(
 
 // Pronunciation lexicons
 /** Languages with a lexicon. */
-export type LexiconLanguage = 'en' | 'ru' | 'hi' | 'zh';
+export type LexiconLanguage = LanguageCode;
 /** Plain user entries: a pronunciation, or variants with the default first. */
 export type LexiconEntries = Record<string, string | string[]>;
 /** A front-coded lexicon container (see src/g2p/vslex.js). */
@@ -4054,7 +4063,7 @@ export declare function compareRecordings(
   }
 ): RecordingComparison;
 // Linguistics: text normalisation, accents, prosody, syllables, timeline
-export declare const VERBALIZERS: Readonly<Record<LanguageCode, object>>;
+export declare const VERBALIZERS: Readonly<Record<CoreLanguage, object>>;
 export declare function normalizeText(
   text: string,
   options: { lang: string; wordLanguage: (word: string) => string }
@@ -4065,9 +4074,9 @@ export interface AccentEntry {
   native: string;
   kind: 'standard' | 'regional' | 'foreign';
 }
-/** The accents of every language, the default first. */
+/** Languages with accent profiles, the default accent first. */
 export declare const ACCENTS: Readonly<
-  Record<LanguageCode, readonly AccentEntry[]>
+  Record<CoreLanguage, readonly AccentEntry[]>
 >;
 export {
   ACCENT_FORMAT,
@@ -4087,7 +4096,7 @@ export type {
   AccentSettings,
 } from './accent/index.js';
 /** The first-language profiles of the foreign accents. */
-export declare const ACCENT_PROFILES: Readonly<Record<LanguageCode, object>>;
+export declare const ACCENT_PROFILES: Readonly<Record<CoreLanguage, object>>;
 /** The accent code for a language, or null when it has no accents. */
 export declare function resolveAccent(
   lang: string,

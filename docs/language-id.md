@@ -17,6 +17,8 @@ have an exclusive end. Times are seconds for timed input and null for strings.
 Shares count sounds, or speech duration for timed input; silence contributes
 nothing. Empty input returns `{ languages: [], spans: [], scores: {} }`.
 
+The default candidates are `en`, `ru`, `hi` and `zh`. To include
+[compact languages](language-packs.md), pass their codes explicitly.
 Options are `languages` (a nonempty distinct subset of `Object.keys(LANGUAGES)`),
 `switchPenalty` (6) and `minSounds` (8). Both numeric options must be finite
 and nonnegative. Confidence is `1 - exp(-(best - second) * sounds / 4)` using

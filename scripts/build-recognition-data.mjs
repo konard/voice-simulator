@@ -18,7 +18,7 @@ import { normalizeText } from '../src/g2p/normalize.js';
 import {
   checkLanguage,
   pronounce,
-  RECOGNITION_LANGUAGES,
+  AUTO_LANGUAGES,
 } from '../src/recognition/languages.js';
 
 /** Tokenisation is explicit and independent of the host's ICU version. */
@@ -374,9 +374,7 @@ function main() {
         new globalThis.URL('../src/recognition/data/', import.meta.url)
       );
   const wildcard = pattern.includes('*');
-  const languages = wildcard
-    ? [basename(dirname(pattern))]
-    : RECOGNITION_LANGUAGES;
+  const languages = wildcard ? [basename(dirname(pattern))] : AUTO_LANGUAGES;
   for (const language of languages) {
     const match = wildcard ? basename(pattern) : '*.txt';
     const directory = wildcard ? dirname(pattern) : join(pattern, language);

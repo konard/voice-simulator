@@ -5,6 +5,7 @@
  * phone decoder's (`audioToIpa` in decode.js), with the words' language.
  * Unlicense.
  */
+import { PACK_CODES } from '../g2p/language-packs.js';
 import { analyzeFrames, analyzeWordFrames } from './frontend.js';
 import { trackPitch, trackPitchFrames } from './pitch.js';
 import { hmmBoundaryTime, hmmFeatures } from './hmm-features.js';
@@ -135,7 +136,15 @@ export function hmmAudioToIpa(samples, sampleRate, options = {}) {
       storage: options.frameStorage,
     }
   );
-  const search = { ...options.search, tone };
+  // Uniform priors over a small vocabulary otherwise make multiple short
+  // words far cheaper than one long word. Restore a comparable insertion
+  // penalty and retain more acoustic alternatives on these small trees.
+  const compact = languages.every((code) => PACK_CODES.includes(code));
+  const search = {
+    ...(compact && { beam: 200, wip: -55, oovStart: -160 }),
+    ...options.search,
+    tone,
+  };
   // Features are normalised per input, so silence alone would decode as
   // words: decode only inputs with frames the front end calls speech.
   const network =
