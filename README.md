@@ -748,6 +748,8 @@ The GitHub Actions reports below include the test input, runner CPU topology and
 
 RTF is elapsed time divided by audio duration. The default x64 CI runner met the 0.25 RTF target for the cold Rust CLI. Both engines printed the same text on both runners. On four physical ARM64 cores, Rust high recognition of 60 seconds took 7.018 s with one worker and 3.798 s with four, a 1.85× speedup. The x64 runner had two physical cores. [Linux x64](https://github.com/konard/voice-simulator/actions/runs/44849741353), [Linux ARM64](https://github.com/konard/voice-simulator/actions/runs/44849745124)
 
+The [ARM64 follow-up](https://github.com/konard/voice-simulator/actions/runs/52159272325) at `61c69059` measured a 2.05× speedup for the default word decoder on a minute of English with pauses. The one-worker and four-worker medians were 5.360 and 2.621 seconds. The CLI output matched byte for byte in all six runs.
+
 After `npm run build:wasm`, `node --test tests/heavy/performance-recognition.test.js` measures the CLI and worker scaling. `node scripts/profile-recognition.mjs js` and `node scripts/profile-recognition.mjs rust` measure the stages. The manually triggered `recognition-performance` workflow checks cold latency on the x64 reference runner and scaling on any runner with four physical cores. It also records cold timings on ARM64.
 
 ### Quality
