@@ -252,3 +252,55 @@ for (const [lang, sample, tier, expected] of [
     assert.equal(heard.text, expected);
   });
 }
+
+it('uses French agreement to rank homophones while retaining alternatives', () => {
+  for (const phrase of [
+    'trois amis',
+    'une amie',
+    'un ami',
+    'tu es',
+    'ils sont',
+    'mon nom',
+  ]) {
+    const { ipa } = textToIpa(phrase, { lang: 'fr' });
+    const result = ipaToText(ipa, { language: 'fr', nbest: 4 });
+    assert.equal(result.text, phrase);
+    assert.equal(result.words.map((w) => w.text).join(' '), phrase);
+    assert.ok(result.alternatives.length);
+  }
+  const { ipa } = textToIpa('Mon amie', { lang: 'fr' });
+  const ambiguous = ipaToText(ipa, { language: 'fr', nbest: 3 });
+  assert.equal(ambiguous.text, 'mon ami');
+  assert.ok(ambiguous.alternatives.some((w) => w.text === 'mon amie'));
+  const plural = ipaToText('dø ami', { language: 'fr', nbest: 2 });
+  assert.equal(plural.text, 'deux amis');
+  assert.equal(plural.alternatives[0].text, 'deux amies');
+});
+
+it('resets French agreement at pauses and after dictionary edits', () => {
+  const options = { language: 'fr' };
+  assert.equal(ipaToText('dø | ami', options).text, 'deux ami');
+  try {
+    addLexicon('fr', { livres: 'livʁ' });
+    assert.equal(ipaToText('le livʁ', options).text, 'les livres');
+  } finally {
+    clearLexicons();
+  }
+  assert.equal(ipaToText('le livʁ', options).text, 'les livre');
+});
+
+it('uses French agreement for the same phones in a recorded word sequence', () => {
+  const { samples, sampleRate } = synthesize('Deux amis.', {
+    lang: 'fr',
+    tier: 'telephone',
+    seed: 73,
+    engine: 'js',
+  });
+  const result = recognize(samples, sampleRate, {
+    languages: ['en', 'fr'],
+    modes: false,
+    engine: 'js',
+  });
+  assert.equal(result.text, 'deux amis');
+  checkHighlights(result.text, recognitionTimeline(result).timeline);
+});

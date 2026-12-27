@@ -49,7 +49,7 @@ export const PACKS = {
       sample: 'Bonjour tout le monde ! Merci beaucoup.',
     },
     'zéro un deux trois quatre cinq six sept huit neuf',
-    `bonjour monde le la les une des du de je il elle bien merci bonsoir salut au revoir bonne nuit journée ami amie amis maison pain café livre école chat chien soleil lune mer rue ville temps voix son musique langue français parler écouter lire voir ici maintenant grand petite petit belle beau travail train famille amour porte toujours aussi non demain hier matin soir comment pourquoi quand où quel quelle`,
+    `bonjour monde le la les une des du de je il elle bien merci bonsoir salut au revoir bonne nuit journée ami amie amis amies maison pain café livre école chat chien soleil lune mer rue ville temps voix son musique langue français parler écouter lire voir ici maintenant grand petite petit belle beau travail train famille amour porte toujours aussi non demain hier matin soir comment pourquoi quand où quel quelle`,
     `bonjour=bɔ̃ʒuʁ monde=mɔ̃d tout=tu le=lə les=le des=de de=də je=ʒə tu=ty nous=nu vous=vu ils=il
     est=ɛ es=ɛ suis=sɥi sommes=sɔm sont=sɔ̃ j'ai=ʒe ai=ɛ c'est=sɛ et=e il=il elle=ɛl
     un=œ̃ deux=dø trois=tʁwa quatre=katʁ cinq=sɛ̃k six=sis sept=sɛt huit=ɥit neuf=nœf dix=dis

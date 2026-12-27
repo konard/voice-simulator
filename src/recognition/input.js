@@ -49,6 +49,9 @@ function attachMeasurements(token, chunk) {
 export function recognitionInput(ipa, boundaries) {
   const tokens = [];
   const hard = new Set([0]);
+  // Model word boundaries constrain the search, but only an audible
+  // pause interrupts local spelling agreement.
+  const phraseBreaks = new Set();
   const given = new Set([0]);
   const timed = Array.isArray(ipa);
   if (!timed && typeof ipa !== 'string') {
@@ -76,6 +79,7 @@ export function recognitionInput(ipa, boundaries) {
         given.add(tokens.length);
         if (token.strength > 0 || token.seconds !== undefined) {
           hard.add(tokens.length);
+          phraseBreaks.add(tokens.length);
         }
       } else if (token.kind === 'vowel' || token.kind === 'consonant') {
         attachMeasurements(token, chunk);
@@ -91,6 +95,7 @@ export function recognitionInput(ipa, boundaries) {
     tokens,
     boundaries: boundaries === 'given' ? given : hard,
     pauses: hard,
+    phraseBreaks,
     timed,
   };
 }

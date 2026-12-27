@@ -343,6 +343,13 @@ recovered the exact words on 45/72 clips, up from 31/72. These inputs
 were generated in one language at a time. They do not establish the
 accuracy of automatic identification on recordings or language switches.
 
+[French spelling context](../language-packs.md#spelling-from-context)
+improved the same check to 48/72 without losing any earlier matches.
+For #217, `node experiments/issue-83-homophones.mjs` asserts identical
+IPA and sample values for four pairs of distinct texts at 8 kHz.
+The audio alone cannot guarantee a unique original spelling. This
+does not explain the other errors or change the zero-error criterion.
+
 ### Four-speaker session and four-recording copy (#200–205, #216)
 
 The [whisper comparison](../COPY-SYNTHESIS.md#whisper-and-whispery-speech)

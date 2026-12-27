@@ -18,6 +18,7 @@ import {
   RUSSIAN_PROCLITICS,
   RUSSIAN_ENCLITICS,
 } from '../g2p/russian-clitics.js';
+import { frenchAgreement } from './french-agreement.js';
 import { getCounts } from './data/index.js';
 import { checkLanguage, pronounce } from './languages.js';
 import { buildLexiconTrie } from './lexicon-trie.js';
@@ -276,6 +277,8 @@ export function getLexicon(language = 'en') {
           selectTokens
         );
       },
+      agreement:
+        language === 'fr' ? frenchAgreement(expanded ?? data.words) : undefined,
       ranked: data.ranked,
       get words() {
         return expanded ?? data.words;

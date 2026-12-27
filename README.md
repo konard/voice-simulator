@@ -324,7 +324,7 @@ The project aims to use one physical model for synthesis (text → IPA → audio
 
 In the [configurable app](examples/universal-app/README.md), fit an editable head from a [portrait or neutral airway scan](docs/PORTRAIT.md), adjust [surface losses](docs/SURFACE-LOSSES.md), then refine the voice from a recording or the last synthesized utterance. These are estimates. The [voice session’s convergence criteria](docs/reports/issue-78-validation.md) remain open.
 
-For Spanish, French, Portuguese, Indonesian, Arabic, Urdu and Bengali, select a [compact language pack](docs/language-packs.md) explicitly. Each offers pronunciation rules and a small recognition dictionary. You can combine candidates in the API, for example `recognize(samples, rate, { languages: ['en', 'fr'] })`. The four-language evaluation below predates these additions.
+For Spanish, French, Portuguese, Indonesian, Arabic, Urdu and Bengali, select a [compact language pack](docs/language-packs.md) explicitly. Each offers pronunciation rules and a small recognition dictionary. You can combine candidates in the API, for example `recognize(samples, rate, { languages: ['en', 'fr'] })`. French uses [local agreement](docs/language-packs.md#spelling-from-context) to rank homophones. Request multiple spellings with `nbest` when the audio is ambiguous. The four-language evaluation below predates these additions.
 
 The plan is [docs/ROADMAP.md](docs/ROADMAP.md): GitHub issues marked as bugs and features, grouped in six milestones, with the blockers between them. The analysis, the survey of similar projects and the research behind the plan are in [docs/case-studies/issue-11](docs/case-studies/issue-11/README.md).
 

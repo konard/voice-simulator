@@ -119,6 +119,8 @@ function continuation(input, lexicon, spans, candidate) {
     MIXED_LANGUAGE_COSTS.spanMismatch;
   const canSwitch = !input.pauses.has(from);
   const cost = wordTransition(lexicon, word);
+  const preference =
+    !candidate.unknown && !input.phraseBreaks?.has(from) && lexicon.agreement;
   return (partial) => {
     const lastCandidate = partial.candidate;
     const changed = lastCandidate && lastCandidate.language !== language;
@@ -126,7 +128,10 @@ function continuation(input, lexicon, spans, candidate) {
     const languageCost =
       mismatch +
       Number(Boolean(changed && canSwitch)) * MIXED_LANGUAGE_COSTS.switch;
-    return partial.cost + candidate.cost + cost(last) + languageCost;
+    const agreement = preference ? preference(last, word) : 0;
+    return (
+      partial.cost + candidate.cost + cost(last) + languageCost + agreement
+    );
   };
 }
 

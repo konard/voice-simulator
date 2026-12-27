@@ -229,14 +229,16 @@ function textMatches(samples, sampleRate, level, languages = ['en']) {
 }
 
 it('matches word and syllable timing with French and English candidates', async () => {
-  const { samples, sampleRate } = synthesize('Je peux lire.', {
-    lang: 'fr',
-    tier: 'telephone',
-    seed: 73,
-    engine: 'js',
-  });
   await createRecognitionEngine({ engine: 'rust', threads: 1 });
-  textMatches(samples, sampleRate, 'low', ['en', 'fr']);
+  for (const phrase of ['Je peux lire.', 'Deux amis.']) {
+    const { samples, sampleRate } = synthesize(phrase, {
+      lang: 'fr',
+      tier: 'telephone',
+      seed: 73,
+      engine: 'js',
+    });
+    textMatches(samples, sampleRate, 'low', ['en', 'fr']);
+  }
 });
 
 for (const [tier, level, rate] of [

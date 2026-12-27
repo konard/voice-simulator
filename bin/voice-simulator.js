@@ -148,6 +148,7 @@ function usage() {
     '                      the stress, з+амок; ё is restored from е)',
     '  text <ipa>          Decode IPA into words (--lang code)',
     '                      --boundaries given|search --beam 32 --nbest 1 --json',
+    '                      Increase --nbest to see alternatives for homophones.',
     '  language <ipa>      Identify languages and print language, sound range, confidence',
     '                      --languages en,ru,hi,zh --switch-penalty 6 --min-sounds 8 --json',
     '  say <text> -o f.wav Simulate speech and write an audio file',

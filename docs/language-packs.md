@@ -43,7 +43,7 @@ so results on mixed speech can favor short, frequent-sounding words.
 | Code | Language   | Entries | Example        | Rules and limitations                                                                                                    |
 | ---- | ---------- | ------: | -------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | es   | Spanish    |     135 | Hola mundo     | Seseo, tap and trill, stress marks and common digraphs. Some vowel groups and lenition vary.                             |
-| fr   | French     |     128 | Merci beaucoup | Nasal vowels, spelling groups and silent endings. No general liaison or contextual schwa deletion.                       |
+| fr   | French     |     129 | Merci beaucoup | Nasal vowels, spelling groups and silent endings. No general liaison or contextual schwa deletion.                       |
 | pt   | Portuguese |     125 | Muito obrigado | Brazilian-style final vowels, nasal vowels and stress. Dialectal consonants and vowel openness vary.                     |
 | id   | Indonesian |     105 | Selamat pagi   | Spelling groups including ng, ny, kh and sy. Unmarked e defaults to schwa outside the dictionary.                        |
 | ar   | Arabic     |      84 | صباح الخير     | Standard Arabic letters, short vowel marks, doubling and long vowels. Unwritten vowels require lexical knowledge.        |
@@ -179,7 +179,7 @@ states.
 
 Medium audio in the first set still yielded
 `bonjour pour monde merci beaucoup` for `bonjour tout le monde merci beaucoup`
-and `আমি বাংলা বই` for `আমি বাংলা বলি`. The two IPA control errors both
+and `আমি বাংলা বই` for `আমি বাংলা বলি`. Before adding spelling context, the two IPA control errors both
 returned the singular `ami` for `amis`, which have the same reading in
 this pack. These are development checks on in-vocabulary synthesized
 phrases. They do not measure naturalness, generalization to new speakers
@@ -200,12 +200,12 @@ node experiments/issue-83-mixed-search.mjs fr medium
 node experiments/issue-83-mixed-search.mjs ur telephone
 ```
 
-| Quality   | Set      | Exact at `bd6e3af2` | Exact with shared and supplemental states and render verification |
-| --------- | -------- | ------------------: | ----------------------------------------------------------------: |
-| Telephone | First    |                9/14 |                                                             11/14 |
-| Telephone | Controls |                7/22 |                                                             12/22 |
-| Medium    | First    |                8/14 |                                                             10/14 |
-| Medium    | Controls |                7/22 |                                                             12/22 |
+| Quality   | Set      | Exact at `bd6e3af2` | Exact at `b946a111` |
+| --------- | -------- | ------------------: | ------------------: |
+| Telephone | First    |                9/14 |               11/14 |
+| Telephone | Controls |                7/22 |               12/22 |
+| Medium    | First    |                8/14 |               10/14 |
+| Medium    | Controls |                7/22 |               12/22 |
 
 At medium quality the word search retained both “that worried” and
 “je peux lire” for the French input “Je peux lire.” Widening the
@@ -213,3 +213,35 @@ beam from 120 to 200 did not change the English preference. Only the
 French reading matched the duration and spectrum. The regression in
 `tests/language-packs.test.js` also checks that a signal with the same
 length and reversed interior cannot pass this comparison.
+
+### Spelling from context
+
+The French pack uses a small penalty (0.001) to break ties between
+identical readings. For example, after `deux`, prefer `amis` over
+`ami`. The IPA search resets this preference at a pause. It also
+applies to the acoustic word search. Editing a dictionary rebuilds
+the pairs so a pronunciation override can remove an ambiguity.
+The number and gender rules cover only familiar suffixes and a few
+function words. They cannot determine gender in `mon ami` or
+`mon amie`. Request alternatives with `nbest`, for example
+`voice-simulator text 'mɔ̃ ami' --lang fr --nbest 3 --json`.
+
+After adding context, the commands above gave the following exact
+matches with the same seeds. Across both tiers, adding English as
+a candidate gave 48/72 correct, up from 45/72 at `b946a111`. No
+previously correct audio reading changed in that comparison.
+
+| Quality   | Set      |   IPA | Audio | Audio with English |
+| --------- | -------- | ----: | ----: | -----------------: |
+| Telephone | First    | 14/14 | 14/14 |              11/14 |
+| Telephone | Controls | 22/22 | 15/22 |              13/22 |
+| Medium    | First    | 14/14 | 12/14 |              10/14 |
+| Medium    | Controls | 22/22 | 16/22 |              14/22 |
+
+Run `node experiments/issue-83-homophones.mjs` for four pairs with
+different spellings but identical IPA and identical 8 kHz samples.
+For example, “I see the sun.” and “I see the son.” both produced
+11,697 samples with seed 1. Given the same samples and settings, an
+audio-only decoder must return the same first choice for both. The
+IPA search retained both spellings. The audio search returned “icy
+the some” for that pair, an additional recognition error.

@@ -158,6 +158,11 @@ function writeTransitionScore(lm, history, id, tree, slot) {
       seen === undefined || seen === null
         ? unigramCosts[unigramSlot(lm, id, packed, data)]
         : lmw * lnProbability(seen) + wip;
+    if (data.agreement && history >= 0) {
+      const previous = packed ? packed.name(history) : words[history].word;
+      const word = packed ? packed.name(id) : words[id].word;
+      costs[slot] -= data.agreement(previous, word);
+    }
   }
 }
 
