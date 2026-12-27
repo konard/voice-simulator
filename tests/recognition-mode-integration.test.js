@@ -142,6 +142,38 @@ describe('speech-mode integration', () => {
       [0.75, 1],
     ]);
   });
+  it('recognizes gradual softening even when pitch reaches its floor', () => {
+    for (const [text, expected] of [
+      ['[diminuendo]one two three four five six[/diminuendo]', ['diminuendo']],
+      ['one two three [soft]four five six[/soft]', []],
+      ['one two three four five six', []],
+    ]) {
+      const { samples, sampleRate, timeline } = synthesize(text, {
+        tier: 'minimal',
+        head: HEAD,
+        seed: 1,
+        headroom: 12,
+        markup: true,
+        engine: 'js',
+      });
+      const words = timeline.words.map(({ ipa, start, end }) => ({
+        ipa,
+        start,
+        end,
+      }));
+      const result = recognizeModes(
+        samples,
+        sampleRate,
+        { words },
+        { voice: { head: HEAD } }
+      );
+      expect(
+        result.modes
+          .filter((m) => m.effortEnd !== undefined)
+          .map((m) => m.notation)
+      ).toEqual(expected);
+    }
+  });
   it('does not fit effort ramps in phrases that abstain', () => {
     const words = Array.from({ length: 4 }, (_, i) => ({
       start: i,

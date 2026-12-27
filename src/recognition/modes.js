@@ -27,6 +27,7 @@ import {
   phrases,
   wordSpans,
   effortRamps,
+  phraseRamp,
   removePresetEffects,
 } from './mode-spans.js';
 import { recognizeSounds } from './mode-sounds.js';
@@ -429,11 +430,21 @@ export function recognizeModes(samples, sampleRate, result, options = {}) {
   let references;
   for (const group of groups) {
     const heard = features.slice(group.from, group.to);
-    const summary = phraseSummary(
-      heard,
-      context?.slice(group.from, group.to),
-      base
-    );
+    const neutral = context?.slice(group.from, group.to);
+    const ramp = phraseRamp(heard, neutral, reference?.head, base.pitch);
+    if (ramp) {
+      spans = spans.filter(
+        (s) =>
+          s.effort === undefined || s.to <= group.from || s.from >= group.to
+      );
+      spans.push({
+        ...group,
+        start: result.words[group.from].start,
+        end: result.words[group.to - 1].end,
+        ...ramp,
+      });
+    }
+    const summary = phraseSummary(heard, neutral, base);
     const vector = emotionVector(summary, base);
     const simpleEffort =
       coherent &&

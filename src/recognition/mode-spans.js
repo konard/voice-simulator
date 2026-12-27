@@ -1,4 +1,5 @@
 /** Word decisions -> timed spans. Unlicense. */
+import { EFFORT_RULES, spanEffort } from '../articulation/effort.js';
 import { emotionChanges } from '../articulation/emotion.js';
 const same = (a, b) =>
   a?.notation === b?.notation &&
@@ -58,6 +59,47 @@ export function wordSpans(words, features, labels, field) {
     }
   });
   return spans.filter((s) => s.notation === 'W' || s.end - s.start >= 0.3);
+}
+
+/**
+ * Check the two canonical inline ramps against a known voice. Lowering
+ * effort can hit the pitch floor well before the last word. Compare each
+ * word to the bounded forward rule and independently require a change in
+ * vowel level relative to the same words rendered at neutral effort.
+ */
+export function phraseRamp(heard, neutral, head, basePitch) {
+  if (!neutral || heard.length < 4 || !(basePitch > 0)) {
+    return null;
+  }
+  const last = heard.length - 1;
+  // Fit the level change across the words. A single weak final
+  // vowel should not erase evidence from the rest of the phrase.
+  const moment = heard.reduce(
+    (sum, word, i) => sum + (i - last / 2) * (word.level - neutral[i].level),
+    0
+  );
+  const change = (12 * moment) / (heard.length * (heard.length + 1));
+  if (!(Math.abs(change) >= 4)) {
+    return null;
+  }
+  const ramp = {
+    effort: 0.5,
+    effortEnd: change > 0 ? 0.75 : 0.25,
+    notation: change > 0 ? 'crescendo' : 'diminuendo',
+  };
+  let worst = 0;
+  for (let i = 0; i <= last; i++) {
+    const word = heard[i];
+    if (!word.vowels || !(word.pitch > 0 && neutral[i].pitch > 0)) {
+      return null;
+    }
+    const expected = EFFORT_RULES.pitch.value(spanEffort(ramp, i / last), head);
+    const measured = 12 * Math.log2(word.pitch / basePitch);
+    worst = Math.max(worst, Math.abs(expected - measured));
+  }
+  // A pitch step or a steady phrase will miss at least one interior
+  // word by more than half a semitone.
+  return worst <= 0.5 ? { ...ramp, confidence: 1 - worst } : null;
 }
 
 /** Least-squares effort change across >=4 consecutive effort words.
