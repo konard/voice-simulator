@@ -202,7 +202,7 @@ A successful measurement alone cannot certify quality.
 | #201, #202, #204 | [Held-out evaluation](https://github.com/konard/voice-simulator/actions/runs/52136384288) measured motion and 14 edits in 60 synthetic phones. The fitted and default recognizers each made 356 edits in 487 real phones from 14 held-out clips. In the [branch run](https://github.com/konard/voice-simulator/actions/runs/52137212678), the session detected the switch at 14 s and stabilized at 3 and 17.5 s. | Fitting did not reduce phone errors for these five recorded voices. In the [four-speaker recovery test](issue-83-session.md), all 12 estimates met the percentage limits. Three missed the uncertainty limit. |
 | #203 | [Live sessions](#live-copy-and-stability-203) and the [offline session test](../../tests/heavy/copy-voice-session.test.js). | The six low-setting cases measure three synthetic voices. |
 | #206–208 | [Automatic selection and startup](#automatic-engine-and-startup-benchmark-206208), [native bridge](../../tests/rust-render-job.test.js) and [browser check](../../experiments/issue-83-engines.mjs). | Tested locally with and without Wasm. Other devices and native binaries require platform-specific checks. |
-| #209, #210, #218 | [Performance run](https://github.com/konard/voice-simulator/actions/runs/52135350652) covered all ten tiers and 360 directed joins at seed 1. Verify with `gh workflow run heavy.yml --ref issue-83-a6105b1bef93 -f suite=performance -f evaluation=true`. | The 64d4a686 run passed the continuity check but missed the single-thread relative speed gates for ultra and studio. A single runner does not cover every device class. |
+| #209, #210, #218 | [Two architectures](issue-83-speed.md) at the same commit with app startup, device benchmark, ten tiers and 360 directed joins per runner. | Both passed the continuity gate. The x64 job missed four Rust speed gates. ARM64 missed two recognition gates. No physical phone or tablet measurements. |
 | #211, #219, #229 | [Part A](state-of-the-art.md#part-a-objective-quality), [measurement inputs](evaluation.json) and the reproduction in step 3. | The complete run exited 1. Several historical measurements are unavailable on the chosen revision. |
 | #212, #217 | [Part B](state-of-the-art.md#part-b-listening-tests) and [part C](state-of-the-art.md#part-c-recognition-accuracy) include intelligibility forms and [round-trip scoring](../../tests/heavy/roundtrip-sentences.test.js). | No human scores. All four telephone language rows contained text errors. |
 | #220, #222, #224, #226 | English, Russian, Hindi and Mandarin each have ten recording ABX clips. | The Wilson upper bound and paired interval require screened native listeners. |
@@ -336,6 +336,25 @@ different sample size. See the [sustained voicing comparison](../COPY-SYNTHESIS.
 for subsequent measurements.
 
 ### Single-thread solver checks (#209, #210, #218)
+
+The [paired runner report](issue-83-speed.md) at `2b7d5cd1` includes all
+ten tiers and four multithreaded Rust rows per architecture. The
+[x64 run](https://github.com/konard/voice-simulator/actions/runs/52149995313)
+and [ARM64 run](https://github.com/konard/voice-simulator/actions/runs/52152443888)
+each passed all 360 joins. The ARM64 runtime returned `unknown` for
+the processor model. The x64 Rust to JS median time ratios were
+1.023 at high, 1.045 at ultra, 1.041 at studio and 1.106 at reference.
+The Rust first-call recognition RTF was 0.155 on x64 and 0.267 on ARM64
+against 0.25. Both runs used the same phrase and seed. The performance
+gate uses medians, while the tier table reports the fastest renders.
+
+On ARM64, decoding a minute of English at high took 5.786 s with one
+worker and 5.773 s with four. The default word decoder bypassed the
+pool for every single-language recording. The pause regression in
+`tests/recognition-pool.test.js` reproduces this with two phrases over
+12 seconds. Run Heavy checks with `suite=recognition-performance` and
+`recognition-runner=ubuntu-24.04-arm` to measure the speedup and check
+byte-identical CLI JSON at both thread counts.
 
 The [ten-tier run](https://github.com/konard/voice-simulator/actions/runs/52139550676)
 at `90083968` used `suite=performance` and `evaluation=true` on one AMD
