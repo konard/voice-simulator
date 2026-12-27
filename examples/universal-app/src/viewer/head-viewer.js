@@ -35,13 +35,13 @@ import {
 import { prepareMeshes } from './prepare-meshes.js';
 import { createRenderer } from './renderer.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { headMeshSteps } from '../../../../src/geometry/mesh.js';
 import {
   REST_GAP,
   anatomyMeshes,
   deformJaw,
   enclosureBounds,
   headLandmarks,
-  headMesh,
   jawOpenness,
   lipsMesh,
   lowerTeethMesh,
@@ -137,7 +137,7 @@ function* buildHead(head, lod) {
   const next = {};
   next.head = head;
   next.lod = lod;
-  const skin = headMesh(head, { lod });
+  const skin = yield* headMeshSteps(head, { lod });
   yield;
   next.skinBase = Float32Array.from(skin.positions);
   const skinGeometry = geometryFrom(skin);
