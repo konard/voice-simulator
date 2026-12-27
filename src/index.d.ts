@@ -4616,6 +4616,7 @@ export declare function createRecognitionEngine(
   options?: import('./recognition/recognizer.js').RecognitionEngineOptions
 ): Promise<import('./recognition/recognizer.js').RecognitionEngine>;
 
+/** Editable copy scores use zero loudness to silence all excitation. */
 export {
   copyRecording,
   renderScore,

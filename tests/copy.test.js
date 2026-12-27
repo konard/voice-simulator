@@ -11,6 +11,7 @@ import {
   applyMeasuredVoicing,
   applyPitch,
   matchLoudness,
+  preservePauses,
   renderedRmsTrack,
   repairOctaves,
   rmsTrack,
@@ -273,6 +274,50 @@ it('matches the measured level in the telephone renderer', () => {
 
   const level = rmsLevel(renderPlan(copy, settings));
   near(20 * Math.log10(level / rmsLevel(samples)), 0, 0.6);
+});
+
+it('distinguishes recording margins from quiet speech and short dips', () => {
+  const gains = new Float32Array(50).fill(1);
+  const values = new Float64Array(50).fill(-Infinity);
+  preservePauses(gains, { values, threshold: -Infinity }, 200);
+  assert.ok(gains.every((gain) => gain === 1));
+  values.fill(-60, 10, 40);
+  values.fill(-90, 20, 27);
+  preservePauses(gains, { values, threshold: -50 }, 200);
+  assert.ok(gains.slice(0, 9).every((gain) => gain === 0));
+  assert.equal(gains[9], 0.5);
+  assert.ok(gains.slice(10, 40).every((gain) => gain === 1));
+  assert.equal(gains[40], 0.5);
+  assert.ok(gains.slice(41).every((gain) => gain === 0));
+});
+
+it('keeps sustained recorded silence through level matching and score replay', () => {
+  const plan = vowelWithPitch();
+  const samples = renderPlan(plan, draft);
+  const window = (audio, start, end) =>
+    audio.subarray(
+      Math.round(start * sampleRate),
+      Math.round(end * sampleRate)
+    );
+  window(samples, 0.3, 0.6).fill(0);
+  window(samples, 0.7, 0.71).fill(0);
+  matchLoudness(plan, samples, sampleRate, 1);
+  const score = toScore(
+    plan,
+    { words: [], languages: [], modes: [] },
+    saveVoice(plan.head)
+  );
+  const replay = scorePlan(JSON.parse(JSON.stringify(score)));
+  for (const candidate of [plan, replay]) {
+    const output = renderPlan(candidate, draft);
+    const before = rmsLevel(window(output, 0.15, 0.25));
+    assert.ok(before > 0);
+    assert.ok(rmsLevel(window(output, 0.42, 0.55)) < before * 0.01);
+    assert.ok(rmsLevel(window(output, 0.65, 0.75)) > before * 0.1);
+    assert.ok(
+      candidate.channels.loudness[Math.round(0.705 * plan.frameRate)] > 0
+    );
+  }
 });
 
 it('preserves planned voicing when there is no pitch evidence', () => {

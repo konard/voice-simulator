@@ -8,7 +8,7 @@ import { toPlanModes } from '../recognition/modes.js';
 import { getAudioTier } from '../synthesize.js';
 import { loadVoice } from '../voice-file.js';
 import { applyMeasuredVoicing } from './copy-prosody.js';
-import { groupPhones, sampleTrack, warpPlan } from './warp.js';
+import { groupPhones, sampleTrack, silenceZeroGain, warpPlan } from './warp.js';
 
 const FORMAT = 'voice-simulator/score';
 export const REFINED_CHANNELS = ['height', 'backness', 'rounding'];
@@ -198,6 +198,7 @@ export function scorePlan(score) {
   });
   setTrack(plan, 'f0', score.f0);
   setTrack(plan, 'loudness', score.loudness);
+  silenceZeroGain(plan);
   if (score.voicing !== undefined) {
     setTrack(plan, 'voicing', score.voicing);
   }

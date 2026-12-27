@@ -59,6 +59,28 @@ Mandarin pitch improved while MCD increased. No sustained conflict
 occurred on the Russian clip. Applying the floor to every brief
 mismatch raised pitch error to 529 cents there.
 
+## Recorded pauses
+
+The two level correction passes compare 25 ms RMS windows within 40 dB
+of each track’s peak. A retimed vowel can extend into a recorded pause
+where the level correction is inactive. After both passes, the copier
+tapers the gain to zero over 10 ms inside runs of at least 40 ms at
+least 60 dB below the recording’s peak. The extra margin protects quiet
+speech. This requires at least one non-silent window and is skipped when
+`impose.loudness` is false.
+
+Zero on the editable `loudness` track now silences pressure, frication,
+aspiration and fold vibration, including on replay of existing scores.
+Run `node --test tests/copy.test.js` to check a 300 ms pause inside
+a vowel, a 10 ms dip, and replay after saving the score as JSON.
+
+After building Wasm, compare the original two passes against the pause
+rule with `node experiments/issue-83-voicing.mjs --pauses en-02 hi-01`.
+On en-02 at medium, MCD fell from 78.483 to 78.276 dB and LSD from
+13.358 to 13.349 dB. On hi-01 MCD rose from 66.146 to 66.152 dB and
+LSD stayed at 8.031 dB. Neither recording changed in pitch error or
+voicing error at the precision printed by the command.
+
 ## Choosing the fold settings
 
 An automatic fit can count the noise in the recording twice, once as a

@@ -8,14 +8,21 @@ import {
   renderScore,
 } from '../src/session/score.js';
 import { warpPlan } from '../src/session/warp.js';
-import { applyPitch, matchLoudness } from '../src/session/copy-prosody.js';
+import {
+  applyPitch,
+  matchLevels,
+  matchLoudness,
+  renderedRmsTrack,
+  rmsTrack,
+} from '../src/session/copy-prosody.js';
 
 import { loadGolden } from '../tests/helpers/golden.js';
 import { compareRecordings } from '../src/metrics/compare.js';
 import { pitchTrack } from '../src/metrics/pitch.js';
 const engine = await createEngine({ engine: 'rust', threads: 1 });
 const settings = scoreRenderSettings({ tier: 'medium', seed: 1 }, { engine });
-for (const id of process.argv.slice(2)) {
+const pauses = process.argv.includes('--pauses');
+for (const id of process.argv.slice(2).filter((arg) => arg !== '--pauses')) {
   const item = loadGolden().find((x) => x.id === id);
   const { samples, sampleRate } = item;
   const duration = samples.length / sampleRate;
@@ -25,7 +32,8 @@ for (const id of process.argv.slice(2)) {
     seed: 1,
   });
   const pitch = pitchTrack(samples, sampleRate);
-  for (const floor of [0, 0.5, 1]) {
+  for (const trial of pauses ? ['original', 'pauses'] : [0, 0.5, 1]) {
+    const floor = pauses ? 0.5 : trial;
     const plan = warpPlan(
       planRecording(r.ipa, r.languages[0]?.language, score.voice, r.modes),
       r.segments,
@@ -35,6 +43,7 @@ for (const id of process.argv.slice(2)) {
     const mask = applyPitch(plan, samples, sampleRate, r.modes, true, floor);
     let blocked = 0;
     let voiced = 0;
+    let silent = 0;
     for (let i = 0; i < plan.frameCount; i++) {
       const gain = mask?.values[i] ?? 0;
       if (gain > 0.5) {
@@ -42,9 +51,30 @@ for (const id of process.argv.slice(2)) {
         if (original[i] * gain < 0.05) {
           blocked++;
         }
+        if (plan.channels.loudness[i] === 0) {
+          silent++;
+        }
       }
     }
-    matchLoudness(plan, samples, sampleRate, 1, settings);
+    if (trial === 'original') {
+      const reference = rmsTrack(
+        samples,
+        sampleRate,
+        plan.frameCount,
+        plan.frameRate
+      );
+      for (let pass = 0; pass < 2; pass++) {
+        const draft = renderedRmsTrack(plan, {
+          solver: 'waveguide',
+          sections: 22,
+          sampleRate: 16000,
+          seed: 1,
+        });
+        matchLevels(plan.channels.loudness, reference, draft);
+      }
+    } else {
+      matchLoudness(plan, samples, sampleRate, 1, settings);
+    }
     const replay = renderScore(
       {
         ...toScore(plan, r, score.voice),
@@ -72,10 +102,12 @@ for (const id of process.argv.slice(2)) {
     });
     console.log(
       id,
-      floor,
+      trial,
       'planned omissions',
       blocked,
       voiced,
+      'silent during voicing',
+      silent,
       'missed/extra',
       missed,
       extra,

@@ -187,6 +187,39 @@ pub fn match_levels(
     }
 }
 
+/// Taper sustained pauses on the reference RMS track after both gain passes.
+pub fn preserve_pauses(
+    loudness: &mut [f32],
+    (reference, threshold): (&[f64], f64),
+    frame_rate: f64,
+) {
+    if !threshold.is_finite() || !frame_rate.is_finite() || frame_rate <= 0.0 {
+        return;
+    }
+    let minimum = ceil(0.04 * frame_rate) as usize;
+    let fade = ceil(0.01 * frame_rate) as usize;
+    let mut start = 0;
+    let count = loudness.len();
+    for end in 0..=count {
+        if end < count && reference.get(end).is_some_and(|v| *v <= threshold - 20.0) {
+            continue;
+        }
+        if end - start >= minimum {
+            for (offset, gain) in loudness[start..end].iter_mut().enumerate() {
+                let left = if start == 0 { fade } else { offset + 1 };
+                let right = if end == count {
+                    fade
+                } else {
+                    end - start - offset
+                };
+                let scale = (1.0 - left.min(right) as f64 / fade as f64).max(0.0);
+                *gain = (f64::from(*gain) * scale) as f32;
+            }
+        }
+        start = end + 1;
+    }
+}
+
 /// Blend a score channel with its inverted articulation.
 pub fn blend(base: f32, estimated: f64, weight: f64) -> f32 {
     (f64::from(base) * (1.0 - weight) + estimated * weight) as f32

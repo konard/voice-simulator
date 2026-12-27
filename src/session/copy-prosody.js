@@ -4,7 +4,7 @@ import { interpolateGaps, smoothChannel } from '../articulation/plan.js';
 import { renderPlan, visitRenderedPlan } from '../acoustics/voice.js';
 import { analyzePitchFrames } from '../recognition/frontend.js';
 import { trackPitchFrames } from '../recognition/pitch.js';
-import { sampleTrack } from './warp.js';
+import { sampleTrack, silenceZeroGain } from './warp.js';
 
 export const DRAFT_RATE = 16000;
 
@@ -196,6 +196,35 @@ export function matchLevels(loudness, reference, draft) {
   }
 }
 
+// Gated gain matching cannot remove sound from an IPA gesture stretched
+// across a recorded pause. Require sustained quiet in the 25 ms windows
+// and taper inside it, leaving brief closures and the adjacent speech alone.
+export function preservePauses(loudness, { values, threshold }, frameRate) {
+  if (!Number.isFinite(threshold)) {
+    return;
+  }
+  const minimum = Math.ceil(0.04 * frameRate);
+  const fade = Math.ceil(0.01 * frameRate);
+  // Leave a 20 dB margin below the correction gate for quiet speech.
+  const silence = threshold - 20;
+  let start = 0;
+  for (let end = 0; end <= loudness.length; end++) {
+    if (end < loudness.length && values[end] <= silence) {
+      continue;
+    }
+    if (end - start >= minimum) {
+      for (let i = start; i < end; i++) {
+        const distance = Math.min(
+          start === 0 ? fade : i - start + 1,
+          end === loudness.length ? fade : end - i
+        );
+        loudness[i] *= Math.max(0, 1 - distance / fade);
+      }
+    }
+    start = end + 1;
+  }
+}
+
 function draftSettings(seed) {
   return { solver: 'waveguide', sections: 22, sampleRate: DRAFT_RATE, seed };
 }
@@ -225,4 +254,6 @@ export function matchLoudness(plan, samples, sampleRate, seed, settings) {
     const draft = renderedRmsTrack(plan, render);
     matchLevels(channels.loudness, reference, draft);
   }
+  preservePauses(channels.loudness, reference, frameRate);
+  silenceZeroGain(plan);
 }

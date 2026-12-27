@@ -12,6 +12,18 @@ const SILENT_CHANNELS = new Set([
   'lungPressure',
 ]);
 
+// Lung pressure, frication and aspiration can drive the acoustic model
+// independently of the voiced amplitude. A zero gain silences all sources.
+export function silenceZeroGain({ channels }) {
+  for (let i = 0; i < channels.loudness.length; i++) {
+    if (channels.loudness[i] === 0) {
+      for (const name of SILENT_CHANNELS) {
+        channels[name][i] = 0;
+      }
+    }
+  }
+}
+
 export function sampleTrack(values, frame) {
   const t = Math.min(Math.max(frame, 0), values.length - 1);
   const i = Math.floor(t);

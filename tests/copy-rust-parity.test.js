@@ -7,6 +7,7 @@ import {
   loudnessGain,
   matchLevels,
   pitchContour,
+  preservePauses,
   rmsTrack,
 } from '../src/session/copy-prosody.js';
 import {
@@ -41,11 +42,17 @@ itUnless(
   );
   const { values, threshold } = rmsTrack(audio, 16000, 11, 200);
   // Rust prints shortest decimal representations of f32; round back before comparing.
-  const [nativePitch, nativeLevels, nativeControls, nativeWarp, nativeGain] =
-    execFileSync(native, { encoding: 'utf8' })
-      .trim()
-      .split('\n')
-      .map((line) => JSON.parse(line.replaceAll('-inf', 'null')));
+  const [
+    nativePitch,
+    nativeLevels,
+    nativeControls,
+    nativeWarp,
+    nativeGain,
+    nativePauses,
+  ] = execFileSync(native, { encoding: 'utf8' })
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line.replaceAll('-inf', 'null')));
   assert.deepEqual(Float32Array.from(nativePitch), pitchContour(f0, 200, 130));
   const near = (actual, expected) =>
     assert.ok(
@@ -106,4 +113,12 @@ itUnless(
     { values: [-28, -60, -60, -25, -12], threshold: -50 }
   );
   assert.deepEqual(Float32Array.from(nativeGain), loudness);
+
+  const gains = new Float32Array(42).fill(0.75);
+  const valuesDb = new Float64Array(42).fill(-70);
+  for (const i of [9, 13, 26]) {
+    valuesDb[i] = -10;
+  }
+  preservePauses(gains, { values: valuesDb, threshold: -50 }, 200);
+  assert.deepEqual(Float32Array.from(nativePauses), gains);
 });

@@ -49,4 +49,12 @@ fn main() {
         (&[-28.0, -60.0, -60.0, -25.0, -12.0], -50.0),
     );
     println!("{loudness:?}");
+
+    let mut gains = [0.75; 42];
+    let mut reference = [-70.0; 42];
+    for i in [9, 13, 26] {
+        reference[i] = -10.0;
+    }
+    preserve_pauses(&mut gains, (&reference, -50.0), 200.0);
+    println!("{gains:?}");
 }

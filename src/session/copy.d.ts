@@ -53,6 +53,7 @@ export interface CopyScore {
     /** Minimum excitation before applying the gain during sustained voicing conflicts. Absent means zero. */
     floor?: number;
   };
+  /** Linear gain. Zero silences airflow and vibration during replay. */
   loudness: ScoreTrack;
   modes: ModeSpan[];
   planDuration?: number;
