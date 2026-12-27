@@ -9,7 +9,6 @@ import {
 import { createSessionHost } from '../examples/universal-app/src/engine/session-worker.js';
 import { loadVoice } from '../src/index.js';
 import { COPY_RATE, copyFixture, female } from './helpers/copy-app-fixture.js';
-import { checkBlockedGate } from './helpers/blocked-gate.js';
 
 class FakeWorker {
   sent = [];
@@ -101,17 +100,11 @@ describe('voice copy worker', () => {
       'refining',
       'stable',
     ];
-    checkBlockedGate({
-      criterion:
-        'the real voice session settles on the female fixture within 30 seconds',
-      passed:
-        states
-          .filter((state, index) => state !== states[index - 1])
-          .join(',') === required.join(',') && elapsed < 30_000,
-      measured: `${states.join(' → ')} in ${(elapsed / 1000).toFixed(2)} s`,
-      action:
-        'Resolve the inversion confidence and convergence gap recorded in docs/reports/issue-78-validation.md.',
-    });
+    expect(
+      states.filter((state, index) => state !== states[index - 1])
+    ).toEqual(required);
+    expect(lastVoice.converged).toBe(true);
+    expect(elapsed).toBeLessThan(30_000);
   });
 
   it('repeats what was said', async () => {

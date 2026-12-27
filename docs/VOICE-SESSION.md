@@ -84,11 +84,18 @@ durations for speech rate. Vowel habits appear as
 accept the same mapping. In `stable`, the recognizer applies parameter updates
 when it detects a pause of at least 200 ms.
 
-At 8000 Hz with `realtime: true` and `level: 'low'` or `'auto'`, the session
-uses the telephone word decoder with a bounded search. It uses timed phones
+With `realtime: true`, 16 kHz microphone streams and 8 kHz streams at
+`level: 'low'` or `'auto'` use the incremental word decoder. It limits
+preview searches to the live vocabulary. Automatic and low levels keep
+the bounded search at phrase boundaries. Explicit medium and high levels
+at 16 kHz use the full vocabulary for the final reading.
+The decoder uses timed phones
 from the live reading for the confidence gate and emits aligned syllables at
 phrase commits. The first fit estimates the voice source. Subsequent
-refinements require fresh voiced evidence. The `stablePasses` count uses the normalised
+refinements require fresh voiced evidence. When a worker receives several
+seconds of input before its next slice, the fit processes the backlog in
+separate intervals. Each accepted interval adds at least half a second of
+voiced evidence. The `stablePasses` count uses the normalised
 change in pitch and vocal tract length, and the same change is reported as
 the refinement distance. Uncertainty comes from the pooled acoustic
 statistics. Speaker tracking checks recent pitch and tract length and applies

@@ -102,6 +102,14 @@ function audioWindow(settings, openWindow = createAudioWindow) {
   return openWindow(capacity);
 }
 
+function liveWordStream({ realtime, sampleRate, level }) {
+  return (
+    realtime &&
+    (sampleRate === 16000 ||
+      (sampleRate === 8000 && ['auto', 'low'].includes(level)))
+  );
+}
+
 // State, sample cursors and scheduled pass publication share the same lifetime.
 // eslint-disable-next-line max-lines-per-function, max-statements
 export function createSession(
@@ -119,8 +127,7 @@ export function createSession(
   const stride = Math.round(sampleRate * ANALYSIS_BLOCK);
   const seed = settings.voice ? loadVoice(settings.voice) : null;
   const events = createEvents();
-  const liveWords =
-    realtime && sampleRate === 8000 && ['auto', 'low'].includes(settings.level);
+  const liveWords = liveWordStream(settings);
   const live =
     liveWords && passes === sessionPasses ? createLivePasses() : null;
   let livePitch = [];
@@ -132,7 +139,7 @@ export function createSession(
   const recognizer = openRecognizer(
     {
       sampleRate,
-      level: liveWords ? 'low' : settings.level,
+      level: liveWords && settings.level === 'auto' ? 'low' : settings.level,
       languages: settings.languages,
       segments: settings.segments,
       includeModeLabels: settings.includeModeLabels,
@@ -328,7 +335,7 @@ export function createSession(
 
   function finishRefinement(result, samples, generationVoiced) {
     if (live || result.wait) {
-      waitVoiced = generationVoiced + 0.5;
+      waitVoiced = result.pending ? generationVoiced : generationVoiced + 0.5;
     }
     // A new pass over the same empty observation set cannot help. Release
     // the old snapshot so the next pass includes the additional speech.

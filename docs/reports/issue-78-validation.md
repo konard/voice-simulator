@@ -17,6 +17,22 @@ before the end of the recording, and its first and last distances were both
 These two clips are development checks. The original evaluation, including
 the complete set of recording scores, remains in the [public report](state-of-the-art.md).
 
+## Live microphone and speaker changes
+
+The [two-recording run](https://github.com/konard/voice-simulator/actions/runs/52127568152)
+on `35c3993a` reproduced both offline improvements, detected the speaker
+change at 14 s and used 1.21 CPU seconds for 20 s of telephone input.
+The male and female synthetic fits converged. Female rate error still
+exceeded 5% at 22.93%. The browser did not settle in 20 s.
+
+The 16 kHz microphone had been recomputing the recognition and inversion
+of an entire window between passes. It now reuses live word timings and
+accumulates only new audio. Run `node experiments/issue-83-live-copy.mjs 16000`
+for the paced worker probe. At the automatic level it reached stable in
+4.52 s on a synthetic female voice. The worker test also feeds eight seconds
+of audio in a single burst followed by a flush. Both checks require two
+successive fits with fresh evidence. They do not measure browser rendering.
+
 ## Original synthetic recovery
 
 The recovery test uses 20 seconds from each of four 16 kHz, seed-1 minimal

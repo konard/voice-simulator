@@ -40,6 +40,7 @@ export interface VoiceSessionOptions {
   maxIterations?: number;
   halfLife?: number;
   driftFactor?: number;
+  /** Schedule incremental work. Live decoding supports 16 kHz and 8 kHz low/auto. */
   realtime?: boolean;
   backgroundShare?: number;
   level?: RecognitionOptions['level'];

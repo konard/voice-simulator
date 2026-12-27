@@ -1,4 +1,4 @@
-/** Acoustic refinement for an 8 kHz live word stream. Unlicense. */
+/** Incremental acoustic refinement for live word streams. Unlicense. */
 import { fitVoiceSteps } from '../analysis/voice-fit.js';
 import { NoVoicedSpeechError } from '../analysis/voice-fit-statistics.js';
 import { parameterChanges, retainedWeight } from './numerics.js';
@@ -84,6 +84,32 @@ function recentReading(segments, preview, captured, settings) {
   };
 }
 
+// A file or a busy worker can deliver several seconds before the next
+// slice. Preserve independent observations for the stability test. Try
+// a longer interval if the short one has too little voiced speech.
+function* nextFit(samples, settings, previous) {
+  const stride = Math.round(1.5 * settings.sampleRate);
+  const lengths =
+    previous && samples.length >= 1.5 * stride
+      ? [stride, samples.length]
+      : [samples.length];
+  for (const length of lengths) {
+    const fit = yield* measure(
+      samples.subarray(0, length),
+      settings,
+      previous?.state,
+      !previous
+    );
+    if (
+      fit &&
+      fit.voicedDuration - (previous?.voicedDuration ?? 0) >= MIN_NEW_VOICED
+    ) {
+      return { fit, length };
+    }
+  }
+  return null;
+}
+
 /** One state per speaker, with each new sample counted at most once. */
 export function createLivePasses() {
   let fit;
@@ -95,25 +121,18 @@ export function createLivePasses() {
   let driftWindows;
 
   function* observe(samples, captured, settings) {
-    const offset = Math.max(0, through - (captured - samples.length));
+    const start = captured - samples.length;
+    const offset = Math.max(0, through - start);
     if (offset >= samples.length) {
       return null;
     }
-    const next = yield* measure(
-      samples.subarray(offset),
-      settings,
-      fit?.state,
-      !fit
-    );
-    if (
-      !next ||
-      next.voicedDuration - (fit?.voicedDuration ?? 0) < MIN_NEW_VOICED
-    ) {
+    const result = yield* nextFit(samples.subarray(offset), settings, fit);
+    if (!result) {
       return null;
     }
-    through = captured;
-    fit = next;
-    return next;
+    through = start + offset + result.length;
+    fit = result.fit;
+    return fit;
   }
 
   return {
@@ -178,7 +197,10 @@ export function createLivePasses() {
         const distance = difference(previous.head, next.head);
         const unchanged =
           distance < settings.tolerance && hasNewEvidence(previous, next);
-        const stable = unchanged && stableCount + 1 >= settings.stablePasses;
+        const pending =
+          captured - through >= MIN_NEW_VOICED * settings.sampleRate;
+        const stable =
+          !pending && unchanged && stableCount + 1 >= settings.stablePasses;
         if (stable) {
           stableDistance = distance;
           driftWindows = 0;
@@ -189,6 +211,7 @@ export function createLivePasses() {
           reading,
           changes: parameterChanges(voice.head, candidate.head),
           unchanged,
+          pending,
           stable,
           uncertainty: stable ? uncertainty(next) : null,
         };
