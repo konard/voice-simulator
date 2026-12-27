@@ -335,15 +335,29 @@ impl Grid {
 }
 
 /// Cache byte offsets on the immutable topology of the scalar Wasm solver.
-/// Each pair shares a single stream of reads in the hot loop.
+/// Bit zero of an aligned source offset marks three consecutive links
+/// from the same cell. A self-link would require interleaving writes.
 #[cfg(any(test, all(target_arch = "wasm32", not(target_feature = "simd128"))))]
 pub(super) fn endpoint_offsets(grid: &Grid) -> Vec<[usize; 2]> {
     let offset = |index: &u32| (*index as usize) * size_of::<f64>();
-    grid.link_a
+    let mut offsets: Vec<_> = grid
+        .link_a
         .iter()
         .zip(&grid.link_b)
         .map(|(a, b)| [offset(a), offset(b)])
-        .collect()
+        .collect();
+    for (link, (sources, targets)) in grid
+        .link_a
+        .windows(3)
+        .zip(grid.link_b.windows(3))
+        .enumerate()
+    {
+        let source = sources[0];
+        if sources[1] == source && sources[2] == source && !targets.contains(&source) {
+            offsets[link][0] |= 1;
+        }
+    }
+    offsets
 }
 
 /// Longest contiguous run of links with unit coefficients. The exterior
@@ -404,7 +418,8 @@ pub(super) unsafe fn step_validated(
         // The range and each lookahead are bounded by the link count.
         unsafe {
             while link < range.end {
-                let [i, j] = *offsets.get_unchecked(link);
+                let [tagged, j] = *offsets.get_unchecked(link);
+                let i = tagged & !1;
                 let base = *p.byte_add(i);
                 let mut flux = |index: usize, to: usize| {
                     let v = velocity.get_unchecked_mut(index);
@@ -417,24 +432,20 @@ pub(super) unsafe fn step_validated(
                         *conductance.get_unchecked(index) * *v
                     }
                 };
-                // Interior voxels usually have three outgoing links.
-                // Reuse one pressure read and accumulate the three source
-                // contributions in link order. Self-links must interleave
-                // both writes, so use the single-link path for them.
-                if link + 2 < range.end {
-                    let [a, b] = *offsets.get_unchecked(link + 1);
-                    let [c, e] = *offsets.get_unchecked(link + 2);
-                    if (a == i) & (c == i) & (j != i) & (b != i) & (e != i) {
-                        let x = flux(link, j);
-                        let y = flux(link + 1, b);
-                        let z = flux(link + 2, e);
-                        *d.byte_add(i) = ((*d.byte_add(i) + x) + y) + z;
-                        *d.byte_add(j) -= x;
-                        *d.byte_add(b) -= y;
-                        *d.byte_add(e) -= z;
-                        link += 3;
-                        continue;
-                    }
+                // A run of unit coefficients can split a marked triple.
+                // Keep all three updates in their original arithmetic order.
+                if (tagged & 1 != 0) & (link + 2 < range.end) {
+                    let b = offsets.get_unchecked(link + 1)[1];
+                    let e = offsets.get_unchecked(link + 2)[1];
+                    let x = flux(link, j);
+                    let y = flux(link + 1, b);
+                    let z = flux(link + 2, e);
+                    *d.byte_add(i) = ((*d.byte_add(i) + x) + y) + z;
+                    *d.byte_add(j) -= x;
+                    *d.byte_add(b) -= y;
+                    *d.byte_add(e) -= z;
+                    link += 3;
+                    continue;
                 }
                 let value = flux(link, j);
                 *d.byte_add(i) += value;
@@ -715,6 +726,20 @@ pub(crate) mod tests {
         assert_eq!(free_air(&grid), 3..8);
         grid.conductance.fill(0.0);
         assert_eq!(free_air(&grid), 0..0);
+    }
+
+    #[test]
+    fn cached_batches_exclude_self_links_and_incomplete_triples() {
+        let mut grid = Grid::new(9, 4);
+        grid.link_a.copy_from_slice(&[0, 0, 0, 0, 0, 0, 1, 1, 1]);
+        grid.link_b.copy_from_slice(&[1, 2, 0, 1, 2, 3, 0, 2, 3]);
+        assert!(grid.index());
+        let offsets = endpoint_offsets(&grid);
+        for (link, &[source, target]) in offsets.iter().enumerate() {
+            assert_eq!(source & 1, usize::from(matches!(link, 3 | 6)));
+            assert_eq!(source & !1, grid.link_a[link] as usize * size_of::<f64>());
+            assert_eq!(target, grid.link_b[link] as usize * size_of::<f64>());
+        }
     }
 
     #[test]
