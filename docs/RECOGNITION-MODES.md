@@ -98,7 +98,20 @@ creak, pressed voice or tempo alone must not command an emotion preset
 whose extra effects would change the replay. These references use the
 same acoustic vectors and never emit emotion names.
 A named emotion removes redundant effects of its own preset before replay.
-Nonverbal pause sounds are conservative acoustic hypotheses.
+
+Nonverbal pause sounds are acoustic hypotheses. The detector uses the
+level envelope to distinguish inhales and exhales. It looks for an
+inhale followed by a fading breathy vowel in a sigh. It measures periodic
+bursts for laughter, separated noise bursts for coughs and short isolated
+transients for clicks. A falling first formant suggests a nasal closure.
+Pulse regularity separates an `um` hesitation from throat clearing. A
+steady central vowel can also be marked as `filler`.
+
+Run `node experiments/issue-83-breath.mjs` to compare the expected and
+detected names. At seed 1 the nine isolated sounds on three preset
+heads at minimal and telephone quality gave 54 matches in 54 trials.
+These are development controls. Background noise, different microphones
+and sounds overlapping words can confound these rules.
 
 An optional `trace(event)` callback exposes baselines, the neutral context
 (`stage: 'context'`), word features, phrase vectors and decisions for

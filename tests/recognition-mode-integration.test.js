@@ -155,7 +155,20 @@ describe('speech-mode integration', () => {
     }));
     expect(effortRamps(words, labels, [])).toEqual([]);
   });
-  for (const sound of ['inhale', 'laugh', 'filler']) {
+});
+
+describe('pause sounds', () => {
+  for (const sound of [
+    'inhale',
+    'exhale',
+    'sigh',
+    'laugh',
+    'filler',
+    'um',
+    'throat',
+    'click',
+    'cough',
+  ]) {
     it(`recognizes ${sound} from pause audio and writes its IPA token`, () => {
       const audio = synthesize(`⸨${sound}⸩`, {
         ipa: true,
@@ -175,6 +188,23 @@ describe('speech-mode integration', () => {
       );
     });
   }
+  it('distinguishes breath direction and sighs at telephone quality', () => {
+    for (const sound of ['inhale', 'exhale', 'sigh']) {
+      const { samples, sampleRate } = synthesize(`⸨${sound}⸩`, {
+        ipa: true,
+        head: HEAD,
+        tier: 'telephone',
+        seed: 1,
+        engine: 'js',
+      });
+      const result = recognizeModes(samples, sampleRate, { words: [] });
+      expect(result.modes.map((s) => s.sound)).toEqual([sound]);
+      expect(result.modes[0].start < 0.2).toBe(true);
+    }
+  });
+});
+
+describe('mode replay', () => {
   it('combines simultaneous partial fields before the planner selects spans', () => {
     const modes = toPlanModes([
       { from: 0, to: 3, effort: 0.75 },

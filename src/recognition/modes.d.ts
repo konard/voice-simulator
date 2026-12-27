@@ -31,7 +31,16 @@ export interface RecognizedMode extends Partial<
 export interface RecognizedSound {
   start: number;
   end: number;
-  sound: 'inhale' | 'laugh' | 'filler';
+  sound:
+    | 'inhale'
+    | 'exhale'
+    | 'sigh'
+    | 'laugh'
+    | 'filler'
+    | 'um'
+    | 'throat'
+    | 'click'
+    | 'cough';
   notation: string;
   confidence: number;
 }
