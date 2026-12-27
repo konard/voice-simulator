@@ -10,7 +10,8 @@
 /**
  * The renderer configuration, filled once per renderer: HEADER fixed
  * fields, then NOSE_AREA_COUNT nose areas (`noseShape(head).areas`), then
- * LISTENER_LENGTH listener values (LISTENER below). Flags are 0 or 1,
+ * LISTENER_LENGTH listener values (LISTENER below). With edited oral
+ * losses the waveguide appends SECTIONS boundary factors. Flags are 0 or 1,
  * seeds are `hashSeed` values and BAND_LIMIT is 0 for none. SOLVER is
  * SOLVER_CODES[solver]; the 3D fields (FDTD_OUTPUT to MICROPHONE_Z) come
  * from `fdtdListening` (src/engine/pack-model.js) and are 0 for the

@@ -12,6 +12,7 @@
  * parity class B of docs/RUST-ENGINE.md.
  */
 
+import { sectionLosses } from '../acoustics/surface-loss.js';
 import { buildSheet, sheetColumn } from '../acoustics/sheet-model.js';
 import { sideBranches } from '../acoustics/sinuses.js';
 import { hashSeed } from '../random.js';
@@ -39,6 +40,7 @@ import {
   buildVoxelModel,
   enclosureBounds,
   voxelModelOptions,
+  voxelLosses,
 } from '../acoustics/voxel-model.js';
 import {
   VOWEL_CORRECTIONS_2D,
@@ -177,16 +179,34 @@ function configureWalls(values, head) {
   values[C.WALL_STIFFNESS] = head.wallStiffness ?? WALL_STIFFNESS;
 }
 
+function configBuffer(settings, nose) {
+  const { head, sections, listener } = settings;
+  const C = RENDERER_CONFIG;
+  const surface =
+    (settings.solver ?? 'waveguide') === 'waveguide'
+      ? sectionLosses(head, sections, settings.teeth)
+      : null;
+  const values = new Float64Array(
+    C.HEADER + nose.length + listener.length + (surface?.length ?? 0)
+  );
+  values.set(nose, C.HEADER);
+  values.set(listener, C.HEADER + nose.length);
+  if (surface) {
+    values.set(surface, C.HEADER + nose.length + listener.length);
+  }
+  return values;
+}
+
 /**
  * The renderer configuration (RENDERER_CONFIG of layout.js).
  * @returns {Float64Array}
  */
 export function rendererConfig(settings) {
-  const { head, sections, listener } = settings;
+  const { head, sections } = settings;
   const nose = noseShape(head).areas;
   const branch = piriformBranch(sections, REST_LENGTH, head);
   const C = RENDERER_CONFIG;
-  const values = new Float64Array(C.HEADER + nose.length + listener.length);
+  const values = configBuffer(settings, nose);
   values[C.SAMPLE_RATE] = settings.sampleRate;
   values[C.SECTIONS] = sections;
   values[C.NOSE_SECTIONS] = noseSections(head, sections);
@@ -214,7 +234,7 @@ export function rendererConfig(settings) {
   values[C.PIRIFORM_AREA] = branch.area;
   values[C.PIRIFORM_SECTIONS] = settings.piriform ? branch.sections : 0;
   values[C.NOSE_AREA_COUNT] = nose.length;
-  values[C.LISTENER_LENGTH] = listener.length;
+  values[C.LISTENER_LENGTH] = settings.listener.length;
   configureWalls(values, head);
   // The advanced source and loss values (issue 41); the head is normalized,
   // so each holds its default when the head leaves it out.
@@ -234,8 +254,6 @@ export function rendererConfig(settings) {
   values[C.INTERACTION] = settings.interaction ? 1 : 0;
   values[C.SUBGLOTTAL] = settings.subglottal !== false ? 1 : 0;
   values[C.LENGTH_SCALE] = settings.lengthScale ?? 1;
-  values.set(nose, C.HEADER);
-  values.set(listener, C.HEADER + nose.length);
   return values;
 }
 
@@ -329,7 +347,10 @@ function packedGeometry(head, options, solver, packModel) {
   if (solver === 'fdtd3d') {
     const model = rendererModel(head, options);
     return {
-      model: packModel(model),
+      model: packModel({
+        ...model,
+        surfaceLoss: voxelLosses(model, head, options.teeth),
+      }),
       listening: fdtdListening(model, options),
     };
   }
@@ -886,6 +907,10 @@ function packSheet(head, options) {
       branch.area,
       Math.max(2, Math.round((branch.depth * scale) / step))
     );
+  }
+  const surface = sectionLosses(head, sheet.columns, options.teeth);
+  if (surface) {
+    values.push(...surface);
   }
   const bytes = new Uint8Array(values.length * 8);
   const view = new DataView(bytes.buffer);

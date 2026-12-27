@@ -33,6 +33,7 @@
  * every vowel (Dang & Honda 1997; Takemoto et al. 2010).
  */
 
+import { sectionLosses } from './surface-loss.js';
 import { glottalReflection } from './glottis.js';
 import { Radiation, RADIATION_BAFFLE } from './radiation.js';
 import { AIR_DENSITY, SPEED_OF_SOUND } from './constants.js';
@@ -159,7 +160,7 @@ export class Waveguide {
    * head.lossShape), LOSS_STAGES and RADIATION_BAFFLE (or
    * head.radiationBaffle) for calibration, and `walls: false`
    * makes the walls rigid.
-   * @param {{sections?: number, noseSections?: number, head?: {wallLoss?: number, nasalLoss?: number, wallMass?: number, wallResistance?: number, wallStiffness?: number, lossShape?: number, radiationBaffle?: number}, piriform?: boolean, lossShape?: number, lossStages?: number, baffle?: number, walls?: boolean}} [options]
+   * @param {{sections?: number, noseSections?: number, head?: Record<string, number>, teeth?: boolean, piriform?: boolean, lossShape?: number, lossStages?: number, baffle?: number, walls?: boolean}} [options]
    */
   constructor(options = {}) {
     const n = options.sections ?? 44;
@@ -167,6 +168,7 @@ export class Waveguide {
     const head = options.head ?? {};
     /** Scale of the boundary (wall and viscous) losses. */
     this.wallLoss = head.wallLoss ?? 1;
+    this.surfaceLoss = sectionLosses(head, n, options.teeth);
     /** Boundary-layer loss relative to a smooth round tube. */
     this.lossShape = options.lossShape ?? head.lossShape ?? LOSS_SHAPE;
     this.baffle = options.baffle ?? head.radiationBaffle ?? RADIATION_BAFFLE;
@@ -329,7 +331,7 @@ export class Waveguide {
       let radii = 0;
       for (let index = start; index <= ends[group]; index++) {
         const radius = Math.sqrt(areas[index] / Math.PI);
-        inverse += 1 / radius;
+        inverse += (this.surfaceLoss?.[index] ?? 1) / radius;
         radii += radius;
       }
       this.#setFilter(this.stages, group, perRadius * inverse);

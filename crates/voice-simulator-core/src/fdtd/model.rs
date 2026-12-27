@@ -35,6 +35,7 @@
 //! | teeth (flag)       | edge, width              | f64  | 2                    |
 //! |                    | cells, groups            | i32  | teeth cells each     |
 //! | openMasks          | open face bits           | i32  | cells                |
+//! | surfaceLoss (flag) | boundary loss factors    | f64  | cells                |
 //!
 //! Bin `b` of the opening table holds the points `starts[b]..starts[b+1]`
 //! of weights and shares, and its heads and tails (one more value each)
@@ -88,6 +89,8 @@ pub mod flags {
     pub const OPENING: u32 = 1;
     /// The model has teeth.
     pub const TEETH: u32 = 2;
+    /// There is a per-cell boundary loss table.
+    pub const SURFACE_LOSS: u32 = 4;
 }
 
 /// 'VSMD' as a little-endian u32.
@@ -238,6 +241,8 @@ pub struct Model {
     pub teeth: Option<Teeth>,
     /// Bits of the open faces of every cell (+x, −x, +y, −y, +z, −z).
     pub open_masks: Vec<u32>,
+    /// Per-cell boundary loss factors. None for the uniform lining.
+    pub surface_loss: Option<Vec<f64>>,
 }
 
 struct Reader<'a> {
@@ -480,6 +485,15 @@ impl Model {
             .into_iter()
             .map(|mask| mask as u32)
             .collect();
+        let surface_loss = if model_flags & flags::SURFACE_LOSS != 0 {
+            let factors = reader.f64s(cells)?;
+            if factors.iter().any(|v| !(0.0..=3.0).contains(v)) {
+                return Err(ModelError::Range);
+            }
+            Some(factors)
+        } else {
+            None
+        };
         if reader.offset != bytes.len() {
             return Err(ModelError::Truncated);
         }
@@ -515,6 +529,7 @@ impl Model {
             nostrils: triple(&landmarks[3..]),
             teeth,
             open_masks,
+            surface_loss,
         })
     }
 
@@ -584,6 +599,10 @@ impl Model {
             writer.i32s(&teeth.groups);
         }
         writer.i32s(&to_i32(&self.open_masks));
+        if let Some(factors) = &self.surface_loss {
+            model_flags |= flags::SURFACE_LOSS;
+            writer.f64s(factors);
+        }
         words[header::MAGIC] = MAGIC;
         words[header::VERSION] = VERSION;
         words[header::BYTES] = writer.bytes.len() as u32;
@@ -605,6 +624,13 @@ impl Model {
     /// Number of links.
     pub fn links(&self) -> usize {
         self.link_a.len()
+    }
+
+    /// A caller can construct Model directly without going through unpack.
+    pub(super) fn valid_surface(&self) -> bool {
+        self.surface_loss.as_ref().is_none_or(|values| {
+            values.len() == self.cells() && values.iter().all(|v| (0.0..=3.0).contains(v))
+        })
     }
 
     /// The links that open sinus `sinus` into the tract at place `place`
@@ -683,6 +709,22 @@ mod tests {
         assert_eq!(model.open_masks, vec![0, 3]);
         assert!(model.opening.is_none() && model.teeth.is_none());
         assert_eq!(model.pack(), packed());
+    }
+
+    #[test]
+    fn optional_surface_table_round_trips_and_rejects_invalid_losses() {
+        let mut model = Model::unpack(&packed()).unwrap();
+        assert!(model.surface_loss.is_none());
+        model.surface_loss = Some(vec![1.3, 1.0]);
+        assert_eq!(Model::unpack(&model.pack()), Ok(model.clone()));
+        for bad in [-0.1, 3.1, f64::NAN] {
+            model.surface_loss = Some(vec![bad, 1.0]);
+            assert!(!model.valid_surface());
+            assert_eq!(Model::unpack(&model.pack()), Err(ModelError::Range));
+        }
+        model.surface_loss = Some(vec![0.5]);
+        assert!(!model.valid_surface());
+        assert_eq!(Model::unpack(&model.pack()), Err(ModelError::Truncated));
     }
 
     #[test]

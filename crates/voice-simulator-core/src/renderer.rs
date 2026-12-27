@@ -140,6 +140,7 @@ pub struct Renderer<S: Solver = Waveguide> {
 struct Common<'a> {
     header: &'a [f64],
     nose: &'a [f64],
+    surface_loss: &'a [f64],
     settings: Settings,
     vocal_tract_length: f64,
     glottis: Glottis,
@@ -156,11 +157,17 @@ impl<'a> Common<'a> {
         count(header[config::NOSE_SECTIONS], 1, MAX_SECTIONS)?;
         let nose_count = count(header[config::NOSE_AREA_COUNT], 0, MAX_SECTIONS)?;
         let listener_length = count(header[config::LISTENER_LENGTH], 0, usize::MAX >> 8)?;
-        if values.len() != config::HEADER + nose_count + listener_length {
+        let end = config::HEADER + nose_count + listener_length;
+        let surface_loss = values.get(end..).ok_or(RenderError::Config)?;
+        if !surface_loss.is_empty()
+            && (header[config::SOLVER] != config::SOLVER_WAVEGUIDE
+                || surface_loss.len() != sections
+                || surface_loss.iter().any(|v| !(0.0..=3.0).contains(v)))
+        {
             return Err(RenderError::Config);
         }
         let nose = &values[config::HEADER..config::HEADER + nose_count];
-        let listener_values = &values[config::HEADER + nose_count..];
+        let listener_values = &values[config::HEADER + nose_count..end];
         let sample_rate = finite(header[config::SAMPLE_RATE])?;
         if sample_rate <= 0.0 {
             return Err(RenderError::Config);
@@ -231,6 +238,7 @@ impl<'a> Common<'a> {
         Ok(Self {
             header,
             nose,
+            surface_loss,
             settings,
             vocal_tract_length,
             glottis: Glottis::new(&glottis_options),
@@ -301,6 +309,9 @@ impl Renderer<Waveguide> {
                 sections: piriform_sections,
             },
         });
+        if !common.surface_loss.is_empty() {
+            solver.surface_loss.copy_from_slice(common.surface_loss);
+        }
         if !common.nose.is_empty() {
             solver.set_nose(common.nose);
         }

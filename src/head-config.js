@@ -73,6 +73,7 @@ const BASIC_PARAMETERS = new Set([
   'pauseLength',
   'articulationSpeed',
   'wallLoss',
+  'surfaceMoisture',
   'nasalCoupling',
   'fricationLevel',
   'outputGain',

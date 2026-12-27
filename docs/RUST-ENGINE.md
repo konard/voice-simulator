@@ -130,6 +130,10 @@ up to the next 16 384 bytes. A change that makes the file larger than the
 budget raises it to the new measured size rounded up the same way, and the
 commit message states the measured size.
 
+With [oral surface losses](SURFACE-LOSSES.md) in ABI 6, Rust 1.100.0
+produced 739868 scalar bytes and 748355 SIMD bytes. The larger build sets
+the budget at 753664 bytes (736 KiB).
+
 The IPA-to-text numerical core (`recognition.rs`) implements articulatory
 phone distance, bounded trie edits, discounted bigram costs, beam decoding
 and confidence. IPA parsing, language rules and spelling stay shared in
@@ -206,8 +210,8 @@ The module imports nothing; the threads build imports only its memory
 
 - Every export starts with `vs_`. Arguments and results are `u32`, `i32` or
   `f64` only: no strings, no structs.
-- `vs_abi_version() -> u32` returns the interface version, now 5 (issue
-  82 extends the configuration and frame layouts for folds, whisper and 2D). Any
+- `vs_abi_version() -> u32` returns the interface version, now 6 (issue
+  83 adds optional oral boundary factors to the renderer inputs). Any
   breaking change of an export (removed, renamed, a different signature or
   meaning) raises it, together with `ENGINE_ABI_VERSION` in the loader.
 - `vs_alloc(bytes: u32) -> u32` returns an offset aligned to 8, or 0 when
@@ -226,7 +230,7 @@ The module imports nothing; the threads build imports only its memory
 
 | Export                                                             | Result                                                                               |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| `vs_abi_version() -> u32`                                          | 5                                                                                    |
+| `vs_abi_version() -> u32`                                          | 6                                                                                    |
 | `vs_alloc(bytes) -> u32`                                           | Offset of a block aligned to 8, or 0                                                 |
 | `vs_free(ptr, bytes)`                                              | Frees a block of `vs_alloc`                                                          |
 | `vs_hash_seed_utf16(ptr, len) -> u32`                              | `hashSeed` of the `len` UTF-16 code units at `ptr`; traps on a bad range             |
@@ -405,7 +409,8 @@ raise `ENGINE_UNSUPPORTED`; a loaded Rust engine never hands them to JS.
 One `Float64Array` per renderer (`RENDERER_CONFIG` of
 `src/engine/layout.js`, the same constants in `config.rs`): 64 header
 values, then `NOSE_AREA_COUNT` nose areas (`noseShape(head).areas`), then
-`LISTENER_LENGTH` listener values.
+`LISTENER_LENGTH` listener values. For a waveguide with edited oral
+surfaces, `SECTIONS` boundary loss factors follow the listener.
 
 | Index | Name               | Index | Name                  |
 | ----- | ------------------ | ----- | --------------------- |
@@ -710,7 +715,10 @@ the spherical boundary (0 or 1), the receiver target x, y and z (cm),
 Version 2 of the model (issue 40) adds the opening `origin`, `larynxTravel`
 and the pouch openings of every place of the glottis
 (`header::PLACES`, `header::POUCH_LINKS`), which the moving source plane
-of `Fdtd3d` uses.
+of `Fdtd3d` uses. ABI 6 adds the optional `SURFACE_LOSS` flag (4)
+and one f64 per cell after the open masks. Default models omit the table.
+The Rust solver recomputes [wall contact](SURFACE-LOSSES.md) from each
+new shape.
 
 ### Deviations from the plan of issue 23
 
@@ -839,6 +847,8 @@ ABI 5 adds header fields 53–63: `SOURCE` (0 LF, 1 folds), `FOLD_LENGTH`,
 2D. Its model is little-endian f64 values `[dx, rows, columns, noseSections,
 branchCount, widths[columns], branches...]`, with each branch `[column,
 area, sections]`. Frames gain the four channels documented above.
+In ABI 6 a sheet with edited surfaces appends one f64 per column
+after the branches. All three solvers can still read old jobs.
 
 `features::features()` returns the compiled ids. The native command
 `voice-simulator-cli features` prints them as JSON. In wasm,
