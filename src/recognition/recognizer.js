@@ -649,14 +649,14 @@ function decodeBatch(samples, sampleRate, settings, level, wordOptions) {
 }
 
 function pieces(samples, sampleRate, options, settings) {
-  // User-provided callbacks observe the entire original input. A word
-  // search picks one language tree for its whole path. Let a complete
-  // pause reset that choice, as in live recognition. Keep single-language
-  // inputs intact for utterance-wide feature normalization.
+  // Custom stages observe the entire original input. The built-in word
+  // search always runs on the calling thread and can time each phrase
+  // without sending the profiler to a worker. Allow a new language after
+  // a pause. Preserve utterance-wide normalization for a single language.
   const words = usesWordDecoder(settings);
   if (
     Object.keys(settings.stages).length ||
-    settings.profile ||
+    (settings.profile && !words) ||
     (words && settings.languages.length === 1)
   ) {
     return [];

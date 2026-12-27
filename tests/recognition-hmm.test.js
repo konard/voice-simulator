@@ -533,13 +533,14 @@ it('can change word language after a pause without resetting syllable times', ()
   const samples = new Float32Array(start + second.length);
   samples.set(first);
   samples.set(second, start);
-  const result = recognize(samples, RATE, {
+  const options = {
     modes: false,
     level: 'low',
     engine: 'js',
     languages: ['en', 'ru'],
     segments: true,
-  });
+  };
+  const result = recognize(samples, RATE, options);
   assert.deepEqual(
     result.words.map(({ language }) => language),
     ['en', 'en', 'ru', 'ru']
@@ -547,4 +548,15 @@ it('can change word language after a pause without resetting syllable times', ()
   assert.equal(result.text, 'hello world добрый день');
   assert.ok(result.words[2].syllables[0].start >= first.length / RATE);
   assert.ok(result.segments.at(-1).end <= samples.length / RATE);
+  const stages = [];
+  const profiled = recognize(samples, RATE, {
+    ...options,
+    profile(stage) {
+      stages.push(stage);
+    },
+  });
+  assert.equal(profiled.text, result.text);
+  assert.deepEqual(profiled.words, result.words);
+  assert.deepEqual(profiled.segments, result.segments);
+  assert.equal(stages.filter((stage) => stage === 'HMM search').length, 2);
 });
