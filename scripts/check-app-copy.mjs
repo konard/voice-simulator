@@ -103,7 +103,8 @@ async function checkRate(browser, url, rate, screenshot) {
       .evaluate(
         (meter) =>
           meter.offsetWidth <= meter.parentElement.clientWidth &&
-          document.documentElement.scrollWidth <= window.innerWidth
+          meter.ownerDocument.documentElement.scrollWidth <=
+            meter.ownerDocument.defaultView.innerWidth
       );
     assert.ok(meterFits, 'Live copy indicators must fit a 320 px screen');
     await page.setViewportSize(desktop);
