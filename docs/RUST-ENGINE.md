@@ -978,6 +978,9 @@ The loader names the file with the literal
 `new URL('./voice-simulator.wasm', import.meta.url)`, so Vite, webpack and
 Rollup copy it next to the worker bundle and rewrite the URL; the app's
 `npm run example:web:build` emits `assets/voice-simulator-<hash>.wasm`.
+Both Vite builds set `import.meta.voiceSimulatorSimd` to false because
+the app bundles only this scalar binary. This skips the automatic probe
+for the optional SIMD file. The standalone loader still tries it first.
 Where the request fails (blocked, offline, an old browser) the worker
 renders in JavaScript and says why. The app's settings panel shows
 "Engine: Rust", "Engine: Rust (SIMD)" or "Engine: JavaScript (<reason>)"

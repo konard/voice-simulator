@@ -243,7 +243,12 @@ export async function loadEngineModule(source, options = {}) {
     }
     engine?.close();
   }
-  if (simd !== false) {
+  // A scalar-only bundle can opt out of the automatic network probe.
+  // Explicit SIMD requests and unbundled clients keep the normal lookup.
+  if (
+    simd === true ||
+    (simd === 'auto' && import.meta.voiceSimulatorSimd !== false)
+  ) {
     const engine = matching(await loadOne(defaultSimdEngineUrl()), true);
     if (engine || simd === true) {
       return engine;

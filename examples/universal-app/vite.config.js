@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import {
   CHUNK_SIZE_LIMIT_KB,
   chunkSizeGuard,
+  engineDefines,
   vendorChunk,
 } from './build-chunks.js';
 import {
@@ -29,6 +30,7 @@ const headers = isolationHeaders(isolated);
 
 export default defineConfig({
   base: resolveBasePath(),
+  define: engineDefines,
   plugins: [
     react(),
     offlineWorkerChunks(),

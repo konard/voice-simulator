@@ -4,6 +4,10 @@
 // Vite warns about chunks above this many kB (build.chunkSizeWarningLimit).
 export const CHUNK_SIZE_LIMIT_KB = 500;
 
+// Both builds bundle only the scalar file. Tell the worker loaders to
+// skip the optional SIMD request, including on the first offline visit.
+export const engineDefines = { 'import.meta.voiceSimulatorSimd': false };
+
 // three.js ships as two prebuilt files (three.module.js imports
 // three.core.js), so a single vendor bundle passes the 500 kB warning.
 // Keeping each prebuilt file, React and the G2P dictionaries in their own

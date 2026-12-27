@@ -87,6 +87,13 @@ async function render(browser, url, block) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
   try {
     await context.addInitScript(observe, TIER_KEY);
+    const requests = new Set();
+    context.on('request', (request) => {
+      const path = new globalThis.URL(request.url()).pathname;
+      if (path.endsWith('.wasm')) {
+        requests.add(path);
+      }
+    });
     let blocked = 0;
     if (block) {
       await context.route('**/*.wasm*', (route) => {
@@ -112,6 +119,8 @@ async function render(browser, url, block) {
       ...tasks.filter(([t]) => t >= from && t < to).map(([, ms]) => ms)
     );
     console.log({ blocked, silent, longestTaskMs, ...report });
+    assert.equal(requests.size, 1, `Unexpected Wasm assets: ${[...requests]}`);
+    assert.match([...requests][0], /\/voice-simulator-[\w-]+\.wasm$/);
     assert.equal(silent, true);
     assert.equal(Boolean(blocked), block);
     assert.equal(report.engine, block ? 'js' : 'rust');
