@@ -9,6 +9,7 @@ default. Those four have larger vocabularies and calibrated models.
 ```sh
 node bin/voice-simulator.js ipa 'Hola mundo' --lang es
 node bin/voice-simulator.js text 'ˈola ˈmundo' --lang es
+node bin/voice-simulator.js say 'Hola mundo' --lang es --tier telephone --seed 1 -o speech.wav
 node bin/voice-simulator.js recognize speech.wav --lang es
 ```
 

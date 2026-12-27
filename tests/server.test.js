@@ -306,6 +306,41 @@ describe('voice server markup', () => {
 
 describe('audio recognition endpoint', () => {
   itNet(
+    'lists compact languages and follows the selected code through WAV',
+    () =>
+      withVoiceServer({ engine: 'js' }, async (base) => {
+        const languages = await fetch(`${base}/api/languages`).then(
+          (response) => response.json()
+        );
+        for (const { code, native } of languages) {
+          expect(INDEX_PAGE).toContain(
+            `<option value="${code}" lang="${code}">${native}</option>`
+          );
+        }
+        const query = new globalThis.URLSearchParams({
+          lang: 'es',
+          text: 'Hola mundo',
+          tier: 'telephone',
+          seed: '1',
+        });
+        const ipa = await fetch(`${base}/api/ipa?${query}`).then((response) =>
+          response.json()
+        );
+        expect(ipa.ipa).toBe('ˈola ˈmundo');
+        const audio = await fetch(`${base}/api/synthesize?${query}`);
+        expect(audio.status).toBe(200);
+        const result = await fetch(
+          `${base}/api/recognize?lang=es&threads=1&engine=js`,
+          { method: 'POST', body: await audio.arrayBuffer() }
+        );
+        expect(result.status).toBe(200);
+        const heard = await result.json();
+        expect(heard.languages[0].language).toBe('es');
+        expect(heard.text.toLowerCase()).toContain('hola mundo');
+      })
+  );
+
+  itNet(
     'recognizes recorded WAV and reports invalid audio and recognition errors',
     () =>
       withVoiceServer({ engine: 'js' }, async (base) => {

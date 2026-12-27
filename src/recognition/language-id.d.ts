@@ -21,7 +21,7 @@ export interface LanguageIdentification {
   scores: Partial<Record<LanguageCode, number>>;
 }
 export interface LanguageIdentificationOptions {
-  /** Nonempty, distinct supported codes; default all four languages. */
+  /** Nonempty, distinct supported codes; defaults to en, ru, hi and zh. */
   languages?: LanguageCode[];
   /** Nonnegative switch cost, halved at a pause; default 6. */
   switchPenalty?: number;

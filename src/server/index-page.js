@@ -1,3 +1,4 @@
+import { LANGUAGES } from '../g2p/index.js';
 import { AUDIO_TIERS, DEFAULT_AUDIO_TIER } from '../perf/lod.js';
 
 /** Minimal HTML page served by `voice-simulator serve` at "/". */
@@ -18,8 +19,18 @@ code { background: #eee; padding: 0 .3em; }
 <h1>voice-simulator</h1>
 <p>Speech simulated by sound waves travelling through a parametric 3D head.</p>
 <form id="form">
-<textarea id="text">Hello! Привет! नमस्ते! 你好！</textarea>
+<label for="text">Text</label>
+<textarea id="text" dir="auto">Hello! Привет! नमस्ते! 你好！</textarea>
 <p>
+<label>Language <select id="lang">
+<option value="auto">Automatic</option>
+${Object.values(LANGUAGES)
+  .map(
+    ({ code, native }) =>
+      `<option value="${code}" lang="${code}">${native}</option>`
+  )
+  .join('')}
+</select></label>
 <label>Tier <select id="tier">
 ${AUDIO_TIERS.map(
   (tier) =>
@@ -37,6 +48,7 @@ ${AUDIO_TIERS.map(
 <li><code>GET /api/health</code></li>
 <li><code>GET /api/languages</code>, <code>GET /api/tiers</code></li>
 <li><code>GET /api/ipa?text=…&amp;lang=auto</code></li>
+<li><code>POST /api/recognize?lang=es</code> (audio file)</li>
 <li><code>GET /api/head/random?seed=…</code></li>
 <li><code>GET /api/mesh.obj?seed=…&amp;lod=0..3</code></li>
 <li><code>GET|POST /api/synthesize</code> (WAV; <code>format=flac|aiff|au|raw</code>, <code>bitDepth</code>, <code>float</code>), <code>GET|POST /api/stream</code> (streamed WAV, AU or raw)</li>
@@ -46,7 +58,7 @@ const $ = (id) => document.getElementById(id);
 $('form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const query = new URLSearchParams({
-    text: $('text').value, tier: $('tier').value, seed: $('seed').value,
+    text: $('text').value, lang: $('lang').value, tier: $('tier').value, seed: $('seed').value,
     head: 'random',
   });
   const info = await fetch('/api/ipa?' + query).then((r) => r.json());
