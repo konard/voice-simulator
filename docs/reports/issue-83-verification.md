@@ -78,6 +78,20 @@ smoke checks. The [published benchmark](state-of-the-art.md#part-e-speed)
 uses the pinned runner. Rust in the Node engine by itself means WebAssembly
 and does not demonstrate native execution.
 
+The first build requested a SIMD module absent from the web bundle
+before fetching the scalar module. The same probe now checks that both
+workers request only the bundled module. With the [ee53a430 web artifact](https://github.com/konard/voice-simulator/actions/runs/52151153035),
+both requests returned HTTP 200 in Chromium. Blocking this URL forced
+both requests to fail and playback used JS. Startup was silent and Speak
+returned nonzero samples in each case. The measurements below come from
+one local run in each context. No main-thread task of at least 50 ms
+began during either benchmark.
+
+| Worker | CPU (ms) | Longest slice (ms) | Animation frames |
+| --- | ---: | ---: | ---: |
+| Rust Wasm | 206.2 | 106.0 | 15 |
+| JS fallback | 179.1 | 95.9 | 13 |
+
 ### Solver controls (#195)
 
 Run `node experiments/issue-83-physics.mjs` from the root. To reproduce the
@@ -185,7 +199,7 @@ A successful measurement alone cannot certify quality.
 | #196, #199 | [Timed syllable checks](#syllable-alignment-196-and-199) and Chromium comparisons. | Correct for the measured display intervals. True acoustic boundaries lack independent labels. |
 | #197, #214, #215 | [Part C](state-of-the-art.md#part-c-recognition-accuracy) covers PER, syllable errors, WER, CER and language ID. The pinned digital tests returned timed output on 288/288 clips and 140/144 switched pairs. They identified 124 single clips and zero pairs correctly. | Physical microphone coverage remains open. Mixed language and FLEURS accuracy miss their targets. |
 | #200, #205, #216 | [Copy metrics](copy-synthesis.md), [24-recording run](https://github.com/konard/voice-simulator/actions/runs/46172406787) and [two-recording check](https://github.com/konard/voice-simulator/actions/runs/52137212678). Run `HEAVY_LIMIT=2 node --test --test-name-pattern='refinement helps' tests/heavy/copy-golden.test.js` for the bounded refinement search. Log spectral distance fell from 10.113 to 9.816 and 13.218 to 12.805 dB. | All 48 pinned copies missed at least one threshold and no listening results are available. |
-| #201, #202, #204 | [Held-out evaluation](https://github.com/konard/voice-simulator/actions/runs/52136384288) measured motion and 14 edits in 60 synthetic phones. The fitted and default recognizers each made 356 edits in 487 real phones from 14 held-out clips. In the [branch run](https://github.com/konard/voice-simulator/actions/runs/52137212678), the session detected the switch at 14 s and stabilized at 3 and 17.5 s. | Fitting did not reduce phone errors for these five recorded voices. The female session missed the timing gate. |
+| #201, #202, #204 | [Held-out evaluation](https://github.com/konard/voice-simulator/actions/runs/52136384288) measured motion and 14 edits in 60 synthetic phones. The fitted and default recognizers each made 356 edits in 487 real phones from 14 held-out clips. In the [branch run](https://github.com/konard/voice-simulator/actions/runs/52137212678), the session detected the switch at 14 s and stabilized at 3 and 17.5 s. | Fitting did not reduce phone errors for these five recorded voices. In the [four-speaker recovery test](issue-83-session.md), all 12 estimates met the percentage limits. Three missed the uncertainty limit. |
 | #203 | [Live sessions](#live-copy-and-stability-203) and the [offline session test](../../tests/heavy/copy-voice-session.test.js). | The six low-setting cases measure three synthetic voices. |
 | #206–208 | [Automatic selection and startup](#automatic-engine-and-startup-benchmark-206208), [native bridge](../../tests/rust-render-job.test.js) and [browser check](../../experiments/issue-83-engines.mjs). | Tested locally with and without Wasm. Other devices and native binaries require platform-specific checks. |
 | #209, #210, #218 | [Performance run](https://github.com/konard/voice-simulator/actions/runs/52135350652) covered all ten tiers and 360 directed joins at seed 1. Verify with `gh workflow run heavy.yml --ref issue-83-a6105b1bef93 -f suite=performance -f evaluation=true`. | The 64d4a686 run passed the continuity check but missed the single-thread relative speed gates for ultra and studio. A single runner does not cover every device class. |
@@ -239,7 +253,10 @@ three recognition levels and both batch and 20 ms streaming input.
 | Both languages of a constructed switch | 0 | 144 |
 
 The regression in `tests/recognition-hmm.test.js` now returns “hello
-world добрый день” for the synthesized example. The recording pairs
+world добрый день” for the synthesized example. Previously enabling
+`profile` suppressed pause detection and changed the output to “hello
+world b breed in”. The regression also checks that speech, timings and
+word boundaries match with profiling and that both searches are timed. The recording pairs
 use the first clip of each language in both directions. Even separately
 these clips were rarely identified. To test whether the tone likelihood
 normalization caused the bias, run
@@ -273,6 +290,23 @@ lost its fit during tracking.
 | Female | 1.42 → 0.24 | 0.97 → 1.40 | 27.86 → 22.93 | 4 |
 | Child | 1.26 → 1.91 | 0.48 → 0.46 | 19.91 → 4.76 | 7 |
 | Custom male | 3.84 → missing | 0.00 → missing | 5.56 → missing | 0 |
+
+The [second run](https://github.com/konard/voice-simulator/actions/runs/52149579385)
+at `f8690a97` retained all four fits. Eleven of twelve estimates met the
+relative limits and nine fell within three jackknife standard errors.
+The female speaker's rate error was 17.23%. Switching from male to female
+at 12 seconds triggered a reset at 14.5 seconds. At convergence the new
+pitch was 224.49 Hz against 216 Hz (3.93% error, limit 3%). Reproduce
+both cases with `node experiments/issue-83-session-identity.mjs female switch`.
+
+The [20-second test](issue-83-session.md) at `8a281bb8` checks timing
+against the measured audio even if the joint acoustic change fails.
+The female rate error fell to 1.14%. All 12 percentage limits passed.
+The child’s tract length and the two male rates missed the independent
+three-standard-error requirement. The switched session reset at 14 s,
+then stabilized at 17.5 s with pitch 221.27 Hz (2.44% error) and tract
+length 14.65 cm (target 14.8 cm). Its early tempo estimate was still
+low. These are separate checks from whole-session parameter recovery.
 
 The session distance fell by at least 10% for each of four real English
 recordings. The copy scores at medium and studio still missed quality
