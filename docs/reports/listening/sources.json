@@ -65,6 +65,30 @@
         "voice": "en-us",
         "command": "espeak-ng -v en-us -w \"$output\" -- \"$text\""
       }
+    },
+    "sota-intelligibility-ru": {
+      "espeak-ng": {
+        "tool": "eSpeak NG",
+        "version": "1.51 (Ubuntu 1.51+dfsg-12build1)",
+        "voice": "ru",
+        "command": "espeak-ng -v ru -w \"$output\" -- \"$text\""
+      }
+    },
+    "sota-intelligibility-hi": {
+      "espeak-ng": {
+        "tool": "eSpeak NG",
+        "version": "1.51 (Ubuntu 1.51+dfsg-12build1)",
+        "voice": "hi",
+        "command": "espeak-ng -v hi -w \"$output\" -- \"$text\""
+      }
+    },
+    "sota-intelligibility-zh": {
+      "espeak-ng": {
+        "tool": "eSpeak NG",
+        "version": "1.51 (Ubuntu 1.51+dfsg-12build1)",
+        "voice": "cmn",
+        "command": "espeak-ng -v cmn -w \"$output\" -- \"$text\""
+      }
     }
   },
   "sounds": {

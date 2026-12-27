@@ -144,29 +144,38 @@ function definitions(harness, root, picks, commit) {
   });
   result.push([study('sota-sounds', 'Vowels and short sequences', sounds)]);
 
-  const sentences = harness.susSentences({ count: 20, seed: 1 });
-  const variants = [0, 1, 2].map((variant) =>
-    study(
-      'sota-intelligibility-en',
-      'Word intelligibility (English)',
-      sentences.map((text, index) => {
-        const condition = words[(index + variant) % words.length];
-        const item = `sus-${String(index + 1).padStart(2, '0')}`;
-        const id = `${item}-${condition}`;
-        return {
-          id,
-          text,
-          lang: 'en',
-          type: 'intelligibility',
-          tiers: condition === 'espeak-ng' ? [] : [condition],
-          ...(condition === 'espeak-ng'
-            ? { extra: extra(item, [condition]) }
-            : {}),
-        };
-      })
-    )
-  );
-  result.push(variants);
+  for (const lang of LANGUAGES) {
+    const sentences = harness.susSentences({
+      count: 20,
+      seed: 1,
+      words: read(resolve(`examples/listening-test/sus.${lang}.json`)),
+    });
+    const variants = [0, 1, 2].map((variant) =>
+      study(
+        `sota-intelligibility-${lang}`,
+        lang === 'en'
+          ? 'Word intelligibility (English)'
+          : `Intelligibility (${lang})`,
+        sentences.map((text, index) => {
+          const condition = words[(index + variant) % words.length];
+          const prefix = lang === 'en' ? 'sus' : `sus-${lang}`;
+          const item = `${prefix}-${String(index + 1).padStart(2, '0')}`;
+          const id = `${item}-${condition}`;
+          return {
+            id,
+            text,
+            lang,
+            type: 'intelligibility',
+            tiers: condition === 'espeak-ng' ? [] : [condition],
+            ...(condition === 'espeak-ng'
+              ? { extra: extra(item, [condition]) }
+              : {}),
+          };
+        })
+      )
+    );
+    result.push(variants);
+  }
   for (const id of copyIds) {
     const config = harness.loadConfig(
       join(root, 'examples/listening-test', `${id}.config.js`)
@@ -567,12 +576,16 @@ async function buildStudy(
   });
 }
 
-function pack(out, zip) {
+function pack(out, zip, selected) {
   const entries = readdirSync(docs, { withFileTypes: true }).filter((entry) =>
     entry.isDirectory()
   );
   const files = [];
+  const pending = new Set(selected);
   for (const { name } of entries) {
+    if (selected && !selected.includes(name)) {
+      continue;
+    }
     const hashes = join(docs, name, 'stimuli.sha256');
     if (!existsSync(hashes)) {
       continue;
@@ -605,8 +618,10 @@ function pack(out, zip) {
         .digest('hex');
       ensure(actual === sha, `Hash mismatch for ${file}`);
       files.push(file);
+      pending.delete(name);
     }
   }
+  ensure(!pending.size, `Missing stimuli for ${[...pending].join(', ')}`);
   ensure(files.length, 'No verified project stimuli to package');
   ensure(!existsSync(zip), `Archive already exists: ${basename(zip)}`);
   execFileSync('zip', ['-X', zip, ...new Set(files)], { cwd: out });
@@ -660,6 +675,7 @@ async function main() {
       build: { type: 'string' },
       'project-only': { type: 'boolean' },
       zip: { type: 'string' },
+      include: { type: 'string', multiple: true },
       pilot: { type: 'string' },
     },
   });
@@ -713,7 +729,7 @@ async function main() {
     );
   }
   if (values.zip) {
-    pack(out, resolve(values.zip));
+    pack(out, resolve(values.zip), values.include);
   }
 }
 

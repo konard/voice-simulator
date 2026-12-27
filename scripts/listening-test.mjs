@@ -11,7 +11,7 @@
  * that the listeners send back and prints a Markdown report. Choice trials
  * (issue 55) play one sentence in one emotion and ask which emotion it was.
  * `sus` prints
- * English semantically unpredictable sentences (Benoît et al. 1996) for the
+ * Semantically unpredictable sentences (Benoît et al. 1996) for the
  * intelligibility trials.
  *
  * Usage:
@@ -82,7 +82,7 @@ export const USAGE = `Usage:
       intelligibility and choice trials need the config.js of the test
       (default examples/listening-test/config.js).
   node scripts/listening-test.mjs sus [--lang en] [--count 20] [--seed 1]
-      Print semantically unpredictable sentences (English only).`;
+      Print semantically unpredictable sentences (en, ru, hi, zh).`;
 
 class UsageError extends Error {}
 
@@ -1031,16 +1031,19 @@ function readResult(file) {
 // Semantically unpredictable sentences
 
 /**
- * English semantically unpredictable sentences: the five frames of the
+ * Semantically unpredictable sentences: the five frames of the
  * word list in turn, each slot filled with a word drawn with
  * createRandom(seed); no noun appears twice in a sentence.
- * @param {{count?: number, seed?: number|string, words?: object}} [options]
+ * @param {{count?: number, seed?: number|string, words?: object, lang?: string}} [options]
  * @returns {string[]}
  */
 export function susSentences(options = {}) {
-  const { count = 20, seed = 1 } = options;
+  const { count = 20, seed = 1, lang = 'en' } = options;
+  if (!['en', 'ru', 'hi', 'zh'].includes(lang)) {
+    throw new UsageError(`no word lists for "${lang}": use en, ru, hi or zh`);
+  }
   const words =
-    options.words ?? JSON.parse(readFileSync(SUS_FILE('en'), 'utf8'));
+    options.words ?? JSON.parse(readFileSync(SUS_FILE(lang), 'utf8'));
   const random = createRandom(seed);
   const pick = (list) => list[Math.floor(random() * list.length)];
   const sentences = [];
@@ -1162,17 +1165,12 @@ function analyzeCommand(options, argv, out) {
 
 function susCommand(options, out) {
   const lang = options.lang ?? 'en';
-  if (lang !== 'en') {
-    throw new UsageError(
-      `no word lists for "${lang}": only English (en) is available; write the sentences of other languages into the sentences file`
-    );
-  }
   const count = Number(options.count ?? 20);
   if (!Number.isInteger(count) || count < 1) {
     throw new UsageError('--count must be a positive integer');
   }
   const seed = options.seed === undefined ? 1 : Number(options.seed);
-  for (const sentence of susSentences({ count, seed })) {
+  for (const sentence of susSentences({ count, seed, lang })) {
     out.log(sentence);
   }
   return EXIT.ok;

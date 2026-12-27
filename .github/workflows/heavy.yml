@@ -16,6 +16,7 @@ on:
           - roundtrip
           - copy
           - voice-evaluation
+          - intelligibility
           - performance
           - recognition-performance
           - gpu
@@ -187,12 +188,23 @@ jobs:
         run: deno run -A scripts/gpu-adapter.mjs
 
       - name: Check out public evaluation tools
-        if: inputs.evaluation || inputs.suite == 'voice-evaluation'
+        if: inputs.evaluation || inputs.suite == 'voice-evaluation' || inputs.suite == 'intelligibility'
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           path: .evaluation-tools
           persist-credentials: false
+
+      - name: Build and check intelligibility forms at the evaluation commit
+        if: inputs.suite == 'intelligibility'
+        working-directory: .evaluation-tools
+        run: |
+          sudo apt-get update -qq &
+          wait "$!"
+          sudo apt-get install -y --no-install-recommends espeak-ng &
+          wait "$!"
+          dpkg-query -W espeak-ng
+          node experiments/issue-83-intelligibility.mjs .. ../reports/heavy
 
       - name: Fit on one utterance and score the other recordings by each speaker
         if: inputs.suite == 'voice-evaluation' || (inputs.evaluation && inputs.suite == 'all')
@@ -219,7 +231,7 @@ jobs:
           taskset -c "$core" node .evaluation-tools/experiments/issue-83-evaluation.mjs --mode recognition-8khz
 
       - name: Run heavy checks
-        if: inputs.suite != 'voice-evaluation' && inputs.suite != 'recognition-performance' && inputs.suite != 'recognition-memory-trace' && (inputs.suite != 'lowest' || inputs.lowest-row == '') && !(inputs.evaluation && (inputs.suite == 'quality' || inputs.suite == 'recognition'))
+        if: inputs.suite != 'intelligibility' && inputs.suite != 'voice-evaluation' && inputs.suite != 'recognition-performance' && inputs.suite != 'recognition-memory-trace' && (inputs.suite != 'lowest' || inputs.lowest-row == '') && !(inputs.evaluation && (inputs.suite == 'quality' || inputs.suite == 'recognition'))
         shell: bash
         env:
           SUITE: ${{ inputs.suite }}
