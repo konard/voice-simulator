@@ -135,3 +135,27 @@ direction on one parameter. The three local sessions first stabilized
 at 6.5, 4.5 and 7.0 seconds and all finished stable. The regression in
 [voice-session.test.js](../../tests/voice-session.test.js) also checks
 that a sustained pitch shift still triggers refinement.
+
+## Gap table
+
+The [published decisions](state-of-the-art.md) apply to the evaluation
+commit. This table identifies the tests and later observations relevant
+to every gap requested in [the PR conversation](https://github.com/konard/voice-simulator/pull/191#issuecomment-8123539597).
+A successful measurement alone cannot certify quality.
+
+| Issues | Evidence | Remaining limitation |
+| --- | --- | --- |
+| #192, #193, #213 | [Listening studies](listening/README.md) and [part B](state-of-the-art.md#part-b-listening-tests) include the four recording comparisons and paired naturalness decisions. | No screened responses. Recording similarity and superiority are undecided. |
+| #194, #198 | Run `node --test --test-concurrency=1 tests/{intonation,accents,effort,prosody,recognition-prosody,recognition-modes,recognition-mode-integration}.test.js`. [Pause probe](../../experiments/issue-83-breath.mjs) recovered 54/54 isolated sound names. The [real-recording run](https://github.com/konard/voice-simulator/actions/runs/46172293455) reported 55/100 correct arousal decisions, 10/100 emotion names and 1/24 false alarms on the golden set in `recognition-modes.md`. | Controlled modes and accents do not establish correct markup for every real speaking style. |
+| #195 | [Solver controls](#solver-controls-195) and [boundary tests](../../tests/surface-losses.test.js). | Functional effects measured. Physical accuracy against human pressure measurements remains unknown. |
+| #196, #199 | [Timed syllable checks](#syllable-alignment-196-and-199) and Chromium comparisons. | Correct for the measured display intervals. True acoustic boundaries lack independent labels. |
+| #197, #214, #215 | [Part C](state-of-the-art.md#part-c-recognition-accuracy) covers PER, syllable errors, WER, CER and language ID. The pinned digital tests returned timed output on 288/288 clips and 140/144 switched pairs. They identified 124 single clips and zero pairs correctly. | Physical microphone coverage remains open. Mixed language and FLEURS accuracy miss their targets. |
+| #200, #205, #216 | [Copy metrics](copy-synthesis.md), [24-recording run](https://github.com/konard/voice-simulator/actions/runs/46172406787) and [two-recording check](https://github.com/konard/voice-simulator/actions/runs/52137212678). Run `HEAVY_LIMIT=2 node --test --test-name-pattern='refinement helps' tests/heavy/copy-golden.test.js` for the bounded refinement search. Log spectral distance fell from 10.113 to 9.816 and 13.218 to 12.805 dB. | All 48 pinned copies missed at least one threshold and no listening results are available. |
+| #201, #202, #204 | [Held-out evaluation](https://github.com/konard/voice-simulator/actions/runs/52136384288) measured motion and 14 edits in 60 synthetic phones. The fitted and default recognizers each made 356 edits in 487 real phones from 14 held-out clips. In the [branch run](https://github.com/konard/voice-simulator/actions/runs/52137212678), the session detected the switch at 14 s and stabilized at 3 and 17.5 s. | Fitting did not reduce phone errors for these five recorded voices. The female session missed the timing gate. |
+| #203 | [Live sessions](#live-copy-and-stability-203) and the [offline session test](../../tests/heavy/copy-voice-session.test.js). | The six low-setting cases measure three synthetic voices. |
+| #206–208 | [Automatic selection and startup](#automatic-engine-and-startup-benchmark-206208), [native bridge](../../tests/rust-render-job.test.js) and [browser check](../../experiments/issue-83-engines.mjs). | Tested locally with and without Wasm. Other devices and native binaries require platform-specific checks. |
+| #209, #210, #218 | [Performance run](https://github.com/konard/voice-simulator/actions/runs/52135350652) covered all ten tiers and 360 directed joins at seed 1. Verify with `gh workflow run heavy.yml --ref issue-83-a6105b1bef93 -f suite=performance -f evaluation=true`. | The 64d4a686 run passed the continuity check but missed the single-thread relative speed gates for ultra and studio. A single runner does not cover every device class. |
+| #211, #219, #229 | [Part A](state-of-the-art.md#part-a-objective-quality), [measurement inputs](evaluation.json) and the reproduction in step 3. | The complete run exited 1. Several historical measurements are unavailable on the chosen revision. |
+| #212, #217 | [Part B](state-of-the-art.md#part-b-listening-tests) and [part C](state-of-the-art.md#part-c-recognition-accuracy) include intelligibility forms and [round-trip scoring](../../tests/heavy/roundtrip-sentences.test.js). | No human scores. All four telephone language rows contained text errors. |
+| #220, #222, #224, #226 | English, Russian, Hindi and Mandarin each have ten recording ABX clips. | The Wilson upper bound and paired interval require screened native listeners. |
+| #221, #223, #225, #227, #228 | The four sentence studies and seven-condition isolated-sound study have [manifests and commands](listening/README.md). | Missing npm baseline for sentences. Every positive lower bound needs real listener ratings. |
