@@ -9,6 +9,7 @@ import {
   pitchContour,
   preservePauses,
   rmsTrack,
+  sustainGaps,
 } from '../src/session/copy-prosody.js';
 import {
   blendControl,
@@ -49,6 +50,7 @@ itUnless(
     nativeWarp,
     nativeGain,
     nativePauses,
+    nativePressure,
   ] = execFileSync(native, { encoding: 'utf8' })
     .trim()
     .split('\n')
@@ -121,4 +123,23 @@ itUnless(
   }
   preservePauses(gains, { values: valuesDb, threshold: -50 }, 200);
   assert.deepEqual(Float32Array.from(nativePauses), gains);
+  checkHeldPressure(nativePressure);
 });
+
+function checkHeldPressure(nativePressure) {
+  const gain = new Float32Array(50).fill(0.9);
+  gain[23] = 0.5;
+  const hold = { lungPressure: 735, loudness: 1, voicing: 0.9 };
+  const channels = {
+    lungPressure: new Float32Array(50),
+    voicing: new Float32Array(50),
+    loudness: new Float32Array(50),
+  };
+  sustainGaps(
+    { frameRate: 200, segments: [{ start: 0.02, end: 0.22, hold }], channels },
+    gain
+  );
+  assert.equal(channels.lungPressure[22], 0);
+  assert.equal(channels.lungPressure[24], 735);
+  assert.deepEqual(Float32Array.from(nativePressure), channels.lungPressure);
+}

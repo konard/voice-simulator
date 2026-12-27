@@ -53,6 +53,34 @@ export function pitchContour(measured, frameRate, fallback) {
   return smoothChannel(filtered, 0.01, frameRate);
 }
 
+// A duration clamp can insert a gap without a corresponding source pause.
+// Only hold the boundary gesture where measured vibration persists. On
+// replay, the loudness track already includes level matching and edits.
+export function sustainGaps(plan, gain, replay = false) {
+  const { frameRate, channels } = plan;
+  const minimum = Math.ceil(0.1 * frameRate);
+  for (const { start, end, hold } of plan.segments) {
+    if (!hold) {
+      continue;
+    }
+    const last = Math.min(Math.ceil(end * frameRate), gain.length);
+    let first = Math.ceil(start * frameRate);
+    for (let i = first; i <= last; i++) {
+      if (i < last && gain[i] > 0.5) {
+        continue;
+      }
+      if (i - first >= minimum) {
+        channels.voicing.fill(hold.voicing, first, i);
+        channels.lungPressure.fill(hold.lungPressure, first, i);
+        if (!replay) {
+          channels.loudness.fill(hold.loudness, first, i);
+        }
+      }
+      first = i + 1;
+    }
+  }
+}
+
 // A periodic recording can contradict an unvoiced IPA decision. Restore
 // some excitation only within sustained conflicts, preserving brief
 // closures, silent gaps and whispered intervals elsewhere in the score.
@@ -129,6 +157,9 @@ export function applyPitch(
       0.005,
       frameRate
     );
+    if (floor > 0) {
+      sustainGaps(plan, gain);
+    }
     applyMeasuredVoicing(plan, gain, floor);
     return { rate: frameRate, values: Array.from(gain), floor };
   }

@@ -57,4 +57,10 @@ fn main() {
     }
     preserve_pauses(&mut gains, (&reference, -50.0), 200.0);
     println!("{gains:?}");
+
+    let mut pressure = [0.0; 50];
+    let mut gain = [0.9; 50];
+    gain[23] = 0.5;
+    sustain_gap(&mut pressure, &gain, [0.02, 0.22], 200.0, 735.0);
+    println!("{pressure:?}");
 }

@@ -46,6 +46,31 @@ pub fn warp_track(
         .collect()
 }
 
+/// Hold a boundary control inside a warp gap only during sustained voicing.
+/// On replay, apply to pressure and voicing, keeping the edited gain track.
+pub fn sustain_gap(
+    channel: &mut [f32],
+    gain: &[f32],
+    [start, end]: [f64; 2],
+    frame_rate: f64,
+    held: f32,
+) {
+    let minimum = ceil(0.1 * frame_rate) as usize;
+    let last = (ceil(end * frame_rate) as usize)
+        .min(gain.len())
+        .min(channel.len());
+    let mut first = ceil(start * frame_rate) as usize;
+    for i in first..=last {
+        if i < last && gain[i] > 0.5 {
+            continue;
+        }
+        if i - first >= minimum {
+            channel[first..i].fill(held);
+        }
+        first = i + 1;
+    }
+}
+
 /// Bound the stretch while allowing room for the unchanged release.
 pub fn phone_duration(planned: f64, release: f64, requested: f64, clamp: bool) -> f64 {
     if !clamp && requested > release {

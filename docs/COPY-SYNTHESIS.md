@@ -42,6 +42,14 @@ copy the pitch contour. Disabling pitch also disables the voicing track.
 When the tracker finds no pitch anywhere, the plan retains its voicing.
 Verified simulator replays continue to use their recovered plan.
 
+A phone can stretch to three times its planned duration. If the next
+phone starts later, the copier inserts a gap without moving either phone
+boundary. When that gap has no source pause, the boundary is voiced and
+the measured voicing gain stays above 0.5 for at least 100 ms, the
+copier holds the boundary pressure and voicing during those frames. It
+keeps explicit pauses, whispered spans and muted score edits. Setting
+`voicing.floor` to zero disables this recovery too.
+
 ### Checking sustained voicing
 
 Run `node experiments/issue-83-voicing.mjs hi-01 zh-01 ru-01` after

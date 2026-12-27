@@ -7,7 +7,7 @@ import { DEFAULT_AUDIO_TIER } from '../perf/lod.js';
 import { toPlanModes } from '../recognition/modes.js';
 import { getAudioTier } from '../synthesize.js';
 import { loadVoice } from '../voice-file.js';
-import { applyMeasuredVoicing } from './copy-prosody.js';
+import { applyMeasuredVoicing, sustainGaps } from './copy-prosody.js';
 import { groupPhones, sampleTrack, silenceZeroGain, warpPlan } from './warp.js';
 
 const FORMAT = 'voice-simulator/score';
@@ -133,6 +133,9 @@ function setTrack(plan, key, track) {
     const gain = Float32Array.from(channels.voicing, (_, i) =>
       sampleTrack(values, (i * track.rate) / frameRate)
     );
+    if (track.floor > 0) {
+      sustainGaps(plan, gain, true);
+    }
     applyMeasuredVoicing(plan, gain, track.floor);
     return;
   }
@@ -198,10 +201,10 @@ export function scorePlan(score) {
   });
   setTrack(plan, 'f0', score.f0);
   setTrack(plan, 'loudness', score.loudness);
-  silenceZeroGain(plan);
   if (score.voicing !== undefined) {
     setTrack(plan, 'voicing', score.voicing);
   }
+  silenceZeroGain(plan);
   for (const key of REFINED_CHANNELS) {
     if (score.articulation?.[key]) {
       setTrack(plan, key, score.articulation[key]);

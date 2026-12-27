@@ -352,6 +352,42 @@ it('recovers measured vibration over a misheard voiceless consonant', () => {
   assert.throws(() => scorePlan(score), /voicing/u);
 });
 
+it('sustains a recorded vowel across a gap left by the phone stretch limit', () => {
+  const voice = saveVoice(vowelWithPitch().head);
+  const measured = [
+    { ipa: 'a', start: 0, end: 0.95 },
+    { ipa: 'a', start: 0.95, end: 1.06 },
+  ];
+  const makePlan = () =>
+    warpPlan(planRecording('aa', 'en', voice, []), measured);
+  const plan = makePlan();
+  const middle = Math.round(0.65 * plan.frameRate);
+  assert.equal(plan.warnings.length, 1);
+  assert.equal(plan.channels.loudness[middle], 0);
+  const samples = renderPlan(vowelWithPitch(1), draft);
+  const voicing = applyPitch(plan, samples, sampleRate, [], true);
+  const score = toScore(
+    plan,
+    { words: [], languages: [{ language: 'en' }], modes: [] },
+    voice
+  );
+  score.voicing = voicing;
+  assert.equal(score.segments[0].end, plan.warnings[0].duration);
+  assert.equal(score.segments[1].start, 0.95);
+  const replay = scorePlan(JSON.parse(JSON.stringify(score)));
+  for (const candidate of [plan, replay]) {
+    const output = renderPlan(candidate, draft);
+    assert.ok(candidate.channels.lungPressure[middle] > 0);
+    assert.ok(pitchTrack(output, sampleRate)[65] > 0);
+  }
+  score.loudness.values.fill(0);
+  assert.equal(scorePlan(score).channels.lungPressure[middle], 0);
+  samples.fill(0, Math.round(0.4 * sampleRate), Math.round(0.96 * sampleRate));
+  const quiet = makePlan();
+  applyPitch(quiet, samples, sampleRate, [], true);
+  assert.equal(quiet.channels.loudness[middle], 0);
+});
+
 it('keeps brief closures, silence and whispers beside sustained conflicts', () => {
   const plan = vowelWithPitch(0.85);
   const { voicing, loudness, whisper } = plan.channels;

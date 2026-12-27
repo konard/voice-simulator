@@ -107,9 +107,21 @@ function addGap(spans, segments, plan, gap) {
       );
     }
   } else {
-    segments.push(
-      place({ kind: 'pause', target: { voicing: 0, loudness: 0 } }, start, end)
-    );
+    const pause = { kind: 'pause', target: { voicing: 0, loudness: 0 } };
+    // At a boundary with no source pause, the articulators already hold
+    // this position. Keep its source controls for a measured continuation.
+    if (silent && end - start >= 0.1 && plan.channels.voicing) {
+      const frame = sourceStart * plan.frameRate;
+      const read = (key) => sampleTrack(plan.channels[key], frame);
+      if (read('voicing') > 0.5 && !read('whisper')) {
+        pause.hold = {
+          voicing: read('voicing'),
+          loudness: read('loudness'),
+          lungPressure: read('lungPressure'),
+        };
+      }
+    }
+    segments.push(place(pause, start, end));
   }
 }
 
