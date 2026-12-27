@@ -39,6 +39,13 @@ on:
         description: Run one row of the lowest-settings matrix with its full inputs (empty = all rows)
         type: string
         default: ''
+      performance-runner:
+        description: CPU class for tier RTF, device benchmark and app first sound
+        type: choice
+        options:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+        default: ubuntu-24.04
       recognition-runner:
         description: Recognition performance runner (x64 cold CLI reference or four-core ARM64)
         type: choice
@@ -61,14 +68,14 @@ env:
 jobs:
   heavy:
     name: Heavy checks
-    runs-on: ${{ inputs.suite == 'recognition-performance' && inputs.recognition-runner || 'ubuntu-24.04' }}
+    runs-on: ${{ inputs.suite == 'performance' && inputs.performance-runner || inputs.suite == 'recognition-performance' && inputs.recognition-runner || 'ubuntu-24.04' }}
     # The step budgets below own the deadlines. This cap is the backstop
     # behind the longest one (300 minutes), leaving 30 minutes for checkout,
     # install and artifact upload. See docs/CI-TIMEOUT-BUDGETS.md.
     timeout-minutes: 330
     concurrency:
       # Corpus limits and performance runner types can run independently.
-      group: check-${{ github.workflow }}-${{ github.ref }}-${{ inputs.suite == 'lowest' && inputs.lowest-row != '' && format('lowest-{0}', inputs.lowest-row) || inputs.suite == 'recognition' && inputs.limit != '' && format('recognition-{0}', inputs.limit) || inputs.suite == 'recognition-performance' && format('recognition-performance-{0}', inputs.recognition-runner) || inputs.suite }}
+      group: check-${{ github.workflow }}-${{ github.ref }}-${{ inputs.suite == 'lowest' && inputs.lowest-row != '' && format('lowest-{0}', inputs.lowest-row) || inputs.suite == 'recognition' && inputs.limit != '' && format('recognition-{0}', inputs.limit) || inputs.suite == 'recognition-performance' && format('recognition-performance-{0}', inputs.recognition-runner) || inputs.suite == 'performance' && format('performance-{0}', inputs.performance-runner) || inputs.suite }}
       cancel-in-progress: true
     permissions:
       contents: read
@@ -322,7 +329,7 @@ jobs:
     timeout-minutes: 5
     concurrency:
       # Match the heavy job so independent runs cannot cancel each other's gate.
-      group: check-${{ github.workflow }}-${{ github.ref }}-${{ inputs.suite == 'lowest' && inputs.lowest-row != '' && format('lowest-{0}', inputs.lowest-row) || inputs.suite == 'recognition' && inputs.limit != '' && format('recognition-{0}', inputs.limit) || inputs.suite == 'recognition-performance' && format('recognition-performance-{0}', inputs.recognition-runner) || inputs.suite }}-pipeline-status
+      group: check-${{ github.workflow }}-${{ github.ref }}-${{ inputs.suite == 'lowest' && inputs.lowest-row != '' && format('lowest-{0}', inputs.lowest-row) || inputs.suite == 'recognition' && inputs.limit != '' && format('recognition-{0}', inputs.limit) || inputs.suite == 'recognition-performance' && format('recognition-performance-{0}', inputs.recognition-runner) || inputs.suite == 'performance' && format('performance-{0}', inputs.performance-runner) || inputs.suite }}-pipeline-status
       cancel-in-progress: true
     # A status function is required: without one the gate inherits the
     # implicit "every dependency succeeded" condition and is skipped in

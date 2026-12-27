@@ -301,6 +301,22 @@ describe('heavy test isolation', () => {
     expect(workflow).toContain('npm run test:heavy -- --suite "$SUITE"');
   });
 
+  it('runs timing comparisons on the selected CPU without cancelling the other class', () => {
+    const workflow = parse(readWorkflow());
+    const input = workflow.on.workflow_dispatch.inputs['performance-runner'];
+    expect(input.default).toBe('ubuntu-24.04');
+    expect(input.options).toEqual(['ubuntu-24.04', 'ubuntu-24.04-arm']);
+    expect(workflow.jobs.heavy['runs-on']).toContain(
+      "inputs.suite == 'performance' && inputs.performance-runner"
+    );
+    const groups = Object.values(workflow.jobs).map(
+      (job) => job.concurrency.group
+    );
+    expect(
+      groups.every((group) => group.includes('inputs.performance-runner'))
+    ).toBe(true);
+  });
+
   it('gives suite gpu a software adapter and requires it', () => {
     const workflow = readWorkflow();
     const runStep = workflow.indexOf('- name: Run heavy checks');

@@ -128,8 +128,16 @@ The full run produces the [round-trip report](reports/roundtrip.md).
 #### Performance tracking
 
 `tests/heavy/performance-tiers.test.js` (issue 31) times every audio tier
-except `reference` on the JavaScript and the Rust engine, on one core, and
-writes `performance-tiers.json`. In CI, or locally with
+including `reference` on JavaScript and Rust on one core. The 3D tiers
+also run with Rust threads. To collect `performance-tiers.json`, the device
+benchmark and app first sound on the same runner, dispatch once per CPU class.
+
+```bash
+gh workflow run heavy.yml --ref my-branch -f suite=performance -f evaluation=true -f performance-runner=ubuntu-24.04
+gh workflow run heavy.yml --ref my-branch -f suite=performance -f evaluation=true -f performance-runner=ubuntu-24.04-arm
+```
+
+In CI, or locally with
 `PERFORMANCE_COMPARE=1`, its test `speed rules hold` compares the run with
 [docs/reports/performance-baseline.json](reports/performance-baseline.json)
 through [scripts/performance.mjs](../scripts/performance.mjs): a row more than
