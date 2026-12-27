@@ -107,7 +107,15 @@ observations must exceed the drift limit in the same direction on the
 same parameter. The separate speaker change detector uses formant spacing in
 the recording to estimate tract length independently of the decoded vowels.
 This avoids discarding a voice solely because the decoder chose different
-words.
+words. In a standard session it takes the median of the available tract
+estimates over the last three voiced seconds. A speaker change clears
+that history. Pitch and tract thresholds remain four semitones and 8%.
+To trace this decision and the rate proposals, pass a `profile`
+callback and filter stage names beginning with `Speaker `. Profiling
+is off by default. Run `node experiments/issue-83-session-identity.mjs custom`
+to reproduce the single-speaker case. The last estimate fell to 15.77 cm
+at 20 seconds after readings of 16.90 and 16.31 cm. Comparing it alone
+with the fit of 17.35 cm used to reset the session.
 
 The telephone session emits relative mode labels by default. Set
 `includeModeLabels: true` to use synthesized voice references for expressive

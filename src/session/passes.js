@@ -211,7 +211,13 @@ export const sessionPasses = {
       return { wait: true };
     }
     yield;
-    const objective = (head) => scoreVoice(head, fit, samples, settings);
+    const objective = (voiceToScore) => {
+      const value = scoreVoice(voiceToScore, fit, samples, settings);
+      settings.profile?.(
+        `Speaker proposal at rate ${voiceToScore.head.speechRate}, distance ${value}`
+      );
+      return value;
+    };
     const limit = Math.min(distance, objective(voice));
     let proposal = yield* refineFromPhones(voice, tokens, objective, limit);
     // A short recording may have very few correctly aligned vowels. Try

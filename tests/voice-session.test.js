@@ -533,6 +533,30 @@ it('requires live drift in the same direction on the same parameter', () => {
   expect(shift(0, 15).drift).toBe(true);
 });
 
+it('keeps the speaker through an isolated formant shift in three voiced seconds', () => {
+  const tracker = createSpeakerTracking({
+    sampleRate: SAMPLE_RATE,
+    halfLife: 30,
+    driftFactor: 1.5,
+  });
+  tracker.start(1, 2);
+  tracker.addPitch(Array.from({ length: 300 }, () => ({ f0: head.pitch })));
+  const samples = new Float32Array(3 * SAMPLE_RATE);
+  const lengths = [16.9, 16.31, 15.77, 15.77];
+  const fitted = { ...voice, head: { ...head, vocalTractLength: 17.35 } };
+  const changes = lengths.map((tractLength, i) =>
+    Boolean(
+      tracker.observe(
+        { samples, tokens: [], distance: 1, tractLength },
+        fitted,
+        (18 + i) * SAMPLE_RATE,
+        12 + i
+      )?.speakerChanged
+    )
+  );
+  expect(changes).toEqual([false, false, false, true]);
+});
+
 it('tracks tract length independently of errors in the recognised vowels', () => {
   const tracker = createSpeakerTracking({
     sampleRate: SAMPLE_RATE,

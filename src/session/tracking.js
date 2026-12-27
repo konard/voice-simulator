@@ -2,9 +2,15 @@
 import { quantile, retainedWeight, semitones } from './numerics.js';
 import { refit } from './refine.js';
 
-export function createSpeakerTracking({ sampleRate, halfLife, driftFactor }) {
+export function createSpeakerTracking({
+  sampleRate,
+  halfLife,
+  driftFactor,
+  profile,
+}) {
   let pitch;
   let recentDistances;
+  let tractReadings;
   let baseline;
   let observedVoiced;
   let averaged;
@@ -14,6 +20,7 @@ export function createSpeakerTracking({ sampleRate, halfLife, driftFactor }) {
   function clear() {
     pitch = [];
     recentDistances = [];
+    tractReadings = [];
     baseline = Infinity;
     observedVoiced = 0;
     averaged = null;
@@ -54,10 +61,15 @@ export function createSpeakerTracking({ sampleRate, halfLife, driftFactor }) {
       }
     },
     pitchChanged(reference) {
-      return (
-        pitch.length >= 300 &&
-        Math.abs(semitones(quantile(pitch.map(({ f0 }) => f0)), reference)) > 4
-      );
+      if (pitch.length < 300) {
+        return false;
+      }
+      const median = quantile(pitch.map(({ f0 }) => f0));
+      const change = Math.abs(semitones(median, reference)) > 4;
+      if (change) {
+        profile?.(`Speaker pitch shift from ${reference} to ${median} Hz`);
+      }
+      return change;
     },
     observe(
       { tokens, distance, tractLength, samples },
@@ -67,14 +79,23 @@ export function createSpeakerTracking({ sampleRate, halfLife, driftFactor }) {
     ) {
       hasVoiced = false;
       const time = captured / sampleRate;
-      // The identity test must survive recognition mistakes. Compare
-      // formant spacing directly, independently of the decoded phones.
-      if (
-        pitch.length >= 300 &&
-        Number.isFinite(tractLength) &&
-        Math.abs(tractLength / voice.head.vocalTractLength - 1) > 0.08
-      ) {
-        return { speakerChanged: true };
+      // Even an unchanged speaker can cross the threshold on an
+      // isolated vowel mix. Use the median formant-spacing estimate in
+      // the same three voiced seconds as the pitch test. Recognition
+      // errors in the decoded phones do not enter either estimate.
+      if (Number.isFinite(tractLength)) {
+        tractReadings.push({ voiced, tractLength });
+        tractReadings = tractReadings.filter((row) => row.voiced > voiced - 3);
+        const median = quantile(tractReadings.map((row) => row.tractLength));
+        profile?.(
+          `Speaker tracking at ${time}s, tract ${voice.head.vocalTractLength} to ${tractLength} cm, median ${median} cm`
+        );
+        if (
+          pitch.length >= 300 &&
+          Math.abs(median / voice.head.vocalTractLength - 1) > 0.08
+        ) {
+          return { speakerChanged: true };
+        }
       }
       recentDistances.push({ time, distance });
       recentDistances = recentDistances.filter(

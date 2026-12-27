@@ -40,6 +40,8 @@ export interface VoiceSessionOptions {
   maxIterations?: number;
   halfLife?: number;
   driftFactor?: number;
+  /** Optional stage timings and speaker-tracking diagnostics. */
+  profile?: (stage: string, milliseconds?: number) => void;
   /** Schedule incremental work. Live decoding supports 16 kHz and 8 kHz low/auto. */
   realtime?: boolean;
   backgroundShare?: number;
