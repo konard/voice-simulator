@@ -136,6 +136,40 @@ at 6.5, 4.5 and 7.0 seconds and all finished stable. The regression in
 [voice-session.test.js](../../tests/voice-session.test.js) also checks
 that a sustained pitch shift still triggers refinement.
 
+The [repeat on one core](https://github.com/konard/voice-simulator/actions/runs/52141731638)
+at `7b2caec9` used `suite=lowest` and `lowest-row=session` in
+`heavy.yml`. All six sessions finished stable. Peak RSS was 125.08 MB
+for JS and 127.50 MB for Rust. Recorded times in `lowest-settings.json`
+are seconds of input until first stability.
+
+| Engine | Male | Female | Child | CPU seconds per audio second |
+| --- | ---: | ---: | ---: | ---: |
+| JS | 6.52 | 4.54 | 7.02 | 0.1158 |
+| Rust | 6.52 | 4.52 | 7.00 | 0.1077 |
+
+### Controlled modes (#194 and #198)
+
+The [82-render table](issue-83-modes.md) measures each tune, accent
+and expression preset along with stress, tones, voice qualities and
+changes in effort. The last column records the returned marks, including
+incorrect and missing ones. It uses known alignment. For example, the
+echo question returned the ordinary yes/no mark. The listener returned
+no name for the tender or confident examples. Recognition of a broad
+sentence type cannot distinguish every intonation preset.
+
+Run `node --test --test-concurrency=1 tests/recognition-{mode-integration,modes,prosody}.test.js`.
+The Mandarin tone test recovered 140/150 at both minimal and 8 kHz.
+Stress was correct on 75/80 English and 74/80 Russian words. The
+sentence-type test recovered all 78 tested marks across four languages.
+These controls use synthetic speech. Run
+`node experiments/issue-83-ramps.mjs` to compare an effort ramp
+against a step and a neutral control. The male pitch reached its
+four-semitone floor with three words left and the linear rule missed
+the diminuendo. Comparing against the bounded pitch rule with an
+independent level check recovered both directions in all three voices.
+Neither control produced a ramp. Some clips still produced extra
+phonation labels.
+
 ## Gap table
 
 The [published decisions](state-of-the-art.md) apply to the evaluation
@@ -146,7 +180,7 @@ A successful measurement alone cannot certify quality.
 | Issues | Evidence | Remaining limitation |
 | --- | --- | --- |
 | #192, #193, #213 | [Listening studies](listening/README.md) and [part B](state-of-the-art.md#part-b-listening-tests) include the four recording comparisons and paired naturalness decisions. | No screened responses. Recording similarity and superiority are undecided. |
-| #194, #198 | Run `node --test --test-concurrency=1 tests/{intonation,accents,effort,prosody,recognition-prosody,recognition-modes,recognition-mode-integration}.test.js`. [Pause probe](../../experiments/issue-83-breath.mjs) recovered 54/54 isolated sound names. The [real-recording run](https://github.com/konard/voice-simulator/actions/runs/46172293455) reported 55/100 correct arousal decisions, 10/100 emotion names and 1/24 false alarms on the golden set in `recognition-modes.md`. | Controlled modes and accents do not establish correct markup for every real speaking style. |
+| #194, #198 | [Controlled measurements](#controlled-modes-194-and-198). Run `node --test --test-concurrency=1 tests/{intonation,accents,effort,prosody,recognition-prosody,recognition-modes,recognition-mode-integration}.test.js`. [Pause probe](../../experiments/issue-83-breath.mjs) recovered 54/54 isolated sound names. The [real-recording run](https://github.com/konard/voice-simulator/actions/runs/46172293455) reported 55/100 correct arousal decisions, 10/100 emotion names and 1/24 false alarms on the golden set in `recognition-modes.md`. | Controlled modes and accents do not establish correct markup for every real speaking style. |
 | #195 | [Solver controls](#solver-controls-195) and [boundary tests](../../tests/surface-losses.test.js). | Functional effects measured. Physical accuracy against human pressure measurements remains unknown. |
 | #196, #199 | [Timed syllable checks](#syllable-alignment-196-and-199) and Chromium comparisons. | Correct for the measured display intervals. True acoustic boundaries lack independent labels. |
 | #197, #214, #215 | [Part C](state-of-the-art.md#part-c-recognition-accuracy) covers PER, syllable errors, WER, CER and language ID. The pinned digital tests returned timed output on 288/288 clips and 140/144 switched pairs. They identified 124 single clips and zero pairs correctly. | Physical microphone coverage remains open. Mixed language and FLEURS accuracy miss their targets. |
