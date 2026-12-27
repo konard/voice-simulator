@@ -252,6 +252,8 @@ function usage() {
     '      --box-absorption <0-1>  Wall absorption of the box (default 0.2)',
     '      --ipa             Treat <text> as IPA',
     '      --transcript <t>  What the recording says (closer match)',
+    '      match accepts --head or --voice as the initial geometry and',
+    '      --tier for each candidate render (3D may take much longer).',
     '      --iterations <n>  Fit rounds of 10 renders (default 4, max 12)',
     '      --seconds <s>     Audio per benchmark measurement (default 0.3)',
     '      --repeats <n>     Benchmark measurements per tier, median (default 5)',
@@ -923,6 +925,8 @@ const COMMANDS = {
     const { matchVoice } = await import('../src/analysis/voice-match.js');
     const { samples, sampleRate } = decodeAudio(readFileSync(file));
     const result = matchVoice(samples, sampleRate, {
+      initialHead: values.head || values.voice ? resolveHead(values) : undefined,
+      renderTier: values.tier,
       preset: values.preset,
       transcript: values.transcript,
       lang: values.lang,

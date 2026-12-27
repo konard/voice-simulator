@@ -3779,6 +3779,10 @@ export declare function analyzeVoice(
   }
 ): VoiceFeatures;
 export interface VoiceMatchOptions {
+  /** Retain supplied geometry where speech offers no estimate. */
+  initialHead?: Partial<HeadConfig>;
+  /** Optional synthesis tier for each candidate. 3D tiers can be slow. */
+  renderTier?: string | number;
   /** Restrict the nearest-preset label to one preset. */
   preset?: HeadPresetName;
   /** Rounds of ten renders (default 4, at most 12). */

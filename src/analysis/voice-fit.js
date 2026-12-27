@@ -4,7 +4,7 @@ import {
   HEAD_PRESETS,
   presetHeadConfig,
 } from '../head-config.js';
-import { synthesizeWithStorage } from '../synthesize.js';
+import { getAudioTier, synthesizeWithStorage } from '../synthesize.js';
 import { resample, resampleWithStorage } from '../audio/resample.js';
 import { sampleStorage } from '../audio/sample-storage.js';
 import { sliceVoiceSamples } from './voice-features.js';
@@ -52,6 +52,7 @@ const unit = (key, x) =>
 const physical = (key, x) =>
   definition(key).min + x * (definition(key).max - definition(key).min);
 function optionsFor(options, sampleRate) {
+  getAudioTier(options.renderTier);
   const telephone = sampleRate === 8000 && !options?.transcript;
   const o = {
     refine: true,
@@ -143,9 +144,11 @@ function createEvaluator(state, samples, sampleRate, o, theta0, context) {
       {
         head: candidate,
         seed: o.seed,
-        ...(o.telephone
-          ? { tier: 'telephone' }
-          : { sampleRate: 16000, solver: 'waveguide' }),
+        ...(o.renderTier != null
+          ? { tier: o.renderTier }
+          : o.telephone
+            ? { tier: 'telephone' }
+            : { sampleRate: 16000, solver: 'waveguide' }),
         lang: o.transcript ? (o.language ?? o.lang) : 'en',
         ipa: o.transcript ? o.ipa : false,
         engine: o.engine,
