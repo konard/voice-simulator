@@ -13,7 +13,11 @@ large screens. **Reset layout** restores the default. The layout record in
 local storage contains only the order and two switches. Its order drives
 the React panels and a Links Notation navigation document rendered by
 [`@link-foundation/ui`](https://github.com/link-foundation/ui).
-The app installs the library via npm and uses its React adapter.
+The app installs version 1.0.0 via npm and uses its React adapter. The
+Chromium check in `scripts/check-app-copy.mjs` opens each panel, changes
+both layout options, moves Portrait to the front and reloads the page.
+It checks the saved layout at 1366, 768 and 320 CSS pixels before
+restoring the defaults.
 
 In **Portrait**, start with a front-facing photograph or a self-contained
 3D model. **Fit an airway scan** accepts a local binary STL or the

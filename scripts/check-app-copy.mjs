@@ -9,6 +9,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import { HEAD_PARAMETERS } from '../src/head-config.js';
 import { encodeWav } from '../src/audio/wav.js';
+import {
+  DEFAULT_LAYOUT,
+  WORKSPACE_LABELS,
+} from '../examples/universal-app/src/components/workspace-settings.js';
 import { strings } from '../examples/universal-app/src/i18n.js';
 import { copyFixture } from '../tests/helpers/copy-app-fixture.js';
 import { createStaticServer } from './example-app-static.mjs';
@@ -107,6 +111,55 @@ function observeTasks(diagnostics) {
   };
 }
 
+// Exercise the installed React adapter outside the timed capture. A valid
+// navigation document alone does not guarantee that the buttons emit actions.
+export async function checkWorkspace(page) {
+  const labels = WORKSPACE_LABELS.en;
+  const nav = page.getByRole('navigation', { name: labels.navigation });
+  const button = (root, name) =>
+    root.getByRole('button', { name, exact: true });
+  for (const id of DEFAULT_LAYOUT.order) {
+    await button(nav, labels[id]).click();
+    assert.equal(
+      await page.locator(':focus').getAttribute('id'),
+      `workspace-${id}`
+    );
+  }
+  const dialog = page.getByRole('dialog', { name: labels.settings });
+  await button(nav, labels.settings).click();
+  await dialog.getByLabel(labels.compact).check();
+  await dialog.getByLabel(labels.right).check();
+  await button(dialog, `${labels.up} · ${labels.face}`).click();
+  await button(dialog, labels.close).click();
+  await page.reload();
+  await page.locator('.studio.compact .workspace.right').waitFor();
+  for (const width of [1366, 768, 320]) {
+    await page.setViewportSize({ width, height: 810 });
+    const first = nav.getByRole('button').first();
+    assert.equal(await first.innerText(), labels.face);
+    await first.click();
+    assert.equal(
+      await page.locator(':focus').getAttribute('id'),
+      'workspace-face'
+    );
+    const scrollWidth = await page
+      .locator('html')
+      .evaluate((root) => root.scrollWidth);
+    assert.ok(
+      scrollWidth <= width,
+      `Workspace width ${scrollWidth} exceeds ${width}px`
+    );
+  }
+  await button(nav, labels.settings).click();
+  await button(dialog, labels.reset).click();
+  await button(dialog, labels.close).click();
+  assert.equal(await nav.getByRole('button').first().innerText(), labels.speak);
+  assert.equal(
+    await page.locator('.studio.compact, .workspace.right').count(),
+    0
+  );
+}
+
 async function checkRate(browser, url, rate, screenshot) {
   const context = await browser.newContext({
     locale: 'en-US',
@@ -141,12 +194,13 @@ async function checkRate(browser, url, rate, screenshot) {
     await start.scrollIntoViewIfNeeded();
 
     const requests = [];
-    context.on('request', (request) => {
+    const recordRequest = (request) => {
       const url = request.url();
       if (/^https?:/.test(url)) {
         requests.push(url);
       }
-    });
+    };
+    context.on('request', recordRequest);
 
     const profile = process.env.COPY_PROFILE;
     if (profile) {
@@ -221,6 +275,10 @@ async function checkRate(browser, url, rate, screenshot) {
       assert.equal(await rows.count(), HEAD_PARAMETERS.length);
       await toggle.uncheck();
       assert.equal(await rows.count(), 5);
+    }
+    if (rate === 1) {
+      context.off('request', recordRequest);
+      await checkWorkspace(page);
     }
     return result;
   } finally {
