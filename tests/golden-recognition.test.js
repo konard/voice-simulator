@@ -1,5 +1,9 @@
 /** Regression checks for issue 83's supplementary recognition measures. Unlicense. */
 import { expect, it } from 'test-anywhere';
+import {
+  buildReport,
+  goalStatus,
+} from '../scripts/state-of-the-art-report.mjs';
 import { errorRate, syllabifyIpa } from '../src/index.js';
 import {
   measureErrors,
@@ -46,4 +50,52 @@ it('requires timed IPA and a separate strict language majority on each side of a
     identified: true,
     complete: false,
   });
+});
+
+it('keeps absent and duplicate language cells from certifying the table', () => {
+  const count = { total: 5, edits: 2 };
+  const observation = { complete: true, identified: false };
+  const golden = { command: 'measure', commit: 'abc', rows: [], switches: [] };
+  const languages = ['en', 'ru', 'hi', 'zh'];
+  const settings = [8000, 16000].flatMap((sampleRate) =>
+    ['low', 'medium', 'high'].flatMap((level) =>
+      ['batch', 'stream'].map((input) => ({ sampleRate, level, input }))
+    )
+  );
+  for (const setting of settings) {
+    for (const lang of languages) {
+      for (let n = 1; n <= 6; n++) {
+        golden.rows.push({
+          ...setting,
+          ...observation,
+          lang,
+          id: `${lang}-0${n}`,
+          per: count,
+          ser: count,
+          wer: lang === 'zh' ? null : count,
+          cer: count,
+        });
+      }
+      for (const next of languages.filter((code) => code !== lang)) {
+        golden.switches.push({
+          ...setting,
+          ...observation,
+          pair: [`${lang}-01`, `${next}-01`],
+        });
+      }
+    }
+  }
+  const build = () => buildReport({ commit: 'abc', recognitionGolden: golden });
+  const { data, markdown } = build();
+  expect(data.recognitionGolden.rows.length).toBe(48);
+  expect(data.recognitionGolden.rows[0].ser).toBe(0.4);
+  expect(markdown).toContain('0/12');
+  expect(goalStatus('listening-errors', data)).toBe('met');
+  expect(goalStatus('listening-output', data)).toBe('not measured');
+  golden.rows.pop();
+  expect(goalStatus('listening-errors', build().data)).toBe('not measured');
+  golden.rows.push(golden.rows[0]);
+  expect(build).toThrow(/duplicate/u);
+  golden.commit = 'other';
+  expect(build().data.recognitionGolden).toBeUndefined();
 });

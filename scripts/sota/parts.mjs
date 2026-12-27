@@ -258,6 +258,87 @@ export function studyTables(study) {
   return lines.filter(Boolean).join('\n\n');
 }
 
+function speakerTables(data) {
+  const { speakers, synthetic } = data.speakers ?? {};
+  if (!speakers?.length || !synthetic?.length) {
+    return [];
+  }
+  const rate = ({ edits, total }) => percent(edits / total);
+  const movement = synthetic.map(
+    ({ id, errors, offsets, movement, fitted }) => [
+      id,
+      fixed(errors.vocalTractLength),
+      fixed(errors.pitch),
+      fixed(errors.tenseness),
+      fixed(errors.breathiness),
+      fixed(errors.speechRate),
+      offsets
+        .map(
+          ({ ipa, name, expected, measured }) =>
+            `${ipa} ${name} ${fixed(measured - expected)}`
+        )
+        .join(', '),
+      movement.count,
+      fixed(movement.rmse.height),
+      fixed(movement.rmse.backness),
+      rate(fitted.per),
+    ]
+  );
+  const held = speakers.flatMap(({ training, passes, converged, held }) =>
+    held.map((row) => [
+      training,
+      row.id,
+      passes.length,
+      converged ? 'yes' : 'no',
+      fixed(passes[0]?.distance),
+      fixed(passes.at(-1)?.distance),
+      fixed(row.mcd),
+      fixed(row.lsd),
+      rate(row.generic.per),
+      rate(row.fitted.per),
+      rate(row.fitted.wer ?? row.fitted.cer),
+    ])
+  );
+  return [
+    '### Held-out speech and movement',
+    provenance(data.provenance.speakers),
+    'Fit each synthetic voice on one English passage with three nonzero vowel offsets. Signed errors are fitted minus original. An omitted offset has value zero. Invert another sentence with the fitted head and a 5,000-entry codebook. Tongue RMSE is relative to the channel range over periodic speech frames. The JSON includes all twelve channels. Phone error uses the medium recognizer and the fitted voice.',
+    table(
+      [
+        'Voice',
+        'Tract (cm)',
+        'Pitch (Hz)',
+        'Tenseness',
+        'Breathiness',
+        'Rate',
+        'Offset errors',
+        'Frames',
+        'Height RMSE',
+        'Backness RMSE',
+        'PER',
+      ],
+      movement
+    ),
+    'For each speaker with multiple golden recordings, fit only the first clip in manifest order. Use a 0.5 s minimum of voiced input. Render the other texts at minimal quality. Recognize their original audio at medium with and without the fitted voice, given the language. All runs use JavaScript. WER uses words except for Mandarin, which uses characters. Pass counts and feature distances refer to the fitting clip. A change in feature distance does not imply a change in recognition accuracy.',
+    table(
+      [
+        'Fit',
+        'Held out',
+        'Passes',
+        'Stable',
+        'First distance',
+        'Last distance',
+        'MCD (dB)',
+        'LSD (dB)',
+        'Generic PER',
+        'Fitted PER',
+        'Fitted WER or CER',
+      ],
+      held
+    ),
+  ];
+}
+
 export function listening(data) {
   const rules = [
     'Headphone listeners must complete a study before screening. Sentence naturalness and ABX also require native speakers. The minimum is 20 screened listeners per study, or more if the pilot calls for it. Underpowered studies cannot decide a goal.',
@@ -321,6 +402,7 @@ export function listening(data) {
       `Refinement reduced log-spectral distance for ${refinement.improved}/${refinement.total} golden recordings.`,
     session &&
       `The multi-pass session met the distance gate on ${session.passed}/${session.golden} golden recordings and converged for ${session.converged}/${session.synthetic} synthetic voices. It reported ${session.speakerChanges.length} speaker changes and used ${fixed(session.telephoneCpu)} CPU seconds on the telephone check.`,
+    ...speakerTables(data),
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -391,6 +473,42 @@ export function recognitionRows(...sources) {
   ];
 }
 
+function goldenTables(data) {
+  if (!data.recognitionGolden) {
+    return [
+      'Syllable error and mixed-language recording tests are **not measured**.',
+    ];
+  }
+  const { rows, switches } = data.recognitionGolden;
+  const columns = ['kHz', 'Level', 'Input'];
+  const scores = ['Timed output', 'Language ID'];
+  const settings = (row) => [row.sampleRate / 1000, row.level, row.input];
+  const successes = (row) =>
+    row.count
+      ? [`${row.outputs}/${row.count}`, `${row.right}/${row.count}`]
+      : [MISSING, MISSING];
+  return [
+    '### Golden recordings and constructed language switches',
+    provenance(data.provenance.recognitionGolden),
+    'Each cell uses the six [golden recordings](../../tests/fixtures/golden/manifest.json) of its language. Transcriptions are provisional. The JavaScript recognizer searches all four languages, either in one call or through the live interface in 20 ms chunks. The stream replays digital input without a physical microphone. Timed output requires text, language, IPA and timed syllables. Language ID uses the highest reported share.',
+    'PER, syllable error (SER), WER and CER pool edits over reference units. SER uses the supplied IPA with stress and tone. Mandarin uses character scoring. Rejections count as deletions. Insertions can take rates above 100%.',
+    table(
+      [...columns, 'Language', 'PER', 'SER', 'WER', 'CER', ...scores],
+      rows.map((row) => [
+        ...settings(row),
+        row.lang,
+        ...['per', 'ser', 'wer', 'cer'].map((key) => percent(row[key])),
+        ...successes(row),
+      ])
+    ),
+    'The first recording of each language is paired with the first of each other language in both orders, separated by half a second of silence. Both halves must return timed output. For language ID, each half needs a strict majority of words labelled with the correct language. Words are assigned by midpoint. These are constructed switches between speakers. Spontaneous code-switching remains unmeasured.',
+    table(
+      [...columns, ...scores],
+      switches.map((row) => [...settings(row), ...successes(row)])
+    ),
+  ];
+}
+
 export function recognition(data) {
   const entries = data.publishedReferences;
   const rows = data.recognitionRows;
@@ -436,6 +554,7 @@ export function recognition(data) {
       `FLEURS medium language identification across the four languages: ${data.recognition.fleursLanguage.right}/${data.recognition.fleursLanguage.length} (${percent(data.recognition.fleursLanguage.right / data.recognition.fleursLanguage.length)}).`,
     data.recognition?.aishell?.length &&
       `AISHELL-3 Mandarin tone error: ${data.recognition.aishell.errors}/${data.recognition.aishell.length} (${percent(data.recognition.aishell.errors / data.recognition.aishell.length)}).`,
+    ...goldenTables(data),
     '### Published numbers',
     entries.length
       ? table(

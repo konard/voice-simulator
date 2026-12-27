@@ -238,12 +238,53 @@ function copyStability(data) {
     : certified(data, 'session', 'quality', 'stable');
 }
 
+function copyInversion(data) {
+  const controls = data.speakers?.synthetic;
+  if (
+    !controls?.length ||
+    !controls.every(
+      (row) =>
+        row.movement?.count > 0 &&
+        finite(row.movement.rmse?.height) &&
+        finite(row.movement.rmse?.backness) &&
+        row.fitted?.per?.total > 0 &&
+        finite(row.fitted.per.edits)
+    )
+  ) {
+    return decision();
+  }
+  const average = (key) =>
+    fixed(
+      controls.reduce((sum, row) => sum + row.movement.rmse[key], 0) /
+        controls.length
+    );
+  const per = controls.map((row) => row.fitted.per);
+  const edits = counted(per, 'edits');
+  return decision(
+    edits > 0 ? NOT_MET : MISSING,
+    `Mean height/backness RMSE ${average('height')}/${average('backness')} over ${controls.length} synthetic voices. ${edits} phone edits on ${counted(per, 'total')} held-out phones`
+  );
+}
+
 function copyTrack(data) {
   const changes = data.copyStages?.session?.speakerChanges;
+  const rows = data.speakers?.speakers?.flatMap((speaker) => speaker.held);
+  const detail = rows?.length
+    ? `. Fitted PER ${percent(
+        counted(
+          rows.map((row) => row.fitted.per),
+          'edits'
+        ) /
+          counted(
+            rows.map((row) => row.fitted.per),
+            'total'
+          )
+      )} on ${rows.length} held-out recordings`
+    : '';
   return changes && !changes.some((time) => time >= 12 && time <= 16)
     ? decision(
         NOT_MET,
-        `${changes.length} speaker changes detected. Expected one at 12–16 s`
+        `${changes.length} speaker changes detected. Expected one at 12–16 s${detail}`
       )
     : decision();
 }
@@ -289,15 +330,57 @@ function recognition(data) {
   );
 }
 
+function counted(rows, field) {
+  return rows.reduce((sum, row) => sum + row[field], 0);
+}
+
+function completeRows(rows) {
+  return rows.every((row) => row.count === row.expected);
+}
+
+function timedOutput(data) {
+  if (!data.recognitionGolden) {
+    return recognition(data);
+  }
+  const { rows, switches } = data.recognitionGolden;
+  const checks = [...rows, ...switches];
+  const total = counted(checks, 'count');
+  const complete = counted(checks, 'outputs');
+  if (!total) {
+    return recognition(data);
+  }
+  return decision(
+    complete < total ? NOT_MET : MISSING,
+    `${complete}/${total} timed outputs on digital recordings and streams. Physical microphone unmeasured`
+  );
+}
+
+function errorRates(data) {
+  const rows = data.recognitionGolden?.rows;
+  if (!rows || !completeRows(rows)) {
+    return recognition(data);
+  }
+  return decision(
+    MET,
+    `${counted(rows, 'count')} scored recordings across ${rows.length} language, level, input and rate combinations at 8 and 16 kHz`
+  );
+}
+
 function recognitionLanguages(data) {
   const summary = data.recognition?.fleursLanguage;
+  const mixed = data.recognitionGolden?.switches;
+  const measured =
+    mixed && completeRows(mixed) && completeRows(data.recognitionGolden.rows);
+  const evidence = measured
+    ? `${counted(mixed, 'right')}/${counted(mixed, 'count')} constructed switches correctly identified`
+    : 'Mixed speech not measured';
   if (!summary?.length) {
-    return recognition(data);
+    return measured ? decision(MET, evidence) : recognition(data);
   }
   const fraction = summary.right / summary.length;
   return decision(
-    fraction < 0.5 ? NOT_MET : MISSING,
-    `FLEURS medium ${summary.right}/${summary.length} (${percent(fraction)}). Benchmark floor 50%. Mixed speech not measured`
+    fraction < 0.5 ? NOT_MET : measured ? MET : MISSING,
+    `FLEURS medium ${summary.right}/${summary.length} (${percent(fraction)}). Benchmark floor 50%. ${evidence}`
   );
 }
 
@@ -319,7 +402,7 @@ function speed({ performance = {}, app = {}, device = {} }) {
     performance.runner === device.runner;
   const measured = [firstSound, cpuSeconds, longestSlice].every(finite);
   const coverage =
-    tiers.size === 9 && measured && sameRun
+    AUDIO_TIERS.every(({ name }) => tiers.has(name)) && measured && sameRun
       ? 'one device class'
       : 'incomplete same-runner measurements';
   return decision(
@@ -397,7 +480,7 @@ export const GOALS = [
     'Return timed IPA, language and text from recordings or a microphone',
     'Verify all three outputs on recordings and live input, including mixed language',
     'c',
-    recognition,
+    timedOutput,
   ],
   [
     'listening-modes',
@@ -432,7 +515,7 @@ export const GOALS = [
     'Invert the fitted voice to recover movements and phonemes',
     'Measure movement and phoneme errors with a fitted voice',
     'b',
-    copy,
+    copyInversion,
   ],
   [
     'copy-stability',
@@ -553,7 +636,7 @@ export const GOALS = [
     'Measure phoneme, syllable, word and character error rates',
     'Publish rates by language and audio setting, including 8 kHz',
     'c',
-    recognition,
+    errorRates,
   ],
   [
     'listening-language',

@@ -33,6 +33,21 @@ describe('published evaluation', () => {
     );
   });
 
+  it('covers the full recording matrix and separates speaker fitting from scoring', () => {
+    const { rows, switches } = report.recognitionGolden;
+    expect(rows.length).toBe(48);
+    expect(switches.length).toBe(12);
+    expect(rows.every((row) => row.count === 6)).toBe(true);
+    expect(switches.every((row) => row.count === 12)).toBe(true);
+    const { speakers, synthetic } = report.speakers;
+    expect(synthetic.length).toBe(3);
+    expect(speakers.length).toBe(5);
+    const fitted = new Set(speakers.map((speaker) => speaker.training));
+    const held = speakers.flatMap((speaker) => speaker.held);
+    expect(new Set(held.map((row) => row.id)).size).toBe(14);
+    expect(held.every((row) => !fitted.has(row.id))).toBe(true);
+  });
+
   it('links the same open questions from Markdown, JSON and README', () => {
     const markdown = read('state-of-the-art.md');
     const readme = readFileSync('README.md', 'utf8').split(

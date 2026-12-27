@@ -6,7 +6,7 @@ Evaluation commit on `main`: `2089515a42880ea7f6fdc66c2d395bd3dd630e4d`. Render 
 
 Build the report with `node scripts/state-of-the-art-report.mjs --heavy reports/heavy`. Local study definitions and the publication procedure are in [Listening studies](listening/README.md).
 
-Heavy checks on the evaluation commit: [all](https://github.com/konard/voice-simulator/actions/runs/46172293455), [recognition](https://github.com/konard/voice-simulator/actions/runs/46172295707), [app](https://github.com/konard/voice-simulator/actions/runs/46172298063), [quality](https://github.com/konard/voice-simulator/actions/runs/46172401446), [performance](https://github.com/konard/voice-simulator/actions/runs/46172404155), [copy](https://github.com/konard/voice-simulator/actions/runs/46172406787), [8 kHz recognition](https://github.com/konard/voice-simulator/actions/runs/46174363200), [detailed quality](https://github.com/konard/voice-simulator/actions/runs/52128002659), [same-runner speed](https://github.com/konard/voice-simulator/actions/runs/46173728547).
+Heavy checks on the evaluation commit: [all](https://github.com/konard/voice-simulator/actions/runs/46172293455), [recognition](https://github.com/konard/voice-simulator/actions/runs/46172295707), [golden recognition](https://github.com/konard/voice-simulator/actions/runs/52134428267), [app](https://github.com/konard/voice-simulator/actions/runs/46172298063), [quality](https://github.com/konard/voice-simulator/actions/runs/46172401446), [performance](https://github.com/konard/voice-simulator/actions/runs/46172404155), [copy](https://github.com/konard/voice-simulator/actions/runs/46172406787), [held-out speakers](https://github.com/konard/voice-simulator/actions/runs/52136384288), [8 kHz recognition](https://github.com/konard/voice-simulator/actions/runs/46174363200), [detailed quality](https://github.com/konard/voice-simulator/actions/runs/52128002659), [same-runner speed](https://github.com/konard/voice-simulator/actions/runs/46173728547).
 
 ## Part A. Objective quality
 
@@ -267,6 +267,37 @@ Refinement reduced log-spectral distance for 19/24 golden recordings.
 
 The multi-pass session met the distance gate on 0/24 golden recordings and converged for 0/4 synthetic voices. It reported 0 speaker changes and used 1.221 CPU seconds on the telephone check.
 
+### Held-out speech and movement
+
+Commit `2089515a42880ea7f6fdc66c2d395bd3dd630e4d`. CPU AMD EPYC 7763 64-Core Processor. Command `node experiments/issue-83-evaluation.mjs --mode speakers`.
+
+Fit each synthetic voice on one English passage with three nonzero vowel offsets. Signed errors are fitted minus original. An omitted offset has value zero. Invert another sentence with the fitted head and a 5,000-entry codebook. Tongue RMSE is relative to the channel range over periodic speech frames. The JSON includes all twelve channels. Phone error uses the medium recognizer and the fitted voice.
+
+| Voice | Tract (cm) | Pitch (Hz) | Tenseness | Breathiness | Rate | Offset errors | Frames | Height RMSE | Backness RMSE | PER |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| male | -1.354 | 7.992 | 0.033 | -0.14 | 0.049 | æ height -0.09, æ rounding -0.06, i backness 0.08 | 400 | 0.234 | 0.328 | 25% |
+| female | -1.058 | 18.432 | 0.183 | 0.205 | 0.553 | æ height -0.09, æ rounding -0.06, i backness 0.08 | 400 | 0.271 | 0.274 | 30% |
+| child | 1.676 | 24.141 | 0.183 | 0.19 | 0.407 | æ height -0.09, æ rounding -0.06, i backness 0.08 | 425 | 0.29 | 0.401 | 15% |
+
+For each speaker with multiple golden recordings, fit only the first clip in manifest order. Use a 0.5 s minimum of voiced input. Render the other texts at minimal quality. Recognize their original audio at medium with and without the fitted voice, given the language. All runs use JavaScript. WER uses words except for Mandarin, which uses characters. Pass counts and feature distances refer to the fitting clip. A change in feature distance does not imply a change in recognition accuracy.
+
+| Fit | Held out | Passes | Stable | First distance | Last distance | MCD (dB) | LSD (dB) | Generic PER | Fitted PER | Fitted WER or CER |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| en-03 | en-04 | 4 | no | 4.811 | 4.811 | 61.619 | 12.549 | 84.6% | 84.6% | 109.1% |
+| ru-01 | ru-02 | 15 | no | 2.942 | 2.942 | 60.219 | 11.486 | 72% | 72% | 166.7% |
+| ru-01 | ru-03 | 15 | no | 2.942 | 2.942 | 62.481 | 11.749 | 85.7% | 85.7% | 133.3% |
+| ru-05 | ru-06 | 4 | no | 4.309 | 4.309 | 65.686 | 11.457 | 81.3% | 81.3% | 154.5% |
+| hi-01 | hi-02 | 15 | no | 2.755 | 2.755 | 62.26 | 10.195 | 68.4% | 68.4% | 100% |
+| hi-01 | hi-03 | 15 | no | 2.755 | 2.755 | 70.78 | 10.739 | 67.4% | 67.4% | 100% |
+| hi-01 | hi-04 | 15 | no | 2.755 | 2.755 | 63.9 | 10.504 | 65.6% | 65.6% | 100% |
+| hi-01 | hi-05 | 15 | no | 2.755 | 2.755 | 57.097 | 9.3 | 63.3% | 63.3% | 122.2% |
+| hi-01 | hi-06 | 15 | no | 2.755 | 2.755 | 58.958 | 10.361 | 81.8% | 81.8% | 100% |
+| zh-01 | zh-02 | 15 | no | 4.572 | 4.572 | 59.04 | 8.46 | 84% | 84% | 100% |
+| zh-01 | zh-03 | 15 | no | 4.572 | 4.572 | 63.324 | 9.468 | 63.3% | 63.3% | 91.7% |
+| zh-01 | zh-04 | 15 | no | 4.572 | 4.572 | 59.989 | 9.715 | 72.7% | 72.7% | 100% |
+| zh-01 | zh-05 | 15 | no | 4.572 | 4.572 | 60.87 | 10.286 | 62.5% | 62.5% | 100% |
+| zh-01 | zh-06 | 15 | no | 4.572 | 4.572 | 59.782 | 8.564 | 69.2% | 69.2% | 100% |
+
 ## Part C. Recognition accuracy
 
 Commit `2089515a42880ea7f6fdc66c2d395bd3dd630e4d`. Command `node scripts/run-heavy.mjs --suite recognition`.
@@ -307,6 +338,82 @@ Commit `2089515a42880ea7f6fdc66c2d395bd3dd630e4d`. CPU Intel(R) Xeon(R) 6975P-C.
 FLEURS medium language identification across the four languages: 25/87 (28.7%).
 
 AISHELL-3 Mandarin tone error: 149/6088 (2.4%).
+
+### Golden recordings and constructed language switches
+
+Commit `2089515a42880ea7f6fdc66c2d395bd3dd630e4d`. CPU INTEL(R) XEON(R) PLATINUM 8573C. Command `node experiments/issue-83-evaluation.mjs --mode recognition-golden`.
+
+Each cell uses the six [golden recordings](../../tests/fixtures/golden/manifest.json) of its language. Transcriptions are provisional. The JavaScript recognizer searches all four languages, either in one call or through the live interface in 20 ms chunks. The stream replays digital input without a physical microphone. Timed output requires text, language, IPA and timed syllables. Language ID uses the highest reported share.
+
+PER, syllable error (SER), WER and CER pool edits over reference units. SER uses the supplied IPA with stress and tone. Mandarin uses character scoring. Rejections count as deletions. Insertions can take rates above 100%.
+
+| kHz | Level | Input | Language | PER | SER | WER | CER | Timed output | Language ID |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 8 | low | batch | en | 85.4% | 101.1% | 110.8% | 88% | 6/6 | 4/6 |
+| 8 | low | batch | ru | 85.9% | 98% | 125.9% | 93.4% | 6/6 | 2/6 |
+| 8 | low | batch | hi | 84.7% | 95.4% | 108.1% | 99.1% | 6/6 | 3/6 |
+| 8 | low | batch | zh | 87.2% | 100% | — | 266.7% | 6/6 | 0/6 |
+| 8 | low | stream | en | 84.6% | 98.9% | 103.1% | 82.7% | 6/6 | 5/6 |
+| 8 | low | stream | ru | 83.7% | 99% | 109.3% | 87.3% | 6/6 | 3/6 |
+| 8 | low | stream | hi | 84.3% | 96.3% | 98.4% | 94.3% | 6/6 | 3/6 |
+| 8 | low | stream | zh | 84.4% | 101.4% | — | 241.7% | 6/6 | 0/6 |
+| 8 | medium | batch | en | 82.9% | 101.1% | 104.6% | 81.3% | 6/6 | 5/6 |
+| 8 | medium | batch | ru | 81.5% | 99% | 114.8% | 86.8% | 6/6 | 3/6 |
+| 8 | medium | batch | hi | 86.4% | 97.2% | 100% | 98.2% | 6/6 | 2/6 |
+| 8 | medium | batch | zh | 86% | 100% | — | 262.5% | 6/6 | 0/6 |
+| 8 | medium | stream | en | 84.6% | 98.9% | 103.1% | 82.7% | 6/6 | 5/6 |
+| 8 | medium | stream | ru | 83.7% | 99% | 109.3% | 87.3% | 6/6 | 3/6 |
+| 8 | medium | stream | hi | 84.3% | 96.3% | 98.4% | 94.3% | 6/6 | 3/6 |
+| 8 | medium | stream | zh | 86% | 101.4% | — | 240.3% | 6/6 | 0/6 |
+| 8 | high | batch | en | 82.9% | 101.1% | 104.6% | 81.3% | 6/6 | 5/6 |
+| 8 | high | batch | ru | 81.5% | 99% | 114.8% | 86.8% | 6/6 | 3/6 |
+| 8 | high | batch | hi | 86.4% | 97.2% | 100% | 98.2% | 6/6 | 2/6 |
+| 8 | high | batch | zh | 86% | 100% | — | 262.5% | 6/6 | 0/6 |
+| 8 | high | stream | en | 84.6% | 98.9% | 103.1% | 82.7% | 6/6 | 5/6 |
+| 8 | high | stream | ru | 83.7% | 99% | 109.3% | 87.3% | 6/6 | 3/6 |
+| 8 | high | stream | hi | 84.3% | 96.3% | 98.4% | 94.3% | 6/6 | 3/6 |
+| 8 | high | stream | zh | 86% | 101.4% | — | 240.3% | 6/6 | 0/6 |
+| 16 | low | batch | en | 85.4% | 101.1% | 110.8% | 88% | 6/6 | 4/6 |
+| 16 | low | batch | ru | 85.9% | 98% | 125.9% | 93.4% | 6/6 | 2/6 |
+| 16 | low | batch | hi | 84.7% | 95.4% | 108.1% | 99.1% | 6/6 | 3/6 |
+| 16 | low | batch | zh | 87.2% | 100% | — | 266.7% | 6/6 | 0/6 |
+| 16 | low | stream | en | 84.6% | 98.9% | 103.1% | 82.7% | 6/6 | 5/6 |
+| 16 | low | stream | ru | 83.7% | 99% | 109.3% | 87.3% | 6/6 | 3/6 |
+| 16 | low | stream | hi | 84.3% | 96.3% | 98.4% | 94.3% | 6/6 | 3/6 |
+| 16 | low | stream | zh | 84.4% | 101.4% | — | 241.7% | 6/6 | 0/6 |
+| 16 | medium | batch | en | 82.9% | 101.1% | 104.6% | 81.7% | 6/6 | 5/6 |
+| 16 | medium | batch | ru | 81.5% | 99% | 114.8% | 86.8% | 6/6 | 3/6 |
+| 16 | medium | batch | hi | 86.4% | 97.2% | 100% | 98.2% | 6/6 | 2/6 |
+| 16 | medium | batch | zh | 85.5% | 100% | — | 265.3% | 6/6 | 0/6 |
+| 16 | medium | stream | en | 84.6% | 98.9% | 103.1% | 82.7% | 6/6 | 5/6 |
+| 16 | medium | stream | ru | 83.7% | 99% | 109.3% | 87.3% | 6/6 | 3/6 |
+| 16 | medium | stream | hi | 84.3% | 96.3% | 98.4% | 94.3% | 6/6 | 3/6 |
+| 16 | medium | stream | zh | 84.4% | 102.8% | — | 240.3% | 6/6 | 0/6 |
+| 16 | high | batch | en | 82.9% | 101.1% | 104.6% | 81.7% | 6/6 | 5/6 |
+| 16 | high | batch | ru | 81.5% | 99% | 114.8% | 86.8% | 6/6 | 3/6 |
+| 16 | high | batch | hi | 86.4% | 97.2% | 100% | 98.2% | 6/6 | 2/6 |
+| 16 | high | batch | zh | 85.5% | 100% | — | 265.3% | 6/6 | 0/6 |
+| 16 | high | stream | en | 84.6% | 98.9% | 103.1% | 82.7% | 6/6 | 5/6 |
+| 16 | high | stream | ru | 83.7% | 99% | 109.3% | 87.3% | 6/6 | 3/6 |
+| 16 | high | stream | hi | 84.3% | 96.3% | 98.4% | 94.3% | 6/6 | 3/6 |
+| 16 | high | stream | zh | 84.4% | 102.8% | — | 240.3% | 6/6 | 0/6 |
+
+The first recording of each language is paired with the first of each other language in both orders, separated by half a second of silence. Both halves must return timed output. For language ID, each half needs a strict majority of words labelled with the correct language. Words are assigned by midpoint. These are constructed switches between speakers. Spontaneous code-switching remains unmeasured.
+
+| kHz | Level | Input | Timed output | Language ID |
+| --- | --- | --- | --- | --- |
+| 8 | low | batch | 10/12 | 0/12 |
+| 8 | low | stream | 12/12 | 0/12 |
+| 8 | medium | batch | 12/12 | 0/12 |
+| 8 | medium | stream | 12/12 | 0/12 |
+| 8 | high | batch | 12/12 | 0/12 |
+| 8 | high | stream | 12/12 | 0/12 |
+| 16 | low | batch | 10/12 | 0/12 |
+| 16 | low | stream | 12/12 | 0/12 |
+| 16 | medium | batch | 12/12 | 0/12 |
+| 16 | medium | stream | 12/12 | 0/12 |
+| 16 | high | batch | 12/12 | 0/12 |
+| 16 | high | stream | 12/12 | 0/12 |
 
 ### Published numbers
 
@@ -444,14 +551,14 @@ The app, device benchmark and evaluation RTF came from runner `46173728547-1`.
 | Produce every common speech mode | not measured. [Part A](#part-a-objective-quality) | not measured | [Issue #194](https://github.com/konard/voice-simulator/issues/194) |
 | Model the physical voice source and tract in 1D and 3D | not measured. [Part A](#part-a-objective-quality) | not measured | [Issue #195](https://github.com/konard/voice-simulator/issues/195) |
 | Highlight every syllable as it is spoken | not measured. [Part E](#part-e-speed) | not measured | [Issue #196](https://github.com/konard/voice-simulator/issues/196) |
-| Return timed IPA, language and text from recordings or a microphone | 28 dataset/level rows with partial coverage. [Part C](#part-c-recognition-accuracy) | not measured | [Issue #197](https://github.com/konard/voice-simulator/issues/197) |
+| Return timed IPA, language and text from recordings or a microphone | 428/432 timed outputs on digital recordings and streams. Physical microphone unmeasured. [Part C](#part-c-recognition-accuracy) | not met | [Issue #197](https://github.com/konard/voice-simulator/issues/197) |
 | Recognise and mark the same modes the simulator produces | not measured. [Part D](#part-d-lowest-settings-matrix) | not measured | [Issue #198](https://github.com/konard/voice-simulator/issues/198) |
 | Highlight every syllable as it is recognised | not measured. [Part C](#part-c-recognition-accuracy) | not measured | [Issue #199](https://github.com/konard/voice-simulator/issues/199) |
 | Copy a voice in several mutually refining passes | 19/24 recordings improved in LSD. 0/24 met the distance gate. [Part B](#part-b-listening-tests) | not met | [Issue #200](https://github.com/konard/voice-simulator/issues/200) |
 | Fit the head, folds and articulation habits | no transcript median speechRate error 0.0924 (target <= 0.08). [Part B](#part-b-listening-tests) | not met | [Issue #201](https://github.com/konard/voice-simulator/issues/201) |
-| Invert the fitted voice to recover movements and phonemes | 48/48 copy rows missed a gate. [Part B](#part-b-listening-tests) | not met | [Issue #202](https://github.com/konard/voice-simulator/issues/202) |
+| Invert the fitted voice to recover movements and phonemes | Mean height/backness RMSE 0.265/0.334 over 3 synthetic voices. 14 phone edits on 60 held-out phones. [Part B](#part-b-listening-tests) | not met | [Issue #202](https://github.com/konard/voice-simulator/issues/202) |
 | Refine both estimates until stable | 0/4 synthetic sessions converged. [Part B](#part-b-listening-tests) | not met | [Issue #203](https://github.com/konard/voice-simulator/issues/203) |
-| Use the fitted voice for synthesis and follow the speaker | 0 speaker changes detected. Expected one at 12–16 s. [Part B](#part-b-listening-tests) | not met | [Issue #204](https://github.com/konard/voice-simulator/issues/204) |
+| Use the fitted voice for synthesis and follow the speaker | 0 speaker changes detected. Expected one at 12–16 s. Fitted PER 73.1% on 14 held-out recordings. [Part B](#part-b-listening-tests) | not met | [Issue #204](https://github.com/konard/voice-simulator/issues/204) |
 | Reproduce real words, timing, melody and voice quality | 48/48 copy rows missed a gate. [Part B](#part-b-listening-tests) | not met | [Issue #205](https://github.com/konard/voice-simulator/issues/205) |
 | Ship the Rust core in the browser, CLI and server | not measured. [Part E](#part-e-speed) | not measured | [Issue #206](https://github.com/konard/voice-simulator/issues/206) |
 | Keep a JavaScript reference and fallback | not measured. [Part E](#part-e-speed) | not measured | [Issue #207](https://github.com/konard/voice-simulator/issues/207) |
@@ -463,11 +570,11 @@ The app, device benchmark and evaluation RTF came from runner `46173728547-1`.
 | Measure intelligibility with people and the recogniser | 0/4 languages with a powered human test. [Part B](#part-b-listening-tests) | not measured | [Issue #212](https://github.com/konard/voice-simulator/issues/212) |
 | Measure naturalness in blind comparisons | 0/4 languages with powered comparisons. [Part B](#part-b-listening-tests) | not measured | [Issue #213](https://github.com/konard/voice-simulator/issues/213) |
 | Compare current acoustic measurements with the first golden baseline | 24/24 full language/tier measurements. [Part A](#part-a-objective-quality) | met | — |
-| Measure phoneme, syllable, word and character error rates | 28 dataset/level rows with partial coverage. [Part C](#part-c-recognition-accuracy) | not measured | [Issue #214](https://github.com/konard/voice-simulator/issues/214) |
-| Measure language identification including mixed speech | FLEURS medium 25/87 (28.7%). Benchmark floor 50%. Mixed speech not measured. [Part C](#part-c-recognition-accuracy) | not met | [Issue #215](https://github.com/konard/voice-simulator/issues/215) |
+| Measure phoneme, syllable, word and character error rates | 288 scored recordings across 48 language, level, input and rate combinations at 8 and 16 kHz. [Part C](#part-c-recognition-accuracy) | met | — |
+| Measure language identification including mixed speech | FLEURS medium 25/87 (28.7%). Benchmark floor 50%. 0/144 constructed switches correctly identified. [Part C](#part-c-recognition-accuracy) | not met | [Issue #215](https://github.com/konard/voice-simulator/issues/215) |
 | Measure synthetic parameter recovery and real copy distance | 48/48 copy rows missed a gate. [Part B](#part-b-listening-tests) | not met | [Issue #216](https://github.com/konard/voice-simulator/issues/216) |
 | Recover the original text in every language, mode and tier | 4/4 telephone language rows had text errors (target 0%). [Part D](#part-d-lowest-settings-matrix) | not met | [Issue #217](https://github.com/konard/voice-simulator/issues/217) |
-| Measure RTF, time to first sound and benchmark cost | 9 tiers, first sound 0.858 s, benchmark 0.247 s, longest slice 0.146 s (one device class). [Part E](#part-e-speed) | not measured | [Issue #218](https://github.com/konard/voice-simulator/issues/218) |
+| Measure RTF, time to first sound and benchmark cost | 9 tiers, first sound 0.858 s, benchmark 0.247 s, longest slice 0.146 s (incomplete same-runner measurements). [Part E](#part-e-speed) | not measured | [Issue #218](https://github.com/konard/voice-simulator/issues/218) |
 | Report every number with its script, data and commit | not measured. [Part E](#part-e-speed) | not measured | [Issue #219](https://github.com/konard/voice-simulator/issues/219) |
 | People cannot tell the voice from a recording (en) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](#part-b-listening-tests) | not measured | [Issue #220](https://github.com/konard/voice-simulator/issues/220) |
 | More natural than other network-free synthesisers (en) | baseline [—, —], espeak-ng [—, —]. [Part B](#part-b-listening-tests) | not measured | [Issue #221](https://github.com/konard/voice-simulator/issues/221) |

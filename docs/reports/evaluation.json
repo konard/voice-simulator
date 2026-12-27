@@ -3,10 +3,12 @@
   "runs": {
     "all": 46172293455,
     "recognition": 46172295707,
+    "golden recognition": 52134428267,
     "app": 46172298063,
     "quality": 46172401446,
     "performance": 46172404155,
     "copy": 46172406787,
+    "held-out speakers": 52136384288,
     "8 kHz recognition": 46174363200,
     "detailed quality": 52128002659,
     "same-runner speed": 46173728547

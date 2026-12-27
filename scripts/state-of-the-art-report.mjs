@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { GOALS, MET, goalResult } from './sota/goals.mjs';
+import { goldenRecognition } from './sota/golden-recognition.mjs';
 import { loadListening } from './sota/listening.mjs';
 import {
   PARTS,
@@ -127,6 +128,7 @@ export function buildReport(inputs = {}) {
   const qualitySource = pinned(inputs.quality);
   const qualitySupplement = pinned(inputs.qualitySupplement);
   const recognitionSource = pinned(inputs.recognition);
+  const golden = pinned(inputs.recognitionGolden);
   const recognitionNarrow = pinned(inputs.recognitionNarrow);
   const copy = pinned(inputs.copy);
   const lowestSource = pinned(inputs.lowest);
@@ -154,6 +156,7 @@ export function buildReport(inputs = {}) {
     listening: inputs.listening ?? {},
     recognition: recognitionSource,
     recognitionNarrow,
+    recognitionGolden: goldenRecognition(golden),
     recognitionRows: recognitionRows(recognitionSource, recognitionNarrow),
     publishedReferences: publishedRows(
       inputs.publishedReferences ?? [],
@@ -161,6 +164,7 @@ export function buildReport(inputs = {}) {
     ),
     copy,
     copyStages: copy && inputs.copyStages,
+    speakers: pinned(inputs.speakers),
     lowest: lowestSource,
     roundtrip: lowestSource && inputs.roundtrip,
     publishedLowest,
@@ -174,8 +178,10 @@ export function buildReport(inputs = {}) {
       qualitySupplement: provenance(qualitySupplement),
       baseline: provenance(baseline, COMMANDS.baseline),
       recognition: provenance(recognitionSource, COMMANDS.recognition),
+      recognitionGolden: provenance(golden),
       recognitionNarrow: provenance(recognitionNarrow),
       copy: provenance(copy, COMMANDS.copy),
+      speakers: provenance(pinned(inputs.speakers)),
       lowest: provenance(lowestSource, COMMANDS.lowest),
       publishedLowest: provenance(publishedLowest, COMMANDS.lowest),
       performance: provenance(performance, COMMANDS.performance),
@@ -258,8 +264,10 @@ function loadInputs(heavy, docs) {
       }),
     qualitySupplement: fromHeavy('quality-reference'),
     recognition: fromHeavy('recognition-benchmark'),
+    recognitionGolden: fromHeavy('recognition-golden'),
     recognitionNarrow: fromHeavy('recognition-8khz'),
     copy: fromHeavy('copy-synthesis'),
+    speakers: fromHeavy('speakers'),
     copyStages: (fit || session || refinement) && {
       gates: fit?.gates,
       refinement: refinement && {
