@@ -29,13 +29,13 @@ absolute percentage error over the three peaks, rounded to whole Hz before
 scoring. No reference peaks enter the fit.
 
 | Subject and vowel | Default head | Previous width grid | Continuous fit |
-| --- | ---: | ---: | ---: |
-| 1 [ə] | 43.17% | 31.58% | 31.40% |
-| 1 [a] | 44.96% | 24.97% | 24.95% |
-| 1 [i] | 49.49% | 27.37% | 27.33% |
-| 2 [ə] | 15.03% | 14.14% | 13.63% |
-| 2 [a] | 17.71% | 17.41% | 17.34% |
-| 2 [i] | 24.30% | 22.38% | 22.40% |
+| ----------------- | -----------: | ------------------: | -------------: |
+| 1 [ə]             |       43.17% |              31.58% |         31.40% |
+| 1 [a]             |       44.96% |              24.97% |         24.95% |
+| 1 [i]             |       49.49% |              27.37% |         27.33% |
+| 2 [ə]             |       15.03% |              14.14% |         13.63% |
+| 2 [a]             |       17.71% |              17.41% |         17.34% |
+| 2 [i]             |       24.30% |              22.38% |         22.40% |
 
 For the previous grid, use the same script with `viewer/airway.js` from
 `2aa4283b`. Both scans reached the maximum pharynx width. The continuous
