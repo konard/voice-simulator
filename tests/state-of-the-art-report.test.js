@@ -108,6 +108,50 @@ describe('public evaluation', () => {
     expect(markdown).toContain('**not measured**. 0 screened listeners');
   });
 
+  it('does not attribute an unverified legacy round trip to its parent', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'voice-report-'));
+    const { lowest } = fixtures();
+    const write = (name, data) =>
+      writeFileSync(join(folder, `${name}.json`), JSON.stringify(data));
+    try {
+      write('evaluation', {
+        commit: lowest.commit,
+        runs: { all: 1234 },
+        artifacts: {
+          commit: lowest.commit,
+          files: { roundtrip: { suite: 'all', sha256: '0'.repeat(64) } },
+        },
+      });
+      write('lowest-settings', lowest);
+      write('roundtrip', {
+        groups: [
+          {
+            set: 'main',
+            tier: 'telephone',
+            lang: 'en',
+            presets: ['male', 'female'],
+            items: [{}],
+            stats: { wer: { rate: 0 } },
+          },
+        ],
+      });
+      execFileSync(process.execPath, [
+        'scripts/state-of-the-art-report.mjs',
+        '--docs',
+        folder,
+        '--heavy',
+        folder,
+      ]);
+      const result = readFileSync(
+        join(folder, 'state-of-the-art.json'),
+        'utf8'
+      );
+      expect(JSON.parse(result).roundtrip).toBe(undefined);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
   it('includes a supplemental tier only at the evaluation commit', () => {
     const inputs = fixtures();
     inputs.qualitySupplement = {

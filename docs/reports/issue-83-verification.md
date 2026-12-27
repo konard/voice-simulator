@@ -16,10 +16,30 @@
 | 6. Decisions | [Rules](../../scripts/sota/goals.mjs) and [part B](state-of-the-art.md#part-b-listening-tests) include Wilson and listener-level intervals, paired ratings, transcription errors, copy measures and an optional external yardstick. | No inference about listener preferences is possible. The yardstick never decides a goal. |
 | 7. Recognition | [Part C](state-of-the-art.md#part-c-recognition-accuracy) includes 8 kHz, language identification and [published figures](published-references.json) with sources. | Kaldi TIMIT results use other data. FLEURS language identification reached 25/87 at medium. The [golden run](https://github.com/konard/voice-simulator/actions/runs/52134428267) scored 288 single recordings across 48 settings and 144 constructed switches. See the gap table below. |
 | 8. Minimum settings and speed | [Part D](state-of-the-art.md#part-d-lowest-settings-matrix) preserves the original matrix. [Part E](state-of-the-art.md#part-e-speed) identifies CPU, tiers, engine, first sound and device benchmark from the [same runner](https://github.com/konard/voice-simulator/actions/runs/46173728547). | The fresh minimum-settings run missed six memory limits and one copy target. |
-| 9. Goals | The report maps 39 [vision](../VISION.md) goals to evidence. The 11 unmet and 24 unmeasured rows link to public issues. | Only four goals met the decision rules at the pinned revision. |
+| 9. Goals | The report maps 39 [vision](../VISION.md) goals to evidence. The 11 unmet and 23 unmeasured rows link to public issues. | Five goals met the decision rules at the pinned revision. |
 | 10. Release | [Download](https://github.com/konard/voice-simulator/releases/tag/evaluation-83) contains 319 project WAVs in two archives. The [guide](listening/README.md) specifies both ZIP hashes, commands, anonymity checks and exclusions. Verified the project files against all 15 study manifests and checked the published archive digests. | No recorded or externally generated audio in the release. No audio under the tracked reports and harness directories. |
 | 11. Public status | [Vision](../VISION.md), [roadmap](../ROADMAP.md) and [README](../../README.md#how-good-is-it) reference the report and its evidence. | Newer experiments below do not change the pinned goal decisions. |
 | 12. Claim check | [Wording guard](../../scripts/check-claims.mjs) runs in `npm run check`. [Publication tests](../../tests/evaluation-publication.test.js) check the committed data and [fixture tests](../../tests/state-of-the-art-report.test.js) exercise the guard and analysis. A [patch changeset](../../.changeset/public-quality-evaluation.md) covers the changes. | Pull-request warnings for inherited measurement gates do not constitute a strict `npm test` pass. |
+
+### Verify the measurement files (#219)
+
+[The manifest](evaluation.json) maps each input to its suite and SHA-256.
+Download the named files from the corresponding run artifacts into
+`reports/heavy`. Verify the original downloads before regenerating.
+
+```sh
+jq -r '.artifacts.files | to_entries[] | "\(.value.sha256)  reports/heavy/\(.key).json"' docs/reports/evaluation.json | sha256sum -c -
+node scripts/state-of-the-art-report.mjs --heavy reports/heavy --readme README.md
+```
+
+Three copy details and the round-trip file predate embedded commit IDs.
+Previously, replacing one of these files with an unrelated result in
+the same directory could silently change the published numbers. The
+generator now drops an unversioned detail unless its bytes match the
+named run. New measurements with their own revision can still be
+reported. They do not count as reproducing the archived inputs.
+The regression in `tests/state-of-the-art-report.test.js` supplies an
+unverified zero-error result alongside a valid matrix.
 
 ## Changes since the evaluation
 
@@ -203,7 +223,7 @@ A successful measurement alone cannot certify quality.
 | #203 | [Live sessions](#live-copy-and-stability-203) and the [offline session test](../../tests/heavy/copy-voice-session.test.js). | The six low-setting cases measure three synthetic voices. |
 | #206–208 | [Automatic selection and startup](#automatic-engine-and-startup-benchmark-206208), [native bridge](../../tests/rust-render-job.test.js) and [browser check](../../experiments/issue-83-engines.mjs). | Tested locally with and without Wasm. Other devices and native binaries require platform-specific checks. |
 | #209, #210, #218 | [Two architectures](issue-83-speed.md) at the same commit with app startup, device benchmark, ten tiers and 360 directed joins per runner. | Both passed the continuity gate. The x64 job missed four Rust speed gates. ARM64 missed two recognition gates. No physical phone or tablet measurements. |
-| #211, #219, #229 | [Part A](state-of-the-art.md#part-a-objective-quality), [measurement inputs](evaluation.json) and the reproduction in step 3. | The complete run exited 1. Several historical measurements are unavailable on the chosen revision. |
+| #211, #219, #229 | [Part A](state-of-the-art.md#part-a-objective-quality), [measurement inputs](evaluation.json) and the reproduction in step 3. | All 14 archived inputs match their SHA-256. The complete run exited 1. The PR timing comes from a separate revision. |
 | #212, #217 | [Part B](state-of-the-art.md#part-b-listening-tests) and [part C](state-of-the-art.md#part-c-recognition-accuracy) include [three forms per language](https://github.com/konard/voice-simulator/actions/runs/52158858539), word error for English, Russian and Hindi, character error for Mandarin and [round-trip scoring](../../tests/heavy/roundtrip-sentences.test.js). | No human scores. All four telephone language rows contained text errors. |
 | #220, #222, #224, #226 | English, Russian, Hindi and Mandarin each have ten recording ABX clips. | The Wilson upper bound and paired interval require screened native listeners. |
 | #221, #223, #225, #227, #228 | The four sentence studies and seven-condition isolated-sound study have [manifests and commands](listening/README.md). | Missing npm baseline for sentences. Every positive lower bound needs real listener ratings. |
@@ -245,6 +265,17 @@ hypothesis, counting every reference phone and word as a deletion.
 `tests/recognition-benchmark.test.js` also checks that invalid sample
 rates still fail the run. Run Heavy checks with `suite=lowest` and
 `lowest-row=recognition` to check the two sample rates on recordings.
+
+The [complete matrix](https://github.com/konard/voice-simulator/actions/runs/52158225420)
+at `5ba02ea8` passed 29 of 30 applicable cells with no input limit. All
+seven memory checks passed, with a maximum of 190.15 MB for copy.
+Across 127 recordings the JS run rejected none at either sample rate.
+PER was 87.58% at 8 kHz and 86.93% at 16 kHz. The streaming transcripts
+agreed with batch. The quality limit concerns degradation at 8 kHz.
+Absolute error remains high. The copy cell failed on all three metrics
+over 24 recordings. Both engines measured 4.4214 semitones RMS against
+1.5, 212.3 ms against 30 and 44.9% phone agreement against 90%.
+The workflow allows known misses. Its green status covers execution.
 
 Run the Heavy checks workflow with `suite=recognition` and
 `evaluation=true`. In `recognition-golden.json`, count the

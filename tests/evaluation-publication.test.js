@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 import { susSentences } from '../scripts/listening-test.mjs';
-import { GOALS } from '../scripts/sota/goals.mjs';
+import { SOURCES } from '../scripts/sota/artifacts.mjs';
+import { GOALS, goalStatus } from '../scripts/sota/goals.mjs';
 import { LANGUAGES, loadListening } from '../scripts/sota/listening.mjs';
 import { AUDIO_TIERS } from '../src/index.js';
 
@@ -31,6 +32,26 @@ describe('published evaluation', () => {
       LANGUAGES.flatMap((lang) =>
         AUDIO_TIERS.map(({ name }) => [lang, name, 6])
       ).sort()
+    );
+  });
+
+  it('attributes every archived measurement and rejects incomplete sources', () => {
+    expect(goalStatus('provenance', report)).toBe('met');
+    expect(evaluation.artifacts.commit).toBe(report.commit);
+    for (const name of Object.keys(SOURCES)) {
+      const { suite, sha256 } = evaluation.artifacts.files[name];
+      expect(report.artifacts[name]).toEqual({
+        run: evaluation.runs[suite],
+        sha256,
+      });
+    }
+    const artifacts = { ...report.artifacts };
+    delete artifacts.roundtrip;
+    expect(goalStatus('provenance', { ...report, artifacts })).toBe(
+      'not measured'
+    );
+    expect(goalStatus('provenance', { ...report, listening: {} })).toBe(
+      'not measured'
     );
   });
 

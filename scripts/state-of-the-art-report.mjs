@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { heavyInputs } from './sota/artifacts.mjs';
 import { GOALS, MET, goalResult } from './sota/goals.mjs';
 import { goldenRecognition } from './sota/golden-recognition.mjs';
 import { loadListening } from './sota/listening.mjs';
@@ -97,6 +98,9 @@ function render(data) {
       ['d', lowest],
       ['e', speed],
     ].flatMap(([part, section]) => [`## ${PARTS[part]}`, section(data)]),
+    data.artifacts &&
+      Object.keys(data.artifacts).length > 0 &&
+      '### Measurement sources\n\nThe [input manifest](evaluation.json) gives the workflow and SHA-256 for each JSON file. Match the suite name to the run above. The copy suite supplies all three copy details. The all-suite run supplies the telephone round trips and lowest-settings matrix. Each part gives its commands. Historical comparisons retain their original commits. The [study files](listening/README.md) include the revision, seed, stimulus hashes and scoring procedure.',
     '## Goals',
     renderGoals(data.goals),
     '',
@@ -146,6 +150,7 @@ export function buildReport(inputs = {}) {
     commit,
     seed: 1,
     runs: inputs.runs,
+    artifacts: inputs.verified,
     workflowTiming: allChecks && {
       all: allChecks,
       pullRequest: inputs.workflowTiming.pullRequest,
@@ -233,15 +238,18 @@ function publicData(data) {
 }
 
 function loadInputs(heavy, docs) {
-  const fromHeavy = (name) => read(resolve(heavy, `${name}.json`));
   const fromDocs = (name) => read(resolve(docs, `${name}.json`));
   const evaluation = fromDocs('evaluation');
+  if (!/^[0-9a-f]{40}$/u.test(evaluation?.commit)) {
+    throw new Error('evaluation.json needs a full main commit SHA');
+  }
+  const { read: fromHeavy, verified } = heavyInputs(heavy, evaluation);
   const standardQuality = fromHeavy('baseline-quality');
-  // Legacy detail files inherit the revision of their parent suite. Never
-  // override an explicit mismatch when combining downloaded artifacts.
+  // A parent file alone cannot establish where its siblings came from.
   const detail = (name) => {
     const input = fromHeavy(name);
-    const commit = provenance(input)?.commit ?? evaluation?.commit;
+    const commit =
+      provenance(input)?.commit ?? (verified[name] && evaluation.commit);
     return correctSeed(input) && commit === evaluation?.commit
       ? input
       : undefined;
@@ -250,11 +258,9 @@ function loadInputs(heavy, docs) {
   const session = detail('copy-voice-session');
   const refinement = detail('copy-refinement');
   const roundtrip = detail('roundtrip');
-  if (!/^[0-9a-f]{40}$/u.test(evaluation?.commit)) {
-    throw new Error('evaluation.json needs a full main commit SHA');
-  }
   return {
     ...evaluation,
+    verified,
     baseline: fromDocs('baseline-quality'),
     quality:
       fromHeavy('quality-evaluation') ??

@@ -68,5 +68,66 @@
     "naturalness-zh": "https://github.com/konard/voice-simulator/issues/227",
     "naturalness-sounds": "https://github.com/konard/voice-simulator/issues/228",
     "speaking-distance": "https://github.com/konard/voice-simulator/issues/229"
+  },
+  "artifacts": {
+    "commit": "2089515a42880ea7f6fdc66c2d395bd3dd630e4d",
+    "files": {
+      "app-evaluation": {
+        "suite": "same-runner speed",
+        "sha256": "ac6a5c26287898ea9b3e578ea94037389b59ca2c3700f7d20e7664a3cf5951c0"
+      },
+      "copy-refinement": {
+        "suite": "copy",
+        "sha256": "da5a393741ada45863a79485a2ff9a5cb4d9d11b471738623860109241721728"
+      },
+      "copy-synthesis": {
+        "suite": "copy",
+        "sha256": "236586c2ad248bd0e35f006ec8b6fbb1427f5d6395ab2c8602011dd128e2994c"
+      },
+      "copy-voice-fit": {
+        "suite": "copy",
+        "sha256": "b5272ec21c56bee8dc57a3a6fdfaae48a9d0be56a257376d09d8e9f3bad35605"
+      },
+      "copy-voice-session": {
+        "suite": "copy",
+        "sha256": "84a24016cbcfc5a0ee185d977e3050585d5ad4d2462b984e694fd506607a9ae9"
+      },
+      "device-benchmark": {
+        "suite": "same-runner speed",
+        "sha256": "eb1eb2ca324b35b12a057b9ad471736e2908a43a5618f8b47bd3ad6af6b96cc0"
+      },
+      "lowest-settings": {
+        "suite": "all",
+        "sha256": "e1ce4944518e5a58aec8dbde722cc1cabc234bfd51e66431769a255a2aa2018d"
+      },
+      "performance-tiers": {
+        "suite": "same-runner speed",
+        "sha256": "ef9a6b126718b806bdc5547361b1f3a8b3d5339b227af1556968ba7f5f99dcf2"
+      },
+      "quality-evaluation": {
+        "suite": "detailed quality",
+        "sha256": "6a9ce2327b0eee6d2e1dc3b09f227629100636c2a371f3a8dc202570e0c7a7af"
+      },
+      "recognition-8khz": {
+        "suite": "8 kHz recognition",
+        "sha256": "6a6d946b9b3d9b57a255421bb1935229a87d4d43d6e3f944010aa464e781d518"
+      },
+      "recognition-benchmark": {
+        "suite": "recognition",
+        "sha256": "908b8675b0424ba0edfa192a5c7ed974d82ad271521619fbc4d35c38b486a53e"
+      },
+      "recognition-golden": {
+        "suite": "golden recognition",
+        "sha256": "790ebf58e276721124c001993e20896bbd9a6e16a7eb058e68bac7de179ab13b"
+      },
+      "roundtrip": {
+        "suite": "all",
+        "sha256": "2fe43d409e3407e28d637bb31b3159498020929498dc67b24431c4fe8bdde04c"
+      },
+      "speakers": {
+        "suite": "held-out speakers",
+        "sha256": "a84a919ffb65222a1918f53693d30d224d2f07b3ea035f88ac18ac2f0a8088c1"
+      }
+    }
   }
 }

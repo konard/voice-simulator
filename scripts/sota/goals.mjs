@@ -1,6 +1,7 @@
 /** Decision rules and the goals covered by the two sections of VISION.md. Unlicense. */
 import { wilsonInterval } from '../listening-test.mjs';
-import { LANGUAGES, MIN_LISTENERS } from './listening.mjs';
+import { SOURCES } from './artifacts.mjs';
+import { LANGUAGES, MIN_LISTENERS, STUDIES } from './listening.mjs';
 import { AUDIO_TIERS } from '../../src/index.js';
 
 export const MET = 'met';
@@ -437,6 +438,40 @@ const allNaturalness = (data) => {
   );
 };
 
+function measurementSources({
+  commit,
+  artifacts,
+  runs,
+  provenance,
+  listening,
+  workflowTiming,
+}) {
+  if (!commit || !artifacts) {
+    return decision();
+  }
+  const sources = Object.entries(SOURCES);
+  const verified = sources.filter(([name, key]) => {
+    const file = artifacts[name];
+    const trace = key === 'all' ? workflowTiming?.all : provenance?.[key];
+    return (
+      trace?.commit === commit &&
+      (key === 'all' ? trace.run === file?.run : Boolean(trace.command)) &&
+      /^[a-f0-9]{64}$/u.test(file?.sha256) &&
+      Object.values(runs ?? {}).includes(file.run)
+    );
+  });
+  const studies = STUDIES.filter((id) => {
+    const study = listening?.[id];
+    return study?.commit === commit && study.command;
+  });
+  return decision(
+    verified.length === sources.length && studies.length === STUDIES.length
+      ? MET
+      : MISSING,
+    `${verified.length}/${sources.length} measurements matched the archived inputs and commands. ${studies.length}/${STUDIES.length} study definitions matched the evaluation revision and seed`
+  );
+}
+
 const missing = () => decision();
 // One entry per sentence in the two vision sections, plus the individual listening decisions.
 export const GOALS = [
@@ -671,7 +706,7 @@ export const GOALS = [
     'Report every number with its script, data and commit',
     'Every evaluation part has attributable measurements at the evaluation commit',
     'e',
-    missing,
+    measurementSources,
   ],
   ...LANGUAGES.flatMap((lang) => [
     [

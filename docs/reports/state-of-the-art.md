@@ -560,6 +560,10 @@ RTF is render time divided by audio time. The single-thread rows are JavaScript 
 
 The app, device benchmark and evaluation RTF came from runner `46173728547-1`.
 
+### Measurement sources
+
+The [input manifest](evaluation.json) gives the workflow and SHA-256 for each JSON file. Match the suite name to the run above. The copy suite supplies all three copy details. The all-suite run supplies the telephone round trips and lowest-settings matrix. Each part gives its commands. Historical comparisons retain their original commits. The [study files](listening/README.md) include the revision, seed, stimulus hashes and scoring procedure.
+
 ## Goals
 
 | Goal | Evidence | Status | Gap |
@@ -593,7 +597,7 @@ The app, device benchmark and evaluation RTF came from runner `46173728547-1`.
 | Measure synthetic parameter recovery and real copy distance | 48/48 copy rows missed a gate. [Part B](#part-b-listening-tests) | not met | [Issue #216](https://github.com/konard/voice-simulator/issues/216) |
 | Recover the original text in every language, mode and tier | 4/4 telephone language rows had text errors (target 0%). [Part D](#part-d-lowest-settings-matrix) | not met | [Issue #217](https://github.com/konard/voice-simulator/issues/217) |
 | Measure RTF, time to first sound and benchmark cost | 9 tiers, first sound 0.858 s, benchmark 0.247 s, longest slice 0.146 s (incomplete same-runner measurements). [Part E](#part-e-speed) | not measured | [Issue #218](https://github.com/konard/voice-simulator/issues/218) |
-| Report every number with its script, data and commit | not measured. [Part E](#part-e-speed) | not measured | [Issue #219](https://github.com/konard/voice-simulator/issues/219) |
+| Report every number with its script, data and commit | 14/14 measurements matched the archived inputs and commands. 15/15 study definitions matched the evaluation revision and seed. [Part E](#part-e-speed) | met | — |
 | People cannot tell the voice from a recording (en) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](#part-b-listening-tests) | not measured | [Issue #220](https://github.com/konard/voice-simulator/issues/220) |
 | More natural than other network-free synthesisers (en) | baseline [—, —], espeak-ng [—, —]. [Part B](#part-b-listening-tests) | not measured | [Issue #221](https://github.com/konard/voice-simulator/issues/221) |
 | People cannot tell the voice from a recording (ru) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](#part-b-listening-tests) | not measured | [Issue #222](https://github.com/konard/voice-simulator/issues/222) |

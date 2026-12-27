@@ -291,11 +291,12 @@ export function loadListening(folder, commit) {
             return [path, readJson(path)];
           })
       : [];
+    const pinned = variants.every(
+      (variant) => variant.commit === commit && variant.seed === 1
+    );
     if (results.length) {
       assert(
-        variants.every(
-          (variant) => variant.commit === commit && variant.seed === 1
-        ),
+        pinned,
         `${id}: result stimuli must name the evaluation commit and seed 1`
       );
       const manifest = join(dir, 'conditions.md');
@@ -325,6 +326,9 @@ export function loadListening(folder, commit) {
       `${id}: invalid pilot minimum`
     );
     data[id] = analyzeStudy(id, variants, results, minimum);
+    if (pinned) {
+      data[id].commit = commit;
+    }
   }
   return data;
 }
