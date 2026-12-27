@@ -49,7 +49,10 @@ export interface CopyScore {
   /** Hertz, with zero denoting unvoiced frames. */
   f0: ScoreTrack;
   /** Measured gain on vocal fold vibration, from zero to one. */
-  voicing?: ScoreTrack;
+  voicing?: ScoreTrack & {
+    /** Minimum excitation before applying the gain during sustained voicing conflicts. Absent means zero. */
+    floor?: number;
+  };
   loudness: ScoreTrack;
   modes: ModeSpan[];
   planDuration?: number;

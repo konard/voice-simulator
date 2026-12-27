@@ -28,11 +28,36 @@ track. Its values scale the planned fold vibration from zero to one with
 5 ms smoothing in each direction. The renderer still simulates airflow
 and consonant noise. The score carries no audio samples.
 
+A voiced measurement cannot by itself scale a zero to a nonzero value.
+If an audible, non-whispered stretch has planned voicing below 0.05
+and measured gain above 0.5 continuously for at least 100 ms, the
+renderer restores some fold vibration throughout that stretch. Edit
+`voicing.floor` to choose the minimum before applying the gain (0 to 1).
+New copies use 0.5. Omitting it or setting it to zero keeps the original
+multiplicative behavior. Brief closures elsewhere remain unchanged.
+
 Edit `voicing` alongside `f0` to change where vibration starts or stops.
 Set `impose: { voicing: false }` to retain the planned voicing and still
 copy the pitch contour. Disabling pitch also disables the voicing track.
 When the tracker finds no pitch anywhere, the plan retains its voicing.
 Verified simulator replays continue to use their recovered plan.
+
+### Checking sustained voicing
+
+Run `node experiments/issue-83-voicing.mjs hi-01 zh-01 ru-01` after
+building Rust/Wasm. This keeps the measured voice, timing, recognition
+and modes fixed, then matches loudness and renders the score at medium
+with seed 1. These are development recordings.
+
+| Recording | Floor   | F0 RMSE (cents) | Voicing error | MCD (dB)      | LSD (dB)      |
+| --------- | ------- | --------------- | ------------- | ------------- | ------------- |
+| hi-01     | 0 → 0.5 | 247.7 → 192.5   | 21.7% → 21.7% | 68.15 → 66.15 | 8.10 → 8.03   |
+| zh-01     | 0 → 0.5 | 720.1 → 580.4   | 24.8% → 21.4% | 75.62 → 76.23 | 10.57 → 10.49 |
+| ru-01     | both    | 280.9           | 23.2%         | 60.39         | 9.16          |
+
+Mandarin pitch improved while MCD increased. No sustained conflict
+occurred on the Russian clip. Applying the floor to every brief
+mismatch raised pitch error to 529 cents there.
 
 ## Choosing the fold settings
 
@@ -47,12 +72,12 @@ fitted tract, pitch, articulation offsets and timing. Explicitly supplied
 voices bypass the comparison.
 
 Run `node experiments/issue-83-copy-controls.mjs` to compare both sources
-on the first English and Russian recordings. With measured voicing enabled,
+on the first English and Russian recordings. In the earlier source comparison,
 the selected source reduced medium-tier pitch error from 1,293 to 322 cents
 on en-01 and from 483 to 223 cents on ru-01. The two clips were used during
 development. They are not held-out listening results.
 
-## Two short recordings
+## Two short recordings before the session and pitch updates
 
 With the Rust engine built, run
 `node experiments/issue-83-copy-compare.mjs` to compare the first English

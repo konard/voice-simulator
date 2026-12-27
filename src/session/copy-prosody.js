@@ -53,7 +53,42 @@ export function pitchContour(measured, frameRate, fallback) {
   return smoothChannel(filtered, 0.01, frameRate);
 }
 
-export function applyPitch(plan, samples, sampleRate, modes, matchVoicing) {
+// A periodic recording can contradict an unvoiced IPA decision. Restore
+// some excitation only within sustained conflicts, preserving brief
+// closures, silent gaps and whispered intervals elsewhere in the score.
+export function applyMeasuredVoicing(plan, gain, floor = 0) {
+  const { voicing, loudness, whisper } = plan.channels;
+  const minimum = Math.ceil(0.1 * plan.frameRate);
+  let run = 0;
+  for (let i = 0; i < voicing.length; i++) {
+    if (
+      floor > 0 &&
+      gain[i] > 0.5 &&
+      voicing[i] < 0.05 &&
+      loudness[i] > 0 &&
+      !whisper[i]
+    ) {
+      run++;
+      if (run === minimum) {
+        for (let j = i - run + 1; j < i; j++) {
+          voicing[j] = Math.max(voicing[j], floor * gain[j]);
+        }
+      }
+    } else {
+      run = 0;
+    }
+    voicing[i] = gain[i] * Math.max(voicing[i], run >= minimum ? floor : 0);
+  }
+}
+
+export function applyPitch(
+  plan,
+  samples,
+  sampleRate,
+  modes,
+  matchVoicing,
+  floor = 0.5
+) {
   const { frameRate, frameCount, channels } = plan;
   const track = trackPitchFrames(analyzePitchFrames(samples, sampleRate));
   const measured = Float32Array.from({ length: frameCount }, (_, i) => {
@@ -94,10 +129,8 @@ export function applyPitch(plan, samples, sampleRate, modes, matchVoicing) {
       0.005,
       frameRate
     );
-    for (let i = 0; i < frameCount; i++) {
-      channels.voicing[i] *= gain[i];
-    }
-    return { rate: frameRate, values: Array.from(gain) };
+    applyMeasuredVoicing(plan, gain, floor);
+    return { rate: frameRate, values: Array.from(gain), floor };
   }
 }
 

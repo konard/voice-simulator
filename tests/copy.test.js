@@ -8,6 +8,7 @@ import { runCli } from '../bin/voice-simulator.js';
 import { measureTiers } from '../scripts/copy-report.mjs';
 import { toPlanModes } from '../src/recognition/modes.js';
 import {
+  applyMeasuredVoicing,
   applyPitch,
   matchLoudness,
   renderedRmsTrack,
@@ -280,6 +281,47 @@ it('preserves planned voicing when there is no pitch evidence', () => {
   const silence = new Float32Array(sampleRate / 5);
   assert.equal(applyPitch(plan, silence, sampleRate, [], true), undefined);
   assert.deepEqual(plan.channels.voicing, before);
+});
+
+it('recovers measured vibration over a misheard voiceless consonant', () => {
+  const plan = planUtterance('sː', {
+    head: { pitch: 125, vibrato: 0 },
+    durations: [0.4],
+  });
+  const samples = renderPlan(vowelWithPitch(0.4), draft);
+  const index = Math.round(plan.frameRate * 0.2);
+  assert.equal(plan.channels.voicing[index], 0);
+  const voicing = applyPitch(plan, samples, sampleRate, [], true);
+  assert.ok(plan.channels.voicing[index] > 0.45);
+  const score = toScore(
+    plan,
+    { words: [], languages: [], modes: [] },
+    saveVoice(plan.head)
+  );
+  score.voicing = voicing;
+  const replay = scorePlan(JSON.parse(JSON.stringify(score)));
+  assert.equal(replay.channels.voicing[index], plan.channels.voicing[index]);
+  delete score.voicing.floor;
+  assert.equal(scorePlan(score).channels.voicing[index], 0);
+  score.voicing.floor = 1.2;
+  assert.throws(() => scorePlan(score), /voicing/u);
+});
+
+it('keeps brief closures, silence and whispers beside sustained conflicts', () => {
+  const plan = vowelWithPitch(0.85);
+  const { voicing, loudness, whisper } = plan.channels;
+  const frames = Math.ceil(0.1 * plan.frameRate);
+  voicing.fill(0);
+  loudness.fill(1);
+  loudness.fill(0, frames, frames * 2);
+  whisper.fill(1, frames * 2, frames * 3);
+  voicing[frames * 4 - 1] = 1;
+  applyMeasuredVoicing(plan, new Float32Array(plan.frameCount).fill(1), 0.5);
+  assert.equal(voicing[0], 0.5);
+  assert.equal(voicing[frames - 1], 0.5);
+  assert.ok(voicing.slice(frames, frames * 4 - 1).every((v) => v === 0));
+  assert.equal(voicing[frames * 4 - 1], 1);
+  assert.equal(voicing[frames * 4], 0.5);
 });
 
 it('copies a delayed vowel onset outside the telephone tier', () => {
