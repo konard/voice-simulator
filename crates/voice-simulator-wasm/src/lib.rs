@@ -602,8 +602,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn abi_version_is_five() {
-        assert_eq!(vs_abi_version(), 5);
+    fn abi_version_is_six() {
+        assert_eq!(vs_abi_version(), 6);
     }
 
     #[test]
