@@ -60,3 +60,20 @@ four-phone, 0.4 s example. The final letter now follows the second IPA
 syllable. See the Chromium component [before](../screenshots/issue-83/hindi-before.png)
 and [after](../screenshots/issue-83/hindi-after.png) and the retained and
 deleted schwa regression in [timeline.test.js](../../tests/timeline.test.js).
+
+### Automatic engine and startup benchmark (#206–208)
+
+Build Wasm and the web app, then run `node experiments/issue-83-engines.mjs`
+with Playwright Chromium installed. The script checks CLI engine selection,
+HTTP synthesis, the worker that actually starts the utterance, silent
+startup and the presence of nonzero samples after Speak. In two clean
+Chromium contexts using the web artifact of
+[ab6d5ade](https://github.com/konard/voice-simulator/actions/runs/52131454293),
+the worker used Rust by default and switched to JavaScript after the three
+Wasm requests were blocked. CPU time and longest worker slice were 183.3
+and 118.0 ms with Rust, 155.8 and 77.5 ms with JavaScript. The main thread
+delivered 13 and 12 animation frames respectively with no task of at least
+50 ms starting during either benchmark. These measurements are local
+smoke checks. The [published benchmark](state-of-the-art.md#part-e-speed)
+uses the pinned runner. Rust in the Node engine by itself means WebAssembly
+and does not demonstrate native execution.
