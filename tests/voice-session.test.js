@@ -16,7 +16,9 @@ import { emptyRecognition } from '../src/recognition/recognizer.js';
 import { createEvents } from '../src/recognition/recognizer-stream.js';
 import {
   controlledRefit,
+  phoneObservations,
   refit,
+  refineFromPhones,
   uncertaintyFor,
   usableReading,
 } from '../src/session/refine.js';
@@ -184,6 +186,27 @@ describe('voice session', () => {
     expect(silent.passes).toBe(0);
   });
 
+  it('waits for fresh audio when a reading yields no observations', () => {
+    const sizes = [];
+    const waiting = {
+      ...passes,
+      *refining(input, context, settings) {
+        sizes.push(input.length);
+        if (sizes.length === 1) {
+          return { wait: true };
+        }
+        return yield* passes.refining(input, context, settings);
+      },
+    };
+    const session = createSession(options, { passes: waiting, openRecognizer });
+    session.push(samples);
+    session.flush();
+    expect(session.converged).toBe(true);
+    expect(sizes.length).toBe(3);
+    expect(sizes[1]).toBeGreaterThan(sizes[0]);
+    expect(sizes[2]).toBe(sizes[1]);
+  });
+
   it('can seed inversion and pause background work', () => {
     const pending = [];
     const session = createSession(
@@ -268,6 +291,18 @@ describe('voice session reductions', () => {
     );
     expect(tried).toEqual([123, 120.5, 119.25, 118.625]);
     expect(result).toEqual({ candidate: voice, distance: 1 });
+  });
+
+  it('checks phone timing independently when the joint step goes uphill', () => {
+    const objective = ({ head: h }) =>
+      Math.abs(h.pitch - head.pitch) + Math.abs(h.speechRate - 0.985);
+    const chosen = consume(
+      refineFromPhones(voice, tokens, objective, objective(voice))
+    );
+    expect(chosen.distance).toBe(0);
+    expect(chosen.candidate.head).toEqual({ ...head, speechRate: 0.985 });
+    const rejected = consume(refineFromPhones(voice, tokens, () => 2, 1));
+    expect(rejected).toEqual({ candidate: voice, distance: 1 });
   });
 
   it('requires ten confident phones and three distinct vowels', () => {
@@ -372,6 +407,24 @@ it('reuses the default word decode for the same session window and options', () 
   expect(fresh.words).toEqual(reused.words);
   settings.oov = false;
   expect(invert(snapshot, adjusted).decoded === reused.decoded).toBe(false);
+});
+
+it('measures vowels from word alignments without an articulation track', () => {
+  const settings = { ...options, recognitionEngine: 'js', language: 'en' };
+  const input = samples.slice(0, 2 * SAMPLE_RATE);
+  const { reading: words } = consume(
+    sessionPasses.inverting(input, { voice, distance: 1 }, settings)
+  );
+  expect(words.decoded.tracks.articulation).toBe(undefined);
+  const tokens = consume(phoneObservations(words, voice, settings));
+  expect(tokens.some(({ f0 }) => f0?.length > 0)).toBe(true);
+  expect(tokens.some(({ tractRatio }) => Number.isFinite(tractRatio))).toBe(
+    true
+  );
+  expect(tokens.some(({ durationRatio }) => durationRatio > 0)).toBe(true);
+  const measured = refit(voice, tokens);
+  expect(measured.head.pitch === voice.head.pitch).toBe(false);
+  expect(measured.articulationOffsets).toEqual({});
 });
 
 it('uses recognized word timing and stress for fitting without mode analysis', () => {

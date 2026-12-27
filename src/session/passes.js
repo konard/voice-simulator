@@ -2,7 +2,6 @@
 import { fitVoiceSteps } from '../analysis/voice-fit.js';
 import { NoVoicedSpeechError } from '../analysis/voice-fit-statistics.js';
 import { lexiconRevision } from '../g2p/lexicon.js';
-import { withFrameStorage } from '../recognition/frame-storage.js';
 import {
   decodeRecognitionAudio,
   recognitionSettings,
@@ -12,6 +11,7 @@ import {
 import {
   controlledRefit,
   phoneObservations,
+  refineFromPhones,
   scoreVoice,
   uncertaintyFor,
   usableReading,
@@ -32,6 +32,13 @@ const snapshotDecodes = new WeakMap();
 
 function decodeWindow(samples, settings, options, level) {
   const { sampleRate } = settings;
+  // Refinement also needs the word decoder's complete acoustic frames.
+  // Own them for this snapshot. Borrowed scratch columns may be overwritten
+  // by any later analysis, including a trial rendering in the same pass.
+  const decode = () =>
+    decodeRecognitionAudio(samples, sampleRate, options, level, undefined, {
+      includeModeFrames: true,
+    });
   // The built-in word decoder is independent of the fitted voice. Keep its
   // result for the lifetime of the immutable window, while still measuring
   // each candidate's word prosody. Custom stages and profiling observe every
@@ -42,7 +49,7 @@ function decodeWindow(samples, settings, options, level) {
     options.profile ||
     Array.isArray(options.whisper)
   ) {
-    return decodeRecognitionAudio(samples, sampleRate, options, level);
+    return decode();
   }
   const key = [
     sampleRate,
@@ -61,20 +68,7 @@ function decodeWindow(samples, settings, options, level) {
   ) {
     return last.result;
   }
-  const result = withFrameStorage((frameStorage) => {
-    const { decoded, input, rate } = decodeRecognitionAudio(
-      samples,
-      sampleRate,
-      options,
-      level,
-      undefined,
-      { frameStorage }
-    );
-    // The session uses the HMM timing and pitch. Its frame energies are only
-    // needed by batch recognition's noise check, so the columns can be reused.
-    decoded.frames = undefined;
-    return { decoded, input, rate };
-  });
+  const result = decode();
   snapshotDecodes.set(samples, { key, settings, result });
   return result;
 }
@@ -185,23 +179,20 @@ export const sessionPasses = {
       currentReading = withWords(read(samples, voice, settings));
     }
     const tokens = yield* phoneObservations(currentReading, voice, settings);
-    let candidate = voice;
-    let error = distance;
     const fit = tokens.length ? yield* statistics(samples, settings) : null;
-    if (fit) {
-      yield;
-      const objective = (head) => scoreVoice(head, fit, samples, settings);
-      const limit = Math.min(distance, objective(voice));
-      const proposal = yield* controlledRefit(voice, tokens, objective, limit);
-      if (proposal.candidate !== voice) {
-        ({ candidate, distance: error } = proposal);
-      }
+    if (!fit) {
+      return { wait: true };
     }
+    yield;
+    const objective = (head) => scoreVoice(head, fit, samples, settings);
+    const limit = Math.min(distance, objective(voice));
+    const proposal = yield* refineFromPhones(voice, tokens, objective, limit);
+    const { candidate } = proposal;
+    const error = candidate === voice ? distance : proposal.distance;
     yield;
     const next = withWords(read(samples, candidate, settings));
     const changes = parameterChanges(voice.head, candidate.head);
     const unchanged =
-      fit !== null &&
       usableReading(next.decoded) &&
       Object.values(changes).every((change) => change < settings.tolerance) &&
       next.decoded.ipa === currentReading.decoded.ipa;

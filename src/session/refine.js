@@ -14,6 +14,7 @@ import {
   responseFormants,
   tractResponse,
 } from '../recognition/codebook-features.js';
+import { trackBatchFormants } from '../recognition/formants.js';
 import { inverseFilter } from '../recognition/inverse-filter.js';
 import {
   OFFSET_CHANNELS,
@@ -137,7 +138,7 @@ function noteVowel(item, { center, from, to }, tracks, reference, source) {
     ? ratios.reduce((sum, value) => sum + value, 0) / 3
     : NaN;
   const position = OFFSET_CHANNELS.map((key, k) =>
-    articulation.confidence[center] > 0
+    articulation?.confidence[center] > 0
       ? articulation.channels[key][center] - reference.target[k]
       : NaN
   );
@@ -158,18 +159,44 @@ function eligible({ kind, confidence, start, end }) {
   return kind !== 'pause' && confidence >= 0.6 && end - start >= 0.06;
 }
 
+// The word decoder supplies aligned phones and pitch, but no articulator
+// inversion. Estimate formants directly from the same 10 ms frames. The
+// observations belong to the recording, while each candidate supplies its
+// own comparison vowels. No tongue offsets are inferred without inversion.
+const observations = new WeakMap();
+
+function acousticTracks(decoded) {
+  if (!observations.has(decoded)) {
+    const frames = decoded.modeFrames ?? decoded.frames;
+    if (!decoded.tracks?.pitch || !frames?.speech || !decoded.segments.length) {
+      return null;
+    }
+    const { pitch, articulation } = decoded.tracks;
+    const formants =
+      decoded.tracks.formants ??
+      trackBatchFormants(frames, { pitch, vocalTractLength: null });
+    observations.set(decoded, {
+      frames,
+      tracks: { pitch, articulation, formants },
+    });
+  }
+  return observations.get(decoded);
+}
+
 export function* phoneObservations(reading, voice, settings) {
   const { decoded, words } = reading;
-  const { frames, tracks, segments } = decoded;
-  if (!tracks?.articulation || !segments.length) {
+  const { segments } = decoded;
+  const analysis = acousticTracks(decoded);
+  if (!analysis) {
     return [];
   }
+  const { frames, tracks } = analysis;
   const items = tokenPlan(segments, words, voice, settings);
   yield;
   const source = items.some(
     ({ stress, segment }) => stress && segment.kind === 'vowel'
   )
-    ? inverseFilter(frames, { pitch: tracks.pitch })
+    ? (analysis.source ??= inverseFilter(frames, { pitch: tracks.pitch }))
     : null;
   yield;
   const references = new Map();
@@ -314,4 +341,20 @@ export function* controlledRefit(voice, tokens, objective, limit, seed) {
     candidate = halfway(voice, candidate);
   }
   return { candidate: voice, distance: limit };
+}
+
+// The aligned phone lengths can support a full tempo correction even
+// when inaccurate vowel estimates force a small joint step. Check that
+// direction independently with the same render-back objective.
+export function* refineFromPhones(voice, tokens, objective, limit) {
+  const target = refit(voice, tokens);
+  const joint = yield* controlledRefit(voice, tokens, objective, limit, target);
+  const { speechRate } = target.head;
+  if (speechRate === voice.head.speechRate || joint.candidate === target) {
+    return joint;
+  }
+  yield;
+  const candidate = { ...voice, head: { ...voice.head, speechRate } };
+  const distance = objective(candidate);
+  return distance < joint.distance ? { candidate, distance } : joint;
 }

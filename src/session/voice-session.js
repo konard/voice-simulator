@@ -327,11 +327,15 @@ export function createSession(
   }
 
   function finishRefinement(result, samples, generationVoiced) {
-    if (live) {
+    if (live || result.wait) {
       waitVoiced = generationVoiced + 0.5;
-      if (result.wait) {
-        return;
-      }
+    }
+    // A new pass over the same empty observation set cannot help. Release
+    // the old snapshot so the next pass includes the additional speech.
+    if (result.wait) {
+      refinement = null;
+      stableCount = 0;
+      return;
     }
     iterations++;
     stableCount = result.unchanged ? stableCount + 1 : 0;

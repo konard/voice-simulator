@@ -30,6 +30,9 @@ function render(head, seconds, tier = 'minimal') {
     lang: 'en',
     seed: 1,
     tier,
+    // The synthetic sessions consume RATE Hz. Leave the telephone run at
+    // its native rate, which it passes to createVoiceSession directly.
+    sampleRate: tier === 'telephone' ? undefined : RATE,
     engine: 'js',
   });
   if (samples.length < seconds * sampleRate) {

@@ -1,0 +1,13 @@
+Fixed 3.5 s snapshots, minimal, 16 kHz, JS. No transcript or speaker supplied to the estimator.
+Stage,tract_cm,pitch_Hz,speechRate,distance,stable
+male fit,16.89737,117.21577,0.87636,1.04590,false
+Timed phones 28 with finite vowel ratios 13
+male pass 1,16.89737,117.21577,0.98373,0.90041,false
+male pass 2,17.72953,118.58734,0.98518,0.88087,false
+male pass 3,17.72953,118.58734,0.98518,0.88087,false
+male pass 4,17.72953,118.58734,0.98518,0.88087,true
+female fit,14.46238,218.10155,1.22608,0.89234,false
+Timed phones 31 with finite vowel ratios 14
+female pass 1,14.63202,218.86541,1.19703,0.87291,false
+female pass 2,14.63202,218.86541,1.19703,0.87291,false
+female pass 3,14.63202,218.86541,1.19703,0.87291,true
