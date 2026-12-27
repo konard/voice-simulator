@@ -1,6 +1,6 @@
 /** Track a stable speaker in voiced time and compare recent audio with the fit. Unlicense. */
 import { quantile, retainedWeight, semitones } from './numerics.js';
-import { refit } from './refine.js';
+import { foldErrors, refit, refitWithoutFold } from './refine.js';
 
 export function createSpeakerTracking({
   sampleRate,
@@ -14,6 +14,9 @@ export function createSpeakerTracking({
   let baseline;
   let observedVoiced;
   let averaged;
+  let initialRate;
+  let foldHeads;
+  let foldOffset;
   let tokensThrough;
   let hasVoiced;
 
@@ -24,6 +27,9 @@ export function createSpeakerTracking({
     baseline = Infinity;
     observedVoiced = 0;
     averaged = null;
+    initialRate = null;
+    foldHeads = null;
+    foldOffset = 0;
     tokensThrough = 0;
     hasVoiced = false;
   }
@@ -33,39 +39,61 @@ export function createSpeakerTracking({
     const elapsed = voiced - observedVoiced;
     const retain = retainedWeight(elapsed, halfLife);
     observedVoiced = voiced;
-    averaged ??= voice.head;
-    const head = Object.fromEntries(
-      Object.keys(averaged).map((key) => [
-        key,
-        averaged[key] * retain + latest.head[key] * (1 - retain),
-      ])
-    );
+    // Start with the measured phone timing, even when a joint acoustic
+    // step kept the previous voice. Only an accepted proposal is audible.
+    averaged ??= { ...voice.head, speechRate: initialRate ?? voice.head.speechRate };
     // The first few syllables need not represent the speaking tempo.
     // Normalize the exponential weights over the recorded voiced time so
     // a short initial fit cannot dominate for the whole half-life.
-    head.speechRate = averaged.speechRate;
+    let fraction = 0;
     if (
       elapsed > 0 &&
       tokens.some(({ durationRatio }) => Number.isFinite(durationRatio))
     ) {
       const weight = (seconds) => -Math.expm1((-Math.LN2 * seconds) / halfLife);
-      const fraction = weight(elapsed) / weight(voiced);
-      head.speechRate =
-        averaged.speechRate +
-        fraction * (latest.head.speechRate - averaged.speechRate);
+      fraction = weight(elapsed) / weight(voiced);
+    }
+    function blend(previous, measurement) {
+      const result = Object.fromEntries(
+        Object.keys(previous).map((key) => [
+          key,
+          previous[key] * retain + measurement[key] * (1 - retain),
+        ])
+      );
+      result.speechRate =
+        previous.speechRate +
+        fraction * (measurement.speechRate - previous.speechRate);
+      return result;
+    }
+    const head = blend(averaged, latest.head);
+    if (fraction) {
       profile?.(
         `Speaker rate ${latest.head.speechRate} weighted to ${head.speechRate} at ${voiced}s`
       );
     }
+    // Track the same estimate in each delete-one fold. Keep the global
+    // token index across windows and skip repeated observations.
+    foldHeads ??= Array(4).fill(averaged);
+    foldHeads = foldHeads.map((previous, fold) =>
+      blend(previous, refitWithoutFold(voice, tokens, fold, foldOffset))
+    );
+    foldOffset = (foldOffset + tokens.length) % 4;
     averaged = head;
-    return { ...latest, head };
+    return {
+      candidate: { ...latest, head },
+      uncertainty: foldErrors(foldHeads),
+    };
   }
 
   clear();
   return {
     clear,
-    start(distance, voiced) {
+    start(distance, voiced, { folds, count = 0, through = 0, measuredRate } = {}) {
       clear();
+      initialRate = measuredRate;
+      foldHeads = folds;
+      foldOffset = count % 4;
+      tokensThrough = through / sampleRate;
       baseline = distance;
       observedVoiced = voiced;
     },
@@ -128,7 +156,7 @@ export function createSpeakerTracking({
       const from = (captured - samples.length) / sampleRate;
       const fresh = tokens.filter(({ end }) => from + end > tokensThrough);
       tokensThrough = time;
-      return fresh.length ? { candidate: smooth(voice, fresh, voiced) } : null;
+      return fresh.length ? smooth(voice, fresh, voiced) : null;
     },
   };
 }

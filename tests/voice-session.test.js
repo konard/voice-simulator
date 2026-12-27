@@ -572,6 +572,78 @@ it('uses the newest accepted fit at a pause after a long phrase', () => {
   session.flush();
 });
 
+it('propagates jackknife folds through the same voiced-time average', () => {
+  const tracker = createSpeakerTracking({
+    sampleRate: SAMPLE_RATE,
+    halfLife: 1,
+    driftFactor: 1.5,
+  });
+  const folds = [-1, -1, 1, 1].map((delta) => ({
+    ...head,
+    vocalTractLength: head.vocalTractLength + delta,
+  }));
+  const samples = new Float32Array(3 * SAMPLE_RATE);
+  const tokens = [1, 2, 3, 4].map((i) => ({ end: 1 + i / 4, tractRatio: 1 }));
+  const update = () =>
+    tracker.observe({ samples, tokens, distance: 1 }, voice, samples.length, 2);
+  // The latest interval alone has zero spread. The earlier observations
+  // still have half the weight when one half-life has elapsed.
+  tracker.start(1, 1, { folds });
+  expect(
+    Math.abs(update().uncertainty.vocalTractLength - Math.sqrt(3) / 2) < 1e-10
+  ).toBe(true);
+  tracker.start(1, 1);
+  expect(update().uncertainty.vocalTractLength).toBe(0);
+});
+
+it('counts phones once across convergence and overlapping windows', () => {
+  const tracker = createSpeakerTracking({
+    sampleRate: SAMPLE_RATE,
+    halfLife: 1,
+    driftFactor: 1.5,
+  });
+  const folds = [-1, -1, 1, 1].map((delta) => ({
+    ...head,
+    vocalTractLength: head.vocalTractLength + delta,
+  }));
+  tracker.start(1, 1, { folds, count: 5, through: SAMPLE_RATE });
+  const samples = new Float32Array(2 * SAMPLE_RATE);
+  const tokens = [1, 1.25, 1.5, 1.75, 2].map((end, i) => ({
+    end,
+    tractRatio: 1 + [2, -1, 1, 1, -1][i] / head.vocalTractLength,
+  }));
+  const observation = { samples, tokens, distance: 1 };
+  const result = tracker.observe(observation, voice, samples.length, 2);
+  // The first token belongs to the previous snapshot. The next token
+  // has index five (fold one). Omitting it raises that fold's median,
+  // cancelling its earlier negative offset. All four offsets cancel.
+  expect(result.candidate.head.vocalTractLength).toBe(head.vocalTractLength);
+  expect(result.uncertainty.vocalTractLength).toBeLessThan(1e-10);
+  expect(tracker.observe(observation, voice, samples.length, 2)).toBe(null);
+});
+
+it('keeps the first measured tempo even when the acoustic fit rejected it', () => {
+  const tracker = createSpeakerTracking({
+    sampleRate: SAMPLE_RATE,
+    halfLife: 30,
+    driftFactor: 1.5,
+  });
+  // The first voice was fitted from the syllable count at 1x, while both
+  // intervals of aligned phones suggest 0.8x. Only a later accepted step
+  // may publish a change to the voice.
+  tracker.start(1, 1, { measuredRate: 0.8, through: SAMPLE_RATE });
+  const samples = new Float32Array(2 * SAMPLE_RATE);
+  const tokens = [{ end: 1.5, durationRatio: 0.8 }];
+  const { candidate } = tracker.observe(
+    { samples, tokens, distance: 1 },
+    voice,
+    samples.length,
+    2
+  );
+  expect(voice.head.speechRate).toBe(1);
+  expect(candidate.head.speechRate).toBe(0.8);
+});
+
 it('weights the first tempo estimate by its voiced duration', () => {
   const tracker = createSpeakerTracking({
     sampleRate: SAMPLE_RATE,

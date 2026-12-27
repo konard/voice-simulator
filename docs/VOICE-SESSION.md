@@ -86,7 +86,22 @@ durations for speech rate. In stable sessions, each new set of phone
 durations updates the speaking rate. The exponential weights are
 normalised over the voiced time recorded so far. For example, after two
 seconds of voicing, the first second carries nearly half the weight at
-the default 30-second half-life. Vowel habits appear as
+the default 30-second half-life. The first measurement uses aligned
+phones even if the initial acoustic check rejected a rate change. It
+only contributes to a proposal. The acoustic check still has to accept
+a proposal before a pause can make it audible.
+
+The standard session fits four additional heads at convergence, leaving
+out every fourth eligible phone with a different starting index each
+time. It carries those estimates forward with the same voiced-time
+weights as the full estimate. The index continues across tracking
+windows, skipping phones already counted. A speaker change or a new
+convergence after drift starts a fresh set of estimates. The reported
+standard error measures sensitivity to subsets of the observed phones.
+Systematic errors in the transcription or acoustic model can still put
+the true value outside three standard errors.
+
+Vowel habits appear as
 `voice.articulationOffsets`, keyed by IPA. `planUtterance` and `synthesize`
 accept the same mapping. In `stable`, the recognizer applies parameter updates
 when it detects a pause of at least 200 ms. A standard session keeps

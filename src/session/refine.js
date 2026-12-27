@@ -257,6 +257,13 @@ function pitchAndSource(head, tokens) {
   }
 }
 
+export function measuredRate(voice, tokens) {
+  const ratios = tokens.map((token) => token.durationRatio).filter(Number.isFinite);
+  const head = { speechRate: voice.head.speechRate };
+  setParameter(head, 'speechRate', head.speechRate * quantile(ratios));
+  return head.speechRate;
+}
+
 export function refit(voice, tokens) {
   const head = { ...voice.head };
   const articulationOffsets = { ...voice.articulationOffsets };
@@ -267,11 +274,7 @@ export function refit(voice, tokens) {
     'vocalTractLength',
     head.vocalTractLength * quantile(ratios('tractRatio'))
   );
-  setParameter(
-    head,
-    'speechRate',
-    head.speechRate * quantile(ratios('durationRatio'))
-  );
+  head.speechRate = measuredRate(voice, tokens);
   pitchAndSource(head, tokens);
   const samples = new Map();
   for (const { ipa, position } of tokens) {
@@ -303,23 +306,28 @@ export function refit(voice, tokens) {
   return { ...voice, head, articulationOffsets };
 }
 
-export function* uncertaintyFor(voice, tokens) {
-  const folds = [];
-  for (let fold = 0; fold < 4; fold++) {
-    folds.push(
-      refit(
-        voice,
-        tokens.filter((_, index) => index % 4 !== fold)
-      ).head
-    );
-    yield;
-  }
+export function refitWithoutFold(voice, tokens, fold, offset = 0) {
+  return refit(
+    voice,
+    tokens.filter((_, index) => (index + offset) % 4 !== fold)
+  ).head;
+}
+
+export function foldErrors(folds) {
   return Object.fromEntries(
-    Object.keys(voice.head).map((key) => [
+    Object.keys(folds[0]).map((key) => [
       key,
       jackknifeError(folds.map((head) => head[key])),
     ])
   );
+}
+
+export function* uncertaintyFor(voice, tokens, folds = []) {
+  for (let fold = 0; fold < 4; fold++) {
+    folds[fold] = refitWithoutFold(voice, tokens, fold);
+    yield;
+  }
+  return foldErrors(folds);
 }
 
 export function scoreVoice(voice, fit, snapshot, settings) {

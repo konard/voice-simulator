@@ -13,6 +13,7 @@ import {
 } from '../recognition/recognizer.js';
 import {
   controlledRefit,
+  measuredRate,
   phoneObservations,
   refineFromPhones,
   scoreVoice,
@@ -242,8 +243,9 @@ export const sessionPasses = {
       Object.values(changes).every((change) => change < settings.tolerance) &&
       next.decoded.ipa === currentReading.decoded.ipa;
     const stable = (unchanged ? stableCount + 1 : 0) >= settings.stablePasses;
+    const folds = stable ? [] : null;
     const uncertainty = stable
-      ? yield* uncertaintyFor(candidate, tokens)
+      ? yield* uncertaintyFor(candidate, tokens, folds)
       : null;
     return {
       voice: candidate,
@@ -252,6 +254,9 @@ export const sessionPasses = {
       changes,
       unchanged,
       stable,
+      folds,
+      tokenCount: tokens.length,
+      measuredRate: stable ? measuredRate(voice, tokens) : undefined,
       uncertainty,
     };
   },
@@ -291,7 +296,9 @@ export const sessionPasses = {
       seed
     );
     const uncertainty =
-      candidate === voice ? null : yield* uncertaintyFor(candidate, tokens);
+      candidate === voice
+        ? null
+        : (context.uncertainty ?? (yield* uncertaintyFor(candidate, tokens)));
     return { voice: candidate, distance: error, uncertainty };
   },
 };

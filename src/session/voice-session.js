@@ -289,6 +289,7 @@ export function createSession(
         voice,
         ...result,
         candidate: action.candidate,
+        uncertainty: action.uncertainty,
       });
     }
   }
@@ -335,12 +336,12 @@ export function createSession(
         waitAudio = captured + sampleRate;
       }
     } else {
-      finishRefinement(result, samples, generationVoiced);
+      finishRefinement(result, samples, generationVoiced, captured);
     }
     queueDue();
   }
 
-  function finishRefinement(result, samples, generationVoiced) {
+  function finishRefinement(result, samples, generationVoiced, captured) {
     if (live || result.wait) {
       waitVoiced = result.pending ? generationVoiced : generationVoiced + 0.5;
     }
@@ -361,7 +362,12 @@ export function createSession(
     });
     refinement = { samples, reading: result.reading };
     if (converged) {
-      tracking.start(result.distance, voiced);
+      tracking.start(result.distance, voiced, {
+        folds: result.folds,
+        count: result.tokenCount,
+        measuredRate: result.measuredRate,
+        through: captured,
+      });
       trackedVoiced = voiced;
       trackAfter = window.end + trackingInterval();
       refinement = null;
