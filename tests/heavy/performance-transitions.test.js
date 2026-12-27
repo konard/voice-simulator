@@ -112,6 +112,7 @@ it('measures continuity across every pair of tiers', async () => {
     rows,
   });
   assert.deepEqual(invalid, []);
+  assert.deepEqual(steps, []);
   assert.equal(
     rows.length,
     (noRust ? 2 : 4) * tiers.length * (tiers.length - 1)

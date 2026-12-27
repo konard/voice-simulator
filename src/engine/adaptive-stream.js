@@ -165,15 +165,30 @@ function crossfade(old, next, gain) {
   let aa = 0;
   let bb = 0;
   let ab = 0;
+  let oldStep = 0;
+  let newStep = 0;
   for (let index = 0; index < length; index++) {
     const a = gain * old[index];
     const b = gain * next[index];
     aa += a * a;
     bb += b * b;
     ab += a * b;
+    if (index) {
+      oldStep = Math.max(oldStep, Math.abs(old[index] - old[index - 1]));
+      newStep = Math.max(newStep, Math.abs(next[index] - next[index - 1]));
+    }
   }
   const silent = aa < SILENT || bb < SILENT;
-  const match = silent ? 1 : clamp(Math.sqrt(aa / bb), MIN_MATCH, MAX_MATCH);
+  // A wider band can have lower RMS but much steeper sample steps. Allow
+  // 3 dB of headroom above the larger peak step when boosting the level
+  // to match the energy of a band-limited fricative.
+  const ceiling = newStep
+    ? Math.min(MAX_MATCH, (Math.SQRT2 * Math.max(oldStep, newStep)) / newStep)
+    : MAX_MATCH;
+  const requested = silent ? 1 : clamp(Math.sqrt(aa / bb), MIN_MATCH, ceiling);
+  // The endpoint of a second fade must agree with the following lane
+  // even when the accumulated gain reaches its limit.
+  const match = clamp(gain * requested, MIN_MATCH, MAX_MATCH) / gain;
   const r = silent ? 0 : clamp(ab / Math.sqrt(aa * bb), 0, 1);
   const samples = new Float32Array(length);
   for (let index = 0; index < length; index++) {
