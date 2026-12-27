@@ -137,6 +137,16 @@ function* statistics(samples, settings) {
   }
 }
 
+function searchHead(fit, samples, settings) {
+  return createVoiceFitter({ state: fit }).result({
+    ...fitOptions(samples, settings),
+    samples,
+    sampleRate: settings.sampleRate,
+    refine: true,
+    maxRenders: 24,
+  });
+}
+
 export const sessionPasses = {
   *fitting(samples, context, settings) {
     let fit;
@@ -156,15 +166,29 @@ export const sessionPasses = {
     };
   },
 
-  *inverting(samples, { voice, distance }, settings) {
+  *inverting(samples, { voice, distance, searchRecording }, settings) {
     yield;
-    const decoded = read(samples, voice, settings);
+    let decoded = read(samples, voice, settings);
     yield;
     if (!Number.isFinite(distance)) {
       const fit = yield* statistics(samples, settings);
       if (fit) {
         yield;
         distance = scoreVoice(voice, fit, samples, settings);
+      }
+    }
+    // A completed recording cannot supply another second of speech.
+    // Even with too few reliable phones, its global acoustics can
+    // improve the head. Keep the same evidence floor for convergence.
+    if (searchRecording && !usableReading(decoded.decoded)) {
+      const fit = yield* statistics(samples, settings);
+      if (fit) {
+        const result = searchHead(fit, samples, settings);
+        if (result.distance < distance) {
+          distance = result.distance;
+          voice = { ...voice, head: result.head, preset: result.preset };
+          decoded = read(samples, voice, settings);
+        }
       }
     }
     const usable = Number.isFinite(distance) && usableReading(decoded.decoded);
@@ -194,13 +218,7 @@ export const sessionPasses = {
     // an independent fit of the whole take once. Compare both candidates
     // on the same samples, with the same render-back distance.
     if (context.searchRecording) {
-      const result = createVoiceFitter({ state: fit }).result({
-        ...fitOptions(samples, settings),
-        samples,
-        sampleRate: settings.sampleRate,
-        refine: true,
-        maxRenders: 24,
-      });
+      const result = searchHead(fit, samples, settings);
       if (result.distance < proposal.distance) {
         proposal = {
           candidate: { ...voice, head: result.head, preset: result.preset },

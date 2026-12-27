@@ -511,3 +511,20 @@ it('tracks tract length independently of errors in the recognised vowels', () =>
   );
   expect(observe(head.vocalTractLength * 0.9, 1)?.speakerChanged).toBe(true);
 });
+
+it('refines a complete short clip without claiming reliable phone alignment', () => {
+  const settings = {
+    ...options,
+    language: 'en',
+    recognitionEngine: 'js',
+    preset: 'any',
+  };
+  const clip = samples.slice(0, 0.6 * SAMPLE_RATE);
+  const first = consume(sessionPasses.fitting(clip, {}, settings));
+  const result = consume(
+    sessionPasses.inverting(clip, { ...first, searchRecording: true }, settings)
+  );
+  expect(result.usable).toBe(false);
+  expect(result.distance < first.distance).toBe(true);
+  expect(result.reading.words).toEqual([]);
+});

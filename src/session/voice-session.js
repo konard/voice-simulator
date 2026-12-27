@@ -21,6 +21,7 @@ import {
 import { createLivePasses } from './live-passes.js';
 import { sessionPasses } from './passes.js';
 import { cpuTime, createSessionScheduler } from './scheduler.js';
+import { parameterChanges } from './numerics.js';
 import { createSpeakerTracking } from './tracking.js';
 
 const ANALYSIS_BLOCK = 0.25;
@@ -318,7 +319,10 @@ export function createSession(
       }
     } else if (kind === 'inverting') {
       publish(result.voice, result.distance, {
-        changes: {},
+        changes:
+          result.voice === voice
+            ? {}
+            : parameterChanges(voice.head, result.voice.head),
         ipa: result.reading.decoded.ipa,
       });
       if (result.usable) {

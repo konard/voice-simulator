@@ -12,7 +12,10 @@ at two voiced seconds by default.
 With no seed voice, the first offline refinement also tries a simplex
 search of up to 24 renders on the same acoustic statistics. It compares
 that result and the phone-based estimate by their render-back distance.
-A shorter distance measures agreement of the chosen features. A blind
+If too few reliable phones are available, the recording can still
+improve the initial head via the acoustic search. It cannot reach
+stability until the phoneme evidence meets the same minimum as a live
+reading. A shorter distance measures agreement of the chosen features. A blind
 test is needed to assess speaker similarity.
 
 ```js
