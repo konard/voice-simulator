@@ -128,6 +128,16 @@ const LIBRARY_USAGE = [
   '',
 ];
 
+const COPY_USAGE = [
+  '  match <file>        Find the head that sounds like a recording',
+  '  copy <in> -o out    Simulate a recording and optionally write --score <file>',
+  '                      --voice <file> --refine --tier <name> --json',
+  '                      Automatic fitting compares aspiration levels for whispery speech',
+  '                      Can recover short 16 kHz English recordings of stock voices',
+  '  copy --from-score <file> -o out  Replay an edited score (zero gain mutes)',
+  '  Copy only your own voice, a voice you have permission to copy, or a public-domain recording.',
+];
+
 function usage() {
   return [
     'Usage: voice-simulator <command> [options]',
@@ -156,13 +166,7 @@ function usage() {
     '                      --decoder words|phones (default words: HMM over the lexicons)',
     '                      --no-oov hears lexicon words only (words decoder)',
     '                      --rescore; raw stdin: -f raw --sample-rate 16000 --bit-depth 16',
-    '  match <file>        Find the head that sounds like a recording',
-    '  copy <in> -o out    Simulate a recording and optionally write --score <file>',
-    '                      --voice <file> --refine --tier <name> --json',
-    '                      Automatic fitting compares aspiration levels for whispery speech',
-    '                      Can recover short 16 kHz English recordings of stock voices',
-    '  copy --from-score <file> -o out  Replay an edited score (zero gain mutes)',
-    '  Copy only your own voice, a voice you have permission to copy, or a public-domain recording.',
+    ...COPY_USAGE,
     '  landmarks <file>    Experimental nuclei, sound changes and broad classes',
     '                      as JSON (see README accuracy limits)',
     '  compare <ref> <test>',
