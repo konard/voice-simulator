@@ -2,6 +2,19 @@
 import { quantile, retainedWeight, semitones } from './numerics.js';
 import { foldErrors, refit, refitWithoutFold } from './refine.js';
 
+// Normalize the exponential weights over the recorded voiced time so
+// a short initial fit cannot dominate for the whole half-life.
+function tempoWeight(tokens, elapsed, voiced, halfLife) {
+  if (
+    elapsed <= 0 ||
+    !tokens.some(({ durationRatio }) => Number.isFinite(durationRatio))
+  ) {
+    return 0;
+  }
+  const weight = (seconds) => -Math.expm1((-Math.LN2 * seconds) / halfLife);
+  return weight(elapsed) / weight(voiced);
+}
+
 export function createSpeakerTracking({
   sampleRate,
   halfLife,
@@ -41,18 +54,11 @@ export function createSpeakerTracking({
     observedVoiced = voiced;
     // Start with the measured phone timing, even when a joint acoustic
     // step kept the previous voice. Only an accepted proposal is audible.
-    averaged ??= { ...voice.head, speechRate: initialRate ?? voice.head.speechRate };
-    // The first few syllables need not represent the speaking tempo.
-    // Normalize the exponential weights over the recorded voiced time so
-    // a short initial fit cannot dominate for the whole half-life.
-    let fraction = 0;
-    if (
-      elapsed > 0 &&
-      tokens.some(({ durationRatio }) => Number.isFinite(durationRatio))
-    ) {
-      const weight = (seconds) => -Math.expm1((-Math.LN2 * seconds) / halfLife);
-      fraction = weight(elapsed) / weight(voiced);
-    }
+    averaged ??= {
+      ...voice.head,
+      speechRate: initialRate ?? voice.head.speechRate,
+    };
+    const fraction = tempoWeight(tokens, elapsed, voiced, halfLife);
     function blend(previous, measurement) {
       const result = Object.fromEntries(
         Object.keys(previous).map((key) => [
@@ -88,7 +94,11 @@ export function createSpeakerTracking({
   clear();
   return {
     clear,
-    start(distance, voiced, { folds, count = 0, through = 0, measuredRate } = {}) {
+    start(
+      distance,
+      voiced,
+      { folds, count = 0, through = 0, measuredRate } = {}
+    ) {
       clear();
       initialRate = measuredRate;
       foldHeads = folds;

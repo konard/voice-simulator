@@ -258,7 +258,9 @@ function pitchAndSource(head, tokens) {
 }
 
 export function measuredRate(voice, tokens) {
-  const ratios = tokens.map((token) => token.durationRatio).filter(Number.isFinite);
+  const ratios = tokens
+    .map((token) => token.durationRatio)
+    .filter(Number.isFinite);
   const head = { speechRate: voice.head.speechRate };
   setParameter(head, 'speechRate', head.speechRate * quantile(ratios));
   return head.speechRate;
