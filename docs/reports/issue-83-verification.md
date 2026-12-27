@@ -299,11 +299,12 @@ at 12 seconds triggered a reset at 14.5 seconds. At convergence the new
 pitch was 224.49 Hz against 216 Hz (3.93% error, limit 3%). Reproduce
 both cases with `node experiments/issue-83-session-identity.mjs female switch`.
 
-The [20-second test](issue-83-session.md) at `8a281bb8` checks timing
+The [20-second test](issue-83-session.md) at `3ea514fe` checks timing
 against the measured audio even if the joint acoustic change fails.
+A missing measurement now keeps each jackknife fold’s prior estimate.
 The female rate error fell to 1.14%. All 12 percentage limits passed.
 The child’s tract length and the two male rates missed the independent
-three-standard-error requirement. The switched session reset at 14 s,
+three-standard-error requirement. The switched session at `8a281bb8` reset at 14 s,
 then stabilized at 17.5 s with pitch 221.27 Hz (2.44% error) and tract
 length 14.65 cm (target 14.8 cm). Its early tempo estimate was still
 low. These are separate checks from whole-session parameter recovery.
