@@ -48,7 +48,7 @@ for (const tier of ['minimal', 'telephone']) {
         median((i) => pitch.strength[i] * 100),
         ...active
           .filter((t, i) => i && t - active[i - 1] > 1)
-          .map((t) => 'gap' + t),
+          .map((t) => `gap${t}`),
       ];
       if (['filler', 'um', 'throat'].includes(name)) {
         const edges = [active.slice(3, 14), active.slice(-14, -3)];
