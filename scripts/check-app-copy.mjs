@@ -148,6 +148,11 @@ async function checkRate(browser, url, rate, screenshot) {
       }
     });
 
+    const profile = process.env.COPY_PROFILE;
+    if (profile) {
+      await cdp.send('Profiler.enable');
+      await cdp.send('Profiler.start');
+    }
     const from = await page.evaluate(() => globalThis.copyTaskWindow.start());
     await start.click();
     const remaining = await page.evaluate(
@@ -174,6 +179,13 @@ async function checkRate(browser, url, rate, screenshot) {
         longest: globalThis.copyTaskWindow.longest(from, to),
       };
     }, from);
+    if (profile) {
+      const capture = await cdp.send('Profiler.stop');
+      await writeFile(
+        `${profile}-${rate}.cpuprofile`,
+        JSON.stringify(capture.profile)
+      );
+    }
     const status = await live.textContent();
     const result = { rate, stable, elapsed, longest, requests, status };
     console.log(

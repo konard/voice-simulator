@@ -120,10 +120,15 @@ export function CharacterPanel({ simulator, head, t, onHead, locale }) {
     observer?.observe(containerRef.current);
     let handle = 0;
     let wasSpeaking = true;
+    let current = headRef.current;
     const loop = () => {
       handle = requestAnimationFrame(loop);
       if (!visible) {
         return;
+      }
+      if (current !== headRef.current) {
+        current = headRef.current;
+        viewer.setHead(current);
       }
       const frame = simulator.frameRef.current;
       const speaking = Boolean(frame?.speaking);
@@ -142,9 +147,6 @@ export function CharacterPanel({ simulator, head, t, onHead, locale }) {
     };
   }, [simulator.frameRef]);
 
-  useEffect(() => {
-    viewerRef.current?.setHead(head);
-  }, [head]);
   const onFace = (next, portrait) => {
     request.current?.abort();
     setError('');

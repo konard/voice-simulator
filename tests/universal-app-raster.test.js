@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'test-anywhere';
 import { triangle } from '../examples/universal-app/src/viewer/cpu-raster.js';
 import { hardwareContext } from '../examples/universal-app/src/viewer/graphics-context.js';
+import { prepareMeshes } from '../examples/universal-app/src/viewer/prepare-meshes.js';
 
 function tile() {
   const vertices = new Float32Array([
@@ -82,4 +83,25 @@ it('uses the canvas preview when a browser returns software WebGL2', () => {
   expect(hardwareContext(canvas)).toBe(gl);
   expect(released).toBe(2);
   expect(hardwareContext({ getContext: () => null })).toBe(null);
+});
+
+it('installs the first head immediately and cancels superseded preview builds', async () => {
+  const installed = [];
+  function* parts(name) {
+    yield;
+    yield;
+    return name;
+  }
+  const apply = (value) => installed.push(value);
+  prepareMeshes(parts('initial'), apply, true);
+  const cancel = prepareMeshes(parts('discard'), apply);
+  cancel();
+  expect(installed).toEqual(['initial']);
+  await new Promise((resolve) => {
+    prepareMeshes(parts('current'), (value) => {
+      apply(value);
+      resolve();
+    });
+  });
+  expect(installed).toEqual(['initial', 'current']);
 });
