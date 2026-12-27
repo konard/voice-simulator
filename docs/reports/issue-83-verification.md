@@ -249,6 +249,16 @@ the 8 kHz low batch result unchanged at 11/24 first language labels,
 748 phone edits and 827 character edits. These alternatives remain
 experimental.
 
+Another possible cause is the low-cost decoder dropping a language
+whose best path falls 120 log units behind. Run
+`node --max-old-space-size=186 --max-semi-space-size=2 experiments/issue-83-language-scores.mjs`
+to keep all four language searches alive while retaining each language's
+own pruning. This probe uses the word decoder directly on whole clips,
+without phrase splitting or text processing. Of six clips per language,
+correct primary labels changed from 3 to 3 for English, 3 to 1 for
+Russian, 4 to 2 for Hindi and 0 to 0 for Mandarin. The normal pruning
+rule remains in place.
+
 ### Four-speaker session and four-recording copy (#200–205, #216)
 
 The [limited run](https://github.com/konard/voice-simulator/actions/runs/52142157365)
@@ -291,7 +301,6 @@ runs from 275.91 to 206.54 ms. All 4,690 pressure values agreed bit for
 bit. The Rust kernel test also compares repeated destinations, self-links,
 partial ranges and both weighted and unweighted links to scalar scatter.
 This isolated kernel measurement cannot certify end-to-end relative speed.
-
 
 The [next run](https://github.com/konard/voice-simulator/actions/runs/52145603584)
 used the same command at `3631a832` on an AMD EPYC 9V45. All 360 joins
