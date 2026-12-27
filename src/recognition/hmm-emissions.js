@@ -4,6 +4,7 @@ import { stateScore } from './hmm-model.js';
 export class EmissionCache {
   constructor(model) {
     this.model = model;
+    this.baseStates = model.states - (model.supplement?.states ?? 0);
     this.stamp = new Int32Array(model.states);
     this.value = new Float64Array(model.states);
     this.toneScores = new Float64Array(model.tone?.states ?? 0);
@@ -31,6 +32,16 @@ export class EmissionCache {
   evaluate(m, frame) {
     const { model, value } = this;
     this.stamp[m] = frame;
+    if (m >= this.baseStates) {
+      const local = m - this.baseStates;
+      value[m] = stateScore(
+        local,
+        this.feats,
+        frame * model.dims,
+        model.supplement
+      );
+      return;
+    }
     stateScore(m, this.feats, frame * model.dims, model, value);
     if (this.tone) {
       const key = model.tone.ofState[m];

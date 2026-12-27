@@ -102,12 +102,40 @@ confuse distinct words. Search over compact packs uses a larger word
 insertion penalty to compensate for the much smaller vocabularies.
 Unknown sounds receive approximate spellings in the selected script.
 
+### Compact acoustic states
+
+When the entire search uses compact packs, the word decoder adds three
+Gaussian states each for /ʁ ɔ̃ ø y ħ ʕ ɛ̃ː/. This distinguishes rounded
+French vowels, Arabic pharyngeals and long nasal vowels that the shared
+model confused. A short vowel mapped to another language’s long nasal
+vowel still uses the original approximation. Other searches keep the
+base model.
+
+The [calibration script](../experiments/issue-83-calibrate.mjs) renders
+16 strings of generated syllables at alternating telephone and medium
+tiers with seeds 21 through 36. It divides each simulated sound into
+thirds, measures a mean and diagonal variance of the projected acoustic
+features in each third, and quantizes these statistics with the existing
+HMM packer. It uses no example sentences or recorded audio. The model
+stores the statistics only. Variance regularization (0.4, or 0.08 for
+long vowels) and score offsets (2 or 5 log units per frame respectively)
+are empirical settings chosen during the synthetic checks below.
+
+Regenerate the supplement from the repository root with
+
+```sh
+node experiments/issue-83-calibrate.mjs > src/recognition/data/pack-acoustics.js
+node_modules/.bin/prettier --write src/recognition/data/pack-acoustics.js
+```
+
 ## Reproduce the synthetic checks
 
 ```sh
-node --test tests/language-packs.test.js
+node --test tests/language-packs.test.js tests/compact-user-lexicons.test.js
 node experiments/issue-83-language-check.mjs medium
 node experiments/issue-83-language-check.mjs telephone
+node experiments/issue-83-language-check.mjs medium --controls
+node experiments/issue-83-language-check.mjs telephone --controls
 ```
 
 The script synthesizes two short phrases per language with seed 1 and the
@@ -117,13 +145,21 @@ other gives the recognizer only samples, sample rate and language, with
 mode analysis disabled. Each line includes the expected text, both
 outputs, exact matches, RMS and peak amplitude.
 
-| Input           | Exact phrases out of 14 | Phrases with errors                                                                     |
-| --------------- | ----------------------: | --------------------------------------------------------------------------------------- |
-| IPA             |                      14 | None                                                                                    |
-| Medium audio    |                       9 | Both French phrases, the additional Arabic and Bengali phrases, and the Urdu app sample |
-| Telephone audio |                      12 | Both French phrases                                                                     |
+The first set has 14 phrases. The optional `--controls` set uses seed 73
+and 22 different French, Arabic, Urdu and Bengali phrases. The comparison
+uses the same inputs and code paths before and after adding the acoustic
+states.
 
-For example, medium audio yielded `je voix dix café` for `je veux du café`
-and `আমি বাংলা বই` for `আমি বাংলা বলি`. These are development checks on
-in-vocabulary synthesized phrases. They do not measure naturalness,
-generalization to new speakers or accuracy on human recordings.
+| Input           | First set before | First set after | Controls before | Controls after |
+| --------------- | ---------------: | --------------: | --------------: | -------------: |
+| IPA             |            14/14 |           14/14 |           20/22 |          20/22 |
+| Medium audio    |             9/14 |           12/14 |           10/22 |          14/22 |
+| Telephone audio |            12/14 |           14/14 |           12/22 |          14/22 |
+
+Medium audio in the first set still yielded
+`bonjour pour monde merci beaucoup` for `bonjour tout le monde merci beaucoup`
+and `আমি বাংলা বই` for `আমি বাংলা বলি`. The two IPA control errors both
+returned the singular `ami` for `amis`, which have the same reading in
+this pack. These are development checks on in-vocabulary synthesized
+phrases. They do not measure naturalness, generalization to new speakers
+or accuracy on human recordings.

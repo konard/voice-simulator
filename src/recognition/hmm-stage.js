@@ -9,6 +9,7 @@ import { PACK_CODES } from '../g2p/language-packs.js';
 import { analyzeFrames, analyzeWordFrames } from './frontend.js';
 import { trackPitch, trackPitchFrames } from './pitch.js';
 import { hmmBoundaryTime, hmmFeatures } from './hmm-features.js';
+import { packAcoustics } from './pack-acoustics.js';
 import { getHmmModel } from './hmm-model.js';
 import { getNetwork, tokenIpa } from './hmm-network.js';
 import { alignWords, decodeWords } from './hmm-decode.js';
@@ -122,8 +123,9 @@ function timedSegments(aligned) {
  *   apply.
  */
 export function hmmAudioToIpa(samples, sampleRate, options = {}) {
-  const model = getHmmModel();
   const languages = options.languages ?? ['en', 'ru', 'hi', 'zh'];
+  const compact = languages.every((code) => PACK_CODES.includes(code));
+  const model = compact ? packAcoustics(getHmmModel()) : getHmmModel();
   const { analysis, pitch } = hmmFrontEnd(samples, sampleRate, options);
   const { feats, frames, tone } = hmmFeatures(
     samples,
@@ -139,7 +141,6 @@ export function hmmAudioToIpa(samples, sampleRate, options = {}) {
   // Uniform priors over a small vocabulary otherwise make multiple short
   // words far cheaper than one long word. Restore a comparable insertion
   // penalty and retain more acoustic alternatives on these small trees.
-  const compact = languages.every((code) => PACK_CODES.includes(code));
   const search = {
     ...(compact && { beam: 200, wip: -55, oovStart: -160 }),
     ...options.search,

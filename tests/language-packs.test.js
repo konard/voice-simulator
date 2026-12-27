@@ -89,12 +89,10 @@ for (const [lang, [unseen, reading]] of Object.entries(cases)) {
     assert.equal(heard.languages[0].language, lang);
     assert.ok(heard.ipa);
     assert.ok(heard.words.every((w) => w.end > w.start));
-    // Short, in-vocabulary simulator smoke checks. French and Urdu still
-    // have acoustic substitutions, tracked in docs/language-packs.md.
-    if (lang === 'fr' || lang === 'ur') {
-      assert.ok(
-        heard.text.includes(lang === 'fr' ? 'merci beaucoup' : 'سلام دنیا')
-      );
+    // The medium French sample still merges two short words.
+    if (lang === 'fr') {
+      assert.ok(heard.text.startsWith('bonjour '));
+      assert.ok(heard.text.endsWith('monde merci beaucoup'));
     } else {
       assert.equal(heard.text, viaIpa.text);
     }
@@ -148,3 +146,30 @@ it('matches requested language candidates and spells unknown sounds in script', 
     assert.equal(spellSounds(parseIpa(reading).tokens, lang), expected);
   }
 });
+
+for (const [lang, sample, tier, expected] of [
+  [
+    'fr',
+    LANGUAGES.fr.sample,
+    'telephone',
+    'bonjour tout le monde merci beaucoup',
+  ],
+  ['fr', 'Je peux lire.', 'medium', 'je peux lire'],
+  ['ar', 'أحب صوت صديق.', 'medium', 'أحب صوت صديق'],
+  ['ur', 'ہم دوست ہیں۔', 'medium', 'ہم دوست ہیں'],
+]) {
+  it(`recognizes ${lang} with supplemental acoustic states at ${tier}`, () => {
+    const { samples, sampleRate } = synthesize(sample, {
+      lang,
+      seed: tier === 'medium' ? 73 : 1,
+      tier,
+      engine: 'js',
+    });
+    const heard = recognize(samples, sampleRate, {
+      languages: [lang],
+      engine: 'js',
+      modes: false,
+    });
+    assert.equal(heard.text, expected);
+  });
+}

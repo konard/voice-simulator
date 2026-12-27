@@ -14,19 +14,45 @@ const additional = {
   ur: 'میں ٹھیک ہوں۔',
   bn: 'আমি বাংলা বলি।',
 };
+const controls = {
+  fr: [
+    'Deux amis.',
+    'Mon ami est ici.',
+    'Bonjour les amis.',
+    'Je peux lire.',
+    'Tu veux du pain.',
+    'Une belle maison.',
+    'Le livre est sur la porte.',
+    'Merci pour le café.',
+  ],
+  ar: [
+    'أحب صوت صديق.',
+    'صباح الخير صديق.',
+    'نحن هنا.',
+    'كيف حالك اليوم؟',
+    'أسمع الصوت.',
+    'هل هذا بيت كبير؟',
+  ],
+  ur: ['آپ کہاں ہیں؟', 'ہم دوست ہیں۔', 'یہ کتاب ہے۔', 'میں یہاں ہوں۔'],
+  bn: ['আমি কথা বলি।', 'আমি ভালো আছি।', 'তুমি কেমন আছ?', 'আমার বই।'],
+};
 const tier = process.argv[2] ?? 'medium';
+const extended = process.argv.includes('--controls');
 for (const lang of PACK_CODES) {
-  for (const [kind, sample] of [
-    ['app', LANGUAGES[lang].sample],
-    ['additional', additional[lang]],
-  ]) {
+  const phrases = extended
+    ? (controls[lang] ?? []).map((text) => ['control', text])
+    : [
+        ['app', LANGUAGES[lang].sample],
+        ['additional', additional[lang]],
+      ];
+  for (const [kind, sample] of phrases) {
     const { ipa, words } = textToIpa(sample, { lang });
     const expected = words
       .map(({ text }) => text.toLowerCase().normalize('NFC'))
       .join(' ');
     const { sampleRate, samples } = synthesize(sample, {
       lang,
-      seed: 1,
+      seed: extended ? 73 : 1,
       tier,
       engine: 'js',
     });
