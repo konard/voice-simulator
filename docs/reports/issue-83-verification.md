@@ -234,6 +234,18 @@ separate tests.
 
 ### Language identification on recordings (#197, #214, #215)
 
+The [lowest-settings run](https://github.com/konard/voice-simulator/actions/runs/52154944518)
+at `23af1e85` stopped both engines at the 5 dB energy contrast check
+inside a phrase. Reproduce with the steady tail test in
+`tests/recognition-hmm.test.js`. A pause can isolate background sound
+from the rest of an otherwise usable clip. Both batch entry points
+now retry the intact recording once on this failure. The same contrast
+gate remains active. Both benchmark runners score rejection as an empty
+hypothesis, counting every reference phone and word as a deletion.
+`tests/recognition-benchmark.test.js` also checks that invalid sample
+rates still fail the run. Run Heavy checks with `suite=lowest` and
+`lowest-row=recognition` to check the two sample rates on recordings.
+
 Run the Heavy checks workflow with `suite=recognition` and
 `evaluation=true`. In `recognition-golden.json`, count the
 `identified` and `complete` fields separately in `rows` and `switches`.

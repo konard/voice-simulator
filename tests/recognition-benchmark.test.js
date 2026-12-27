@@ -16,6 +16,7 @@ import {
   BENCHMARK,
   checkBaseline,
   fetchBenchmarkSource,
+  measureRecognition,
   normalizeForScoring,
   phoneClass,
   scoreUtterance,
@@ -206,5 +207,28 @@ test('nothing fetched is tracked', () => {
   assert.equal(
     execFileSync('git', ['ls-files', '.datasets'], { encoding: 'utf8' }),
     ''
+  );
+});
+
+test('counts a rejected recording as deletions and propagates unrelated errors', () => {
+  const row = {
+    id: 'short',
+    text: 'Hello world',
+    samples: new Float32Array(80),
+    sampleRate: 8000,
+  };
+  const stages = [];
+  const { result, rejected } = measureRecognition(row, {
+    profile: (stage) => stages.push(stage),
+  });
+  assert.equal(rejected, 1);
+  assert.match(stages[0], /Rejected short at 8000 Hz .empty/);
+  const { per, wer } = scoreUtterance(row, result, 'en');
+  assert.deepEqual(wer, { errors: 2, length: 2 });
+  assert.ok(per.length > 0);
+  assert.equal(per.errors, per.length);
+  assert.throws(
+    () => measureRecognition({ ...row, sampleRate: 0 }, {}),
+    RangeError
   );
 });

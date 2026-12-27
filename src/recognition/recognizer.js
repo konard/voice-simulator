@@ -594,9 +594,13 @@ function checkAudio(samples, sampleRate) {
   }
 }
 
+// Distinguish the built-in energy check from errors raised by a caller's
+// profiling callback, even if it also throws a RecognitionError.
+class LowContrastError extends RecognitionError {}
+
 function checkNoise(decoded, duration) {
   if (noisyFrames(decoded.frames?.energy, decoded.frames?.count, duration)) {
-    throw new RecognitionError(
+    throw new LowContrastError(
       'too-noisy',
       'Audio has less than 5 dB of energy contrast'
     );
@@ -700,6 +704,24 @@ function runPiece(job, kernels) {
   return serial(job.samples, job.sampleRate, settings, level);
 }
 
+function decodePieces(jobs, settings, samples, sampleRate, level) {
+  try {
+    return merge(
+      jobs.map((job) => runPiece(job, settings.kernels)),
+      jobs,
+      settings
+    );
+  } catch (error) {
+    if (!(error instanceof LowContrastError) || !usesWordDecoder(settings)) {
+      throw error;
+    }
+    // A pause may isolate steady background sound. Apply the same noise
+    // gate to the intact utterance before rejecting the recording.
+    settings.profile?.('Retry unsplit after low contrast', 0);
+    return serial(samples, sampleRate, settings, level, true);
+  }
+}
+
 export function recognize(samples, sampleRate, options = {}) {
   if (options.threads === 'auto' || options.threads > 1) {
     return recognizeAsync(samples, sampleRate, options);
@@ -711,11 +733,7 @@ export function recognize(samples, sampleRate, options = {}) {
     ? []
     : pieces(samples, sampleRate, options, settings);
   return jobs.length
-    ? merge(
-        jobs.map((job) => runPiece(job, settings.kernels)),
-        jobs,
-        settings
-      )
+    ? decodePieces(jobs, settings, samples, sampleRate, level)
     : serial(samples, sampleRate, settings, level, options.unsplit);
 }
 
@@ -756,14 +774,12 @@ export async function recognizeAsync(samples, sampleRate, options = {}) {
   try {
     const workerOptions = { ...options, unsplit: true };
     delete workerOptions.kernels;
-    const jobs = pieces(samples, sampleRate, workerOptions, settings);
+    const jobs = options.unsplit
+      ? []
+      : pieces(samples, sampleRate, workerOptions, settings);
     if (jobs.length && usesWordDecoder(settings)) {
       // All phrases on the calling thread share one multilingual lexicon.
-      return merge(
-        jobs.map((job) => runPiece(job, kernels)),
-        jobs,
-        settings
-      );
+      return decodePieces(jobs, settings, samples, sampleRate, level);
     }
     if (jobs.length) {
       const lexicons = pool.size > 1 ? registeredLexicons() : [];

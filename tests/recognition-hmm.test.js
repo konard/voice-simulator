@@ -4,6 +4,7 @@ import {
   addLexicon,
   clearLexicons,
   recognize,
+  recognizeAsync,
   synthesize,
 } from '../src/index.js';
 import {
@@ -559,4 +560,37 @@ it('can change word language after a pause without resetting syllable times', ()
   assert.deepEqual(profiled.words, result.words);
   assert.deepEqual(profiled.segments, result.segments);
   assert.equal(stages.filter((stage) => stage === 'HMM search').length, 2);
+});
+
+it('checks noise on the whole recording when a pause isolates a steady tail', async () => {
+  const { samples: phrase } = synthesize('Hello world.', {
+    tier: 'telephone',
+    lang: 'en',
+    engine: 'js',
+    seed: 1,
+  });
+  const speech = phrase.subarray(0, 0.9 * RATE);
+  const samples = Float32Array.from(
+    { length: speech.length + RATE * 2 },
+    (_, i) => {
+      const amplitude = i < speech.length + RATE * 0.4 ? 0.002 : 0.003;
+      return amplitude * Math.sin((2 * Math.PI * 200 * i) / RATE);
+    }
+  );
+  samples.set(speech);
+  const options = {
+    engine: 'js',
+    level: 'low',
+    modes: false,
+    languages: ['en', 'ru'],
+  };
+  const tail = samples.subarray(speech.length + 0.2 * RATE);
+  assert.throws(() => recognize(tail, RATE, options), { code: 'too-noisy' });
+  const whole = recognize(samples, RATE, { ...options, unsplit: true });
+  assert.ok(whole.ipa.length);
+  assert.deepEqual(recognize(samples, RATE, options), whole);
+  assert.deepEqual(await recognizeAsync(samples, RATE, options), whole);
+  await assert.rejects(recognizeAsync(tail, RATE, options), {
+    code: 'too-noisy',
+  });
 });

@@ -17,9 +17,42 @@ import {
   editDistance,
   errorRate,
 } from '../../../src/metrics/text.js';
+import {
+  recognize,
+  RecognitionError,
+} from '../../../src/recognition/recognizer.js';
 import { datasetSkipReason } from '../../helpers/datasets.js';
 
 export { checkBaseline } from './benchmark-baseline.js';
+
+export function measureRecognition(row, options) {
+  const started = globalThis.performance.now();
+  try {
+    const result = recognize(row.samples, row.sampleRate, options);
+    return {
+      result,
+      seconds: (globalThis.performance.now() - started) / 1000,
+      rejected: 0,
+    };
+  } catch (error) {
+    if (
+      !(error instanceof RecognitionError) ||
+      !['empty', 'too-noisy'].includes(error.code)
+    ) {
+      throw error;
+    }
+    options?.profile?.(
+      `Rejected ${row.id} at ${row.sampleRate} Hz (${error.code})`,
+      0
+    );
+    // A recognizer rejection has an empty hypothesis and misses the language.
+    return {
+      result: {},
+      seconds: (globalThis.performance.now() - started) / 1000,
+      rejected: 1,
+    };
+  }
+}
 
 export const BENCHMARK = JSON.parse(
   readFileSync(
