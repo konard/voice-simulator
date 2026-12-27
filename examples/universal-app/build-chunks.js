@@ -25,13 +25,17 @@ const vendorChunks = [
   // src/g2p/lexicon/ since issue 47.
   [/[\\/]src[\\/]g2p[\\/][a-z]+-dict\.js$/, 'g2p-dict'],
   [/[\\/]src[\\/]g2p[\\/]lexicon[\\/][a-z]+\.js$/, 'g2p-dict'],
+  // IPA parsing and compact language rules are shared by speech and its
+  // workers. Keep them out of the pool entry and the recognition bundle.
+  [/[\\/]src[\\/]ipa[\\/]/, 'pronunciation'],
+  [/[\\/]src[\\/]g2p[\\/](language-packs|pack-rules)\.js$/, 'pronunciation'],
   [
     /[\\/]src[\\/]recognition[\\/]data[\\/]simulated-(?:whisper-)?phones\.js$/,
     'recognition-phones',
   ],
   // Standalone numerical kernels have no dependencies on the app or workers.
   [
-    /[\\/]src[\\/]recognition[\\/](fft|lpc|pitch|pitch-rust|inverse-dsp|wasm-memory)\.js$/,
+    /[\\/]src[\\/]recognition[\\/](fft|lpc|pitch|pitch-rust|inverse-dsp|wasm-memory|formants|phonotactics)\.js$/,
     'recognition-dsp',
   ],
   [
