@@ -27,6 +27,8 @@ const JUMP_TARGET = 0.02;
 /** An F2 step above this (Hz) between adjacent frames is a jump. */
 const JUMP_HZ = 300;
 const VTR_URL = 'https://www.seas.ucla.edu/spapl/VTRFormants.html';
+const VTR_ARCHIVE =
+  'https://web.archive.org/web/20240413224750/http://www.seas.ucla.edu/spapl/VTRFormants.html';
 
 const limit = heavyLimit(Infinity);
 const refused = JSON.parse(
@@ -152,7 +154,7 @@ describe('recognition formants on the golden set', () => {
       ),
       '',
       'The golden set has no formant reference, so the error per formant is',
-      `not measured. The [VTR Formants Database](${VTR_URL}) (Deng et`,
+      `not measured. The [VTR Formants Database (archived)](${VTR_ARCHIVE}) (Deng et`,
       'al. 2006) of hand-checked formants is refused by the licence policy',
       `of docs/CONTRIBUTING.md (datasets/refused.json): ${vtr?.licence};`,
       `${vtr?.reason}.`,
