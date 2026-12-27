@@ -26,6 +26,7 @@ import {
   errorRate,
   f0Errors,
   getAudioTier,
+  loadVoice,
   pitchTrack,
   planUtterance,
   presetHeadConfig,
@@ -74,6 +75,92 @@ it('keeps loudness windows intact across renderer blocks', () => {
       renderedRmsTrack(plan, settings),
       rmsTrack(audio, rate, plan.frameCount, plan.frameRate)
     );
+  }
+});
+
+it('fits aspiration in whispery speech without erasing the mode', () => {
+  const voice = saveVoice({ pitch: 230 });
+  const quiet = saveVoice({ pitch: 230, aspirationLevel: 0.25 });
+  const modes = [
+    { from: 0, to: 1, start: 0, end: 0.45, phonation: { whisper: 0.5 } },
+  ];
+  const recognition = {
+    ipa: 'iː',
+    languages: [{ language: 'en' }],
+    modes,
+    segments: [{ ipa: 'iː', start: 0, end: 0.45 }],
+  };
+  for (const expected of [quiet, voice]) {
+    const plan = warpPlan(
+      planRecording(recognition.ipa, 'en', expected, modes),
+      recognition.segments,
+      { duration: 0.45 }
+    );
+    const samples = renderPlan(plan, draft);
+    const events = [];
+    const fitted = chooseSource(
+      { voice, recognition },
+      samples,
+      sampleRate,
+      1,
+      {
+        trace: (event) => events.push(event),
+      }
+    );
+    assert.equal(events.length, 1);
+    const { stage, fittedError, modalError, quieterError } = events[0];
+    assert.equal(stage, 'copy-source');
+    assert.equal(
+      quieterError < Math.min(fittedError, modalError),
+      expected === quiet
+    );
+    assert.equal(
+      loadVoice(fitted).head.aspirationLevel,
+      loadVoice(expected).head.aspirationLevel
+    );
+    assert.equal(modes[0].phonation.whisper, 0.5);
+    assert.equal(loadVoice(voice).head.aspirationLevel, 1);
+  }
+});
+
+it('leaves full whispers and copies without gain matching out of the aspiration search', () => {
+  const voice = saveVoice({ pitch: 180 });
+  const samples = renderPlan(vowelWithPitch(0.45), draft);
+  const partial = {
+    from: 0,
+    to: 1,
+    start: 0,
+    end: 0.45,
+    phonation: { whisper: 0.5 },
+  };
+  const full = {
+    from: 1,
+    to: 2,
+    start: 0.45,
+    end: 0.9,
+    phonation: { whisper: 1 },
+  };
+  for (const [modes, loudness] of [
+    [[partial], false],
+    [[partial, full], true],
+  ]) {
+    const recognition = {
+      ipa: 'aː aː',
+      languages: [{ language: 'en' }],
+      modes,
+      segments: [],
+    };
+    const result = chooseSource(
+      { voice, recognition },
+      samples,
+      sampleRate,
+      1,
+      {
+        impose: { loudness },
+        trace: () => assert.fail('unexpected aspiration comparison'),
+      }
+    );
+    assert.equal(loadVoice(result).head.aspirationLevel, 1);
   }
 });
 

@@ -114,12 +114,22 @@ voicing error at the precision printed by the command.
 An automatic fit can count the noise in the recording twice, once as a
 speaker trait and again in the recognized phonation and consonants.
 With measured pitch, timing and modes enabled, the copier renders two
-16 kHz drafts of up to five seconds before imposing gain and the voicing
-mask. One uses the fit. The other resets just tenseness, breathiness,
+16 kHz drafts of up to five seconds. One uses the fit. The other resets just tenseness, breathiness,
 jitter, shimmer and aspiration to their modal defaults. It keeps that
 alternative only if it lowers log-spectral distance. Both use the same
 fitted tract, pitch, articulation offsets and timing. Explicitly supplied
 voices bypass the comparison.
+
+A partial whisper halves the pulse amplitude and adds 6 dB of turbulent
+noise. If the probe includes this mode and loudness matching is active,
+the copier compares the candidates after matching gain and applying
+any requested voicing mask. It tries one further draft with a quarter
+of the better candidate’s aspiration amplitude to compensate for the
+change in noise relative to the pulses. It keeps this draft only if the
+distance falls. The score retains the recognized modes. Since aspiration
+affects the whole voice, any full whisper in the recording disables this
+extra search. In JavaScript, pass `trace: console.log` to `copyRecording`
+to inspect the three distances in dB when this comparison runs.
 
 Run `node experiments/issue-83-copy-controls.mjs` to compare both sources
 on the first English and Russian recordings. In the earlier source comparison,

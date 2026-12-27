@@ -147,7 +147,10 @@ function analyze(samples, sampleRate, options, impose) {
   options.profile?.('Fit and transcribe');
   const voice =
     copied.voice && impose.durations && impose.pitch && impose.modes
-      ? chooseSource(copied, samples, sampleRate, options.seed ?? 1)
+      ? chooseSource(copied, samples, sampleRate, options.seed ?? 1, {
+          trace: options.trace,
+          impose,
+        })
       : copied.voice;
   return {
     voice: voice ?? saveVoice(DEFAULT_HEAD),

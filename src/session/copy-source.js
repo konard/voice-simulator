@@ -3,7 +3,12 @@ import { resample } from '../audio/resample.js';
 import { DEFAULT_HEAD } from '../head-config.js';
 import { logSpectralDistance } from '../metrics/distortion.js';
 import { loadVoice, saveVoice } from '../voice-file.js';
-import { applyPitch, DRAFT_RATE, renderDraft } from './copy-prosody.js';
+import {
+  applyPitch,
+  DRAFT_RATE,
+  matchLoudness,
+  renderDraft,
+} from './copy-prosody.js';
 import { planRecording } from './score.js';
 import { warpPlan } from './warp.js';
 
@@ -25,18 +30,28 @@ export function modalSource(voice) {
 
 // The acoustic fit can attribute turbulent consonants and irregular modes
 // to the folds. The score already models those noises. Audition both sources
-// on the same pitch contour before imposing voicing breaks or gain.
+// on the same pitch contour. In whispery speech the gain correction can
+// amplify turbulence, so compare the level-matched drafts in that case.
 export function chooseSource(
   { voice, recognition },
   samples,
   sampleRate,
-  seed
+  seed,
+  { trace, impose } = {}
 ) {
   const { ipa, languages, modes, segments } = recognition;
   const modal = modalSource(voice);
   const duration = samples.length / sampleRate;
   const probe = samples.slice(0, 5 * sampleRate);
   const reference = resample(probe, sampleRate, DRAFT_RATE);
+  const fitAspiration =
+    impose?.loudness !== false &&
+    modes.some(
+      (span) =>
+        span.phonation?.whisper === 0.5 &&
+        span.start < probe.length / sampleRate
+    ) &&
+    !modes.some((span) => span.phonation?.whisper === 1);
   function distance(candidate) {
     const plan = warpPlan(
       planRecording(ipa, languages[0]?.language, candidate, modes),
@@ -48,8 +63,36 @@ export function chooseSource(
       plan.frameCount,
       Math.ceil(plan.duration * plan.frameRate) + 1
     );
-    applyPitch(plan, probe, sampleRate, modes, false);
+    applyPitch(
+      plan,
+      probe,
+      sampleRate,
+      modes,
+      fitAspiration && impose?.voicing !== false
+    );
+    if (fitAspiration) {
+      matchLoudness(plan, probe, sampleRate, seed);
+    }
     return logSpectralDistance(reference, renderDraft(plan, seed), DRAFT_RATE);
   }
-  return distance(modal) < distance(voice) ? modal : voice;
+  const modalError = distance(modal);
+  const fittedError = distance(voice);
+  const selected = modalError < fittedError ? modal : voice;
+  // The whispery source halves pulse amplitude and adds 6 dB of noise.
+  // Audition the compensating gain using the same tract and mode spans.
+  // This is a speaker-wide control, so leave full whispers alone.
+  if (!fitAspiration) {
+    return selected;
+  }
+  const quieter = loadVoice(selected);
+  quieter.head.aspirationLevel *= 0.25;
+  const candidate = saveVoice(quieter);
+  const error = distance(candidate);
+  trace?.({
+    stage: 'copy-source',
+    fittedError,
+    modalError,
+    quieterError: error,
+  });
+  return error < Math.min(fittedError, modalError) ? candidate : selected;
 }

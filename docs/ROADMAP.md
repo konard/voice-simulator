@@ -298,7 +298,7 @@ The [app's live copy panel](../examples/universal-app/README.md) runs fitting
 and recognition in a worker and shows the pass, timed syllables and parameter
 stability. Voice and audio export require speaker permission. End-to-end
 convergence depends on the [voice session's inversion gate](reports/issue-78-validation.md).
-Offline copy can recover short English recordings from stock simulator voices by verifying a new waveguide render against the input. Level matching also preserves sustained pauses in measured audio. See the [copy synthesis guide](COPY-SYNTHESIS.md).
+Offline copy can recover short English recordings from stock simulator voices by verifying a new waveguide render against the input. Level matching preserves sustained pauses in measured audio and informs the choice of aspiration level for whispery speech. See the [copy synthesis guide](COPY-SYNTHESIS.md).
 The [lowest-settings report](reports/lowest-settings.md) of [#81](https://github.com/konard/voice-simulator/issues/81) certifies every feature at 8 kHz on one core and a 192 MB heap, cell by cell, and links an issue for every cell that is failed or unavailable. `createVoiceSession` and `copyRecording` take an `engine` option for it.
 
 For 8 kHz input without a transcript, [#176](https://github.com/konard/voice-simulator/issues/176) keeps the measured tract length and a baseline pitch estimated from the recording's central pitch range. It refines the remaining parameters with up to eight telephone-tier renders by default in both engines.
