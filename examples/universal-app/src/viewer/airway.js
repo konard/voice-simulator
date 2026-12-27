@@ -78,14 +78,38 @@ export function readAirway(bytes) {
 
 function compare(scan, head) {
   const { length, areas } = tractShape({}, head);
-  const fitted = scan.sections.map(
-    ({ at }) => areas[Math.round(at * (areas.length - 1))]
-  );
+  const fitted = scan.sections.map(({ at }) => {
+    const x = Math.min(1, Math.max(0, at)) * (areas.length - 1);
+    const i = Math.floor(x);
+    return areas[i] + (x - i) * (areas[Math.ceil(x)] - areas[i]);
+  });
   const squared = scan.sections.reduce(
     (sum, { area }, i) => sum + (area - fitted[i]) ** 2,
     0
   );
   return { length, fitted, error: Math.sqrt(squared / fitted.length) };
+}
+
+// Holding the other controls fixed, each width scales the affected
+// areas linearly. Project the measured differences onto this direction.
+// Check the proposal in the actual solver too, since teeth can clip areas.
+function proposedWidth(scan, head, key, fitted) {
+  const { min, max } = getHeadParameter(key);
+  // Stay local so that the probe normally has the same teeth contacts.
+  const width = head[key];
+  const step = (max - min) * (width <= (min + max) / 2 ? 0.001 : -0.001);
+  const probe = compare(scan, { ...head, [key]: width + step }).fitted;
+  let product = 0;
+  let norm = 0;
+  for (let i = 0; i < fitted.length; i++) {
+    const delta = probe[i] - fitted[i];
+    product += delta * (scan.sections[i].area - fitted[i]);
+    norm += delta * delta;
+  }
+  if (!norm) {
+    return head[key];
+  }
+  return Math.max(min, Math.min(max, width + step * (product / norm)));
 }
 
 // Fit time-independent scales. Speech still moves the constrictions.
@@ -101,16 +125,25 @@ export function fitAirway(scan, head) {
     min + ((max - min) * (scan.length - shortest)) / (neutral(max) - shortest);
   const settings = { vocalTractLength: Math.max(min, Math.min(max, length)) };
   let best = compare(scan, { ...head, ...settings });
-  for (const key of ['pharynxWidth', 'oralWidth', 'mouthWidth']) {
-    const range = getHeadParameter(key);
+  const widths = ['pharynxWidth', 'oralWidth', 'mouthWidth'];
+  for (const key of widths) {
     settings[key] = head[key];
-    for (let i = 0; i <= 32; i++) {
-      const value = range.min + ((range.max - range.min) * i) / 32;
-      const result = compare(scan, { ...head, ...settings, [key]: value });
+  }
+  // The oral width also scales the lips. Revisit the three overlapping
+  // regions while the fit improves, bounding work on uploaded scans.
+  for (let pass = 0; pass < 10; pass++) {
+    const previous = best.error;
+    for (const key of widths) {
+      const current = { ...head, ...settings };
+      const value = proposedWidth(scan, current, key, best.fitted);
+      const result = compare(scan, { ...current, [key]: value });
       if (result.error < best.error) {
         settings[key] = value;
         best = result;
       }
+    }
+    if (previous - best.error < 1e-7) {
+      break;
     }
   }
   return { ...best, settings, before: initial.error };

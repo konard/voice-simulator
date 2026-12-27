@@ -14,9 +14,37 @@ The image stays in the current page's memory. The app does not upload it or stor
 
 Open **Fit an airway scan** and choose **Try Dresden MRI** or **Open STL…**. The included schwa is the [CC0 inner surface from the Dresden Vocal Tract Dataset](../tests/fixtures/dvtd/manifest.json). A local scan needs the same orientation (+Z up), millimetres and exactly two open ends at the glottis and lips. Use a binary STL of at most 60,000 triangles. A worker checks the dimensions and limits the voxel grid and triangle work before tracing the centre line. **Cancel** stops that worker.
 
-The solid line shows the measured area along the tract. The dashed line shows the proposed neutral model. Check the root mean square difference in cm² before applying. The fit first matches length within the editor limits, then searches pharynx, oral and mouth width separately. Lip thickness affects neutral length, so the length slider can differ from the scan measurement. **Apply four tract settings** keeps the other controls and the moving articulators. This projection loses local detail. The original triangles are never used as a moving boundary. **Clear scan** discards the preview.
+The solid line shows the measured area along the tract. The dashed line shows the proposed neutral model. Check the root mean square difference in cm² before applying. The fit first matches length within the editor limits, then adjusts pharynx, oral and mouth width. It interpolates the simulated area at each measured position. The mouth and oral widths both affect the lip opening, so the fit revisits the three widths until the improvement is below 0.0000001 cm² or ten passes have run. Lip thickness affects neutral length, so the length slider can differ from the scan measurement. **Apply four tract settings** keeps the other controls and the moving articulators. This projection loses local detail. The original triangles are never used as a moving boundary. **Clear scan** discards the preview.
 
 ![Area profiles of the Dresden scan and the proposed settings](screenshots/issue-83/scan.png)
+
+### Checking the acoustic fit
+
+Run `node experiments/issue-83-scan.mjs`. For each Dresden subject, only the
+neutral [ə] surface sets the four controls. Compare the first three tube
+resonances with the [Dresden finite-element peaks](../tests/fixtures/dvtd/manifest.json)
+at 345 m/s. The script uses a neutral tract for [ə] and the centre of each
+planned [a] and [i] for two further comparisons. Each cell gives the mean
+absolute percentage error over the three peaks, rounded to whole Hz before
+scoring. No reference peaks enter the fit.
+
+| Subject and vowel | Default head | Previous width grid | Continuous fit |
+| --- | ---: | ---: | ---: |
+| 1 [ə] | 43.17% | 31.58% | 31.40% |
+| 1 [a] | 44.96% | 24.97% | 24.95% |
+| 1 [i] | 49.49% | 27.37% | 27.33% |
+| 2 [ə] | 15.03% | 14.14% | 13.63% |
+| 2 [a] | 17.71% | 17.41% | 17.34% |
+| 2 [i] | 24.30% | 22.38% | 22.40% |
+
+For the previous grid, use the same script with `viewer/airway.js` from
+`2aa4283b`. Both scans reached the maximum pharynx width. The continuous
+fit reduced neutral area error from 3.269 to 3.063 cm² for subject 1 and
+1.505 to 1.292 cm² for subject 2. Its subject 2 [i] peak error increased
+by 0.02 percentage points versus the grid. The project's tract template
+also uses Dresden data. These comparisons check the projection on two
+known speakers. They cannot establish accuracy for a new individual or
+perceived similarity.
 
 ## Inspect the simulation
 
