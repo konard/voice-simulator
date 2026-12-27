@@ -22,7 +22,7 @@ The solid line shows the measured area along the tract. The dashed line shows th
 
 Drag to orbit and pinch or scroll to zoom. **Head** restores the overview. **Cross section** looks through the centre of the vocal tract with one half clipped away. **Airways** isolates the oral and nasal tubes. **Articulators** hides the tubes so that the tongue, teeth, lips and palates remain visible. Play speech to watch the movement. Pressure colours depend on the active solver and field settings. Changing the view leaves the audio unchanged.
 
-When WebGL2 initialization fails, the viewer draws triangles into a Canvas 2D image buffer on the CPU. It uses the same camera, morph targets, portrait mapping and clipping plane. To leave time for speech and input it draws at most 24 frames per second, at most 480 pixels on the long side, with up to 24,000 pressure points. It omits wireframes, enclosure outlines and advanced model materials. It uses the first material on each mesh and only canvas-backed textures. Very large models can still slow the interface. This fallback is independent of audio engine and solver selection.
+When WebGL2 initialization fails or the browser reports a software rasterizer, the viewer draws triangles into a Canvas 2D image buffer on the CPU. It uses the same camera, morph targets, portrait mapping and clipping plane. To leave time for speech and input it draws at most 24 frames per second, at most 480 pixels on the long side, with up to 24,000 pressure points. It omits wireframes, enclosure outlines and advanced model materials. It uses the first material on each mesh and only canvas-backed textures. Very large models can still slow the interface. This fallback is independent of audio engine and solver selection.
 
 ## Model files
 

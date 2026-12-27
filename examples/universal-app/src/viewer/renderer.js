@@ -8,6 +8,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { triangle } from './cpu-raster.js';
+import { hardwareContext } from './graphics-context.js';
 
 function project(mesh, frame, view, plane) {
   const { normal, position, uv } = mesh.geometry.attributes;
@@ -205,7 +206,7 @@ export function createRenderer() {
   const canvas = document.createElement('canvas');
   const options = { antialias: true, alpha: true };
   try {
-    const context = canvas.getContext('webgl2', options);
+    const context = hardwareContext(canvas, options);
     if (context) {
       const renderer = new WebGLRenderer({ canvas, context, ...options });
       renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio ?? 1));

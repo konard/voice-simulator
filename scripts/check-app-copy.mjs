@@ -70,6 +70,13 @@ function observeTasks(diagnostics) {
   }
   globalThis.copyTaskWindow = {
     start: () => globalThis.performance.now(),
+    tasks: (from) =>
+      spans
+        .filter(({ startTime }) => startTime >= from)
+        .map(({ startTime, duration }) => ({
+          after: Math.round(startTime - from),
+          duration,
+        })),
     frames: (from) =>
       frames
         .filter(({ startTime }) => startTime >= from)
@@ -178,6 +185,7 @@ async function checkRate(browser, url, rate, screenshot) {
       console.dir(
         await page.evaluate(
           (from) => ({
+            tasks: globalThis.copyTaskWindow.tasks(from),
             frames: globalThis.copyTaskWindow.frames(from),
             progress: globalThis.document
               .querySelector('#copy-progress')

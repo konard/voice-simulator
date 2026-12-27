@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'test-anywhere';
 import { triangle } from '../examples/universal-app/src/viewer/cpu-raster.js';
+import { hardwareContext } from '../examples/universal-app/src/viewer/graphics-context.js';
 
 function tile() {
   const vertices = new Float32Array([
@@ -49,4 +50,36 @@ describe('CPU preview', () => {
     expect(pixel(frame)).toEqual([20, 30, 40, 255]);
     expect(pixel(frame, 2)).toEqual([0, 255, 0, 255]);
   });
+});
+
+it('uses the canvas preview when a browser returns software WebGL2', () => {
+  let name = 'ANGLE (SwiftShader Device)';
+  let released = 0;
+  const gl = {
+    getExtension: (key) =>
+      key === 'WEBGL_lose_context'
+        ? {
+            loseContext() {
+              released++;
+            },
+          }
+        : name && { UNMASKED_RENDERER_WEBGL: 1 },
+    getParameter: () => name,
+  };
+  const canvas = {
+    getContext(type, options) {
+      expect(type).toBe('webgl2');
+      expect(options.failIfMajorPerformanceCaveat).toBe(true);
+      return gl;
+    },
+  };
+  expect(hardwareContext(canvas)).toBe(null);
+  name = 'llvmpipe';
+  expect(hardwareContext(canvas)).toBe(null);
+  name = 'Accelerated';
+  expect(hardwareContext(canvas)).toBe(gl);
+  name = null;
+  expect(hardwareContext(canvas)).toBe(gl);
+  expect(released).toBe(2);
+  expect(hardwareContext({ getContext: () => null })).toBe(null);
 });
