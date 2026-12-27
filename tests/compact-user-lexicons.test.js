@@ -70,7 +70,10 @@ it('sends a local spelling through a worker session and clears it for the next o
   };
   globalThis.postMessage = (message) => messages.push(message);
   try {
-    await import('../examples/universal-app/src/engine/recognition-worker.js');
+    // A worker registers its listener on module evaluation. Bun can run
+    // the recognition settings suite in this realm too. Give this mock
+    // a distinct worker instance, including its own message queue.
+    await import('../examples/universal-app/src/engine/recognition-worker.js?dictionary');
     const { samples, sampleRate } = synthesize(input, {
       lang: 'es',
       lexicon: { es: custom },
