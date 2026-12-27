@@ -102,7 +102,9 @@ voiced evidence. The `stablePasses` count uses the normalised
 change in pitch and vocal tract length, and the same change is reported as
 the refinement distance. Uncertainty comes from the pooled acoustic
 statistics. Speaker tracking checks recent pitch and tract length and applies
-smoothed updates at pauses. The change detector uses formant spacing in
+smoothed updates at pauses. To resume refinement, two successive live
+observations must exceed the drift limit in the same direction on the
+same parameter. The separate speaker change detector uses formant spacing in
 the recording to estimate tract length independently of the decoded vowels.
 This avoids discarding a voice solely because the decoder chose different
 words.

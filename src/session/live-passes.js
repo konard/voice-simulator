@@ -55,9 +55,45 @@ function uncertainty(fit) {
   );
 }
 
-function difference(before, after) {
-  const changes = parameterChanges(before, after);
+function changedSpeaker(before, after) {
+  return Math.abs(after.vocalTractLength / before.vocalTractLength - 1) > 0.08;
+}
+
+function trackingUpdate(recent, voice, settings, distance) {
+  return {
+    candidate: fittedVoice(recent, voice, settings, recent.voicedDuration),
+    distance,
+    uncertainty: uncertainty(recent),
+  };
+}
+
+function coreDistance(changes) {
   return Math.max(...CORE_PARAMETERS.map((name) => changes[name]));
+}
+
+function driftReading(head, recent, limit, captured, settings) {
+  if (settings.profile) {
+    const measurements = CORE_PARAMETERS.map(
+      (key) =>
+        `${key} ${head[key]} to ${recent.head[key]} (SD ${recent.parameters[key].sd})`
+    ).join(', ');
+    settings.profile(
+      `Live tracking at ${captured / settings.sampleRate}s, limit ${limit}, ${measurements}`
+    );
+  }
+  // Different phonemes can move the five-second estimate either way.
+  // Require a sustained shift in at least one core measurement.
+  const changes = parameterChanges(head, recent.head);
+  const drift = {};
+  for (const key of CORE_PARAMETERS) {
+    if (changes[key] > limit) {
+      drift[key] = Math.sign(recent.head[key] - head[key]);
+    }
+  }
+  return {
+    distance: coreDistance(changes),
+    drift,
+  };
 }
 
 function hasNewEvidence(previous, next) {
@@ -118,7 +154,7 @@ export function createLivePasses() {
   let preview;
   let speakerStart;
   let stableDistance;
-  let driftWindows;
+  let previousDrift;
 
   function* observe(samples, captured, settings) {
     const start = captured - samples.length;
@@ -143,7 +179,7 @@ export function createLivePasses() {
       segments = [];
       preview = [];
       stableDistance = 0;
-      driftWindows = 0;
+      previousDrift = {};
     },
     read(decoded, offset, final, settings) {
       const phones = absolutePhones(
@@ -194,7 +230,9 @@ export function createLivePasses() {
           settings,
           next.voicedDuration - previous.voicedDuration
         );
-        const distance = difference(previous.head, next.head);
+        const distance = coreDistance(
+          parameterChanges(previous.head, next.head)
+        );
         const unchanged =
           distance < settings.tolerance && hasNewEvidence(previous, next);
         const pending =
@@ -203,7 +241,7 @@ export function createLivePasses() {
           !pending && unchanged && stableCount + 1 >= settings.stablePasses;
         if (stable) {
           stableDistance = distance;
-          driftWindows = 0;
+          previousDrift = {};
         }
         return {
           voice: candidate,
@@ -225,31 +263,28 @@ export function createLivePasses() {
         ) {
           return null;
         }
-        const tractChange = Math.abs(
-          recent.head.vocalTractLength / voice.head.vocalTractLength - 1
-        );
-        if (tractChange > 0.08) {
+        if (changedSpeaker(voice.head, recent.head)) {
           return { speakerChanged: true };
         }
-        const distance = difference(voice.head, recent.head);
         const limit =
           Math.max(stableDistance, settings.tolerance) * settings.driftFactor;
-        driftWindows = distance > limit ? driftWindows + 1 : 0;
-        if (driftWindows >= 2) {
+        const { distance, drift } = driftReading(
+          voice.head,
+          recent,
+          limit,
+          captured,
+          settings
+        );
+        const sustained = Object.keys(drift).some(
+          (key) => previousDrift[key] === drift[key]
+        );
+        previousDrift = drift;
+        if (sustained) {
           fit = recent;
           through = captured;
           return { drift: true };
         }
-        return {
-          candidate: fittedVoice(
-            recent,
-            voice,
-            settings,
-            recent.voicedDuration
-          ),
-          distance,
-          uncertainty: uncertainty(recent),
-        };
+        return trackingUpdate(recent, voice, settings, distance);
       },
       *updating(_samples, { candidate, distance, uncertainty }) {
         yield;

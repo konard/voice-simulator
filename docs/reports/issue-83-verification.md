@@ -110,8 +110,8 @@ for the solver and boundary tests.
 
 Reproduce in Chromium by opening the copy panel and copying a 20-second
 file. Expanding all controls on each update used to insert 143 rows.
-The compact view shows five values and retains the full editable set
-behind **Show all**. Compare [before](../screenshots/issue-83/copy-before.png)
+The compact view shows five values and retains the full set
+behind **Show all parameters**. Compare [before](../screenshots/issue-83/copy-before.png)
 and [after](../screenshots/issue-83/copy-after.png). The live path also
 schedules geometry preparation in stages and avoids reshaping a hidden
 character. A new fit supersedes unfinished geometry.
@@ -123,3 +123,15 @@ slowdown. With the [071312b4 build](https://github.com/konard/voice-simulator/ac
 the longest task was 54 ms, below the 100 ms gate. The voice stabilized at
 6.40 s at normal speed and 6.83 s at sixfold slowdown, with zero network
 requests during each live fit. These tests use synthetic microphone input.
+
+The [8 kHz run](https://github.com/konard/voice-simulator/actions/runs/52130700287)
+found first stability in all six engine and preset combinations at
+4.52–7.02 seconds. Both male sessions resumed refinement. Reproduce
+with `node experiments/issue-83-tracking.mjs js 3`. At 11.5 and 16.5 s,
+the male tract estimates differed from the tracked length by +0.278
+and −0.343 cm. Both crossed the 0.27 cm threshold. They were counted as
+persistent drift despite the reversal. Tracking now requires a consistent
+direction on one parameter. The three local sessions first stabilized
+at 6.5, 4.5 and 7.0 seconds and all finished stable. The regression in
+[voice-session.test.js](../../tests/voice-session.test.js) also checks
+that a sustained pitch shift still triggers refinement.

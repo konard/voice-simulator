@@ -24,6 +24,7 @@ import {
 } from '../src/session/refine.js';
 import { parameterChanges } from '../src/session/numerics.js';
 import { createSpeakerTracking } from '../src/session/tracking.js';
+import { createLivePasses } from '../src/session/live-passes.js';
 import { createSessionScheduler } from '../src/session/scheduler.js';
 import { channelTargets } from '../src/articulation/plan.js';
 
@@ -481,6 +482,43 @@ it('fits the full offline take, including audio beyond the first voiced threshol
   session.flush();
   expect(seen).toEqual([whole.length]);
   expect(session.converged).toBe(true);
+});
+
+it('requires live drift in the same direction on the same parameter', () => {
+  const live = createLivePasses();
+  const settings = {
+    ...options,
+    tolerance: 0.02,
+    driftFactor: 1.5,
+    halfLife: 0.001,
+  };
+  const input = new Float32Array(samples.length * 2);
+  input.set(samples);
+  input.set(samples, samples.length);
+  let captured = 0;
+  const observe = (reference) => {
+    captured += input.length;
+    return consume(
+      live.passes.tracking(
+        input,
+        { captured, voice: { head: reference } },
+        settings
+      )
+    );
+  };
+  live.reset(0);
+  const reference = observe(head).candidate.head;
+  live.reset(captured);
+  const shift = (cm, hz = 0) =>
+    observe({
+      ...reference,
+      vocalTractLength: reference.vocalTractLength + cm,
+      pitch: reference.pitch + hz,
+    });
+  expect(Boolean(shift(-0.5).candidate)).toBe(true);
+  expect(Boolean(shift(0.5).candidate)).toBe(true);
+  expect(Boolean(shift(0, 15).candidate)).toBe(true);
+  expect(shift(0, 15).drift).toBe(true);
 });
 
 it('tracks tract length independently of errors in the recognised vowels', () => {
