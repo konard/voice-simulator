@@ -1,6 +1,5 @@
 /**
- * Utterance planning: IPA tokens -> timed segments -> smooth articulator
- * trajectories sampled at a fixed control rate.
+ * Plan timed segments and smooth articulator trajectories from IPA tokens.
  *
  * `channelTargets()` returns time windows for each articulator, with a
  * value and strength per window. dynamics.js converts these to a critically
