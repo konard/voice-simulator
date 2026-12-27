@@ -14,6 +14,8 @@ import {
   repairOctaves,
   rmsTrack,
 } from '../src/session/copy-prosody.js';
+import { chooseSource, modalSource } from '../src/session/copy-source.js';
+import { planRecording } from '../src/session/score.js';
 import { groupPhones, warpPlan } from '../src/session/warp.js';
 import {
   copyRecording,
@@ -68,6 +70,37 @@ it('keeps loudness windows intact across renderer blocks', () => {
     assert.deepEqual(
       renderedRmsTrack(plan, settings),
       rmsTrack(audio, rate, plan.frameCount, plan.frameRate)
+    );
+  }
+});
+
+it('selects the measured glottal noise without losing fitted anatomy or pronunciation', () => {
+  const voice = saveVoice({
+    preset: 'female',
+    head: { pitch: 184, vocalTractLength: 15.3, breathiness: 0.9, jitter: 3 },
+    articulationOffsets: { a: { height: 0.04 } },
+  });
+  const modal = modalSource(voice);
+  assert.deepEqual(modal.articulationOffsets, voice.articulationOffsets);
+  assert.deepEqual(modal.anatomy, voice.anatomy);
+  assert.equal(modal.preset, voice.preset);
+  assert.notDeepEqual(voice, modal);
+  const recognition = {
+    ipa: 'aː',
+    languages: [{ language: 'en' }],
+    modes: [],
+    segments: [{ ipa: 'aː', start: 0, end: 0.45 }],
+  };
+  for (const expected of [modal, voice]) {
+    const plan = warpPlan(
+      planRecording(recognition.ipa, 'en', expected, []),
+      recognition.segments,
+      { duration: 0.45 }
+    );
+    const samples = renderPlan(plan, draft);
+    assert.deepEqual(
+      chooseSource({ voice, recognition }, samples, sampleRate, 1),
+      expected
     );
   }
 });

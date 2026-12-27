@@ -20,6 +20,7 @@ import {
   toScore,
   REFINED_CHANNELS,
 } from './score.js';
+import { chooseSource } from './copy-source.js';
 import { copyVoice } from './voice-session.js';
 import { warpPlan } from './warp.js';
 
@@ -145,9 +146,13 @@ function analyze(samples, sampleRate, options, impose) {
     engine: options.engine,
   });
   options.profile?.('Fit and transcribe');
+  const voice =
+    copied.voice && impose.durations && impose.pitch && impose.modes
+      ? chooseSource(copied, samples, sampleRate, options.seed ?? 1)
+      : copied.voice;
   return {
-    voice: copied.voice ?? saveVoice(DEFAULT_HEAD),
-    recognition: copied.recognition,
+    voice: voice ?? saveVoice(DEFAULT_HEAD),
+    recognition: voice ? { ...copied.recognition, voice } : copied.recognition,
     warnings: copied.voice
       ? []
       : [{ message: 'No voice fit was available; using the default voice.' }],

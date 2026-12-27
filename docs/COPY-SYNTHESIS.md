@@ -27,6 +27,24 @@ copy the pitch contour. Disabling pitch also disables the voicing track.
 When the tracker finds no pitch anywhere, the plan retains its voicing.
 Verified simulator replays continue to use their recovered plan.
 
+## Choosing the fold settings
+
+An automatic fit can count the noise in the recording twice, once as a
+speaker trait and again in the recognized phonation and consonants.
+With measured pitch, timing and modes enabled, the copier renders two
+16 kHz drafts of up to five seconds before imposing gain and the voicing
+mask. One uses the fit. The other resets just tenseness, breathiness,
+jitter, shimmer and aspiration to their modal defaults. It keeps that
+alternative only if it lowers log-spectral distance. Both use the same
+fitted tract, pitch, articulation offsets and timing. Explicitly supplied
+voices bypass the comparison.
+
+Run `node experiments/issue-83-copy-controls.mjs` to compare both sources
+on the first English and Russian recordings. With measured voicing enabled,
+the selected source reduced medium-tier pitch error from 1,293 to 322 cents
+on en-01 and from 483 to 223 cents on ru-01. The two clips were used during
+development. They are not held-out listening results.
+
 ## Two short recordings
 
 With the Rust engine built, run
@@ -37,8 +55,8 @@ the voicing option changes. Loudness matching follows that step.
 
 | Recording |   Voicing error | F0 RMSE (cents) |      MCD (dB) |     LSD (dB) |
 | --------- | --------------: | --------------: | ------------: | -----------: |
-| en-01     | 24.91% → 18.51% |   414.1 → 351.4 | 60.84 → 60.57 |  9.27 → 9.34 |
-| ru-01     | 29.54% → 22.78% |   786.0 → 756.8 | 59.56 → 58.65 | 10.13 → 9.13 |
+| en-01     | 29.89% → 16.01% |   373.0 → 321.7 | 68.48 → 65.17 | 9.93 → 10.11 |
+| ru-01     | 29.96% → 23.63% |   347.4 → 222.9 | 61.21 → 60.87 | 10.32 → 9.14 |
 
 The [saved comparison](../experiments/issue-83-copy-compare.txt) shows
 fewer voicing errors and closer pitch contours in these two cases. The
