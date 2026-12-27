@@ -16,8 +16,8 @@ import {
   PerspectiveCamera,
   Scene,
   Vector3,
-  WebGLRenderer,
 } from 'three';
+import { createRenderer } from './renderer.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
@@ -109,8 +109,7 @@ export class CharacterViewer {
   /** @param {HTMLElement} container */
   constructor(container) {
     this.container = container;
-    this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio ?? 1));
+    this.renderer = createRenderer();
     container.appendChild(this.renderer.domElement);
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(30, 1, 0.01, 1000);
@@ -284,6 +283,9 @@ export class CharacterViewer {
   render() {
     this.controls.update();
     if (!this.dirty) {
+      return false;
+    }
+    if (this.renderer.nextFrame > performance.now()) {
       return false;
     }
     this.dirty = false;

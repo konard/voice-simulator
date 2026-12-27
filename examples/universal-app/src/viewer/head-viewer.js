@@ -31,8 +31,8 @@ import {
   PointsMaterial,
   Scene,
   SphereGeometry,
-  WebGLRenderer,
 } from 'three';
+import { createRenderer } from './renderer.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
   REST_GAP,
@@ -136,8 +136,7 @@ export class HeadViewer {
    */
   constructor(container) {
     this.container = container;
-    this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio ?? 1));
+    this.renderer = createRenderer();
     container.appendChild(this.renderer.domElement);
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(32, 1, 1, 600);
@@ -516,6 +515,9 @@ export class HeadViewer {
   render(force = false) {
     this.controls.update();
     if (!this.dirty && !force) {
+      return false;
+    }
+    if (this.renderer.nextFrame > performance.now()) {
       return false;
     }
     this.dirty = false;
