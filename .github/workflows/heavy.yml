@@ -195,6 +195,10 @@ jobs:
           core=$(awk '/^Cpus_allowed_list:/ {split($2, allowed, /[-,]/); print allowed[1]}' /proc/self/status)
           node .evaluation-tools/experiments/issue-83-evaluation.mjs --mode speed-start --runner "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --core "$core"
 
+      - name: Score recordings and mixed-language streams at 8 and 16 kHz
+        if: inputs.evaluation && (inputs.suite == 'recognition' || inputs.suite == 'all')
+        run: node .evaluation-tools/experiments/issue-83-evaluation.mjs --mode recognition-golden
+
       - name: Measure recognition at 8 kHz
         if: inputs.evaluation && inputs.suite == 'recognition'
         run: |

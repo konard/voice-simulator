@@ -39,7 +39,13 @@ const write = (name, data) =>
   );
 mkdirSync(out, { recursive: true });
 
-const modes = ['quality', 'speed-start', 'speed-finish', 'recognition-8khz'];
+const modes = [
+  'quality',
+  'speed-start',
+  'speed-finish',
+  'recognition-golden',
+  'recognition-8khz',
+];
 if (!modes.includes(values.mode)) {
   throw new Error(`Choose a mode: ${modes.join(', ')}`);
 }
@@ -129,6 +135,16 @@ if (values.mode === 'speed-start') {
     ...raw,
     cpu,
     command: `${script} --mode quality --tiers ${tiers} (node scripts/quality-report.mjs ${args.slice(0, -1).join(' ')} reports/heavy)`,
+  });
+} else if (values.mode === 'recognition-golden') {
+  const { measureGolden } = await import('./issue-83-recognition.mjs');
+  const api = await fromMain('src/index.js');
+  const { loadGolden } = await fromMain('tests/helpers/golden.js');
+  write('recognition-golden', {
+    commit,
+    cpu,
+    command: `${script} --mode recognition-golden`,
+    ...measureGolden(api, loadGolden()),
   });
 } else {
   const api = await fromMain('src/index.js');
