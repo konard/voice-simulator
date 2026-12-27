@@ -16,6 +16,8 @@ Open **Fit an airway scan** and choose **Try Dresden MRI** or **Open STL…**. T
 
 The solid line shows the measured area along the tract. The dashed line shows the proposed neutral model. Check the root mean square difference in cm² before applying. The fit first matches length within the editor limits, then adjusts pharynx, oral and mouth width. It interpolates the simulated area at each measured position. The mouth and oral widths both affect the lip opening, so the fit revisits the three widths until the improvement is below 0.0000001 cm² or ten passes have run. Lip thickness affects neutral length, so the length slider can differ from the scan measurement. **Apply four tract settings** keeps the other controls and the moving articulators. This projection loses local detail. The original triangles are never used as a moving boundary. **Clear scan** discards the preview.
 
+To compare fits, open the app with `?seed=preview` at 760 × 1000 and select **Try Dresden MRI**. The [previous fit](screenshots/issue-83/scan-before.png) rounded each position to the closest model section and searched a fixed grid. The [updated view](screenshots/issue-83/scan.png) interpolates the model at each scan position, including when measuring the initial error. The large peak near the glottis still falls outside the four controls' range.
+
 ![Area profiles of the Dresden scan and the proposed settings](screenshots/issue-83/scan.png)
 
 ### Checking the acoustic fit
