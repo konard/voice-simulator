@@ -18,7 +18,7 @@ When WebGL2 initialization fails, the viewer draws triangles into a Canvas 2D im
 
 ## Model files
 
-**Load model…** reads a self-contained GLB, glTF or VRM locally. **Model from URL** makes a network request only when you press **Load URL**. Use a trusted HTTPS server that permits browser cross-origin access, a self-contained file up to 64 MB and a model you have permission to use. Requests omit credentials and the referrer. The server can observe the request. A model cannot automatically fetch additional HTTP resources. Embed buffers and textures in the file.
+**Load model…** reads a self-contained GLB, glTF or VRM locally. **Model from URL** makes a network request only when you press **Load URL**. Use a trusted HTTPS server that permits browser cross-origin access, a self-contained file up to 64 MB and a model you have permission to use. Use a direct URL without redirects. Requests omit credentials and the referrer. The server can observe the request. A model cannot automatically fetch additional HTTP resources. Embed buffers and textures in the file.
 
 Imported meshes use the existing rig bindings for speech. Their geometry is visual. They do not provide acoustic boundary conditions or replace the airway mesh. Applying a portrait switches back to the built-in rig.
 
@@ -41,6 +41,6 @@ The portrait texture uses at most 1024 pixels on its long edge. The projection i
 
 ## Checks
 
-Run `node --test tests/universal-app-{portrait,raster,character}.test.js` in Bash. Synthetic light and dark test patterns check eye centres, nose base and lip corners to within four pixels. Other checks cover a blank frame, crossed markers, projection anchors, mouth width changing synthesized vowel samples, depth ordering, clipping and texture coordinates. They do not measure accuracy on real photographs, perceived likeness or speech quality.
+Run `node --test tests/universal-app-{portrait,raster,character,model-download}.test.js` in Bash. Synthetic light and dark test patterns check eye centres, nose base and lip corners to within four pixels. Other checks cover a blank frame, crossed markers, projection anchors, mouth width changing synthesized vowel samples, depth ordering, clipping and texture coordinates. They do not measure accuracy on real photographs, perceived likeness or speech quality.
 
 After installing the app dependencies, run `node experiments/issue-83-portrait.mjs`. It renders the procedural mesh on the CPU at 360 × 360, checks that opening the jaw changes pixels and checks that widening the head increases its visible area.

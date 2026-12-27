@@ -107,7 +107,7 @@ async function vrmTargets(gltf) {
 
 export class CharacterViewer {
   /** @param {HTMLElement} container */
-  constructor(container) {
+  constructor(container, head = DEFAULT_HEAD) {
     this.container = container;
     this.renderer = createRenderer();
     container.appendChild(this.renderer.domElement);
@@ -131,7 +131,7 @@ export class CharacterViewer {
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
     this.resize();
-    this.showDemo();
+    this.showDemo(head);
   }
 
   resize() {
@@ -209,7 +209,7 @@ export class CharacterViewer {
    * @param {ArrayBuffer} data
    * @param {string} name
    */
-  async load(data, name) {
+  async load(data, name, signal) {
     const generation = ++this.generation;
     const manager = new LoadingManager();
     manager.setURLModifier((url) => {
@@ -225,7 +225,7 @@ export class CharacterViewer {
       root.rotation.y = Math.PI;
     }
     const targets = await vrmTargets(gltf);
-    if (generation !== this.generation) {
+    if (signal?.aborted || generation !== this.generation) {
       release(root);
       return this.info;
     }
@@ -240,11 +240,21 @@ export class CharacterViewer {
     shapeFace(face, head);
     const info = this.setModel(face, portrait?.name ?? 'demo');
     this.procedural = true;
+    this.head = head;
     return info;
   }
 
   setHead(head) {
-    if (this.procedural) {
+    const changed = [
+      'headWidth',
+      'headHeight',
+      'mouthWidth',
+      'lipThickness',
+      'noseLength',
+      'tongueSize',
+    ].some((key) => head[key] !== this.head[key]);
+    if (this.procedural && changed) {
+      this.head = head;
       shapeFace(this.model, head);
       this.dirty = true;
     }

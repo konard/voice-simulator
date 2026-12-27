@@ -1,5 +1,6 @@
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { PortraitEditor } from './PortraitEditor.js';
+import { downloadModel } from '../viewer/model-download.js';
 import { CharacterViewer } from '../viewer/character-viewer.js';
 
 const FORMAT_NAMES = {
@@ -19,57 +20,22 @@ function describe(info, t) {
   return `${name} · ${FORMAT_NAMES[info.format]} · ${info.bound} ${t.morphTargets}`;
 }
 
-function DownloadModel({ locale, onLoad, disabled }) {
+function DownloadModel({ locale, onLoad, disabled, request }) {
   const ru = locale === 'ru';
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const request = useRef(null);
   useEffect(() => () => request.current?.abort(), []);
   const download = async () => {
+    request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
     setBusy(true);
     setError('');
     try {
-      const address = new URL(url);
-      if (
-        address.protocol !== 'https:' ||
-        address.username ||
-        address.password
-      ) {
-        throw new Error();
-      }
-      const response = await fetch(address, {
-        credentials: 'omit',
-        referrerPolicy: 'no-referrer',
-        signal: controller.signal,
-        cache: 'no-store',
-      });
-      if (!response.ok || !response.url.startsWith('https:')) {
-        throw new Error();
-      }
-      const reader = response.body.getReader();
-      let size = 0;
-      const chunks = [];
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) {
-          break;
-        }
-        size += value.byteLength;
-        if (size > 64_000_000) {
-          await reader.cancel();
-          throw new Error();
-        }
-        chunks.push(value);
-      }
+      const { name, data } = await downloadModel(url, controller.signal);
       if (!controller.signal.aborted) {
-        const data = new Blob(chunks);
-        await onLoad({
-          name: address.pathname.split('/').at(-1) || 'model',
-          arrayBuffer: () => data.arrayBuffer(),
-        });
+        await onLoad(name, data, controller.signal);
       }
     } catch {
       if (!controller.signal.aborted) {
@@ -125,6 +91,7 @@ function DownloadModel({ locale, onLoad, disabled }) {
  * articulators through the face rig bridge.
  */
 export function CharacterPanel({ simulator, head, t, onHead, locale }) {
+  const request = useRef(null);
   const containerRef = useRef(null);
   const viewerRef = useRef(null);
   const headRef = useRef(head);
@@ -136,18 +103,27 @@ export function CharacterPanel({ simulator, head, t, onHead, locale }) {
   useEffect(() => {
     let viewer = null;
     try {
-      viewer = new CharacterViewer(containerRef.current);
-      viewer.setHead(headRef.current);
+      viewer = new CharacterViewer(containerRef.current, headRef.current);
     } catch {
       setFailed(true);
       return undefined;
     }
     viewerRef.current = viewer;
     setInfo(viewer.info);
+    let visible = true;
+    const observer = globalThis.IntersectionObserver
+      ? new globalThis.IntersectionObserver(([entry]) => {
+          visible = entry.isIntersecting;
+        })
+      : null;
+    observer?.observe(containerRef.current);
     let handle = 0;
     let wasSpeaking = true;
     const loop = () => {
       handle = requestAnimationFrame(loop);
+      if (!visible) {
+        return;
+      }
       const frame = simulator.frameRef.current;
       const speaking = Boolean(frame?.speaking);
       if (speaking || wasSpeaking) {
@@ -158,6 +134,7 @@ export function CharacterPanel({ simulator, head, t, onHead, locale }) {
     };
     handle = requestAnimationFrame(loop);
     return () => {
+      observer?.disconnect();
       cancelAnimationFrame(handle);
       viewer.dispose();
       viewerRef.current = null;
@@ -168,21 +145,33 @@ export function CharacterPanel({ simulator, head, t, onHead, locale }) {
     viewerRef.current?.setHead(head);
   }, [head]);
   const onFace = (next, portrait) => {
+    request.current?.abort();
     setError('');
     setInfo(viewerRef.current?.showDemo(next, portrait) ?? null);
   };
-  const load = async (file) => {
-    if (!file || !viewerRef.current) {
-      return;
-    }
+  const load = async (name, data, signal) => {
     setError('');
     try {
-      setInfo(
-        await viewerRef.current.load(await file.arrayBuffer(), file.name)
-      );
+      const buffer = await data;
+      if (!signal.aborted && viewerRef.current) {
+        const next = await viewerRef.current.load(buffer, name, signal);
+        if (!signal.aborted) {
+          setInfo(next);
+        }
+      }
     } catch (problem) {
-      setError(`${t.loadFailed}: ${problem.message}`);
+      if (!signal.aborted) {
+        setError(`${t.loadFailed}: ${problem.message}`);
+      }
     }
+  };
+  const local = (file) => {
+    if (!file) {
+      return;
+    }
+    request.current?.abort();
+    request.current = new AbortController();
+    load(file.name, file.arrayBuffer(), request.current.signal);
   };
 
   return h(
@@ -204,7 +193,7 @@ export function CharacterPanel({ simulator, head, t, onHead, locale }) {
           accept: '.vrm,.glb,.gltf',
           disabled: failed,
           onChange: (event) => {
-            load(event.target.files?.[0]);
+            local(event.target.files?.[0]);
             event.target.value = '';
           },
         })
@@ -231,7 +220,7 @@ export function CharacterPanel({ simulator, head, t, onHead, locale }) {
       describe(info, t)
     ),
     h(PortraitEditor, { head, onHead, locale, onFace }),
-    h(DownloadModel, { locale, onLoad: load, disabled: failed }),
+    h(DownloadModel, { locale, onLoad: load, disabled: failed, request }),
     error ? h('p', { className: 'error', role: 'alert' }, error) : null
   );
 }
