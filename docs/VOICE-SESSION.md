@@ -82,7 +82,11 @@ stateDiagram-v2
 
 Standard refinement measures the middle half of confident phones. It uses vowel formants
 for tract length, stressed vowel frames for source parameters and planned
-durations for speech rate. Vowel habits appear as
+durations for speech rate. In stable sessions, each new set of phone
+durations updates the speaking rate. The exponential weights are
+normalised over the voiced time recorded so far. For example, after two
+seconds of voicing, the first second carries nearly half the weight at
+the default 30-second half-life. Vowel habits appear as
 `voice.articulationOffsets`, keyed by IPA. `planUtterance` and `synthesize`
 accept the same mapping. In `stable`, the recognizer applies parameter updates
 when it detects a pause of at least 200 ms.

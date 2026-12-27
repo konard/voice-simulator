@@ -39,7 +39,9 @@ for (const name of cases.length ? cases : ['custom', 'female']) {
     window: 20,
     maxIterations: 12,
     profile(message) {
-      if (message.startsWith('Speaker ')) console.log(name, message);
+      if (message.startsWith('Speaker ')) {
+        console.log(name, message);
+      }
     },
   });
   session.on('state', ({ state, time, reason }) =>
@@ -58,7 +60,8 @@ for (const name of cases.length ? cases : ['custom', 'female']) {
       uncertainty?.speechRate
     );
   });
-  for (let start = 0; start < 20 * RATE; start += 4096)
+  for (let start = 0; start < 20 * RATE; start += 4096) {
     session.push(samples.subarray(start, Math.min(start + 4096, 20 * RATE)));
+  }
   session.flush();
 }

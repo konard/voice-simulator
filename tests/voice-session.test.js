@@ -533,6 +533,32 @@ it('requires live drift in the same direction on the same parameter', () => {
   expect(shift(0, 15).drift).toBe(true);
 });
 
+it('weights the first tempo estimate by its voiced duration', () => {
+  const tracker = createSpeakerTracking({
+    sampleRate: SAMPLE_RATE,
+    halfLife: 30,
+    driftFactor: 1.5,
+  });
+  const samples = new Float32Array(3 * SAMPLE_RATE);
+  const rate = (start, ratio) => {
+    tracker.start(1, start);
+    const { candidate } = tracker.observe(
+      { samples, tokens: [{ end: 1, durationRatio: ratio }], distance: 1 },
+      voice,
+      samples.length,
+      2
+    );
+    return candidate.head.speechRate / head.speechRate;
+  };
+  // Two one-second observations. Only the first has aged one second.
+  expect(
+    Math.abs(rate(1, 0.8) - (1 - 0.2 / (1 + 2 ** (-1 / 30)))) < 1e-12
+  ).toBe(true);
+  expect(rate(2, 0.8)).toBe(1);
+  expect(rate(1, NaN)).toBe(1);
+  expect(rate(0, 1.2)).toBe(1.2);
+});
+
 it('keeps the speaker through an isolated formant shift in three voiced seconds', () => {
   const tracker = createSpeakerTracking({
     sampleRate: SAMPLE_RATE,

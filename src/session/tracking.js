@@ -30,7 +30,8 @@ export function createSpeakerTracking({
 
   function smooth(voice, tokens, voiced) {
     const latest = refit(voice, tokens);
-    const retain = retainedWeight(voiced - observedVoiced, halfLife);
+    const elapsed = voiced - observedVoiced;
+    const retain = retainedWeight(elapsed, halfLife);
     observedVoiced = voiced;
     averaged ??= voice.head;
     const head = Object.fromEntries(
@@ -39,6 +40,23 @@ export function createSpeakerTracking({
         averaged[key] * retain + latest.head[key] * (1 - retain),
       ])
     );
+    // The first few syllables need not represent the speaking tempo.
+    // Normalize the exponential weights over the recorded voiced time so
+    // a short initial fit cannot dominate for the whole half-life.
+    head.speechRate = averaged.speechRate;
+    if (
+      elapsed > 0 &&
+      tokens.some(({ durationRatio }) => Number.isFinite(durationRatio))
+    ) {
+      const weight = (seconds) => -Math.expm1((-Math.LN2 * seconds) / halfLife);
+      const fraction = weight(elapsed) / weight(voiced);
+      head.speechRate =
+        averaged.speechRate +
+        fraction * (latest.head.speechRate - averaged.speechRate);
+      profile?.(
+        `Speaker rate ${latest.head.speechRate} weighted to ${head.speechRate} at ${voiced}s`
+      );
+    }
     averaged = head;
     return { ...latest, head };
   }
