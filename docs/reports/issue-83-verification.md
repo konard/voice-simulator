@@ -277,6 +277,24 @@ over 24 recordings. Both engines measured 4.4214 semitones RMS against
 1.5, 212.3 ms against 30 and 44.9% phone agreement against 90%.
 The workflow allows known misses. Its green status covers execution.
 
+The [strict copy run](https://github.com/konard/voice-simulator/actions/runs/52161109665)
+at `bd6e3af2` failed the same three limits. Run Heavy checks with
+`suite=lowest` and `lowest-row=copy`. The JS and Rust artifacts agree on
+all 24 per-clip measurements apart from CPU time. The largest timing
+and pitch errors occur together on `zh-05` at 828.9 ms and 9.1344
+semitones. The fitted score assigned the original language to 5/6
+English, 3/6 Russian, 3/6 Hindi and 0/6 Mandarin clips. Re-recognizing
+the copies produced 346 edits over 628 phones relative to the fitted
+transcripts. These transcripts can themselves be wrong.
+
+To check the two artifacts and see the errors in descending order, run
+these commands in the downloaded artifact directory.
+
+```sh
+jq -s 'map(.cases | map(del(.seconds))) | .[0] == .[1]' lowest-settings/copy-{js,rust}.json
+jq '.cases | sort_by(-.timingErrorMs)' lowest-settings/copy-js.json
+```
+
 Run the Heavy checks workflow with `suite=recognition` and
 `evaluation=true`. In `recognition-golden.json`, count the
 `identified` and `complete` fields separately in `rows` and `switches`.
@@ -318,6 +336,12 @@ without phrase splitting or text processing. Of six clips per language,
 correct primary labels changed from 3 to 3 for English, 3 to 1 for
 Russian, 4 to 2 for Hindi and 0 to 0 for Mandarin. The normal pruning
 rule remains in place.
+
+In a [separate synthetic check](../language-packs.md#with-english-as-a-second-candidate)
+at `b946a111`, asking for English and a compact language together
+recovered the exact words on 45/72 clips, up from 31/72. These inputs
+were generated in one language at a time. They do not establish the
+accuracy of automatic identification on recordings or language switches.
 
 ### Four-speaker session and four-recording copy (#200–205, #216)
 
