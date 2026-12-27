@@ -257,26 +257,29 @@ function pitchAndSource(head, tokens) {
   }
 }
 
-export function measuredRate(voice, tokens) {
+export function measuredRate(voice, tokens, previous = voice.head) {
   const ratios = tokens
     .map((token) => token.durationRatio)
     .filter(Number.isFinite);
-  const head = { speechRate: voice.head.speechRate };
-  setParameter(head, 'speechRate', head.speechRate * quantile(ratios));
+  const head = { speechRate: previous.speechRate };
+  setParameter(head, 'speechRate', voice.head.speechRate * quantile(ratios));
   return head.speechRate;
 }
 
-export function refit(voice, tokens) {
-  const head = { ...voice.head };
+// Ratios are relative to the head used to plan these phones. A missing
+// measurement keeps this estimator's own previous value, including when
+// the only informative token belongs to a deleted jackknife fold.
+export function refit(voice, tokens, previous = voice.head) {
+  const head = { ...previous };
   const articulationOffsets = { ...voice.articulationOffsets };
   const ratios = (key) =>
     tokens.map((token) => token[key]).filter(Number.isFinite);
   setParameter(
     head,
     'vocalTractLength',
-    head.vocalTractLength * quantile(ratios('tractRatio'))
+    voice.head.vocalTractLength * quantile(ratios('tractRatio'))
   );
-  head.speechRate = measuredRate(voice, tokens);
+  head.speechRate = measuredRate(voice, tokens, previous);
   pitchAndSource(head, tokens);
   const samples = new Map();
   for (const { ipa, position } of tokens) {
@@ -308,10 +311,17 @@ export function refit(voice, tokens) {
   return { ...voice, head, articulationOffsets };
 }
 
-export function refitWithoutFold(voice, tokens, fold, offset = 0) {
+export function refitWithoutFold(
+  voice,
+  tokens,
+  fold,
+  offset = 0,
+  previous = voice.head
+) {
   return refit(
     voice,
-    tokens.filter((_, index) => (index + offset) % 4 !== fold)
+    tokens.filter((_, index) => (index + offset) % 4 !== fold),
+    previous
   ).head;
 }
 

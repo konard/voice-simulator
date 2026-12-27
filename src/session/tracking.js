@@ -54,7 +54,6 @@ export function createSpeakerTracking({
   }
 
   function smooth(voice, tokens, voiced) {
-    const latest = refit(voice, tokens);
     const elapsed = voiced - observedVoiced;
     const retain = retainedWeight(elapsed, halfLife);
     observedVoiced = voiced;
@@ -64,6 +63,7 @@ export function createSpeakerTracking({
       ...voice.head,
       speechRate: initialRate ?? voice.head.speechRate,
     };
+    const latest = refit(voice, tokens, averaged);
     const fraction = tokens.some(({ durationRatio }) =>
       Number.isFinite(durationRatio)
     )
@@ -81,7 +81,7 @@ export function createSpeakerTracking({
     foldHeads = foldHeads.map((previous, fold) =>
       blend(
         previous,
-        refitWithoutFold(voice, tokens, fold, foldOffset),
+        refitWithoutFold(voice, tokens, fold, foldOffset, previous),
         retain,
         fraction
       )

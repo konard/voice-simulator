@@ -607,6 +607,35 @@ it('propagates jackknife folds through the same voiced-time average', () => {
   expect(update().uncertainty.vocalTractLength).toBe(0);
 });
 
+it('preserves prior fold estimates when an interval has no measurement', () => {
+  const tracker = createSpeakerTracking({
+    sampleRate: SAMPLE_RATE,
+    halfLife: 1,
+    driftFactor: 1.5,
+  });
+  const folds = [-1, -1, 1, 1].map((delta) => ({
+    ...head,
+    vocalTractLength: head.vocalTractLength + delta,
+    speechRate: 0.8,
+  }));
+  tracker.start(1, 1, { folds, measuredRate: 0.8, through: SAMPLE_RATE });
+  // A lone consonant supplies no tract measurement, nor does it supply a
+  // timing measurement for the fold excluding that consonant. The voice
+  // still in use at this point has rate 1.0, which is not an observation.
+  const samples = new Float32Array(2 * SAMPLE_RATE);
+  const tokens = [{ end: 1.5, durationRatio: 0.8 }];
+  const { uncertainty } = tracker.observe(
+    { samples, tokens, distance: 1 },
+    voice,
+    samples.length,
+    2
+  );
+  expect(uncertainty.speechRate).toBeLessThan(1e-10);
+  expect(Math.abs(uncertainty.vocalTractLength - Math.sqrt(3))).toBeLessThan(
+    1e-10
+  );
+});
+
 it('counts phones once across convergence and overlapping windows', () => {
   const tracker = createSpeakerTracking({
     sampleRate: SAMPLE_RATE,
