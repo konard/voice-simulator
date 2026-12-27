@@ -1,4 +1,5 @@
 import { createElement as h, useEffect, useRef, useState } from 'react';
+import { AirwayEditor } from './AirwayEditor.js';
 import { PortraitEditor } from './PortraitEditor.js';
 import { downloadModel } from '../viewer/model-download.js';
 import { CharacterViewer } from '../viewer/character-viewer.js';
@@ -220,6 +221,7 @@ export function CharacterPanel({ simulator, head, t, onHead, locale }) {
       describe(info, t)
     ),
     h(PortraitEditor, { head, onHead, locale, onFace }),
+    h(AirwayEditor, { head, onHead, locale }),
     h(DownloadModel, { locale, onLoad: load, disabled: failed, request }),
     error ? h('p', { className: 'error', role: 'alert' }, error) : null
   );

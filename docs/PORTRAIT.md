@@ -10,6 +10,14 @@
 
 The image stays in the current page's memory. The app does not upload it or store it in the voice file. **Demo face** switches the visible character while keeping the photo available for correction. Remove the photo or reload to discard it.
 
+## Fit a neutral airway
+
+Open **Fit an airway scan** and choose **Try Dresden MRI** or **Open STL…**. The included schwa is the [CC0 inner surface from the Dresden Vocal Tract Dataset](../tests/fixtures/dvtd/manifest.json). A local scan needs the same orientation (+Z up), millimetres and exactly two open ends at the glottis and lips. Use a binary STL of at most 60,000 triangles. A worker checks the dimensions and limits the voxel grid and triangle work before tracing the centre line. **Cancel** stops that worker.
+
+The solid line shows the measured area along the tract. The dashed line shows the proposed neutral model. Check the root mean square difference in cm² before applying. The fit first matches length within the editor limits, then searches pharynx, oral and mouth width separately. Lip thickness affects neutral length, so the length slider can differ from the scan measurement. **Apply four tract settings** keeps the other controls and the moving articulators. This projection loses local detail. The original triangles are never used as a moving boundary. **Clear scan** discards the preview.
+
+![Area profiles of the Dresden scan and the proposed settings](screenshots/issue-83/scan.png)
+
 ## Inspect the simulation
 
 Drag to orbit and pinch or scroll to zoom. **Head** restores the overview. **Cross section** looks through the centre of the vocal tract with one half clipped away. **Airways** isolates the oral and nasal tubes. **Articulators** hides the tubes so that the tongue, teeth, lips and palates remain visible. Play speech to watch the movement. Pressure colours depend on the active solver and field settings. Changing the view leaves the audio unchanged.
@@ -41,6 +49,6 @@ The portrait texture uses at most 1024 pixels on its long edge. The projection i
 
 ## Checks
 
-Run `node --test tests/universal-app-{portrait,raster,character,model-download}.test.js` in Bash. Synthetic light and dark test patterns check eye centres, nose base and lip corners to within four pixels. Other checks cover a blank frame, crossed markers, projection anchors, mouth width changing synthesized vowel samples, depth ordering, clipping and texture coordinates. They do not measure accuracy on real photographs, perceived likeness or speech quality.
+Run `node --test tests/universal-app-{portrait,raster,character,model-download,airway}.test.js` in Bash. Synthetic light and dark test patterns check eye centres, nose base and lip corners to within four pixels. Other checks cover a blank frame, crossed markers, projection anchors, mouth width changing synthesized vowel samples, depth ordering, clipping and texture coordinates. They do not measure accuracy on real photographs, perceived likeness or speech quality.
 
 After installing the app dependencies, run `node experiments/issue-83-portrait.mjs`. It renders the procedural mesh on the CPU at 360 × 360, checks that opening the jaw changes pixels and checks that widening the head increases its visible area.

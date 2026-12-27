@@ -57,3 +57,11 @@ button.portrait-marker:focus-visible {
   flex: 1 1 14rem;
   min-width: 0;
 }
+.airway-profile {
+  margin: 12px 0;
+}
+.airway-profile svg {
+  display: block;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
