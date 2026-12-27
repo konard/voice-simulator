@@ -247,12 +247,9 @@ function roundsFor(o) {
     ...(o.telephone ? [] : ['vocalTractLength', 'pitch']),
     'pitchRange',
     ...(o.source === 'folds' ? [] : ['tenseness']),
-    // With a transcript stage A reads the rate from the speaking time of the
-    // same words within 3 %; the aligned MCD cannot see timing, and its
-    // noise from parameters of round two outweighs the rate term about 15
-    // times: refining it ends at 1.20 for a true rate of 1.02 and a stage A
-    // rate of 1.06 (experiments/issue-63/match-trace-female02.txt).
-    ...(o.transcript ? [] : ['speechRate']),
+    // Keep the recording's rate. Aligned MCD removes the timing cue when
+    // the transcript is known. Otherwise the candidate speaks MATCH_TEXT,
+    // whose nucleus count depends on the voice as well as the timing.
   ];
   const round2 = [
     'breathiness',
@@ -372,8 +369,8 @@ function* fitState(state, samples, sampleRate, o) {
       }
       updateUncertainty(parameters, keys, next.value, head);
     }
-    if (o.telephone && !best && o.parts.includes('tract')) {
-      // A tract-only request still scores the direct estimate once.
+    if (!best && o.parts.length) {
+      // Requests for direct estimates still return a scored rendering.
       best = evaluate(head);
       yield {
         step,

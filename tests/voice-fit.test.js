@@ -28,6 +28,18 @@ const recordings = HEADS.map((head) =>
   })
 );
 const error = (x, y) => Math.abs(x / y - 1);
+it('retains the recorded tempo when the search speaks unrelated words', () => {
+  const { samples, sampleRate } = recordings[0];
+  const direct = fitVoice(samples, sampleRate, { refine: false });
+  const fitted = fitVoice(samples, sampleRate, {
+    parts: ['rate'],
+    maxRenders: 10,
+  });
+  expect(fitted.head.speechRate).toBe(direct.head.speechRate);
+  expect(fitted.parameters.speechRate.source).toBe('statistics');
+  expect(fitted.renders).toBe(1);
+  expect(Number.isFinite(fitted.distance)).toBe(true);
+});
 describe('fitVoice', () => {
   it('recovers synthetic voices with a transcript', () => {
     recordings.forEach(({ samples, sampleRate }, i) => {

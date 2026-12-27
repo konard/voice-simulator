@@ -159,3 +159,27 @@ A successful measurement alone cannot certify quality.
 | #212, #217 | [Part B](state-of-the-art.md#part-b-listening-tests) and [part C](state-of-the-art.md#part-c-recognition-accuracy) include intelligibility forms and [round-trip scoring](../../tests/heavy/roundtrip-sentences.test.js). | No human scores. All four telephone language rows contained text errors. |
 | #220, #222, #224, #226 | English, Russian, Hindi and Mandarin each have ten recording ABX clips. | The Wilson upper bound and paired interval require screened native listeners. |
 | #221, #223, #225, #227, #228 | The four sentence studies and seven-condition isolated-sound study have [manifests and commands](listening/README.md). | Missing npm baseline for sentences. Every positive lower bound needs real listener ratings. |
+
+### Known voice recovery (#201 and #216)
+
+Run `node --test --test-name-pattern='twenty seeded' tests/heavy/copy-voice-fit.test.js`.
+The test fits each of 20 synthetic heads twice with a budget of 40
+renders. Without a transcript, fitting the rate by rendering unrelated
+words moved the median absolute relative error to 9.24% in the
+[pinned run](https://github.com/konard/voice-simulator/actions/runs/46172406787).
+Keeping the rate derived from the observed syllable nuclei and active
+time reduced it to 6.04%, below the existing 8% gate.
+
+| Median error | Transcript | No transcript |
+| --- | ---: | ---: |
+| Tract length | 0.66% | 1.82% |
+| Pitch | 1.83% | 0.89% |
+| Speech rate | 1.99% | 6.04% |
+| Tenseness (absolute) | 0.034 | 0.052 |
+| Breathiness (absolute) | 0.043 | 0.050 |
+
+All 14 synthetic gates passed, including maximum tract-length error
+(2.45% and 6.90%) and coverage within three standard deviations (20/20
+for each mode). This uses a single English sentence. The multi-pass
+session, natural recordings and blinded speaker comparisons have
+separate tests.
