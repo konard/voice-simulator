@@ -50,6 +50,26 @@ copier holds the boundary pressure and voicing during those frames. It
 keeps explicit pauses, whispered spans and muted score edits. Setting
 `voicing.floor` to zero disables this recovery too.
 
+### Whisper and whispery speech
+
+A partial whisper mixes periodic vibration and noise. The copier uses
+measured pitch there. A full whisper excludes measured pitch but keeps
+the source drive needed for breath noise. The regression in
+`tests/copy.test.js` checks the source, rendered audio and score replay.
+
+Run `node experiments/issue-83-pitch-gaps.mjs en-02` to compare input
+pitch trackers at the same window centres. Autocorrelation missed 7 of
+201 frames that YIN called voiced and reported 55 additional frames.
+Two partially whispered spans covering 1.22 seconds were dropping
+pitch information after tracking. With the Rust/Wasm build, run
+`node experiments/issue-83-copy-modes.mjs en-02` and compare the
+`all` row against the same command with the copier from `c7aec8de`.
+At medium with seed 1, missed voiced frames fell from 156 to 91,
+voicing error from 44.9% to 34.0%, MCD from 78.276 to 75.771 dB and
+LSD from 13.349 to 12.137 dB. Pitch RMSE rose from 43.944 to 87.958
+cents on the changed set of jointly voiced frames. These results
+describe a single development recording.
+
 ### Checking sustained voicing
 
 Run `node experiments/issue-83-voicing.mjs hi-01 zh-01 ru-01` after

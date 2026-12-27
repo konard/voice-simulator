@@ -328,6 +328,52 @@ it('preserves planned voicing when there is no pitch evidence', () => {
   assert.deepEqual(plan.channels.voicing, before);
 });
 
+it('copies the pitch in a whispery voice and keeps full whisper excitation', () => {
+  const voice = saveVoice(presetHeadConfig('male'));
+  const language = 'en';
+  const samples = renderPlan(
+    planUtterance('aː', { head: { pitch: 195, vibrato: 0 }, durations: [1.3] }),
+    draft
+  );
+  for (const whisper of [0.5, 1]) {
+    const span = { from: 1, to: 2, phonation: { whisper } };
+    const plan = planRecording('aː aː aː', language, voice, [span]);
+    const { start, end } = plan.segments.filter((s) => s.kind === 'vowel')[1];
+    const modes = [{ ...span, start, end }];
+    const middle = Math.round(((start + end) / 2) * plan.frameRate);
+    const measured = applyPitch(plan, samples, sampleRate, modes, true);
+    const score = toScore(
+      plan,
+      { words: [], languages: [{ language }], modes },
+      voice
+    );
+    score.voicing = measured;
+    const replay = scorePlan(JSON.parse(JSON.stringify(score)));
+    for (const candidate of [plan, replay]) {
+      assert.ok(candidate.channels.voicing[middle] > 0.9);
+      near(candidate.channels.whisper[middle], whisper, 0.01);
+      const output = renderPlan(candidate, draft);
+      const frame = Math.round((middle / plan.frameRate - 0.02) * 100);
+      const window = output.subarray(frame * 160, (frame + 4) * 160);
+      assert.ok(rmsLevel(window) > 1e-5);
+      if (whisper === 1) {
+        assert.equal(pitchTrack(output, sampleRate)[frame], 0);
+      } else {
+        const inputHz = pitchTrack(samples, sampleRate)[frame];
+        near(candidate.channels.f0[middle], inputHz, 5);
+        // Turbulence can make a pitch tracker pick a subharmonic. Check
+        // directly for repetition at the input period in the rendered audio.
+        const lag = Math.round(sampleRate / inputHz);
+        const correlation = window
+          .subarray(lag)
+          .reduce((sum, v, i) => sum + v * window[i], 0);
+        const power = window.subarray(lag).reduce((sum, v) => sum + v * v, 0);
+        assert.ok(correlation > 0.5 * power, String(correlation / power));
+      }
+    }
+  }
+});
+
 it('recovers measured vibration over a misheard voiceless consonant', () => {
   const plan = planUtterance('sː', {
     head: { pitch: 125, vibrato: 0 },

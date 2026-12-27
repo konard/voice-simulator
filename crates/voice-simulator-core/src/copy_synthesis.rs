@@ -148,6 +148,15 @@ fn smooth_pass<'a>(mut items: impl Iterator<Item = &'a mut f32>, alpha: f64) {
     }
 }
 
+/// Preserve noise drive through full whispers. Elsewhere use measured voicing.
+pub fn source_gain(hz: f32, full_whisper: bool, whisper_mix: f32) -> f32 {
+    if full_whisper {
+        whisper_mix
+    } else {
+        f32::from(hz > 0.0)
+    }
+}
+
 /// Median filter, interpolate, and smooth pitch in both directions.
 pub fn pitch_contour(measured: &[f32], frame_rate: f64, fallback: f32) -> Vec<f32> {
     let repaired = repair_octaves(measured, frame_rate);

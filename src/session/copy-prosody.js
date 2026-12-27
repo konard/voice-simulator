@@ -109,6 +109,12 @@ export function applyMeasuredVoicing(plan, gain, floor = 0) {
   }
 }
 
+// Full whispers have an unpitched source. Keep the planned noise drive
+// when the pitch tracker correctly reports no vibration.
+export function sourceGain(hz, fullWhisper, whisperMix) {
+  return fullWhisper ? whisperMix : Number(hz > 0);
+}
+
 export function applyPitch(
   plan,
   samples,
@@ -119,29 +125,30 @@ export function applyPitch(
 ) {
   const { frameRate, frameCount, channels } = plan;
   const track = trackPitchFrames(analyzePitchFrames(samples, sampleRate));
+  // Whispery voice mixes pulses with turbulence. Only a full whisper
+  // lacks a pitch, and its noise still needs the planned source drive.
+  const whispered = new Uint8Array(frameCount);
+  for (const span of modes) {
+    if (span.phonation?.whisper === 1) {
+      whispered.fill(
+        1,
+        Math.max(0, Math.ceil(span.start * frameRate)),
+        Math.max(0, Math.ceil(span.end * frameRate))
+      );
+    }
+  }
   const measured = Float32Array.from({ length: frameCount }, (_, i) => {
-    const t = i / frameRate;
-    if (
-      modes.some(
-        (span) => t >= span.start && t < span.end && span.phonation?.whisper
-      )
-    ) {
+    if (whispered[i]) {
       return 0;
     }
-    const row = (t - track.startTime) / track.hop;
+    const row = (i / frameRate - track.startTime) / track.hop;
     const left = track.f0[Math.floor(row)];
     const right = track.f0[Math.ceil(row)];
     return left > 0 && right > 0 ? sampleTrack(track.f0, row) : 0;
   });
   const filtered = pitchContour(measured, frameRate, plan.head.pitch);
   for (let i = 0; i < frameCount; i++) {
-    const time = i / frameRate;
-    if (
-      !modes.some(
-        (span) =>
-          time >= span.start && time < span.end && span.phonation?.whisper
-      )
-    ) {
+    if (!whispered[i]) {
       channels.f0[i] = pitchBeforePhonation(
         filtered[i],
         channels.creak[i],
@@ -153,7 +160,9 @@ export function applyPitch(
   // missing pitch from an inaudible source. Preserve the planned phonation.
   if (matchVoicing && measured.some((hz) => hz > 0)) {
     const gain = smoothChannel(
-      Float32Array.from(measured, (hz) => Number(hz > 0)),
+      Float32Array.from(measured, (hz, i) =>
+        sourceGain(hz, whispered[i], channels.whisper[i])
+      ),
       0.005,
       frameRate
     );

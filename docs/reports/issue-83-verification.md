@@ -290,6 +290,11 @@ rule remains in place.
 
 ### Four-speaker session and four-recording copy (#200–205, #216)
 
+The [whisper comparison](../COPY-SYNTHESIS.md#whisper-and-whispery-speech)
+separates mistakes in tracking pitch from the subsequent loss of pitch
+inside two partially whispered spans. Voicing error on en-02 fell by
+10.9 percentage points. It remains above the 10% target.
+
 The [limited run](https://github.com/konard/voice-simulator/actions/runs/52142157365)
 at `bf740cbd` used `suite=copy` and `limit=4`. The parameter errors
 below are percentages of the known synthetic value. The first and last

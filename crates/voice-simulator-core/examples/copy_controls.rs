@@ -63,4 +63,13 @@ fn main() {
     gain[23] = 0.5;
     sustain_gap(&mut pressure, &gain, [0.02, 0.22], 200.0, 735.0);
     println!("{pressure:?}");
+    println!(
+        "{:?}",
+        [
+            source_gain(210.0, false, 0.5),
+            source_gain(0.0, false, 0.5),
+            source_gain(0.0, true, 0.875),
+            source_gain(0.0, true, 1.0),
+        ]
+    );
 }

@@ -9,6 +9,7 @@ import {
   pitchContour,
   preservePauses,
   rmsTrack,
+  sourceGain,
   sustainGaps,
 } from '../src/session/copy-prosody.js';
 import {
@@ -51,6 +52,7 @@ itUnless(
     nativeGain,
     nativePauses,
     nativePressure,
+    nativeSource,
   ] = execFileSync(native, { encoding: 'utf8' })
     .trim()
     .split('\n')
@@ -124,6 +126,12 @@ itUnless(
   preservePauses(gains, { values: valuesDb, threshold: -50 }, 200);
   assert.deepEqual(Float32Array.from(nativePauses), gains);
   checkHeldPressure(nativePressure);
+  assert.deepEqual(nativeSource, [
+    sourceGain(210, false, 0.5),
+    sourceGain(0, false, 0.5),
+    sourceGain(0, true, 0.875),
+    sourceGain(0, true, 1),
+  ]);
 });
 
 function checkHeldPressure(nativePressure) {
