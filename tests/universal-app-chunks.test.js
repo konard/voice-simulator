@@ -67,7 +67,7 @@ describe('universal app chunking', () => {
         ['recognition', 'phonotactics', 'recognition-dsp'],
       ]) {
         expect(
-          vendorChunk(['repo', 'src', folder, file + '.js'].join(sep))
+          vendorChunk(['repo', 'src', folder, `${file}.js`].join(sep))
         ).toBe(chunk);
       }
       for (const table of [
@@ -142,7 +142,9 @@ describe('universal app chunking', () => {
     expect(viteConfig).toContain('chunkSizeWarningLimit: CHUNK_SIZE_LIMIT_KB');
     expect(CHUNK_SIZE_LIMIT_KB).toBe(500);
   });
+});
 
+describe('universal app size guard', () => {
   it('fails the build when a chunk or worker passes the limit', () => {
     const small = 'x'.repeat(CHUNK_SIZE_LIMIT_KB * 1000);
     const large = `${small}x`;

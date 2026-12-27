@@ -116,6 +116,9 @@ function createEvaluator(state, samples, sampleRate, o, theta0, context) {
   const target = featureVector(state);
   const rate = Math.min(16000, sampleRate);
   const analysisOptions = { ...o, retainNucleiCarry: false };
+  const tier = o.renderTier ?? (o.telephone ? 'telephone' : undefined);
+  const renderOptions =
+    tier === undefined ? { sampleRate: 16000, solver: 'waveguide' } : { tier };
   const renderStorage = sampleStorage();
   const conversionStorage = sampleStorage();
   let mcdMetric = null;
@@ -144,11 +147,7 @@ function createEvaluator(state, samples, sampleRate, o, theta0, context) {
       {
         head: candidate,
         seed: o.seed,
-        ...(o.renderTier !== undefined && o.renderTier !== null
-          ? { tier: o.renderTier }
-          : o.telephone
-            ? { tier: 'telephone' }
-            : { sampleRate: 16000, solver: 'waveguide' }),
+        ...renderOptions,
         lang: o.transcript ? (o.language ?? o.lang) : 'en',
         ipa: o.transcript ? o.ipa : false,
         engine: o.engine,

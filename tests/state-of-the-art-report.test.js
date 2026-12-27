@@ -124,7 +124,9 @@ describe('public evaluation', () => {
     inputs.qualitySupplement.generated = { commit: 'previous' };
     expect(buildReport(inputs).data.qualityRows.length).toBe(1);
   });
+});
 
+describe('workflow and reference evidence', () => {
   it('reports completed workflow timings and measured lowest-settings failures', () => {
     const inputs = fixtures();
     inputs.workflowTiming = {
@@ -329,7 +331,7 @@ describe('public claims', () => {
         ' [unrelated](https://example.org/docs/reports/state-of-the-art.md)',
         ' https://github.com/konard/voice-simulator/blob/main/docs/reports/state-of-the-art.md.fake',
       ]) {
-        writeFileSync(file, 'Human-like speech.' + suffix);
+        writeFileSync(file, `Human-like speech.${suffix}`);
         expect(spawnSync(process.execPath, args).status).toBe(1);
       }
       writeFileSync(
