@@ -518,3 +518,33 @@ it('leaves scores outside the beam out of the active-node histogram', () => {
   assert.equal(thresholds(work, scores, scores.length, -1)[0], -1);
   assert.ok(workspace.rows[0] === row);
 });
+
+it('can change word language after a pause without resetting syllable times', () => {
+  const render = (text, lang) =>
+    synthesize(text, {
+      tier: 'telephone',
+      lang,
+      engine: 'js',
+      seed: 1,
+    }).samples;
+  const first = render('Hello world.', 'en');
+  const second = render('Добрый день.', 'ru');
+  const start = first.length + RATE / 2;
+  const samples = new Float32Array(start + second.length);
+  samples.set(first);
+  samples.set(second, start);
+  const result = recognize(samples, RATE, {
+    modes: false,
+    level: 'low',
+    engine: 'js',
+    languages: ['en', 'ru'],
+    segments: true,
+  });
+  assert.deepEqual(
+    result.words.map(({ language }) => language),
+    ['en', 'en', 'ru', 'ru']
+  );
+  assert.equal(result.text, 'hello world добрый день');
+  assert.ok(result.words[2].syllables[0].start >= first.length / RATE);
+  assert.ok(result.segments.at(-1).end <= samples.length / RATE);
+});

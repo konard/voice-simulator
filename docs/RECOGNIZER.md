@@ -64,6 +64,14 @@ before the recognizer commits sounds from the quiet interval. The detector
 can also bound a quieter whisper between two voiced intervals in one speech
 run.
 
+For a batch word search over several languages, a quiet interval of at
+least 300 ms between utterances lets the next phrase choose a different
+language. The word search reuses its lexicon, adjusts any supplied whisper
+spans to each phrase and returns all words and syllables on the original
+timeline. Each phrase still selects a single language tree. Within-phrase
+code switching remains a limitation. Custom stages and profiling continue
+to observe the original input in one piece.
+
 At 8 kHz with level `low` and one selected language, the built-in word
 decoder uses the same phrase boundaries and feature normalization in batch
 and live recognition. The boundary calculation is independent of the chunk

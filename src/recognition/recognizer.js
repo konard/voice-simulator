@@ -148,7 +148,7 @@ export function recognitionSettings(options) {
 }
 
 /**
- * The word decoder (Gaussian HMM over the lexicon) reads whole inputs;
+ * The word decoder (Gaussian HMM over the lexicon) reads whole phrases;
  * rescoring needs the phone decoder's lattice.
  */
 export function usesWordDecoder(settings) {
@@ -649,16 +649,19 @@ function decodeBatch(samples, sampleRate, settings, level, wordOptions) {
 }
 
 function pieces(samples, sampleRate, options, settings) {
-  // User-provided callbacks observe the entire original input; the word
-  // decoder normalises its features over the whole utterance.
+  // User-provided callbacks observe the entire original input. A word
+  // search picks one language tree for its whole path. Let a complete
+  // pause reset that choice, as in live recognition. Keep single-language
+  // inputs intact for utterance-wide feature normalization.
+  const words = usesWordDecoder(settings);
   if (
     Object.keys(settings.stages).length ||
     settings.profile ||
-    usesWordDecoder(settings)
+    (words && settings.languages.length === 1)
   ) {
     return [];
   }
-  const cuts = pauseCuts(samples, sampleRate);
+  const cuts = pauseCuts(samples, sampleRate, words ? 0 : undefined);
   const input =
     cuts.length > 1 && !samples.subarray ? Array.from(samples) : samples;
   return cuts.slice(1).map((end, i) => {
@@ -754,6 +757,14 @@ export async function recognizeAsync(samples, sampleRate, options = {}) {
     const workerOptions = { ...options, unsplit: true };
     delete workerOptions.kernels;
     const jobs = pieces(samples, sampleRate, workerOptions, settings);
+    if (jobs.length && usesWordDecoder(settings)) {
+      // All phrases on the calling thread share one multilingual lexicon.
+      return merge(
+        jobs.map((job) => runPiece(job, kernels)),
+        jobs,
+        settings
+      );
+    }
     if (jobs.length) {
       const lexicons = pool.size > 1 ? registeredLexicons() : [];
       const results = await pool.run(
