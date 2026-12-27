@@ -19,6 +19,7 @@ import { after, describe, it } from 'node:test';
 import { fileURLToPath, URL } from 'node:url';
 import { promisify } from 'node:util';
 import { recognize, synthesize } from '../src/index.js';
+import { peakRssMb } from '../scripts/lowest-settings.mjs';
 import {
   passes,
   README_END,
@@ -54,6 +55,33 @@ const oneRow = run(
   { cwd: ROOT, env: { ...process.env, UV_THREADPOOL_SIZE: '1' } }
 );
 oneRow.catch(() => {});
+
+it('measures the row address space even when a large test runner launched it', () => {
+  const status = 'VmHWM:\t  229376 kB\nVmRSS:\t  131072 kB\n';
+  assert.equal(
+    peakRssMb(
+      () => status,
+      () => 908256
+    ),
+    224
+  );
+  assert.equal(
+    peakRssMb(
+      () => 'VmRSS: 512 kB',
+      () => 262144
+    ),
+    256
+  );
+  assert.equal(
+    peakRssMb(
+      () => {
+        throw new Error('no procfs');
+      },
+      () => 131072
+    ),
+    128
+  );
+});
 
 it('certifies memory only when both engines complete at or below the limit', () => {
   const conditions = { pinned: true, limit: null, node: 'v24.22.3' };

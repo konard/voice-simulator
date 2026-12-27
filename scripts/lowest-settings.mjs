@@ -44,9 +44,26 @@ export const USAGE = `Usage:
 
 Rows: synthesis, recognition, streaming, voice-fit, session, copy, modes.`;
 
-/** Peak resident memory of this process in MB. */
-export function peakRssMb() {
-  return process.resourceUsage().maxRSS / 1024;
+/** Peak resident memory of the executable measuring this row, in MB. */
+export function peakRssMb(
+  status = () =>
+    process.platform === 'linux'
+      ? readFileSync('/proc/self/status', 'utf8')
+      : '',
+  maxRSS = () => process.resourceUsage().maxRSS
+) {
+  // Linux getrusage can retain a larger peak from the process that called
+  // execve (e.g. the entire Bun test shard). VmHWM covers the new address
+  // space, including its startup and every allocation before this read.
+  try {
+    const match = /^VmHWM:\s+(\d+) kB$/mu.exec(status());
+    if (Number(match?.[1]) > 0) {
+      return Number(match[1]) / 1024;
+    }
+  } catch {
+    // procfs can be unavailable in a restricted environment.
+  }
+  return maxRSS() / 1024;
 }
 
 export async function runRow({ row, engine, limit = Infinity, traceCopy }) {
