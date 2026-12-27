@@ -217,3 +217,77 @@ All 14 synthetic gates passed, including maximum tract-length error
 for each mode). This uses a single English sentence. The multi-pass
 session, natural recordings and blinded speaker comparisons have
 separate tests.
+
+### Language identification on recordings (#197, #214, #215)
+
+Run the Heavy checks workflow with `suite=recognition` and
+`evaluation=true`. In `recognition-golden.json`, count the
+`identified` and `complete` fields separately in `rows` and `switches`.
+The [branch run](https://github.com/konard/voice-simulator/actions/runs/52140127135)
+at `a11c6c3a` separates phrases at pauses in batch recognition. It
+returned all timed fields for 288/288 single clips and 144/144 switches.
+Each recording occurs in twelve settings, including 8 kHz, 16 kHz,
+three recognition levels and both batch and 20 ms streaming input.
+
+| Primary language | Correct | Trials |
+| --- | ---: | ---: |
+| English | 58 | 72 |
+| Hindi | 32 | 72 |
+| Russian | 37 | 72 |
+| Mandarin | 0 | 72 |
+| All single-language settings | 127 | 288 |
+| Both languages of a constructed switch | 0 | 144 |
+
+The regression in `tests/recognition-hmm.test.js` now returns “hello
+world добрый день” for the synthesized example. The recording pairs
+use the first clip of each language in both directions. Even separately
+these clips were rarely identified. To test whether the tone likelihood
+normalization caused the bias, run
+`node experiments/issue-83-tone-priors.mjs`. Subtracting the peak
+instead of the log sum, or correcting for four equiprobable tones, left
+the 8 kHz low batch result unchanged at 11/24 first language labels,
+748 phone edits and 827 character edits. These alternatives remain
+experimental.
+
+### Four-speaker session and four-recording copy (#200–205, #216)
+
+The [limited run](https://github.com/konard/voice-simulator/actions/runs/52142157365)
+at `bf740cbd` used `suite=copy` and `limit=4`. The parameter errors
+below are percentages of the known synthetic value. The first and last
+session events come from `copy-voice-session.json`. The custom voice
+lost its fit during tracking.
+
+| Speaker | Tract length | Pitch | Rate | Passes at end |
+| --- | ---: | ---: | ---: | ---: |
+| Male | 1.26 → 0.04 | 0.78 → 0.82 | 12.95 → 1.39 | 5 |
+| Female | 1.42 → 0.24 | 0.97 → 1.40 | 27.86 → 22.93 | 4 |
+| Child | 1.26 → 1.91 | 0.48 → 0.46 | 19.91 → 4.76 | 7 |
+| Custom male | 3.84 → missing | 0.00 → missing | 5.56 → missing | 0 |
+
+The session distance fell by at least 10% for each of four real English
+recordings. The copy scores at medium and studio still missed quality
+thresholds. Articulation refinement reduced log spectral distance on
+three recordings and kept the original 11.973 dB on en-04. In a separate
+four-head subset of the synthetic fit test, median pitch error with a
+transcript was 10.08% against 2%. The full 20-head result above uses a
+different sample size. See the [sustained voicing comparison](../COPY-SYNTHESIS.md#checking-sustained-voicing)
+for subsequent measurements.
+
+### Single-thread solver checks (#209, #210, #218)
+
+The [ten-tier run](https://github.com/konard/voice-simulator/actions/runs/52139550676)
+at `90083968` used `suite=performance` and `evaluation=true` on one AMD
+EPYC 9V74 runner. It completed all 360 joins with no missing audio or
+sample steps over the threshold. Cold recognition RTF was 0.230 with
+Rust and 0.227 with JS. App first sound took 0.401 seconds, benchmark
+CPU time was 0.256 seconds and the longest slice was 0.145 seconds.
+The Rust/JS single-thread time ratios still exceeded 1 for ultra
+(1.053), studio (1.039) and reference (1.018).
+
+Build scalar Wasm before and after `3631a832`, then run
+`node --max-old-space-size=160 --stack-size=512 experiments/issue-82-validated-grid.mjs before.wasm after.wasm`.
+Grouping links from one cell reduced the median of five local 10,000-step
+runs from 275.91 to 206.54 ms. All 4,690 pressure values agreed bit for
+bit. The Rust kernel test also compares repeated destinations, self-links,
+partial ranges and both weighted and unweighted links to scalar scatter.
+This isolated kernel measurement cannot certify end-to-end relative speed.
