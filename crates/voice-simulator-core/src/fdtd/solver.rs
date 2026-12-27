@@ -292,6 +292,8 @@ pub struct Fdtd3d {
     grid: Grid,
     #[cfg(all(target_arch = "wasm32", not(target_feature = "simd128")))]
     offsets: Vec<[usize; 2]>,
+    #[cfg(all(target_arch = "wasm32", not(target_feature = "simd128")))]
+    free_air: core::ops::Range<usize>,
     dx: f64,
     dt: f64,
     output: Output,
@@ -486,6 +488,8 @@ impl Fdtd3d {
             cell_arc: grid_model.arc.clone(),
             #[cfg(all(target_arch = "wasm32", not(target_feature = "simd128")))]
             offsets: super::kernel::endpoint_offsets(&grid),
+            #[cfg(all(target_arch = "wasm32", not(target_feature = "simd128")))]
+            free_air: 0..0,
             grid,
             surface_contact: model.surface_loss.clone().unwrap_or_default(),
             model,
@@ -501,6 +505,7 @@ impl Fdtd3d {
         } else if solver.model.enclosure {
             solver.microphone_gain = SPHERICAL_MICROPHONE_GAIN;
         }
+        solver.refresh_free_air();
         Some(solver)
     }
 
@@ -564,7 +569,12 @@ impl Fdtd3d {
         // arrays have equal lengths, all cell arrays have equal lengths,
         // and skip_closed keeps active_from at or below the link count.
         unsafe {
-            super::kernel::step_validated(&mut self.grid, &self.offsets, self.active_from);
+            super::kernel::step_validated(
+                &mut self.grid,
+                &self.offsets,
+                self.active_from,
+                self.free_air.clone(),
+            );
         }
     }
 
@@ -1188,6 +1198,15 @@ impl Fdtd3d {
                 self.grid.conductance[link] = 0.0;
                 self.grid.velocity[link] = 0.0;
             }
+        }
+        self.refresh_free_air();
+    }
+
+    // Refresh after construction and every change of link coefficients.
+    fn refresh_free_air(&mut self) {
+        #[cfg(all(target_arch = "wasm32", not(target_feature = "simd128")))]
+        {
+            self.free_air = super::kernel::free_air(&self.grid);
         }
     }
 

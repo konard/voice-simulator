@@ -1199,7 +1199,11 @@ worker of the app asks for one thread, so it needs none.
   `Fdtd3d::step_grid` method and its private `kernel::step_validated` helper:
   the scalar Wasm scatter loop reads paired cell byte offsets computed
   after validating every endpoint. The table occupies eight bytes per link
-  on wasm32. Its lifetime matches that of the solver.
+  on wasm32. Its lifetime matches that of the solver. After construction
+  and after each link coefficient update, the solver records the longest
+  run with both damping and conductance exactly one. This omits two
+  coefficient reads and multiplies per free-air link without reordering
+  the scatter or changing the pressure pass.
   The grid stays private, exposes only a shared reference and never changes
   endpoints or array lengths. Divergence updates remain sequential even when
   both endpoints coincide. A native unit test compares every bit for
