@@ -25,6 +25,8 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   PerspectiveCamera,
+  Plane,
+  Vector3,
   Points,
   PointsMaterial,
   Scene,
@@ -219,6 +221,7 @@ export class HeadViewer {
         opacity: 0.18,
       })
     );
+    this.wire = wire;
     wire.renderOrder = 3;
 
     const neutral = tractShape({}, head);
@@ -263,6 +266,9 @@ export class HeadViewer {
         geometryFrom(mesh),
         new MeshStandardMaterial({
           ...ANATOMY_COLORS[mesh.name],
+          roughness:
+            ANATOMY_COLORS[mesh.name].roughness *
+            (1.3 - 0.6 * (head.surfaceMoisture ?? 0.5)),
           side: DoubleSide,
         })
       );
@@ -276,7 +282,41 @@ export class HeadViewer {
       this.setCells(this.cells);
     }
     this.setListening(this.listening);
+    this.setSection(this.section);
     this.dirty = true;
+  }
+
+  /** A sagittal clipping plane follows the same live tract and teeth. */
+  setSection(section = 'full') {
+    this.section = section;
+    const cut = section === 'section';
+    this.renderer.clippingPlanes = cut
+      ? [new Plane(new Vector3(-1, 0, 0), 0)]
+      : [];
+    if (!this.skin) {
+      return;
+    }
+    this.skin.visible = section === 'full';
+    this.wire.visible = section === 'full';
+    this.lips.visible = section !== 'air';
+    for (const organ of Object.values(this.anatomy)) {
+      organ.visible = section !== 'air';
+    }
+    this.tract.visible = section !== 'organs';
+    this.nose.visible = section !== 'organs';
+    this.dirty = true;
+  }
+
+  focus(section) {
+    this.setSection(section);
+    if (section === 'full') {
+      this.camera.position.set(62, 4, 26);
+      this.controls.target.set(...TARGET);
+    } else {
+      this.camera.position.set(39, -5, section === 'section' ? 3 : 16);
+      this.controls.target.set(0, -6, 3);
+    }
+    this.controls.update();
   }
 
   /**

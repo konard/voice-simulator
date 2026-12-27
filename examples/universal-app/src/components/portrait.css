@@ -1,0 +1,59 @@
+.portrait-editor {
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+}
+.portrait-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.portrait-tools button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.portrait-tools .file-button:focus-within {
+  outline: 2px solid var(--accent);
+}
+.portrait-preview {
+  position: relative;
+  width: calc(100% - 2rem);
+  margin: 1rem auto;
+}
+.portrait-preview canvas {
+  display: block;
+  width: 100%;
+}
+button.portrait-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  width: 26px;
+  height: 26px;
+  min-height: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  touch-action: none;
+  cursor: move;
+}
+button.portrait-marker::after {
+  content: '';
+  display: block;
+  width: 9px;
+  height: 9px;
+  margin: auto;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #14786f88;
+  box-shadow: 0 0 0 1px #102932;
+}
+button.portrait-marker:focus-visible {
+  outline: 3px solid #ffce54;
+}
+.portrait-tools input[type='url'] {
+  flex: 1 1 14rem;
+  min-width: 0;
+}

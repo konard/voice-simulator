@@ -235,6 +235,7 @@ export function useSimulator(settings) {
   }, []);
 
   return {
+    viewerRef,
     containerRef,
     phonemeRef,
     progressRef,
