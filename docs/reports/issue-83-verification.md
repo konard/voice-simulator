@@ -181,7 +181,7 @@ A successful measurement alone cannot certify quality.
 | --- | --- | --- |
 | #192, #193, #213 | [Listening studies](listening/README.md) and [part B](state-of-the-art.md#part-b-listening-tests) include the four recording comparisons and paired naturalness decisions. | No screened responses. Recording similarity and superiority are undecided. |
 | #194, #198 | [Controlled measurements](#controlled-modes-194-and-198). Run `node --test --test-concurrency=1 tests/{intonation,accents,effort,prosody,recognition-prosody,recognition-modes,recognition-mode-integration}.test.js`. [Pause probe](../../experiments/issue-83-breath.mjs) recovered 54/54 isolated sound names. The [real-recording run](https://github.com/konard/voice-simulator/actions/runs/46172293455) reported 55/100 correct arousal decisions, 10/100 emotion names and 1/24 false alarms on the golden set in `recognition-modes.md`. | Controlled modes and accents do not establish correct markup for every real speaking style. |
-| #195 | [Solver controls](#solver-controls-195) and [boundary tests](../../tests/surface-losses.test.js). | Functional effects measured. Physical accuracy against human pressure measurements remains unknown. |
+| #195 | [Solver controls](#solver-controls-195), [boundary tests](../../tests/surface-losses.test.js) and [six Dresden resonance comparisons](../PORTRAIT.md#checking-the-acoustic-fit). | Functional effects measured. Physical accuracy against human pressure measurements remains unknown. |
 | #196, #199 | [Timed syllable checks](#syllable-alignment-196-and-199) and Chromium comparisons. | Correct for the measured display intervals. True acoustic boundaries lack independent labels. |
 | #197, #214, #215 | [Part C](state-of-the-art.md#part-c-recognition-accuracy) covers PER, syllable errors, WER, CER and language ID. The pinned digital tests returned timed output on 288/288 clips and 140/144 switched pairs. They identified 124 single clips and zero pairs correctly. | Physical microphone coverage remains open. Mixed language and FLEURS accuracy miss their targets. |
 | #200, #205, #216 | [Copy metrics](copy-synthesis.md), [24-recording run](https://github.com/konard/voice-simulator/actions/runs/46172406787) and [two-recording check](https://github.com/konard/voice-simulator/actions/runs/52137212678). Run `HEAVY_LIMIT=2 node --test --test-name-pattern='refinement helps' tests/heavy/copy-golden.test.js` for the bounded refinement search. Log spectral distance fell from 10.113 to 9.816 and 13.218 to 12.805 dB. | All 48 pinned copies missed at least one threshold and no listening results are available. |
@@ -291,3 +291,20 @@ runs from 275.91 to 206.54 ms. All 4,690 pressure values agreed bit for
 bit. The Rust kernel test also compares repeated destinations, self-links,
 partial ranges and both weighted and unweighted links to scalar scatter.
 This isolated kernel measurement cannot certify end-to-end relative speed.
+
+
+The [next run](https://github.com/konard/voice-simulator/actions/runs/52145603584)
+used the same command at `3631a832` on an AMD EPYC 9V45. All 360 joins
+passed. Cold recognition RTF was 0.185 with Rust and 0.177 with JS. First
+sound took 0.355 seconds, the benchmark used 0.212 CPU seconds and its
+longest slice took 0.123 seconds. Rust still took longer at high, ultra,
+studio and reference. The median time ratios in `engine-parity.md` were
+1.133, 1.182, 1.178 and 1.172 respectively. Machine differences prevent
+attributing changes between these two runs solely to the kernel.
+
+Run the same local comparison above with `3631a832` and `02af5519`.
+Identifying groups of three outgoing links once at grid construction
+instead of every step reduced the median from 223.92 to 187.00 ms.
+The 4,690 pressures were identical. The cached groups exclude self-links
+and split at changes in damping or conductance where the solver switches
+between weighted links and open air.
