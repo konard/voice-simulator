@@ -295,6 +295,35 @@ jq -s 'map(.cases | map(del(.seconds))) | .[0] == .[1]' lowest-settings/copy-{js
 jq '.cases | sort_by(-.timingErrorMs)' lowest-settings/copy-js.json
 ```
 
+The [aspiration comparison](https://github.com/konard/voice-simulator/actions/runs/52164609119)
+at `16d29263` repeated the strict copy run. Both engines measured
+3.8262 semitones, 218.3 ms and 45.22% agreement. All three still
+failed. Ten of the eleven changed clips had lower pitch error. Timing
+worsened on four, including en-02 (237.8 to 418.9 ms), ru-04 (131.3
+to 377.9 ms) and hi-05 (203.8 to 431.2 ms). This timing metric uses a
+second recognizer pass on the rendered audio. It differs from the DTW
+alignment error.
+
+To inspect the stages, use a local copy of the golden set and run
+
+```sh
+mkdir -p reports/copy-debug
+SCORE_DIR=reports/copy-debug node experiments/issue-83-copy-errors.mjs zh-05
+score=reports/copy-debug/zh-05-score.json
+node experiments/issue-83-copy-source-check.mjs "$score" zh-05 3.25
+node experiments/issue-83-copy-aspiration.mjs zh-05 "$score"
+node experiments/issue-83-whisper-evidence.mjs "$score"
+```
+
+At 3.25 s in zh-05 the input measured 335 Hz. With the same saved
+controls, full aspiration amplitude gave a strong 336 Hz peak but
+the pitch tracker selected a 95-sample period at 8 kHz (84 Hz).
+A quarter of that noise amplitude yielded 335 Hz. The aligned pitch
+error on this recording fell from 913 to 529 cents. The source probe
+compares held controls, whereas the copier rematches gain for each
+candidate. The last command reanalyzes word spans without the original
+phone timings and includes a synthetic whisper control.
+
 Run the Heavy checks workflow with `suite=recognition` and
 `evaluation=true`. In `recognition-golden.json`, count the
 `identified` and `complete` fields separately in `rows` and `switches`.
