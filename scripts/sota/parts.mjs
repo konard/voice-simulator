@@ -242,11 +242,16 @@ export function studyTables(study) {
   if (study.abx) {
     lines.push(abxSummary(study));
   }
-  if (study.wer) {
+  if (study.wer || study.cer) {
     lines.push(
       table(
-        ['Condition', 'Listeners', 'Word error rate', 'Listener bootstrap 95%'],
-        Object.entries(study.wer).map(([name, row]) => [
+        [
+          'Condition',
+          'Listeners',
+          study.cer ? 'Character error rate' : 'Word error rate',
+          'Listener bootstrap 95%',
+        ],
+        Object.entries(study.cer ?? study.wer).map(([name, row]) => [
           label(name),
           row.n,
           percent(row.mean),
@@ -344,12 +349,9 @@ export function listening(data) {
     'Headphone listeners must complete a study before screening. Sentence naturalness and ABX also require native speakers. The minimum is 20 screened listeners per study, or more if the pilot calls for it. Underpowered studies cannot decide a goal.',
     'The recording goal passes per language when the 95% Wilson upper bound for correct ABX answers is at most 0.60 and the paired listener bootstrap interval for reference minus studio contains zero. ABX also reports a bootstrap over listeners to account for the repeated answers from each person.',
     'A naturalness improvement requires a positive lower bound for studio minus each network-free comparator. The optional neural (yardstick) condition is reported in points and excluded from decisions.',
-    'Intelligibility reports the mean of per-listener word error rates with listener-bootstrap intervals. Russian, Hindi and Mandarin are **not measured by people** unless the corresponding study includes tester-authored sentences and results.',
+    'Intelligibility uses character error rate for Mandarin and word error rate for English, Russian and Hindi. Each listener contributes one rate per condition, pooled across reference units. Intervals bootstrap listeners.',
   ];
-  const tests = STUDIES.filter(
-    (id) => data.listening[id] || !/^sota-intelligibility-(ru|hi|zh)$/u.test(id)
-  );
-  const entries = tests.flatMap((id) => [
+  const entries = STUDIES.flatMap((id) => [
     `### ${id}`,
     data.listening[id] ? `[Study files](listening/${id}/report.md).` : '',
     studyTables(data.listening[id]),

@@ -1,10 +1,10 @@
 # Public listening evaluation
 
-This study measures speech naturalness, whether people can tell our speech from a real recording, speaker similarity in copied recordings, and word intelligibility. The [public report](../state-of-the-art.md) gives the evaluation commit and results. English, Russian, Hindi and Mandarin native speakers can volunteer for their language tests. Headphones are required. See [issue #83](https://github.com/konard/voice-simulator/issues/83) for study coordination.
+This study measures speech naturalness, whether people can tell our speech from a real recording, speaker similarity in copied recordings, and transcription accuracy. The [public report](../state-of-the-art.md) gives the evaluation commit and results. English, Russian, Hindi and Mandarin native speakers can volunteer for their language tests. Headphones are required. See [issue #83](https://github.com/konard/voice-simulator/issues/83) for study coordination.
 
 ## Preparing the studies
 
-Each test directory keeps the sentence definitions and the tool, version, voice and command for each condition. A host builds trials with the [listening-test harness](../../../examples/listening-test/README.md). It randomises presentations by listener. Build all three English intelligibility forms, and assign consecutive volunteers to A, B and C in turn. Each volunteer hears every one of the 20 sentences in only one condition.
+Each test directory keeps the sentence definitions and the tool, version, voice and command for each condition. A host builds trials with the [listening-test harness](../../../examples/listening-test/README.md). It randomises presentations by listener. Build all three intelligibility forms for each language, and assign consecutive volunteers to A, B and C in turn. Each volunteer hears every one of the 20 sentences in only one condition.
 
 Use a separate worktree for the pinned executable code and fixtures. Run the preparation script from this branch with that worktree as `--source`.
 
@@ -16,7 +16,22 @@ node scripts/prepare-evaluation-listening.mjs --source ../voice-evaluation-main 
   --build sota-intelligibility-en --assets reports/evaluation-assets
 ```
 
-For each external condition, write the WAV at its `extra` path relative to `--assets`. The eSpeak NG commands are in [sources.json](sources.json). Use the sentence `text` for `$text` and the external WAV path for `$output`. The three intelligibility forms refer to the same 20 external WAVs. Each rendered form is a separate harness folder under `--out` (default `reports/evaluation-listening`).
+For each external condition, write the WAV at its `extra` path relative to `--assets`. The eSpeak NG commands are in [sources.json](sources.json). Use the sentence `text` for `$text` and the external WAV path for `$output`. The three forms for each language share a set of 20 external WAVs. Each rendered form is a separate harness folder under `--out` (default `reports/evaluation-listening`).
+
+Run `node scripts/listening-test.mjs sus --lang ru --seed 1` to print
+the Russian prompts. The other codes are `en`, `hi` and `zh`. Each
+language has five sentence frames and independent draws of common words.
+The Russian lists use masculine inanimate nouns. Hindi uses feminine
+singular agreement. Mandarin uses simplified characters. The prompts
+are deliberately unusual so that the listener has few contextual clues.
+These are project-authored lists. The pilot should check grammar,
+pronunciation and ease of typing with native speakers.
+
+For Mandarin, compare transcriptions by character after removing spaces
+and punctuation. For the other languages, count word edits. The public
+report divides each listener’s edits by the number of reference units in
+that condition, then bootstraps the listeners. Empty responses count as
+deletions. No simulated responses enter the study results.
 
 Each recording ABX study uses six golden sentences and four approved clips from the CC0 Common Voice Corpus 22.0 test split. The transcript path, archive revision, byte range, checksum and licence are pinned in the [dataset registry](../../../datasets/registry.json). The downloader transfers the four individual recordings and the transcript index. FFmpeg converts each reference to 16 kHz mono PCM. The studio alternative reads the same transcript through a voice fitted to the reference with the #78 voice session. These short clips use `minVoiced: 0.25` seconds to begin fitting.
 
@@ -45,15 +60,42 @@ Ask volunteers to use the harness's **Download results** button. The files recor
 
 ## Publication
 
-Sentence files, anonymous results, analysis and project stimulus hashes are released under the [Unlicense](../../../LICENSE). Keep the approved files as `sentences.json`, `results/*.json`, `report.md` and `stimuli.sha256` in the test directory. The English intelligibility rotation adds `sentences-b.json` and `sentences-c.json`.
+Sentence files, anonymous results, analysis and project stimulus hashes are released under the [Unlicense](../../../LICENSE). Keep the approved files as `sentences.json`, `results/*.json`, `report.md` and `stimuli.sha256` in the test directory. Each intelligibility rotation adds `sentences-b.json` and `sentences-c.json`.
 
 A release ZIP may contain only audio synthesized by this project. The raw reference recordings and their filtered anchors, supplied audio from other synthesizers, the baseline rendered by the tester and optional neural yardstick audio stay with the tester. Keep all audio outside the Git repository. The project's stimuli can be regenerated from the sentence definitions with seed 1 and the evaluation revision.
 
-The evaluation release contains 190 WAVs. The SHA-256 of `voice-simulator-stimuli.zip` is `5225a22e82ca26352210297408d1a5d183b39725a9c86f6b18ec5fbf713d8988`. [Download the evaluation stimuli](https://github.com/konard/voice-simulator/releases/tag/evaluation-83)
+The [evaluation release](https://github.com/konard/voice-simulator/releases/tag/evaluation-83)
+contains 319 project WAVs, including volume checks. Verify the downloads
+with `sha256sum *.zip`. After unpacking both ZIPs into an empty directory,
+run `sha256sum -c /path/to/docs/reports/listening/*/stimuli.sha256` there.
+
+| Archive | WAVs | SHA-256 |
+| --- | ---: | --- |
+| `voice-simulator-stimuli.zip` | 190 | `5225a22e82ca26352210297408d1a5d183b39725a9c86f6b18ec5fbf713d8988` |
+| `intelligibility-ru-hi-zh.zip` | 129 | `d55607d03d8e72c91c46bd2d3bb3bc44fc64704926618305642614a0ee48a528` |
+
+The first archive covers the original twelve studies. The second adds
+the three new intelligibility studies. The [manual build](https://github.com/konard/voice-simulator/actions/runs/52158858539)
+checks all 180 trials across nine forms, including 60 eSpeak NG trials.
+It packages only the 120 simulator trials and nine volume checks.
+
+With eSpeak NG installed as specified in the conditions, run the
+supplemental build from the PR checkout. The pinned worktree needs
+its runtime dependencies. The manual workflow installs them automatically.
+
+```sh
+node experiments/issue-83-intelligibility.mjs ../voice-evaluation-main reports/heavy
+gh workflow run heavy.yml --ref issue-83-a6105b1bef93 -f suite=intelligibility \
+  -f ref=2089515a42880ea7f6fdc66c2d395bd3dd630e4d
+```
+
+After building all studies, the following packages all 319 files into
+one new archive. Repeat `--include <test-id>` to select a subset. The
+packager validates each path and SHA-256 against the study definitions
+and manifests before writing the ZIP.
 
 ```sh
 node scripts/prepare-evaluation-listening.mjs --source ../voice-evaluation-main \
-  --zip reports/voice-simulator-stimuli.zip
+  --zip reports/all-stimuli.zip
 node scripts/state-of-the-art-report.mjs --heavy reports/heavy --readme README.md
-gh release upload <release-tag> reports/voice-simulator-stimuli.zip
 ```

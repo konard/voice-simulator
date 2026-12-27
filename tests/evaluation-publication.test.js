@@ -1,6 +1,7 @@
 /** Check the committed publication without a network, render or listener. Unlicense. */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
+import { susSentences } from '../scripts/listening-test.mjs';
 import { GOALS } from '../scripts/sota/goals.mjs';
 import { LANGUAGES, loadListening } from '../scripts/sota/listening.mjs';
 import { AUDIO_TIERS } from '../src/index.js';
@@ -73,9 +74,38 @@ describe('published evaluation', () => {
     ).toContain('reports/state-of-the-art.md');
   });
 
+  it('rotates each intelligibility prompt through the three conditions once', () => {
+    const assets = new Set();
+    for (const lang of ['en', 'ru', 'hi', 'zh']) {
+      const id = `sota-intelligibility-${lang}`;
+      const forms = ['', '-b', '-c'].map((suffix) =>
+        JSON.parse(read(`listening/${id}/sentences${suffix}.json`))
+      );
+      const prompts = susSentences({ lang });
+      for (const form of forms) {
+        expect(form.id).toBe(id);
+        expect(form.commit).toBe(report.commit);
+        expect(form.seed).toBe(1);
+        expect(form.sentences.map((row) => row.text)).toEqual(prompts);
+      }
+      for (let i = 0; i < prompts.length; i++) {
+        const conditions = forms.flatMap(({ sentences }) => {
+          const { extra, tiers, lang: language } = sentences[i];
+          expect(language).toBe(lang);
+          if (extra) {
+            assets.add(extra['espeak-ng']);
+          }
+          return [...tiers, ...Object.keys(extra ?? {})];
+        });
+        expect(conditions.sort()).toEqual(['espeak-ng', 'studio', 'telephone']);
+      }
+    }
+    expect(assets.size).toBe(80);
+  });
+
   it('recomputes screening and verifies the project stimulus inventory', () => {
     const studies = loadListening(`${reports}/listening`, report.commit);
-    expect(Object.keys(studies).length).toBe(12);
+    expect(Object.keys(studies).length).toBe(15);
     const paths = new Set();
     for (const [id, study] of Object.entries(studies)) {
       const dir = `listening/${id}`;
@@ -92,8 +122,9 @@ describe('published evaluation', () => {
       for (const line of read(`${dir}/stimuli.sha256`).trim().split(/\r?\n/u)) {
         const [hash, path] = line.split('  ');
         expect(/^[0-9a-f]{64}$/u.test(hash)).toBe(true);
-        const variants =
-          id === 'sota-intelligibility-en' ? [id, `${id}-b`, `${id}-c`] : [id];
+        const variants = id.startsWith('sota-intelligibility-')
+          ? [id, `${id}-b`, `${id}-c`]
+          : [id];
         expect(
           variants.some((folder) => path.startsWith(`${folder}/stimuli/`))
         ).toBe(true);
@@ -101,6 +132,6 @@ describe('published evaluation', () => {
         paths.add(path);
       }
     }
-    expect(paths.size).toBe(190);
+    expect(paths.size).toBe(319);
   });
 });

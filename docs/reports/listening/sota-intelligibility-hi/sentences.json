@@ -1,0 +1,194 @@
+{
+  "id": "sota-intelligibility-hi",
+  "title": "Intelligibility (hi)",
+  "commit": "2089515a42880ea7f6fdc66c2d395bd3dd630e4d",
+  "seed": 1,
+  "sentences": [
+    {
+      "id": "sus-hi-01-studio",
+      "text": "नरम किताब टोपी लिखती है।",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-hi-02-telephone",
+      "text": "रस्सी ने लाल बोतल छिपाई।",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-hi-03-espeak-ng",
+      "text": "तस्वीर और पत्ती कौन देखता है?",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-hi-03/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-hi-04-studio",
+      "text": "बात काली चाय कब पढ़ती है?",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-hi-05-telephone",
+      "text": "जो घड़ी कहानी रखती है, वह खिड़की छोड़ती है।",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-hi-06-espeak-ng",
+      "text": "लाल कलम मेज़ बदलती है।",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-hi-06/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-hi-07-studio",
+      "text": "दाल ने तेज़ सड़क खोली।",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-hi-08-telephone",
+      "text": "कमीज़ और टोपी कौन देखता है?",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-hi-09-espeak-ng",
+      "text": "चादर हरी बर्फ़ कब छोड़ती है?",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-hi-09/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-hi-10-studio",
+      "text": "जो पत्ती हवा छिपाती है, वह घड़ी खरीदती है।",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-hi-11-telephone",
+      "text": "मीठी हवा घड़ी छिपाती है।",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-hi-12-espeak-ng",
+      "text": "दाल ने छोटी गाड़ी रखी।",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-hi-12/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-hi-13-studio",
+      "text": "बोतल और बारिश कौन देखता है?",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-hi-14-telephone",
+      "text": "हवा गीली बर्फ़ कब बेचती है?",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-hi-15-espeak-ng",
+      "text": "जो धूप रस्सी तोड़ती है, वह थाली खाती है।",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-hi-15/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-hi-16-studio",
+      "text": "सफ़ेद रात मेज़ खींचती है।",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-hi-17-telephone",
+      "text": "सड़क ने सूखी मिट्टी तोड़ी।",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-hi-18-espeak-ng",
+      "text": "बर्फ़ और घड़ी कौन देखता है?",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-hi-18/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-hi-19-studio",
+      "text": "धूप सफ़ेद चाय कैसे ढूँढती है?",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-hi-20-telephone",
+      "text": "जो खिड़की रात बदलती है, वह दीवार उठाती है।",
+      "lang": "hi",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    }
+  ]
+}

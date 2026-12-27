@@ -67,7 +67,7 @@ The recording goal passes per language when the 95% Wilson upper bound for corre
 
 A naturalness improvement requires a positive lower bound for studio minus each network-free comparator. The optional neural (yardstick) condition is reported in points and excluded from decisions.
 
-Intelligibility reports the mean of per-listener word error rates with listener-bootstrap intervals. Russian, Hindi and Mandarin are **not measured by people** unless the corresponding study includes tester-authored sentences and results.
+Intelligibility uses character error rate for Mandarin and word error rate for English, Russian and Hindi. Each listener contributes one rate per condition, pooled across reference units. Intervals bootstrap listeners.
 
 ### sota-naturalness-en
 
@@ -126,6 +126,24 @@ Intelligibility reports the mean of per-listener word error rates with listener-
 ### sota-intelligibility-en
 
 [Study files](listening/sota-intelligibility-en/report.md).
+
+**not measured**. 0 screened listeners. **Underpowered.**
+
+### sota-intelligibility-ru
+
+[Study files](listening/sota-intelligibility-ru/report.md).
+
+**not measured**. 0 screened listeners. **Underpowered.**
+
+### sota-intelligibility-hi
+
+[Study files](listening/sota-intelligibility-hi/report.md).
+
+**not measured**. 0 screened listeners. **Underpowered.**
+
+### sota-intelligibility-zh
+
+[Study files](listening/sota-intelligibility-zh/report.md).
 
 **not measured**. 0 screened listeners. **Underpowered.**
 

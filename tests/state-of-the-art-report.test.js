@@ -271,13 +271,9 @@ describe('listening responses', () => {
     ).toBe(1);
   });
 
-  it('weights word errors by the reference word count of each sentence', () => {
-    const id = 'sota-intelligibility-en';
-    const sentences = [
-      { id: 'first', text: 'one two three', expected: 'one two three' },
-      { id: 'second', text: 'four', expected: '' },
-    ];
-    const report = analyzeStudy(
+  function transcription(lang, sentences) {
+    const id = `sota-intelligibility-${lang}`;
+    return analyzeStudy(
       id,
       [
         {
@@ -299,7 +295,7 @@ describe('listening responses', () => {
             seed: 1,
             date: ['2026', '11', '28'].join('-'),
             headphones: true,
-            nativeLanguage: 'en',
+            nativeLanguage: lang,
             trials: sentences.map(({ id, expected }) => ({
               id,
               type: 'intelligibility',
@@ -311,7 +307,23 @@ describe('listening responses', () => {
         ],
       ]
     );
+  }
+
+  it('weights word errors by the reference word count of each sentence', () => {
+    const report = transcription('en', [
+      { id: 'first', text: 'one two three', expected: 'one two three' },
+      { id: 'second', text: 'four', expected: '' },
+    ]);
     expect(report.wer.studio.mean).toBe(0.25);
+  });
+
+  it('counts Mandarin edits per character across sentences without spaces', () => {
+    const report = transcription('zh', [
+      { id: 'first', text: '天空。', expected: '天 空' },
+      { id: 'second', text: '朋友来了。', expected: '朋友了' },
+    ]);
+    expect(report.cer.studio.mean).toBe(1 / 6);
+    expect(report.wer).toBe(undefined);
   });
 });
 

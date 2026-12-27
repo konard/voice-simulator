@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import {
   analyzeResults,
   bootstrapInterval,
+  intelligibilityUnit,
   screenListeners,
 } from '../listening-test.mjs';
 import { errorRate } from '../../src/metrics/text.js';
@@ -182,22 +183,22 @@ function clusteredAbx(listeners) {
   );
 }
 
-function werByCondition(listeners, spec) {
+function errorsByCondition(listeners, spec, unit) {
   const byId = new Map(spec.map((trial) => [trial.id, trial]));
   const groups = new Map();
   for (const { trials } of listeners) {
     const own = new Map();
     for (const { id, typed } of trials) {
       const { condition, text } = byId.get(id);
-      const bucket = own.get(condition) ?? { errors: 0, words: 0 };
-      const { distance, referenceLength } = errorRate(text, typed);
+      const bucket = own.get(condition) ?? { errors: 0, length: 0 };
+      const { distance, referenceLength } = errorRate(text, typed, unit);
       bucket.errors += distance;
-      bucket.words += referenceLength;
+      bucket.length += referenceLength;
       own.set(condition, bucket);
     }
-    for (const [condition, { errors, words }] of own) {
+    for (const [condition, { errors, length }] of own) {
       const group = groups.get(condition) ?? [];
-      group.push(errors / Math.max(1, words));
+      group.push(errors / Math.max(1, length));
       groups.set(condition, group);
     }
   }
@@ -225,7 +226,7 @@ export function screenedStudy(id, studies, results) {
       (response) =>
         response.headphones && (!lang || response.nativeLanguage === lang)
     );
-  const config = { trials: all };
+  const config = { id, trials: all };
   const analysis = analyzeResults(eligible, { config });
   const { kept } = screenListeners(eligible);
   return { eligible, kept, analysis, all };
@@ -234,6 +235,7 @@ export function screenedStudy(id, studies, results) {
 export function analyzeStudy(id, studies, results, minimum = MIN_LISTENERS) {
   const { eligible, kept, analysis, all } = screenedStudy(id, studies, results);
   const suite = all[0]?.type;
+  const unit = intelligibilityUnit(id);
   return {
     id,
     command: `node scripts/state-of-the-art-report.mjs --heavy reports/heavy # reads listening/${id}/results/*.json`,
@@ -248,7 +250,10 @@ export function analyzeStudy(id, studies, results, minimum = MIN_LISTENERS) {
       suite === 'abx'
         ? { ...analysis.abx, listeners: clusteredAbx(kept) }
         : undefined,
-    wer: suite === 'intelligibility' ? werByCondition(kept, all) : undefined,
+    [unit === 'char' ? 'cer' : 'wer']:
+      suite === 'intelligibility'
+        ? errorsByCondition(kept, all, unit)
+        : undefined,
   };
 }
 

@@ -412,19 +412,19 @@ function speed({ performance = {}, app = {}, device = {} }) {
 }
 
 const objectiveAndListening = (data) => {
-  const tests = LANGUAGES.map((lang) => [
-    lang,
-    data.listening?.[`sota-intelligibility-${lang}`],
-  ]).filter(([, study]) => enough(study) && finite(study.wer?.studio?.mean));
+  const tests = LANGUAGES.flatMap((lang) => {
+    const study = data.listening?.[`sota-intelligibility-${lang}`];
+    const metric = lang === 'zh' ? 'cer' : 'wer';
+    const value = study?.[metric]?.studio?.mean;
+    return enough(study) && finite(value)
+      ? [`${lang} studio ${metric.toUpperCase()} ${percent(value)}`]
+      : [];
+  });
   return decision(
     tests.length === LANGUAGES.length && data.recognition ? MET : MISSING,
-    [
-      `${tests.length}/4 languages with a powered human test`,
-      ...tests.map(
-        ([lang, study]) =>
-          `${lang} studio WER ${percent(study.wer.studio.mean)}`
-      ),
-    ].join(', ')
+    [`${tests.length}/4 languages with a powered human test`, ...tests].join(
+      ', '
+    )
   );
 };
 const allNaturalness = (data) => {

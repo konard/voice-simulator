@@ -169,7 +169,7 @@ The simulator speaks, recognises speech and can make editable copies of recordin
 | Performance        | JavaScript and Rust engines, a startup benchmark, a worker and 8 kHz single-core settings                                                        | Measure time to first sound and adaptive continuity across devices                      |
 | Listening          | Timed IPA, text, language and voice-mode estimates from files or the microphone                                                                  | Large real-recording errors and limited automatic language coverage                     |
 | Syllable highlight | Timed highlighting in the speaking and recognition views                                                                                         | Verify alignment for each playing and recognised syllable                               |
-| Evidence           | Golden recordings, corpus recognition, copy metrics, single-core certification and speed in the [public evaluation](reports/state-of-the-art.md) | All 12 listening studies have zero screened participants. Perception remains unmeasured |
+| Evidence           | Golden recordings, corpus recognition, copy metrics, single-core certification and speed in the [public evaluation](reports/state-of-the-art.md) | All 15 listening studies have zero screened participants. Perception remains unmeasured |
 
 The measurements behind this table, the full list of requirements and the
 research are in the case studies:

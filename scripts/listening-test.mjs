@@ -698,7 +698,12 @@ function analyzeAbx(results) {
   return { trials: records.length, rows, all: abxRow('all', records) };
 }
 
+export function intelligibilityUnit(id) {
+  return id === 'sota-intelligibility-zh' ? 'char' : 'word';
+}
+
 function analyzeIntelligibility(results, config) {
+  const unit = intelligibilityUnit(config?.id);
   const texts = new Map(
     (config?.trials ?? [])
       .filter((trial) => trial.type === 'intelligibility')
@@ -714,9 +719,13 @@ function analyzeIntelligibility(results, config) {
           `intelligibility trial "${record.id}" is not in the configuration; pass --config <config.js> of the test`
         );
       }
-      const wer = errorRate(texts.get(record.id), record.typed ?? '').rate;
-      records.push({ id: record.id, wer });
-      own.push(wer);
+      const { rate } = errorRate(
+        texts.get(record.id),
+        record.typed ?? '',
+        unit
+      );
+      records.push({ id: record.id, rate });
+      own.push(rate);
     }
     if (own.length > 0) {
       perListener.push(average(own));
@@ -724,10 +733,11 @@ function analyzeIntelligibility(results, config) {
   }
   const rows = groupById(records).map(([id, list]) => ({
     id,
-    ...bootstrapInterval(list.map((record) => record.wer)),
+    ...bootstrapInterval(list.map((record) => record.rate)),
   }));
   return {
     trials: records.length,
+    unit,
     rows,
     all: { id: 'all', ...bootstrapInterval(perListener) },
   };
@@ -910,16 +920,21 @@ function abxSection({ trials, rows, all }) {
   ].join('\n\n');
 }
 
-function intelligibilitySection({ trials, rows, all }) {
+function intelligibilitySection({ trials, rows, all, unit }) {
   if (trials === 0) {
     return '## Intelligibility\n\nNo intelligibility trial.';
   }
   const line = (row) => [row.id, row.n, fixed(row.mean, 3), interval(row, 3)];
   return [
     '## Intelligibility',
-    `${trials} answers. Word error rate of the typed words against the text (lower case, punctuation removed, Levenshtein distance over words divided by the number of words of the text); "all" averages each listener first. Intervals: bootstrap, 10 000 resamples, seed 1.`,
+    `${trials} answers. ${unit === 'char' ? 'Character' : 'Word'} error rate compares the typed response to the prompt after lowercasing and removing punctuation. The rate divides the number of edits by the reference length. The overall row averages each listener first. Bootstrap intervals use 10 000 resamples and seed 1.`,
     table(
-      ['Trial', 'Answers', 'Mean WER', '95 % interval'],
+      [
+        'Trial',
+        'Answers',
+        unit === 'char' ? 'Mean CER' : 'Mean WER',
+        '95 % interval',
+      ],
       [...rows.map(line), line({ ...all, id: 'all (listeners)' })]
     ),
   ].join('\n\n');
