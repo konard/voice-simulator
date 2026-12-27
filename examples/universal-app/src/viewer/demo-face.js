@@ -16,6 +16,8 @@ import {
   BackSide,
 } from 'three';
 
+import { applyTexture } from './face-surface.js';
+
 const RADII = [7.4, 10.2, 8.6];
 const MOUTH_Y = -4.6;
 const MOUTH_HALF_WIDTH = 2.5;
@@ -97,7 +99,7 @@ function morphGeometry(build, shapes) {
   return geometry;
 }
 
-function skin(weights, columns = 96, rows = 64) {
+function skin(weights, columns = 144, rows = 96) {
   const positions = [];
   const indices = [];
   const points = [];
@@ -219,7 +221,7 @@ function lip(upper, weights, segments = 40, sides = 14) {
     for (let j = 0; j < sides; j++) {
       const a = i * sides + j;
       const b = i * sides + ((j + 1) % sides);
-      indices.push(a, a + sides, b, b, a + sides, b + sides);
+      indices.push(a, b, a + sides, b, b + sides, a + sides);
     }
   }
   return { positions, indices };
@@ -320,7 +322,7 @@ const LIP_SHAPES = [
  * Build the demo character.
  * @returns {Group} Meshes with ARKit-named morph targets.
  */
-export function demoFace() {
+export function demoFace(portrait) {
   const group = new Group();
   const skinMaterial = new MeshStandardMaterial({
     color: 0xe9b99a,
@@ -385,30 +387,60 @@ export function demoFace() {
   );
   const front = surfaceZ(0, MOUTH_Y);
   group.add(ellipsoid([2.9, 2.4, 3.4], [0, MOUTH_Y - 0.6, front - 3.4], dark));
+  const body = skinMaterial.clone();
+  const attach = (radii, position, material = body, name = 'Skin') => {
+    const mesh = ellipsoid(radii, position, material);
+    mesh.name = name;
+    group.add(mesh);
+    return mesh;
+  };
   const white = new MeshStandardMaterial({ color: 0xf7f7f2, roughness: 0.2 });
   const iris = new MeshStandardMaterial({ color: 0x3d5a73, roughness: 0.3 });
   const brow = new MeshStandardMaterial({ color: 0x4a3426, roughness: 0.9 });
   for (const side of [-1, 1]) {
-    const eyeZ = surfaceZ(2.9, 1.6) - 0.75;
-    group.add(ellipsoid([1.15, 1.15, 1.15], [2.9 * side, 1.6, eyeZ], white));
-    group.add(
-      ellipsoid([0.55, 0.55, 0.3], [2.9 * side, 1.6, eyeZ + 1.0], iris)
+    attach([0.86, 1.92, 1.12], [7.06 * side, -0.48, -0.52]);
+    attach(
+      [0.55, 1.28, 0.87],
+      [7.31 * side, -0.38, -0.32],
+      new MeshStandardMaterial({ color: 0xaf7564 }),
+      'Concha'
     );
-    const browMesh = ellipsoid(
-      [1.5, 0.22, 0.4],
-      [2.9 * side, 3.3, surfaceZ(2.9, 3.3) + 0.1],
-      brow
+    attach([0.47, 0.63, 0.57], [7.26 * side, -1.93, -0.38]);
+    if (portrait) {
+      continue;
+    }
+    const eyeZ = surfaceZ(2.9, 1.6) - 0.42;
+    const eye = attach(
+      [1.28, 0.56, 0.64],
+      [2.9 * side, 1.6, eyeZ],
+      white,
+      'Eye'
     );
-    browMesh.rotation.z = -0.12 * side;
-    group.add(browMesh);
-    group.add(ellipsoid([1, 2.3, 1.4], [7.1 * side, 0.3, -0.6], skinMaterial));
+    eye.rotation.y = side * 0.42;
+    attach([0.44, 0.45, 0.19], [2.96 * side, 1.6, eyeZ + 0.54], iris, 'Iris');
+    attach([0.2, 0.2, 0.085], [2.96 * side, 1.6, eyeZ + 0.67], brow, 'Pupil');
+    attach(
+      [0.065, 0.065, 0.045],
+      [2.96 * side + 0.1, 1.73, eyeZ + 0.74],
+      white,
+      'Highlight'
+    );
+    const arch = attach(
+      [1.53, 0.16, 0.21],
+      [2.9 * side, 3.05, surfaceZ(2.9, 3.05) + 0.32],
+      brow,
+      'Brow'
+    );
+    arch.rotation.y = side * 0.47;
+    arch.rotation.z = -0.12 * side;
+    attach([0.27, 0.12, 0.18], [0.73 * side, -2.33, 9.39], brow, 'Nostril');
   }
-  group.add(
-    ellipsoid([1.1, 2.1, 1.6], [0, -1.1, surfaceZ(0, -1.1) - 0.2], skinMaterial)
-  );
   const hair = new MeshStandardMaterial({ color: 0x3b2a20, roughness: 0.85 });
   const cap = ellipsoid([7.8, 7.2, 8.9], [0, 4.6, -1.2], hair);
   group.add(cap);
-  group.add(ellipsoid([3.6, 6, 3.6], [0, -11, -2], skinMaterial));
+  attach([3.6, 6, 3.6], [0, -11, -2]);
+  if (portrait) {
+    applyTexture(group, portrait);
+  }
   return group;
 }
