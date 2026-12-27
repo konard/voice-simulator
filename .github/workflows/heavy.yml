@@ -135,6 +135,7 @@ jobs:
           THREADS_TOOLCHAIN=$(node --input-type=module -e "import { THREADS_TOOLCHAIN } from './scripts/build-wasm.mjs'; console.log(THREADS_TOOLCHAIN)")
           bash scripts/run-with-budget-warning.sh 150 "nightly toolchain install" rustup toolchain install "$THREADS_TOOLCHAIN" --profile minimal --target wasm32-unknown-unknown --component rust-src
           bash scripts/run-with-budget-warning.sh 360 "wasm build" node scripts/build-wasm.mjs --require --threads
+          node scripts/build-recognition-models.mjs
           bash scripts/run-with-budget-warning.sh 120 "CLI build" cargo build --release --locked -p voice-simulator-cli
 
       # Suite lowest (issue 81) runs the rust-1 column on this scalar build.
