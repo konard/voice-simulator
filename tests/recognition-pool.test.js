@@ -16,8 +16,7 @@ import { noRust } from './helpers/rust-engine.js';
 import { itUnless } from './helpers/skip.js';
 
 const rate = 8000;
-// The phone decoder splits long inputs at pauses across the workers; the
-// word decoder reads whole inputs on the calling thread.
+// Exercise the phone decoder separately from the word search below.
 const options = {
   level: 'low',
   languages: ['en'],
@@ -75,6 +74,28 @@ itUnless(noRust)(
   'Rust recognition does not depend on the number of threads',
   threadsMatch('rust')
 );
+
+it('splits long single-language word searches at pauses and merges in time order', async () => {
+  const samples = recording();
+  const settings = {
+    engine: 'js',
+    level: 'high',
+    languages: ['en'],
+    segments: true,
+    modes: false,
+  };
+  const stages = [];
+  const expected = recognize(samples, rate, {
+    ...settings,
+    threads: 1,
+    profile: (stage) => stages.push(stage),
+  });
+  assert.equal(stages.filter((stage) => stage === 'HMM search').length, 2);
+  assert.ok(expected.words[0].start < 1);
+  assert.ok(expected.words.at(-1).start > 10);
+  const parallel = await recognize(samples, rate, { ...settings, threads: 2 });
+  assert.deepEqual(parallel, expected);
+});
 
 it('runs independent codebook and rescoring jobs in module workers', async () => {
   const pool = createRecognitionPool({ threads: 2, engine: 'js' });

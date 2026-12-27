@@ -155,6 +155,15 @@ speaker fitting, language identification, words, prosody and speech modes.
 Run `node scripts/build-native-recognition.mjs` to regenerate the native
 tables from the default acoustic model.
 
+Single-language batch word search can distribute recordings longer than
+ten seconds at pauses of at least 300 ms. Every thread count uses the
+same phrase boundaries and restores absolute timings in recording order.
+The single-language low-level 8 kHz frontend handles its own pauses.
+Multilingual word search uses one shared dictionary on the caller and
+can switch languages across pauses even on shorter clips. Profiling and
+trace callbacks stay on the caller. A phrase failing the 5 dB noise check
+triggers a single retry of the intact recording with the same check.
+
 To time five fox sentences per quality level, build WebAssembly and run
 `node scripts/profile-recognition.mjs js` and
 `node scripts/profile-recognition.mjs rust`. The manually triggered

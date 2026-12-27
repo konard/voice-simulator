@@ -653,19 +653,20 @@ function decodeBatch(samples, sampleRate, settings, level, wordOptions) {
 }
 
 function pieces(samples, sampleRate, options, settings) {
-  // Custom stages observe the entire original input. The built-in word
-  // search always runs on the calling thread and can time each phrase
-  // without sending the profiler to a worker. Allow a new language after
-  // a pause. Preserve utterance-wide normalization for a single language.
+  // Custom stages observe the complete input. The single-language
+  // telephone frontend already segments its own word stream.
   const words = usesWordDecoder(settings);
   if (
     Object.keys(settings.stages).length ||
     (settings.profile && !words) ||
-    (words && settings.languages.length === 1)
+    usesWordPhrases(sampleRate, settings)
   ) {
     return [];
   }
-  const cuts = pauseCuts(samples, sampleRate, words ? 0 : undefined);
+  // Allow a language change even on short clips. For a single language
+  // keep utterance-wide normalization below the usual ten-second limit.
+  const multilingual = words && settings.languages.length > 1;
+  const cuts = pauseCuts(samples, sampleRate, multilingual ? 0 : undefined);
   const input =
     cuts.length > 1 && !samples.subarray ? Array.from(samples) : samples;
   return cuts.slice(1).map((end, i) => {
@@ -712,14 +713,18 @@ function decodePieces(jobs, settings, samples, sampleRate, level) {
       settings
     );
   } catch (error) {
-    if (!(error instanceof LowContrastError) || !usesWordDecoder(settings)) {
-      throw error;
-    }
-    // A pause may isolate steady background sound. Apply the same noise
-    // gate to the intact utterance before rejecting the recording.
-    settings.profile?.('Retry unsplit after low contrast', 0);
-    return serial(samples, sampleRate, settings, level, true);
+    return retryLowContrast(error, samples, sampleRate, settings, level);
   }
+}
+
+function retryLowContrast(error, samples, sampleRate, settings, level) {
+  if (!(error instanceof LowContrastError) || !usesWordDecoder(settings)) {
+    throw error;
+  }
+  // A pause may isolate steady background sound. Apply the same noise
+  // gate to the intact utterance before rejecting the recording.
+  settings.profile?.('Retry unsplit after low contrast', 0);
+  return serial(samples, sampleRate, settings, level, true);
 }
 
 export function recognize(samples, sampleRate, options = {}) {
@@ -762,6 +767,17 @@ async function parallelDecode(samples, sampleRate, settings, level, pool) {
   return recognizeDecoded(decoded, input, rate, settings, level, 'parallel');
 }
 
+function localPieces(pool, settings) {
+  // Share one multilingual dictionary on the calling thread to bound
+  // memory. Profiler and trace callbacks cannot cross the worker boundary.
+  return (
+    pool.size === 1 ||
+    settings.profile ||
+    settings.trace ||
+    (usesWordDecoder(settings) && settings.languages.length > 1)
+  );
+}
+
 export async function recognizeAsync(samples, sampleRate, options = {}) {
   checkAudio(samples, sampleRate);
   const kernels = options.kernels ?? (await createRecognitionEngine(options));
@@ -777,19 +793,22 @@ export async function recognizeAsync(samples, sampleRate, options = {}) {
     const jobs = options.unsplit
       ? []
       : pieces(samples, sampleRate, workerOptions, settings);
-    if (jobs.length && usesWordDecoder(settings)) {
-      // All phrases on the calling thread share one multilingual lexicon.
-      return decodePieces(jobs, settings, samples, sampleRate, level);
-    }
     if (jobs.length) {
-      const lexicons = pool.size > 1 ? registeredLexicons() : [];
-      const results = await pool.run(
-        'audio',
-        jobs,
-        (job) => runPiece(job, kernels),
-        lexicons.length ? { lexicons } : undefined
-      );
-      return merge(results, jobs, settings);
+      if (localPieces(pool, settings)) {
+        return decodePieces(jobs, settings, samples, sampleRate, level);
+      }
+      const lexicons = registeredLexicons();
+      try {
+        const results = await pool.run(
+          'audio',
+          jobs,
+          (job) => runPiece(job, kernels),
+          lexicons.length ? { lexicons } : undefined
+        );
+        return merge(results, jobs, settings);
+      } catch (error) {
+        return retryLowContrast(error, samples, sampleRate, settings, level);
+      }
     }
     if (
       pool.size === 1 ||

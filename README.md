@@ -725,7 +725,7 @@ By default (`decoder: 'words'`) a Gaussian HMM decodes words over the lexicons o
 ### Recognition engines and workers
 
 `engine: 'auto'` selects scalar Rust WebAssembly with a JavaScript fallback. Use `'js'` for the reference or `'rust'` to require WebAssembly.
-`recognize(samples, rate, options)` is synchronous with `threads: 1` or when the option is omitted. Call `recognizeAsync` or supply `threads: 'auto'` or a count above one for parallel batch work. The async API and file CLI default to up to eight logical cores. For phone decoding over ten seconds, pauses of at least 300 ms allow independent chunks. Multilingual batch word recognition also uses these pauses on shorter recordings to allow a change of language. The streaming API runs synchronously inside its caller.
+`recognize(samples, rate, options)` is synchronous with `threads: 1` or when the option is omitted. Call `recognizeAsync` or supply `threads: 'auto'` or a count above one for parallel batch work. The async API and file CLI default to up to eight logical cores. On recordings longer than ten seconds, pauses of at least 300 ms allow independent workers for phone decoding and single-language word search. Low-level 8 kHz single-language recognition uses its own streaming frontend. Multilingual batch word recognition also uses these pauses on shorter recordings to allow a change of language. The streaming API runs synchronously inside its caller.
 
 ```sh
 voice-simulator recognize speech.wav --level high --engine rust --threads 4
