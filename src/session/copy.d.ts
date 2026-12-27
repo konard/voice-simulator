@@ -26,7 +26,7 @@ export interface CopyOptions extends ScoreRenderOptions {
   languages?: readonly LanguageCode[];
   voice?: VoiceFile | HeadConfig | string;
   impose?: Partial<
-    Record<'durations' | 'pitch' | 'loudness' | 'modes', boolean>
+    Record<'durations' | 'pitch' | 'voicing' | 'loudness' | 'modes', boolean>
   >;
   refine?: boolean;
   refineBudget?: number;

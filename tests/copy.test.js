@@ -240,6 +240,38 @@ it('matches the measured level in the telephone renderer', () => {
   near(20 * Math.log10(level / rmsLevel(samples)), 0, 0.6);
 });
 
+it('preserves planned voicing when there is no pitch evidence', () => {
+  const plan = vowelWithPitch(0.2);
+  const before = plan.channels.voicing.slice();
+  const silence = new Float32Array(sampleRate / 5);
+  assert.equal(applyPitch(plan, silence, sampleRate, [], true), undefined);
+  assert.deepEqual(plan.channels.voicing, before);
+});
+
+it('copies a delayed vowel onset outside the telephone tier', () => {
+  const plan = vowelWithPitch(0.65);
+  const samples = renderPlan(plan, draft);
+  samples.fill(0, 0, Math.round(0.225 * sampleRate));
+  const settings = {
+    ...options,
+    tier: 'medium',
+    voice: saveVoice(plan.head),
+    languages: ['en'],
+  };
+  const { score, samples: copied } = copyRecording(
+    samples,
+    sampleRate,
+    settings
+  );
+  assert.ok(score.voicing.values[0] < 0.01);
+  assert.ok(score.voicing.values[Math.round(0.35 * score.voicing.rate)] > 0.99);
+  const replay = renderScore(JSON.parse(JSON.stringify(score)), settings);
+  assert.deepEqual(replay.samples, copied);
+  const track = pitchTrack(copied, sampleRate);
+  assert.ok(track.slice(0, 16).every((hz) => hz === 0));
+  assert.ok(track.slice(30, 55).some((hz) => hz > 0));
+});
+
 it('replays measured stretches without vocal fold vibration', () => {
   const settings = { ...getAudioTier('telephone'), seed: 1, engine: 'js' };
   const plan = vowelWithPitch();

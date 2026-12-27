@@ -86,7 +86,9 @@ export function applyPitch(plan, samples, sampleRate, modes, matchVoicing) {
       );
     }
   }
-  if (matchVoicing) {
+  // With no voiced evidence anywhere, the tracker cannot distinguish a
+  // missing pitch from an inaudible source. Preserve the planned phonation.
+  if (matchVoicing && measured.some((hz) => hz > 0)) {
     const gain = smoothChannel(
       Float32Array.from(measured, (hz) => Number(hz > 0)),
       0.005,

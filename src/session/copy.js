@@ -26,6 +26,7 @@ import { warpPlan } from './warp.js';
 const DEFAULT_IMPOSE = {
   durations: true,
   pitch: true,
+  voicing: true,
   loudness: true,
   modes: true,
 };
@@ -218,13 +219,7 @@ function makeScore(
       warnings.push(...plan.warnings);
     }
     if (impose.pitch) {
-      voicing = applyPitch(
-        plan,
-        samples,
-        sampleRate,
-        modes,
-        settings.name === 'telephone'
-      );
+      voicing = applyPitch(plan, samples, sampleRate, modes, impose.voicing);
     }
     if (impose.loudness) {
       matchLoudness(plan, samples, sampleRate, seed, settings);
