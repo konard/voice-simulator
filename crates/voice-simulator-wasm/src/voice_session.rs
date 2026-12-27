@@ -41,3 +41,21 @@ pub extern "C" fn vs_voice_session_change(before: f64, after: f64, min: f64, max
 pub extern "C" fn vs_voice_session_retain(voiced_seconds: f64, half_life: f64) -> f64 {
     voice_session::retained_weight(voiced_seconds, half_life)
 }
+
+/// Normalized contribution of new phone timing observations.
+#[no_mangle]
+pub extern "C" fn vs_voice_session_tempo(elapsed: f64, voiced: f64, half_life: f64) -> f64 {
+    voice_session::tempo_weight(elapsed, voiced, half_life)
+}
+
+/// Tract change after three voiced seconds of pitch observations.
+#[no_mangle]
+pub extern "C" fn vs_voice_session_tract_changed(
+    reference: f64,
+    median: f64,
+    latest: f64,
+    pitch: f64,
+    recent_pitch: f64,
+) -> bool {
+    voice_session::tract_changed(reference, median, latest, pitch, recent_pitch)
+}

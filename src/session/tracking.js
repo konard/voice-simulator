@@ -1,36 +1,24 @@
 /** Track a stable speaker in voiced time and compare recent audio with the fit. Unlicense. */
-import { quantile, retainedWeight, semitones } from './numerics.js';
+import {
+  quantile,
+  retainedWeight,
+  semitones,
+  tempoWeight,
+  tractChanged,
+} from './numerics.js';
 import { foldErrors, refit, refitWithoutFold } from './refine.js';
 
-// Normalize the exponential weights over the recorded voiced time so
-// a short initial fit cannot dominate for the whole half-life.
-function tempoWeight(tokens, elapsed, voiced, halfLife) {
-  if (
-    elapsed <= 0 ||
-    !tokens.some(({ durationRatio }) => Number.isFinite(durationRatio))
-  ) {
-    return 0;
-  }
-  const weight = (seconds) => -Math.expm1((-Math.LN2 * seconds) / halfLife);
-  return weight(elapsed) / weight(voiced);
-}
-
-function tractChanged(head, pitch, median, tractLength) {
-  if (pitch.length < 300) {
-    return false;
-  }
-  const shifted = (length) =>
-    Math.abs(length / head.vocalTractLength - 1) > 0.08;
-  // Each new measurement already covers at least three voiced seconds.
-  // Do not wait for another overlapping window when an independent
-  // pitch shift corroborates this tract change.
-  return (
-    shifted(median) ||
-    (shifted(tractLength) &&
-      Math.abs(
-        semitones(quantile(pitch.slice(-100).map(({ f0 }) => f0)), head.pitch)
-      ) > 4)
+function blend(previous, measurement, retain, fraction) {
+  const result = Object.fromEntries(
+    Object.keys(previous).map((key) => [
+      key,
+      previous[key] * retain + measurement[key] * (1 - retain),
+    ])
   );
+  result.speechRate =
+    previous.speechRate +
+    fraction * (measurement.speechRate - previous.speechRate);
+  return result;
 }
 
 export function createSpeakerTracking({
@@ -76,20 +64,12 @@ export function createSpeakerTracking({
       ...voice.head,
       speechRate: initialRate ?? voice.head.speechRate,
     };
-    const fraction = tempoWeight(tokens, elapsed, voiced, halfLife);
-    function blend(previous, measurement) {
-      const result = Object.fromEntries(
-        Object.keys(previous).map((key) => [
-          key,
-          previous[key] * retain + measurement[key] * (1 - retain),
-        ])
-      );
-      result.speechRate =
-        previous.speechRate +
-        fraction * (measurement.speechRate - previous.speechRate);
-      return result;
-    }
-    const head = blend(averaged, latest.head);
+    const fraction = tokens.some(({ durationRatio }) =>
+      Number.isFinite(durationRatio)
+    )
+      ? tempoWeight(elapsed, voiced, halfLife)
+      : 0;
+    const head = blend(averaged, latest.head, retain, fraction);
     if (fraction) {
       profile?.(
         `Speaker rate ${latest.head.speechRate} from ${tokens.length} tokens weighted to ${head.speechRate} at ${voiced}s`
@@ -99,7 +79,12 @@ export function createSpeakerTracking({
     // token index across windows and skip repeated observations.
     foldHeads ??= Array(4).fill(averaged);
     foldHeads = foldHeads.map((previous, fold) =>
-      blend(previous, refitWithoutFold(voice, tokens, fold, foldOffset))
+      blend(
+        previous,
+        refitWithoutFold(voice, tokens, fold, foldOffset),
+        retain,
+        fraction
+      )
     );
     foldOffset = (foldOffset + tokens.length) % 4;
     averaged = head;
@@ -165,7 +150,16 @@ export function createSpeakerTracking({
         profile?.(
           `Speaker tracking at ${time}s, tract ${voice.head.vocalTractLength} to ${tractLength} cm, median ${median} cm`
         );
-        if (tractChanged(voice.head, pitch, median, tractLength)) {
+        if (
+          pitch.length >= 300 &&
+          tractChanged(
+            voice.head.vocalTractLength,
+            median,
+            tractLength,
+            voice.head.pitch,
+            quantile(pitch.slice(-100).map(({ f0 }) => f0))
+          )
+        ) {
           return { speakerChanged: true };
         }
       }

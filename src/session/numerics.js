@@ -55,6 +55,27 @@ export function retainedWeight(voicedSeconds, halfLife) {
   return 2 ** (-voicedSeconds / halfLife);
 }
 
+// Normalize over the observed voiced time so a short initial fit
+// cannot dominate for the whole half-life.
+export function tempoWeight(elapsed, voiced, halfLife) {
+  if (elapsed <= 0) {
+    return 0;
+  }
+  const weight = (seconds) => -Math.expm1((-Math.LN2 * seconds) / halfLife);
+  return weight(elapsed) / weight(voiced);
+}
+
+// Each new measurement already covers at least three voiced seconds.
+// Do not wait for another overlapping window when an independent
+// pitch shift corroborates this tract change.
+export function tractChanged(reference, median, latest, pitch, recentPitch) {
+  const shifted = (length) => Math.abs(length / reference - 1) > 0.08;
+  return (
+    shifted(median) ||
+    (shifted(latest) && Math.abs(semitones(recentPitch, pitch)) > 4)
+  );
+}
+
 export function jackknifeError(values) {
   const mean = values.reduce((sum, value) => sum + value, 0) / 4;
   return Math.sqrt(

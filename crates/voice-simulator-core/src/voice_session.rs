@@ -50,3 +50,24 @@ pub fn normalized_change(before: f64, after: f64, min: f64, max: f64) -> f64 {
 pub fn retained_weight(voiced_seconds: f64, half_life: f64) -> f64 {
     math::pow(2.0, -voiced_seconds / half_life)
 }
+
+/// Fraction of the total exponential weight in the most recent interval.
+pub fn tempo_weight(elapsed: f64, voiced: f64, half_life: f64) -> f64 {
+    if elapsed <= 0.0 {
+        return 0.0;
+    }
+    let weight = |seconds: f64| -math::expm1(-core::f64::consts::LN_2 * seconds / half_life);
+    weight(elapsed) / weight(voiced)
+}
+
+/// A sustained tract change or one corroborated by the last voiced second.
+pub fn tract_changed(
+    reference: f64,
+    median: f64,
+    latest: f64,
+    pitch: f64,
+    recent_pitch: f64,
+) -> bool {
+    let shifted = |length: f64| (length / reference - 1.0).abs() > 0.08;
+    shifted(median) || (shifted(latest) && semitones(recent_pitch, pitch).abs() > 4.0)
+}
