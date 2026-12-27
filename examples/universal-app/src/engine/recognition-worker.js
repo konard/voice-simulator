@@ -1,9 +1,11 @@
 import { createRecognitionEngine } from '../../../../src/recognition/engine.js';
+import { addLexicon, clearLexicons } from '../../../../src/g2p/lexicon.js';
 import { LANGUAGES } from '../../../../src/g2p/index.js';
 import { createRecognizer } from '../../../../src/recognition/recognizer.js';
 import { verifyFile } from './recognition-file.js';
 
 let active;
+let hasDictionary = false;
 const loading = createRecognitionEngine({ engine: 'auto', threads: 1 });
 const languageCodes = Object.keys(LANGUAGES);
 const send = (id, type, payload) =>
@@ -20,6 +22,7 @@ function start(
     sampleCount,
     sampleRate,
     languages,
+    dictionary,
     level,
     decoder,
     oov,
@@ -47,6 +50,16 @@ function start(
       languageCodes.find((code) => code === language)
     ),
   };
+  // Dedicated worker. Discard the previous session's private dictionary
+  // before preparing the next graph, including a return to auto mode.
+  if (hasDictionary) {
+    clearLexicons();
+    hasDictionary = false;
+  }
+  if (dictionary) {
+    addLexicon(options.languages?.[0], dictionary);
+    hasDictionary = true;
+  }
   const recognizer = createRecognizer(options);
   const emit = (type, payload) => send(id, type, payload);
   const file = verifyFile({ ...options, synthesisVoice }, emit);

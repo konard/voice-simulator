@@ -62,6 +62,34 @@ For a known pronunciation, use `addLexicon` before recognition or synthesis.
 The `lexicon` option to `textToIpa` affects only that call. The app can
 also load a same-origin `lexicons/<code>-full.json` file with user entries.
 
+## A local dictionary for both directions
+
+In the app, select a compact language in the listening panel. Load a
+UTF-8 JSON file under **Dictionary for speech and recognition**. Choose
+that same language in the speech panel. Try this Spanish example with
+the invented spelling `xalabra` and the text `Hola xalabra`.
+
+```json
+{ "xalabra": "kaˈlabɾa" }
+```
+
+The app accepts one file per compact language, up to 64 KiB and 512
+distinct words. Use one IPA string per word, with up to 64 UTF-16 units
+each for the key and value. Use phones from that language's pack,
+since a valid IPA symbol may lack a corresponding acoustic model.
+A valid new file replaces the previous selection. The dictionary stays
+in memory on this device until removal or page reload. Start a new
+listening session after a change. Files already spoken retain their
+original audio.
+
+The CLI reads the dictionary independently in each process. With the
+example saved as `words.json`, run
+
+```sh
+node bin/voice-simulator.js say 'Hola xalabra' --lang es --lexicon words.json --tier telephone --seed 1 -o speech.wav
+node bin/voice-simulator.js recognize speech.wav --lang es --lexicon words.json
+```
+
 ## How recognition works
 
 The IPA trie and word decoder use the same readings. The optional phone
