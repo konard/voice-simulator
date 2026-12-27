@@ -17,6 +17,7 @@ import { syllablesWithWhisper } from './decode-pipeline.js';
 import { spellSounds } from './phones-to-letters.js';
 import { parseIpa } from '../ipa/parse.js';
 import { measure } from './profile.js';
+import { simulationCandidates, verifyLanguage } from './simulation-match.js';
 import { clipWhisperSpans, findWhisper } from './whisper.js';
 import {
   whisperModeSpans,
@@ -115,6 +116,7 @@ function timedSegments(aligned) {
  * @param {number} sampleRate
  * @param {{languages?: string[], maxWords?: number, oov?: boolean, framePitch?: boolean,
  *   includeWords?: boolean, includeSyllables?: boolean, includeModeFrames?: boolean,
+ *   sourceRate?: number, trace?: Function,
  *   whisper?: 'auto'|false|{start: number, end: number}[],
  *   search?: Partial<typeof import('./hmm-decode.js').HMM_DECODE_DEFAULTS>}}
  *   [options] `search` tunes the beam and weights; `whisper` finds
@@ -124,53 +126,15 @@ function timedSegments(aligned) {
  */
 export function hmmAudioToIpa(samples, sampleRate, options = {}) {
   const languages = options.languages ?? ['en', 'ru', 'hi', 'zh'];
-  const compact = languages.every((code) => PACK_CODES.includes(code));
-  const model = compact ? packAcoustics(getHmmModel()) : getHmmModel();
   const { analysis, pitch } = hmmFrontEnd(samples, sampleRate, options);
-  const { feats, frames, tone } = hmmFeatures(
+  const { decoded, aligned } = searchAndAlign(
     samples,
     sampleRate,
-    model.lda,
-    pitch,
-    {
-      includeTone: languages.includes('zh'),
-      framePitch: true,
-      storage: options.frameStorage,
-    }
+    languages,
+    options,
+    analysis,
+    pitch
   );
-  // Uniform priors over a small vocabulary otherwise make multiple short
-  // words far cheaper than one long word. Restore a comparable insertion
-  // penalty and retain more acoustic alternatives on these small trees.
-  const search = {
-    ...(compact && { beam: 200, wip: -55, oovStart: -160 }),
-    ...options.search,
-    tone,
-  };
-  // Features are normalised per input, so silence alone would decode as
-  // words: decode only inputs with frames the front end calls speech.
-  const network =
-    frames && hasSpeech(analysis)
-      ? measure(options.profile, 'HMM network', () =>
-          getNetwork(model, languages, {
-            maxWords: options.maxWords,
-            oov: options.oov,
-          })
-        )
-      : null;
-  const decoded = network
-    ? measure(options.profile, 'HMM search', () =>
-        decodeWords(network, feats, frames, search, options.workspaces)
-      )
-    : { words: [], lang: null };
-  // Words from the phone loop get their own tokens to take a stress.
-  decoded.words = decoded.words.map((w) =>
-    w.oov ? { ...w, tokens: w.tokens.map((t) => ({ ...t })) } : w
-  );
-  const aligned = decoded.words.length
-    ? measure(options.profile, 'HMM alignment', () =>
-        alignWords(network, feats, frames, decoded.words, search)
-      )
-    : [];
   stressOutOfVocabulary(decoded.words, aligned);
   const segments = timedSegments(aligned);
   const whisperSpans = whisperSpansOf(samples, sampleRate, analysis, pitch, {
@@ -199,6 +163,75 @@ export function hmmAudioToIpa(samples, sampleRate, options = {}) {
     language,
     ...(decoded.lang && { modelLanguage: decoded.lang }),
   };
+}
+
+function searchAndAlign(
+  samples,
+  sampleRate,
+  languages,
+  options,
+  analysis,
+  pitch
+) {
+  const compactCount = languages.filter((code) =>
+    PACK_CODES.includes(code)
+  ).length;
+  const compact = compactCount === languages.length;
+  const model = compactCount ? packAcoustics(getHmmModel()) : getHmmModel();
+  const { feats, frames, tone } = hmmFeatures(
+    samples,
+    sampleRate,
+    model.lda,
+    pitch,
+    {
+      includeTone: languages.includes('zh'),
+      framePitch: true,
+      storage: options.frameStorage,
+    }
+  );
+  const candidates =
+    languages.length > 1 &&
+    simulationCandidates(samples, sampleRate, options.sourceRate);
+  // Uniform priors over a small vocabulary otherwise make multiple short
+  // words far cheaper than one long word. Restore a comparable insertion
+  // penalty and retain more acoustic alternatives on these small trees.
+  const search = {
+    ...(candidates && { onSilence: candidates.collect }),
+    ...(compact && { beam: 200, wip: -55, oovStart: -160 }),
+    ...options.search,
+    tone,
+  };
+  // Features are normalised per input, so silence alone would decode as
+  // words: decode only inputs with frames the front end calls speech.
+  const network =
+    frames && hasSpeech(analysis)
+      ? measure(options.profile, 'HMM network', () =>
+          getNetwork(model, languages, {
+            maxWords: options.maxWords,
+            oov: options.oov,
+          })
+        )
+      : null;
+  let decoded = network
+    ? measure(options.profile, 'HMM search', () =>
+        decodeWords(network, feats, frames, search, options.workspaces)
+      )
+    : { words: [], lang: null };
+  if (candidates && candidates.paths.length > 1) {
+    decoded = measure(options.profile, 'Verify simulated language', () =>
+      verifyLanguage(samples, sampleRate, decoded, candidates, options.trace)
+    );
+  }
+  // Words from the phone loop get their own tokens to take a stress.
+  decoded.words = decoded.words.map((w) =>
+    w.oov ? { ...w, tokens: w.tokens.map((t) => ({ ...t })) } : w
+  );
+  const aligned = decoded.words.length
+    ? measure(options.profile, 'HMM alignment', () =>
+        alignWords(network, feats, frames, decoded.words, search)
+      )
+    : [];
+  return { decoded, aligned };
 }
 
 function resultFrames(

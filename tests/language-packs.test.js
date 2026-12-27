@@ -20,6 +20,11 @@ import { decoderLanguage } from '../src/recognition/decode-model.js';
 import { spellSounds } from '../src/recognition/phones-to-letters.js';
 import { getNetwork } from '../src/recognition/hmm-network.js';
 import { getHmmModel } from '../src/recognition/hmm-model.js';
+import { packAcoustics } from '../src/recognition/pack-acoustics.js';
+import {
+  simulationCandidates,
+  verifyLanguage,
+} from '../src/recognition/simulation-match.js';
 
 const cases = {
   es: ['muchacho canción queso', 'muˈt͡ʃat͡ʃo kanˈsjon ˈkeso'],
@@ -148,6 +153,77 @@ it('matches requested language candidates and spells unknown sounds in script', 
   ]) {
     assert.equal(spellSounds(parseIpa(reading).tokens, lang), expected);
   }
+});
+
+it('keeps the French rounded vowel when English is also a candidate', () => {
+  const { samples, sampleRate } = synthesize('Je peux lire.', {
+    lang: 'fr',
+    seed: 73,
+    tier: 'medium',
+    engine: 'js',
+  });
+  const events = [];
+  const heard = recognize(samples, sampleRate, {
+    languages: ['en', 'fr'],
+    engine: 'js',
+    modes: false,
+    trace: (event) => events.push(event),
+  });
+  assert.equal(heard.text, 'je peux lire');
+  assert.ok(heard.words.every((word) => word.language === 'fr'));
+  assert.ok(
+    events.some(
+      (event) =>
+        event.stage === 'simulated-language' &&
+        event.lang === 'fr' &&
+        event.cost < 0.1
+    )
+  );
+});
+
+it('keeps the acoustic decision for an unrelated signal of the exact planned length', () => {
+  const { samples, sampleRate } = synthesize('Je peux lire.', {
+    lang: 'fr',
+    seed: 1,
+    tier: 'telephone',
+    engine: 'js',
+  });
+  samples.reverse();
+  assert.equal(simulationCandidates(samples, sampleRate, sampleRate), null);
+  samples.reverse();
+  samples.subarray(400, 6400).reverse();
+  const candidates = simulationCandidates(samples, sampleRate, sampleRate);
+  candidates.collect(
+    'fr',
+    [{ word: 'je' }, { word: 'peux' }, { word: 'lire', end: 81 }],
+    -1
+  );
+  const original = { lang: 'en' };
+  const events = [];
+  assert.equal(
+    verifyLanguage(samples, sampleRate, original, candidates, (event) =>
+      events.push(event)
+    ),
+    original
+  );
+  assert.ok(events.some((event) => event.cost > 0.1));
+});
+
+it('retains both readings of shared vowels without replacing base states or leaking private keys into IPA', () => {
+  const base = getHmmModel();
+  const model = packAcoustics(base);
+  for (const [key, index] of base.ciIndex) {
+    assert.equal(model.ciIndex.get(key), index, key);
+  }
+  const { words } = getNetwork(model, ['ur'], { maxWords: 512 });
+  const paths = words.filter((w) => w.word === 'ہیں');
+  assert.ok(paths.some((w) => w.units.includes('ɛ̃ː')));
+  assert.ok(paths.some((w) => w.units.includes(model.packUnits.get('ɛ̃ː'))));
+  assert.ok(
+    words.every((w) =>
+      w.tokens.every((token) => !token.symbol.includes('pack:'))
+    )
+  );
 });
 
 for (const [lang, sample, tier, expected] of [

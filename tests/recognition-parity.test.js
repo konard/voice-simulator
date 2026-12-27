@@ -210,8 +210,8 @@ function timesMatch(js, rust) {
   }
 }
 
-function textMatches(samples, sampleRate, level) {
-  const options = { level, threads: 1, languages: ['en'] };
+function textMatches(samples, sampleRate, level, languages = ['en']) {
+  const options = { level, threads: 1, languages };
   const js = recognize(samples, sampleRate, { ...options, engine: 'js' });
   const rust = recognize(samples, sampleRate, { ...options, engine: 'rust' });
   assert.equal(rust.text, js.text);
@@ -219,6 +219,7 @@ function textMatches(samples, sampleRate, level) {
   assert.equal(rust.words.length, js.words.length);
   for (const [i, word] of js.words.entries()) {
     const other = rust.words[i];
+    assert.equal(other.language, word.language);
     timesMatch(word, other);
     assert.equal(other.syllables.length, word.syllables.length);
     word.syllables.forEach((syllable, j) =>
@@ -226,6 +227,17 @@ function textMatches(samples, sampleRate, level) {
     );
   }
 }
+
+it('matches word and syllable timing with French and English candidates', async () => {
+  const { samples, sampleRate } = synthesize('Je peux lire.', {
+    lang: 'fr',
+    tier: 'telephone',
+    seed: 73,
+    engine: 'js',
+  });
+  await createRecognitionEngine({ engine: 'rust', threads: 1 });
+  textMatches(samples, sampleRate, 'low', ['en', 'fr']);
+});
 
 for (const [tier, level, rate] of [
   ['minimal', 'medium', 16000],

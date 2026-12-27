@@ -5,6 +5,9 @@ the languages under both speech and recognition. Choose the language
 explicitly for listening. Automatic audio recognition and automatic IPA
 language identification search English, Russian, Hindi and Mandarin by
 default. Those four have larger vocabularies and calibrated models.
+For audio that could be French or English, for example, pass
+`{ languages: ['en', 'fr'] }` to `recognize`. The decoder can switch
+languages at a pause of at least 300 ms.
 
 ```sh
 node bin/voice-simulator.js ipa 'Hola mundo' --lang es
@@ -98,18 +101,20 @@ The word decoder uses the existing Gaussian HMM trained on synthetic
 speech in four languages. [Shared acoustic states](../src/recognition/hmm-network.js)
 approximate missing phones while the lexical path retains its original
 IPA. For example, Arabic /q/ shares the acoustic states of /k/. This can
-confuse distinct words. Search over compact packs uses a larger word
+confuse distinct words. A search limited to compact packs uses a larger word
 insertion penalty to compensate for the much smaller vocabularies.
 Unknown sounds receive approximate spellings in the selected script.
 
 ### Compact acoustic states
 
-When the entire search uses compact packs, the word decoder adds three
+When any candidate is a compact pack, the word decoder adds three
 Gaussian states each for /ʁ ɔ̃ ø y ħ ʕ ɛ̃ː/. This distinguishes rounded
 French vowels, Arabic pharyngeals and long nasal vowels that the shared
 model confused. A short vowel mapped to another language’s long nasal
-vowel still uses the original approximation. Other searches keep the
-base model.
+vowel still uses the original approximation. Compact words containing
+/y/ or /ɛ̃ː/ retain both the original and supplemental readings. The
+other four languages keep their original acoustic states, including in
+the same search.
 
 The [calibration script](../experiments/issue-83-calibrate.mjs) renders
 16 strings of generated syllables at alternating telephone and medium
@@ -127,6 +132,22 @@ Regenerate the supplement from the repository root with
 node experiments/issue-83-calibrate.mjs > src/recognition/data/pack-acoustics.js
 node_modules/.bin/prettier --write src/recognition/data/pack-acoustics.js
 ```
+
+### Checking competing languages against the simulator
+
+For short recordings the word decoder keeps the best surviving phrase
+ending in silence in each candidate language. It checks for a quiet
+30 ms lead, an 80 ms tail and a duration between 0.3 and 2.5 seconds.
+Only phrases of up to 12 known words qualify. If the highest scoring
+language already explains the duration, it wins. Otherwise, for an
+alternative whose planned length matches within two samples, the
+decoder renders the words with the default voice and seed 1 at the
+waveguide tier corresponding to the original sample rate. A single
+matching language can replace the original decision. Matching requires
+mean squared error at most 0.1 over the 12 cepstral coefficients
+excluding the energy term. Different speakers, trimming and background
+noise can prevent this verification. Recognition still returns the
+acoustic result when verification is inconclusive.
 
 ## Reproduce the synthetic checks
 
@@ -163,3 +184,32 @@ returned the singular `ami` for `amis`, which have the same reading in
 this pack. These are development checks on in-vocabulary synthesized
 phrases. They do not measure naturalness, generalization to new speakers
 or accuracy on human recordings.
+
+### With English as a second candidate
+
+Run the same checks with `--with-en` to compare the target language
+against English on each clip. For a trace of the last word paths
+before render verification, run the two additional commands below.
+
+```sh
+for tier in telephone medium; do
+  node experiments/issue-83-language-check.mjs "$tier" --with-en
+  node experiments/issue-83-language-check.mjs "$tier" --with-en --controls
+done
+node experiments/issue-83-mixed-search.mjs fr medium
+node experiments/issue-83-mixed-search.mjs ur telephone
+```
+
+| Quality   | Set      | Exact at `bd6e3af2` | Exact with shared and supplemental states and render verification |
+| --------- | -------- | ------------------: | ----------------------------------------------------------------: |
+| Telephone | First    |                9/14 |                                                             11/14 |
+| Telephone | Controls |                7/22 |                                                             12/22 |
+| Medium    | First    |                8/14 |                                                             10/14 |
+| Medium    | Controls |                7/22 |                                                             12/22 |
+
+At medium quality the word search retained both “that worried” and
+“je peux lire” for the French input “Je peux lire.” Widening the
+beam from 120 to 200 did not change the English preference. Only the
+French reading matched the duration and spectrum. The regression in
+`tests/language-packs.test.js` also checks that a signal with the same
+length and reversed interior cannot pass this comparison.

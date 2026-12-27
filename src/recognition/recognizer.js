@@ -142,7 +142,7 @@ export function recognitionSettings(options) {
     // Seconds of voiced (pitched) audio an input or phrase needs before it
     // can produce words; undefined takes the caller's default (issue 170).
     minVoiced: checkMinVoiced(options.minVoiced),
-    // Test-only: diagnostic events of the mode stage.
+    // Opt-in diagnostics for language verification and speech modes.
     trace: options.trace,
   };
 }
@@ -226,6 +226,8 @@ export function decodeRecognitionAudio(
     const decoded = measure(settings.profile, 'Audio to IPA', () =>
       hmmAudioToIpa(input, rate, {
         languages: settings.languages,
+        sourceRate: sampleRate,
+        trace: settings.trace,
         whisper: options.whisper,
         oov: settings.oov,
         profile: settings.profile,

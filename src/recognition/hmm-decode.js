@@ -263,33 +263,41 @@ function bestEndingAt(records, end) {
  * neither: it keeps the words up to the latest word end (issue 170). Scores
  * of different lengths are not comparable, so that end is only a fallback.
  */
-function finalRecord(network, records, languages, frames, last) {
+function finalRecord(network, records, languages, frames, last, onSilence) {
   const { work, active, scores, histories } = last;
-  const { id, end: ends, score } = records.columns;
+  const { id, score } = records.columns;
   let best = bestEndingAt(records, frames);
   let bestScore = score[best] ?? -Infinity;
   for (const lang of languages) {
     const sil = network.trees.get(lang).silence;
     const row = work.indexOf(sil);
     const j = row * 6 + 2;
-    if (row >= 0 && row < active && scores[j] > bestScore) {
+    if (row >= 0 && row < active && Number.isFinite(scores[j])) {
       const h = histories[j];
       if (h >= 0 && id[h] >= 0) {
-        best = h;
-        bestScore = scores[j];
+        onSilence?.(lang, backtrace(network, records, h), scores[j]);
+        if (scores[j] > bestScore) {
+          best = h;
+          bestScore = scores[j];
+        }
       }
     }
   }
   if (best >= 0) {
     return { best, score: bestScore };
   }
+  return lastCompleteWord(records, frames);
+}
+
+function lastCompleteWord(records, frames) {
+  const { id, end: ends, score } = records.columns;
   let end = -1;
   for (let r = 0; r < records.length; r++) {
     if (id[r] >= 0 && ends[r] < frames && ends[r] > end) {
       end = ends[r];
     }
   }
-  best = end < 0 ? -1 : bestEndingAt(records, end);
+  const best = end < 0 ? -1 : bestEndingAt(records, end);
   return { best, score: score[best] ?? -Infinity };
 }
 
@@ -490,6 +498,8 @@ const workspaces = new WeakMap();
  * frame ranges, the total score and the language of the last word.
  * `options.onWordEnd(id, score, start, end)` sees every word end inside
  * the beam, its score relative to the best token of its last frame.
+ * `options.onSilence(lang, words, score)` receives each language's
+ * surviving path that ends in silence, before the workspace is reused.
  * `options.tone` (the `tone` of hmmFeatures) adds the tone stream.
  */
 export function decodeWords(network, feats, frames, options = {}, cache) {
@@ -792,7 +802,8 @@ function decodeWithWorkspace(network, feats, frames, options, workspace) {
       work: pass.work,
       active: pass.active,
       ...pass.state,
-    }
+    },
+    options.onSilence
   );
   workspace.state = pass.state;
   workspace.peaks = pass.peaks;

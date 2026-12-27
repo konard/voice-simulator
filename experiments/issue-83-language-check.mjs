@@ -38,7 +38,9 @@ const controls = {
 };
 const tier = process.argv[2] ?? 'medium';
 const extended = process.argv.includes('--controls');
+const withEnglish = process.argv.includes('--with-en');
 for (const lang of PACK_CODES) {
+  const languages = withEnglish ? ['en', lang] : [lang];
   const phrases = extended
     ? (controls[lang] ?? []).map((text) => ['control', text])
     : [
@@ -57,7 +59,7 @@ for (const lang of PACK_CODES) {
       engine: 'js',
     });
     const heard = recognize(samples, sampleRate, {
-      languages: [lang],
+      languages,
       engine: 'js',
       modes: false,
     });
@@ -68,6 +70,7 @@ for (const lang of PACK_CODES) {
     console.log(
       JSON.stringify({
         lang,
+        languages,
         kind,
         tier,
         sample,

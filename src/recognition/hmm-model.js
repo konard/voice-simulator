@@ -341,12 +341,23 @@ export function stateIndex(model, unit, s, left, right) {
 const stateCaches = new WeakMap();
 
 function findState(model, unit, s, l, r) {
-  const phone = contextKey(unit, s, l && phoneContext(l), r && phoneContext(r));
+  const symbol = model.packSymbols?.get(unit) ?? unit;
+  const phone = contextKey(
+    symbol,
+    s,
+    l && phoneContext(l),
+    r && phoneContext(r)
+  );
   const byPhone = phone ? model.contextIndex.get(phone) : undefined;
   if (byPhone !== undefined) {
     return byPhone;
   }
-  const broad = contextKey(unit, s, l && contextClass(l), r && contextClass(r));
+  const broad = contextKey(
+    symbol,
+    s,
+    l && contextClass(l),
+    r && contextClass(r)
+  );
   const byClass = broad ? model.contextIndex.get(broad) : undefined;
   return byClass ?? model.ciIndex.get(`${unit}#${s}`);
 }

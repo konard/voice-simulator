@@ -242,7 +242,12 @@ function addLoop(builder, lang, language, words, phones, pairs) {
     words.push({
       word: '',
       lang,
-      tokens: [{ symbol, kind: phones.get(symbol).kind }],
+      tokens: [
+        {
+          symbol: builder.network.model.packSymbols?.get(symbol) ?? symbol,
+          kind: phones.get(symbol).kind,
+        },
+      ],
       units: [symbol],
       oov: true,
       begin,
@@ -333,6 +338,13 @@ const SHARED_UNITS = {
   ðˤ: 'ð',
 };
 
+function packUnit(model, symbol) {
+  if (model.ciIndex.has(`${symbol}#0`)) {
+    return model.packUnits?.get(symbol) ?? symbol;
+  }
+  return SHARED_UNITS[symbol] ?? symbol;
+}
+
 function* recognizedVariants(lexicon, maxWords, model, tonal, compact) {
   const seen = new Set();
   let previousWord;
@@ -348,9 +360,7 @@ function* recognizedVariants(lexicon, maxWords, model, tonal, compact) {
       const units = tonal
         ? toneUnits(tokens)
         : tokens.map(({ symbol }) =>
-            compact && !model.ciIndex.has(`${symbol}#0`)
-              ? (SHARED_UNITS[symbol] ?? symbol)
-              : symbol
+            compact ? packUnit(model, symbol) : symbol
           );
       const ipa = tokens.map(tokenIpa).join(' ');
       if (
@@ -362,6 +372,24 @@ function* recognizedVariants(lexicon, maxWords, model, tonal, compact) {
       }
       seen.add(ipa);
       yield { word: entry.word, tokens, units, before, prior: entry.prior };
+      // Both acoustic readings can fit the same spelling. Keep one
+      // additional path per word, without expanding every combination.
+      if (
+        compact &&
+        model.packSymbols &&
+        units.some((unit) => model.packSymbols.has(unit))
+      ) {
+        const original = units.map(
+          (unit) => model.packSymbols.get(unit) ?? unit
+        );
+        yield {
+          word: entry.word,
+          tokens,
+          units: original,
+          before,
+          prior: entry.prior,
+        };
+      }
     }
   }
 }
@@ -652,7 +680,7 @@ export function getNetwork(
     oov &&
     PREPARED_VOCABULARIES.has(maxWords) &&
     readPrepared &&
-    model === getHmmModel();
+    (model.base ?? model) === getHmmModel();
   const options = { maxWords, oov, prepared };
   const [language] = languages;
   const { shared, singles } = graphs;
