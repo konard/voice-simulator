@@ -14,7 +14,13 @@
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +32,8 @@ import {
   renderJobRust,
   renderPlanRust,
 } from '../src/engine/rust-renderer.js';
+import { withVoiceServer } from './helpers/voice-server.js';
+import { runCli } from '../bin/voice-simulator.js';
 import { RENDERER_CONFIG } from '../src/engine/layout.js';
 import { prepareUtterance } from '../src/synthesize.js';
 import { loadRustEngine, noRust } from './helpers/rust-engine.js';
@@ -143,3 +151,57 @@ describe('Rust render jobs (issue 22)', () => {
     }
   );
 });
+
+itUnless(noCli)(
+  'renders CLI and HTTP files natively with the same samples as Wasm',
+  async () => {
+    const before = env.VOICE_SIMULATOR_CLI;
+    const folder = mkdtempSync(path.join(tmpdir(), 'native-pcm-'));
+    try {
+      env.VOICE_SIMULATOR_CLI = cli;
+      const say = async (engine) => {
+        const out = path.join(folder, `${engine}.wav`);
+        const lines = [];
+        const status = await runCli(
+          [
+            'say',
+            'Hello',
+            '--tier',
+            'telephone',
+            '--seed',
+            '1',
+            '--engine',
+            engine,
+            '--out',
+            out,
+            '--json',
+          ],
+          { stdout: (line) => lines.push(line) }
+        );
+        expect(status).toBe(0);
+        expect(JSON.parse(lines[0]).native).toBe(engine === 'auto');
+        return readFileSync(out);
+      };
+      const wasm = await say('rust');
+      expect((await say('auto')).equals(wasm)).toBe(true);
+      await withVoiceServer({}, async (base) => {
+        const url = `${base}/api/synthesize?text=Hello&tier=telephone&head=random&seed=1`;
+        const response = await fetch(url);
+        expect(response.headers.get('x-voice-native')).toBe('true');
+        expect(wasm.equals(new Uint8Array(await response.arrayBuffer()))).toBe(
+          true
+        );
+        const js = await fetch(`${url}&engine=js`);
+        expect(js.headers.get('x-voice-native')).toBe('false');
+        expect((await js.arrayBuffer()).byteLength).toBe(wasm.length);
+      });
+    } finally {
+      if (before === undefined) {
+        delete env.VOICE_SIMULATOR_CLI;
+      } else {
+        env.VOICE_SIMULATOR_CLI = before;
+      }
+      rmSync(folder, { recursive: true, force: true });
+    }
+  }
+);

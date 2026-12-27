@@ -26,7 +26,8 @@ import {
 } from '../src/head-config.js';
 import { loadAccent } from '../src/accent/index.js';
 import { loadVoice, saveVoice } from '../src/voice-file.js';
-import { prepareUtterance, synthesize } from '../src/synthesize.js';
+import { synthesizeFile } from '../src/server/native-render.js';
+import { prepareUtterance } from '../src/synthesize.js';
 import { resample } from '../src/audio/resample.js';
 import { textToIpa } from '../src/g2p/index.js';
 import { ipaToText } from '../src/recognition/ipa-to-text.js';
@@ -752,12 +753,13 @@ const COMMANDS = {
     io.stdout(values.json ? JSON.stringify(result) : result.ipa);
   },
 
-  say(values, positionals, io, engine) {
+  async say(values, positionals, io, engine) {
     const output = audioOutput(values, 'voice');
     const text = requireText(positionals);
     const markup = markupOption(values);
-    const result = synthesize(text, {
+    const result = await synthesizeFile(text, {
       engine,
+      threads: engineFlags(values).threads,
       lang: values.lang,
       ...accentOptions(values),
       weakForms: values['strong-forms'] ? false : undefined,
@@ -785,6 +787,7 @@ const COMMANDS = {
       io.stdout(
         JSON.stringify({
           lang: result.lang,
+          native: result.native,
           accent: result.accent,
           accentLevel: result.accentLevel,
           ipa: result.ipa,
@@ -1047,6 +1050,7 @@ const COMMANDS = {
       version: readVersion(),
       index: INDEX_PAGE,
       engine,
+      threads: engineFlags(values).threads,
     });
     return new Promise((resolve, reject) => {
       server.once('error', reject);

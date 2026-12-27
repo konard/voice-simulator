@@ -11,7 +11,7 @@ mod render_job;
 mod sha256;
 mod wav_input;
 
-use std::io::{self, BufWriter, Write};
+use std::io::{self, BufWriter, Read, Write};
 use std::process::ExitCode;
 use std::time::Instant;
 
@@ -46,6 +46,9 @@ Commands:
                           --thread-min-links; 0 gives every grid a team)
                           stay on one thread. The samples are the same
                           bits with any number of threads.
+  render-pcm [--threads <n|auto>] [--thread-min-links <n>]
+                          Read a render-job from stdin. Write the rendered
+                          samples as raw little-endian f32 to stdout.
   kernel-steps <file> <count> [--threads <n|auto>]
                           Render the first 480 samples of a render job of
                           the 3D solver, then time <count> bare steps of
@@ -149,6 +152,24 @@ fn run(args: &[&str], out: &mut impl Write) -> Result<(), Failure> {
             writeln!(out, "seconds {seconds:.6}")?;
             writeln!(out, "rtf {:.6}", seconds / duration)?;
             writeln!(out, "threads {}", rendered.threads)?;
+            Ok(())
+        }
+        ["render-pcm", rest @ ..] => {
+            let (words, threads) = parse_threads_option(rest)?;
+            if !words.is_empty() {
+                return Err(Failure::Usage("render-pcm reads its job from stdin".into()));
+            }
+            let mut bytes = Vec::new();
+            io::stdin().lock().read_to_end(&mut bytes)?;
+            let job = render_job::parse(&bytes).map_err(Failure::Job)?;
+            drop(bytes);
+            let rendered =
+                render_job::render(&job, threads.count, threads.min_links).map_err(Failure::Job)?;
+            let mut output = BufWriter::new(out);
+            for sample in rendered.samples {
+                output.write_all(&sample.to_le_bytes())?;
+            }
+            output.flush()?;
             Ok(())
         }
         ["kernel-steps", rest @ ..] => {
@@ -418,6 +439,8 @@ mod tests {
             &["render-job", "job.bin", "--threadsx"],
             &["render-job", "job.bin", "--thread-min-links"],
             &["render-job", "job.bin", "--thread-min-links", "-1"],
+            &["render-pcm", "job.bin"],
+            &["render-pcm", "--threads", "0"],
             &["kernel-steps", "job.bin", "10", "--thread-min-links", "0"],
             &["render-job", "a.bin", "b.bin"],
         ] {

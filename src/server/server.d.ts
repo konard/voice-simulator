@@ -20,6 +20,8 @@ export declare function createVoiceServer(options?: {
    * with `engine=js` renders with the JavaScript engine.
    */
   engine?: EngineName | Engine;
+  /** Native threads for complete 3D renders. */
+  threads?: number | 'auto';
 }): Server;
 
 /** Validate synthesis parameters from a query string or JSON body. */

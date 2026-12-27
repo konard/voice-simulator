@@ -864,6 +864,28 @@ for at least two seconds per engine, includes construction and frames, and
 fails if any median Rust/JS ratio exceeds 1. The committed table is
 [reports/engine-parity.md](reports/engine-parity.md).
 
+## Native file synthesis
+
+Build `cargo build --release --locked -p voice-simulator-cli` at the same
+revision as the package. The Node CLI's `say` and the server's
+`/api/synthesize` use this release executable for complete files when
+the engine is automatic. Set `VOICE_SIMULATOR_CLI` to the path of a
+matching executable installed elsewhere. The HTTP client cannot choose
+an executable. The native process accepts the existing binary render job
+on standard input with `render-pcm`, and emits little-endian f32 samples
+on standard output. The caller checks the byte count and applies the same
+loudness adjustment and file encoding as a Wasm render.
+
+Inspect `native` in `say --json` or the HTTP `X-Voice-Native` header.
+Use `--threads auto` with `say` or `serve` for native 3D thread selection.
+Without a release executable, automatic mode uses the regular Wasm and
+JavaScript selection below. A failed native process reports its error.
+Explicit `--engine rust` uses Wasm. Explicit `--engine js` and a request
+with `engine=js` use JavaScript. The incremental HTTP stream retains the
+in-process renderer. Test file parity with
+`node --test --test-name-pattern="renders CLI and HTTP" tests/rust-render-job.test.js`
+after building Wasm and the native CLI.
+
 ## Choosing an engine (issue 25)
 
 `createEngine(options)` of `src/engine/index.js` loads the engine that
