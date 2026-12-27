@@ -417,6 +417,7 @@ export function createSession(
       distance: lastDistance(),
       reading: refinement?.reading,
       stableCount,
+      searchRecording: finalOnly && !seed && iterations === 0,
     });
   }
 
@@ -449,7 +450,9 @@ export function createSession(
         changeSpeaker();
       }
     }
-    advance();
+    if (!finalOnly) {
+      advance();
+    }
   }
 
   function push(chunk) {
@@ -529,6 +532,11 @@ export function createSession(
         if (at > bufferOffset && window.end > lastAnalyzed) {
           analyze();
         }
+        // One offline voice, measured on exactly the recording that the
+        // final recognizer receives, even at an exact block boundary.
+        if (finalOnly) {
+          advance();
+        }
         scheduler.drain(true);
         scheduler.cancel();
         recognizer.discardVoiceChange();
@@ -580,6 +588,7 @@ export function copyVoice(samples, sampleRate, options = {}) {
     !samples.buffer.resizable;
   const session = createSession(
     {
+      minVoiced: 0.5,
       ...options,
       sampleRate,
       window: Math.max(1, samples.length) / sampleRate,

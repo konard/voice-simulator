@@ -3,8 +3,17 @@
 `createVoiceSession` accepts clean mono speech from one speaker at a time. The
 session recognises incoming chunks while estimating a [voice configuration](VOICE-PARAMETERS.md).
 `copyVoice` runs the same session offline with a window the length of the
-recording and an iteration limit of 12 refinements before waiting for more
-voiced speech.
+recording and an iteration limit of 12 refinements. It fits once the whole
+recording is available. A short clip needs at least half a second of
+voiced speech unless you set `minVoiced` explicitly. More audio is useful
+for stable pitch and formant estimates. Streaming sessions still start
+at two voiced seconds by default.
+
+With no seed voice, the first offline refinement also tries a simplex
+search of up to 24 renders on the same acoustic statistics. It compares
+that result and the phone-based estimate by their render-back distance.
+A shorter distance measures agreement of the chosen features. A blind
+test is needed to assess speaker similarity.
 
 ```js
 import { copyVoice, createVoiceSession } from 'voice-simulator';
@@ -83,7 +92,10 @@ refinements require fresh voiced evidence. The `stablePasses` count uses the nor
 change in pitch and vocal tract length, and the same change is reported as
 the refinement distance. Uncertainty comes from the pooled acoustic
 statistics. Speaker tracking checks recent pitch and tract length and applies
-smoothed updates at pauses.
+smoothed updates at pauses. The change detector uses formant spacing in
+the recording to estimate tract length independently of the decoded vowels.
+This avoids discarding a voice solely because the decoder chose different
+words.
 
 The telephone session emits relative mode labels by default. Set
 `includeModeLabels: true` to use synthesized voice references for expressive

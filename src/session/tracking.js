@@ -59,19 +59,20 @@ export function createSpeakerTracking({ sampleRate, halfLife, driftFactor }) {
         Math.abs(semitones(quantile(pitch.map(({ f0 }) => f0)), reference)) > 4
       );
     },
-    observe({ tokens, distance, samples }, voice, captured, voiced) {
+    observe(
+      { tokens, distance, tractLength, samples },
+      voice,
+      captured,
+      voiced
+    ) {
       hasVoiced = false;
-      const from = (captured - samples.length) / sampleRate;
       const time = captured / sampleRate;
-      const recent = tokens.filter(({ end }) => from + end >= pitch[0]?.time);
-      const ratios = recent
-        .map(({ tractRatio }) => tractRatio)
-        .filter(Number.isFinite);
-      const tractRatio = quantile(ratios);
+      // The identity test must survive recognition mistakes. Compare
+      // formant spacing directly, independently of the decoded phones.
       if (
         pitch.length >= 300 &&
-        ratios.length >= 3 &&
-        Math.abs(tractRatio - 1) > 0.08
+        Number.isFinite(tractLength) &&
+        Math.abs(tractLength / voice.head.vocalTractLength - 1) > 0.08
       ) {
         return { speakerChanged: true };
       }
@@ -85,6 +86,7 @@ export function createSpeakerTracking({ sampleRate, halfLife, driftFactor }) {
       if (recentDistances.length >= 5 && mean > baseline * driftFactor) {
         return { drift: true };
       }
+      const from = (captured - samples.length) / sampleRate;
       const fresh = tokens.filter(({ end }) => from + end > tokensThrough);
       tokensThrough = time;
       return fresh.length ? { candidate: smooth(voice, fresh, voiced) } : null;

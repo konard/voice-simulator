@@ -32,6 +32,7 @@ export interface VoiceSessionOptions {
   languages?: readonly LanguageCode[];
   preset?: HeadPresetName | 'auto';
   voice?: VoiceFile | HeadConfig | string | null;
+  /** Voiced seconds before fitting. Defaults to 2 live, 0.5 for copyVoice. */
   minVoiced?: number;
   window?: number;
   tolerance?: number;

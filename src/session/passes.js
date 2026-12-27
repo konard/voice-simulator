@@ -1,6 +1,9 @@
 /** Pass generators operating on an immutable audio snapshot. Unlicense. */
-import { fitVoiceSteps } from '../analysis/voice-fit.js';
-import { NoVoicedSpeechError } from '../analysis/voice-fit-statistics.js';
+import { createVoiceFitter, fitVoiceSteps } from '../analysis/voice-fit.js';
+import {
+  NoVoicedSpeechError,
+  statisticsResult,
+} from '../analysis/voice-fit-statistics.js';
 import { lexiconRevision } from '../g2p/lexicon.js';
 import {
   decodeRecognitionAudio,
@@ -186,7 +189,25 @@ export const sessionPasses = {
     yield;
     const objective = (head) => scoreVoice(head, fit, samples, settings);
     const limit = Math.min(distance, objective(voice));
-    const proposal = yield* refineFromPhones(voice, tokens, objective, limit);
+    let proposal = yield* refineFromPhones(voice, tokens, objective, limit);
+    // A short recording may have very few correctly aligned vowels. Try
+    // an independent fit of the whole take once. Compare both candidates
+    // on the same samples, with the same render-back distance.
+    if (context.searchRecording) {
+      const result = createVoiceFitter({ state: fit }).result({
+        ...fitOptions(samples, settings),
+        samples,
+        sampleRate: settings.sampleRate,
+        refine: true,
+        maxRenders: 24,
+      });
+      if (result.distance < proposal.distance) {
+        proposal = {
+          candidate: { ...voice, head: result.head, preset: result.preset },
+          distance: result.distance,
+        };
+      }
+    }
     const { candidate } = proposal;
     const error = candidate === voice ? distance : proposal.distance;
     yield;
@@ -226,7 +247,13 @@ export const sessionPasses = {
     }
     yield;
     const distance = scoreVoice(voice, fit, samples, settings);
-    return { tokens, distance, samples, fit };
+    const estimate =
+      fit.voicedSeconds >= 3
+        ? statisticsResult(fit, { parts: ['tract'] }).parameters
+            .vocalTractLength
+        : null;
+    const tractLength = estimate?.frames ? estimate.value : undefined;
+    return { tokens, distance, samples, fit, tractLength };
   },
 
   *updating(samples, context, settings) {

@@ -1,6 +1,23 @@
 # Voice session validation
 
-## Synthetic recovery
+## Offline recording check for issue 83
+
+Running `node experiments/issue-83-recording-fit.mjs` with the JavaScript engine
+compares two English golden recordings with no transcript or speaker supplied.
+The first clip contains 1.11 seconds of block-detected voiced speech. It
+previously produced no fit. The second clip passed the streaming threshold
+before the end of the recording, and its first and last distances were both
+2.1410. The whole-recording search gave the following results.
+
+| Recording | First distance | Last distance | Passes | Converged |
+| --------- | -------------: | ------------: | -----: | --------- |
+| en-01     | 2.1590         | 1.6625        | 5      | Yes       |
+| en-02     | 2.1856         | 1.6812        | 5      | Yes       |
+
+These two clips are development checks. The original evaluation, including
+the complete set of recording scores, remains in the [public report](state-of-the-art.md).
+
+## Original synthetic recovery
 
 The recovery test uses 20 seconds from each of four 16 kHz, seed-1 minimal
 renderings. It passes the audio and English language code to the session.

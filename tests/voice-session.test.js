@@ -455,3 +455,59 @@ it('uses recognized word timing and stress for fitting without mode analysis', (
   expect(result.reading.words[0].syllables).toEqual([syllable]);
   expect(stages.includes('Modes')).toBe(false);
 });
+
+it('fits the full offline take, including audio beyond the first voiced threshold', () => {
+  const seen = [];
+  const whole = samples.subarray(
+    0,
+    samples.length - (samples.length % (SAMPLE_RATE / 4))
+  );
+  const session = createSession(
+    { ...options, minVoiced: 0.5 },
+    {
+      finalOnly: true,
+      openRecognizer,
+      passes: {
+        ...passes,
+        *fitting(input) {
+          seen.push(input.length);
+          return yield* passes.fitting(input);
+        },
+      },
+    }
+  );
+  session.push(whole);
+  expect(seen).toEqual([]);
+  session.flush();
+  expect(seen).toEqual([whole.length]);
+  expect(session.converged).toBe(true);
+});
+
+it('tracks tract length independently of errors in the recognised vowels', () => {
+  const tracker = createSpeakerTracking({
+    sampleRate: SAMPLE_RATE,
+    halfLife: 30,
+    driftFactor: 1.5,
+  });
+  const observe = (tractLength, ratio) => {
+    tracker.start(1, 2);
+    tracker.addPitch(
+      Array.from({ length: 300 }, (_, i) => ({ f0: head.pitch, time: i / 100 }))
+    );
+    return tracker.observe(
+      {
+        samples: new Float32Array(3 * SAMPLE_RATE),
+        tokens: [1, 2, 3].map((end) => ({ end, tractRatio: ratio })),
+        distance: 1,
+        tractLength,
+      },
+      voice,
+      3 * SAMPLE_RATE,
+      5
+    );
+  };
+  expect(Boolean(observe(head.vocalTractLength, 1.15)?.speakerChanged)).toBe(
+    false
+  );
+  expect(observe(head.vocalTractLength * 0.9, 1)?.speakerChanged).toBe(true);
+});
