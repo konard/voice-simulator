@@ -144,7 +144,7 @@ function createEvaluator(state, samples, sampleRate, o, theta0, context) {
       {
         head: candidate,
         seed: o.seed,
-        ...(o.renderTier != null
+        ...(o.renderTier !== undefined && o.renderTier !== null
           ? { tier: o.renderTier }
           : o.telephone
             ? { tier: 'telephone' }
