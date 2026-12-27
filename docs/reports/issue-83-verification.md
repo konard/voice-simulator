@@ -40,3 +40,23 @@
 - Chromium checks covered the [desktop](../screenshots/issue-83/desk.png), [tablet](../screenshots/issue-83/tablet.png) and [mobile](../screenshots/issue-83/mobile.png) layouts, [matching](../screenshots/issue-83/fit.png), [portrait editing](../screenshots/issue-83/portrait.png) and [scan](../screenshots/issue-83/scan.png). At 320 CSS pixels the live meters exceeded the page [before](../screenshots/issue-83/before.png) and fit [after](../screenshots/issue-83/after.png). The [browser test](../../scripts/check-app-copy.mjs) asserts both the meter and document width.
 
 These observations cover the linked functions and datasets. They leave the requested universal hardware coverage, accuracy across speakers and languages, historical quality targets and perceptual comparisons unverified.
+
+### Syllable alignment (#196 and #199)
+
+Run `node experiments/issue-83-highlights.mjs medium --golden` and
+`node experiments/issue-83-highlights.mjs telephone`. Each command renders
+the sample from each of the 11 language packs at seed 1, then recognizes
+the audio with that language specified. At each tier the app highlighted
+all 142 planned syllables and 142 decoded syllables in the IPA and spelling
+or spoken expansion. The 24 real recordings supplied another 270 decoded
+syllables. Each check samples onset, midpoint and one millisecond before
+the end. These 2,514 checks compare the display to the reported times.
+They cannot establish that the decoder found the correct words or that
+its timestamps agree with human annotation.
+
+A Hindi reading that retained a final schwa highlighted the whole word
+while the IPA advanced. Replay `मोद` with IPA `moːd̪ə` at 0.3 s in the
+four-phone, 0.4 s example. The final letter now follows the second IPA
+syllable. See the Chromium component [before](../screenshots/issue-83/hindi-before.png)
+and [after](../screenshots/issue-83/hindi-after.png) and the retained and
+deleted schwa regression in [timeline.test.js](../../tests/timeline.test.js).

@@ -14,6 +14,8 @@ import {
   clearLexicons,
   identifyLanguage,
 } from '../src/index.js';
+import { recognitionTimeline } from '../examples/universal-app/src/components/recognition-timeline.js';
+import { checkHighlights } from './helpers/check-highlights.js';
 import { decoderLanguage } from '../src/recognition/decode-model.js';
 import { spellSounds } from '../src/recognition/phones-to-letters.js';
 import { getNetwork } from '../src/recognition/hmm-network.js';
@@ -88,6 +90,7 @@ for (const [lang, [unseen, reading]] of Object.entries(cases)) {
     });
     assert.equal(heard.languages[0].language, lang);
     assert.ok(heard.ipa);
+    checkHighlights(heard.text, recognitionTimeline(heard).timeline);
     assert.ok(heard.words.every((w) => w.end > w.start));
     // The medium French sample still merges two short words.
     if (lang === 'fr') {

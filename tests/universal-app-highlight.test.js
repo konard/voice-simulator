@@ -4,7 +4,7 @@
  */
 
 import { describe, it, expect } from 'test-anywhere';
-import { prepareUtterance } from '../src/index.js';
+import { LANGUAGES, prepareUtterance } from '../src/index.js';
 import {
   HOLD,
   highlightAt,
@@ -16,9 +16,16 @@ import {
   wordRanges,
 } from '../examples/universal-app/src/components/highlight.js';
 
+import { checkHighlights } from './helpers/check-highlights.js';
 import { fakeRoot } from './helpers/highlight-root.js';
 
 const timelineOf = (text, options) => prepareUtterance(text, options).timeline;
+
+it('paints every syllable of the app samples at onset, midpoint and end', () => {
+  for (const [lang, { sample }] of Object.entries(LANGUAGES)) {
+    checkHighlights(sample, timelineOf(sample, { lang }));
+  }
+});
 
 describe('textPieces', () => {
   it('splits the text into syllables and keeps punctuation untagged', () => {
