@@ -16,7 +16,9 @@ the React panels and a Links Notation navigation document rendered by
 The app installs the library via npm and uses its React adapter.
 
 In **Portrait**, start with a front-facing photograph or a self-contained
-3D model. [Portrait and airway controls](../../docs/PORTRAIT.md) describes
+3D model. **Fit an airway scan** accepts a local binary STL or the
+included MRI example. Review the area plot and apply the four proposed
+settings to the moving tract. [Portrait and airway controls](../../docs/PORTRAIT.md) describes
 marker correction, HTTPS downloads and the CPU preview. Search the **Head**
 editor for any parameter, including advanced fields such as
 [oral moisture](../../docs/SURFACE-LOSSES.md). Leave the edited-head

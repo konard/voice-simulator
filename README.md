@@ -2,7 +2,7 @@
 
 A physical 3D voice simulator. There are no recordings and no samples: text is transcribed to IPA, turned into a smooth articulation plan, and every sound is a pressure wave travelling through the 3D shape of a parametric low-poly head (vocal tract, nasal cavity, lips and the air in front of the mouth).
 
-![Voice simulator web UI while speaking](docs/screenshots/web-app-speaking.png)
+![Voice simulator workspace](docs/screenshots/issue-83/desk.png)
 
 ## Features
 
@@ -322,7 +322,9 @@ and child voices, WebGPU) in
 
 The project aims to use one physical model for synthesis (text → IPA → audio), recognition (audio → IPA → language → text), and voice copying. It stays in the public domain and uses no neural networks. [Vision](docs/VISION.md)
 
-The example app supports local recognition and initial voice fitting from microphone input and audio files. The voice session’s convergence criteria remain open. [Voice session validation](docs/reports/issue-78-validation.md)
+In the [configurable app](examples/universal-app/README.md), fit an editable head from a [portrait or neutral airway scan](docs/PORTRAIT.md), adjust [surface losses](docs/SURFACE-LOSSES.md), then refine the voice from a recording or the last synthesized utterance. These are estimates. The [voice session’s convergence criteria](docs/reports/issue-78-validation.md) remain open.
+
+For Spanish, French, Portuguese, Indonesian, Arabic, Urdu and Bengali, select a [compact language pack](docs/language-packs.md) explicitly. Each offers pronunciation rules and a small recognition dictionary. The four-language evaluation below predates these additions.
 
 The plan is [docs/ROADMAP.md](docs/ROADMAP.md): GitHub issues marked as bugs and features, grouped in six milestones, with the blockers between them. The analysis, the survey of similar projects and the research behind the plan are in [docs/case-studies/issue-11](docs/case-studies/issue-11/README.md).
 
@@ -536,7 +538,7 @@ npx voice-simulator say "Hello" --tier high --box 30x44x30 -o box.wav  # simulat
 npx voice-simulator say "Hello" --source folds -o folds.wav  # vocal-fold source
 npx voice-simulator say "Hello" --source folds --interaction -o coupled.wav
 npx voice-simulator convert hello.flac -o hello.aiff --sample-rate 16000
-npx voice-simulator match recording.wav --transcript "What it says" --json
+npx voice-simulator match recording.wav --voice bass.json --tier wideband --transcript "What it says" --json
 npx voice-simulator compare recording.wav hello.wav --json   # distances from a reference
 npx voice-simulator mesh --lod 3 -o head.obj
 npx voice-simulator benchmark
@@ -664,9 +666,11 @@ listener.update(firstChunk, sampleRate).update(nextChunk, sampleRate);
 const estimate = listener.result(); // statistics only
 ```
 
-The result contains `head`, `parameters`, `preset`, `features`, `rendered`, `distance`, `renders`, `voicedDuration` and JSON `state`. Each parameter has `value`, `sd`, `frames` and `source` (`statistics`, `refined` or `default`). The SD is a rough indicator, **not a confidence interval**. Unheard head shape parameters keep defaults. `refine: false` uses statistics without rendering; `parts` selects `tract`, `pitch`, `source` and/or `rate`.
+Set `initialHead` to keep edited proportions outside the fit and `renderTier` to select the solver and resolution of candidate renders. The CLI equivalents are `--head` or `--voice` for the starting head and `--tier` for rendering.
 
-Refinement uses a bounded deterministic simplex with waveguide renders and adds aligned mel-cepstral distortion when text is supplied. For 8000 Hz input without a transcript, it preserves the measured tract length and baseline pitch, renders at the telephone tier, and defaults to 8 renders. Other fits render at 16000 Hz and default to 40 renders. Set `maxRenders` to choose the budget and `seed` to override the default of 1. `onStep` runs after every render. `fitVoiceSteps` yields stage A and each improvement, then returns the result. No-refinement results have `rendered: null`, `distance: Infinity`.
+The result contains `head`, `parameters`, `preset`, `features`, `rendered`, `distance`, `renders`, `voicedDuration` and JSON `state`. Each parameter has `value`, `sd`, `frames` and `source` (`statistics`, `refined`, `initial` or `default`). The SD is a rough indicator, **not a confidence interval**. Unheard head shape parameters keep their starting values. `refine: false` uses statistics without rendering; `parts` selects `tract`, `pitch`, `source` and/or `rate`.
+
+By default, refinement uses a bounded deterministic simplex with waveguide renders and adds aligned mel-cepstral distortion when text is supplied. For 8000 Hz input without a transcript, it preserves the measured tract length and baseline pitch, renders at the telephone tier, and defaults to 8 renders. Other fits render at 16000 Hz and default to 40 renders. Set `maxRenders` to choose the budget and `seed` to override the default of 1. `onStep` runs after every render. `fitVoiceSteps` yields stage A and each improvement, then returns the result. No-refinement results have `rendered: null`, `distance: Infinity`.
 
 Stage A reads the source and rate through tables measured once on the default head (`src/analysis/voice-fit-calibration.js`, reproducible with `experiments/issue-63/*-calibrate.mjs`). Breathiness comes from the median inverse-filter CPP at the measured pitch, tenseness from the median rd at the measured pitch and breathiness, and, with a transcript, speech rate, pitch range and pitch from the speaking time, f0 range and median f0 that the planner gives the text. Without a transcript the words are unknown, so the rate is the `findLandmarks` syllable rate and the tract the formant-spacing reading, each relative to the default head's median over twelve texts (`TEXT_SYLLABLE_RATIO`, `TEXT_TRACT`; the tract sd includes the 2.9 % spread between texts), and the objective, which renders `MATCH_TEXT`, weighs the formant terms at 0.1. With a transcript, refinement first renders the stage A head once and scales the tract by the ratio of the recording's and the render's formant reading, compares speaking times in place of syllable rates, and leaves the speech rate of stage A out of the search: the aligned distortion does not see timing. The fitted `preset` stays the one of the stage A head while the tract stays within 1 cm of that preset's range, as `matchVoice` kept its first person.
 

@@ -292,7 +292,7 @@ committed recognition text is kept as new hypotheses arrive.
 
 The [public evaluation](reports/state-of-the-art.md) records the measured goals, the blind listening studies and their prerequisites, and the linked gaps. The [study guide](reports/listening/README.md) explains how to prepare trials and contribute anonymous answers.
 
-Multi-pass voice copy with continuous recognition, copy synthesis of real recordings, lowest-settings certification and the final evaluation.
+The report freezes one revision of the four-language engine. The [portrait and scan tools](PORTRAIT.md), [material model](SURFACE-LOSSES.md), [additional language packs](language-packs.md) and configurable reverse fit are separate experiments on the pull request branch. Their development checks cannot replace measurement on recordings or a blind study.
 
 The [app's live copy panel](../examples/universal-app/README.md) runs fitting
 and recognition in a worker and shows the pass, timed syllables and parameter
