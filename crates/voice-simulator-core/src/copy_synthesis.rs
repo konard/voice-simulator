@@ -59,8 +59,9 @@ pub fn sustain_gap(
     let last = (ceil(end * frame_rate) as usize)
         .min(gain.len())
         .min(channel.len());
-    let mut first = ceil(start * frame_rate) as usize;
-    for i in first..=last {
+    let begin = ceil(start * frame_rate) as usize;
+    let mut first = begin;
+    for i in begin..=last {
         if i < last && gain[i] > 0.5 {
             continue;
         }
