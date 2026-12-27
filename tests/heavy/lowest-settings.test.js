@@ -146,7 +146,11 @@ async function measure(row, engine, core) {
   if (capped.result) {
     return {
       ...capped.result,
-      capped: { heapLimitMb: HEAP_LIMIT_MB, semiSpaceMb: SEMI_SPACE_MB },
+      capped: {
+        heapLimitMb: HEAP_LIMIT_MB,
+        semiSpaceMb: SEMI_SPACE_MB,
+        nodeFlags: ROW_HEAP_FLAGS,
+      },
     };
   }
   const crash = OUT_OF_MEMORY.test(capped.stderr)

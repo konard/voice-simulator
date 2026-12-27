@@ -24,6 +24,8 @@ export const SEMI_SPACE_MB = 2;
 export const ROW_HEAP_FLAGS = [
   `--max-old-space-size=${HEAP_LIMIT_MB}`,
   `--max-semi-space-size=${SEMI_SPACE_MB}`,
+  // Collect unused decoder allocations sooner on machines with ample RAM.
+  '--optimize-for-size',
 ];
 
 /** Metrics that must reach their limit. */
