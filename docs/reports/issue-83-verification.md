@@ -55,9 +55,9 @@ unverified zero-error result alongside a valid matrix.
 ### Editing, languages and deployment
 
 - [Portrait and airway guide](../PORTRAIT.md) covers eight automatic landmarks, correction, texture mapping, four estimated face dimensions, scan import, the CC0 Dresden example and rigged models from a local file or HTTPS. The MRI test extracts 61 sections and checks that the fitted dimensions change fixed-seed samples. Surface assets stay separate from the acoustic mesh. The scan fit approximates four dimensions. Individual scanned triangles do not move with articulation. The tests cannot establish photographic likeness or visual superiority over the requested reference.
-- [Compact packs](../language-packs.md) add Spanish, French, Portuguese, Indonesian, Arabic, Urdu and Bengali to English, Russian, Hindi and Mandarin. This treats the request as common languages by total speakers with the original four retained. Select a language for audio input. Automatic selection defaults to the original four. On synthetic development controls, 14 of 22 phrases matched at each tested tier. Compact lexicons and synthesized speech cannot establish open-vocabulary recognition on human speech.
-- [The app](../../examples/universal-app/README.md) uses `@link-foundation/ui` directly. Its navigation order, density and placement are editable. One app is deployed. The historical app is available through Git history. Live processing uses the device and load controls. A fixed tier, cancellable worker and progress indicator allow longer voice searches. The CPU preview has resolution and material limits. Device coverage is incomplete.
-- Chromium checks covered the [desktop](../screenshots/issue-83/desk.png), [tablet](../screenshots/issue-83/tablet.png) and [mobile](../screenshots/issue-83/mobile.png) layouts, [matching](../screenshots/issue-83/fit.png), [portrait editing](../screenshots/issue-83/portrait.png) and [scan](../screenshots/issue-83/scan.png). At 320 CSS pixels the live meters exceeded the page [before](../screenshots/issue-83/before.png) and fit [after](../screenshots/issue-83/after.png). The [browser test](../../scripts/check-app-copy.mjs) asserts both the meter and document width.
+- [Compact packs](../language-packs.md) add Spanish, French, Portuguese, Indonesian, Arabic, Urdu and Bengali to English, Russian, Hindi and Mandarin. This treats the request as common languages by total speakers with the original four retained. Select a language for audio input. Automatic selection defaults to the original four. After the [French agreement change](../language-packs.md#spelling-from-context), 16 of 22 synthetic control phrases matched at medium and 15 at telephone with one candidate language. Compact lexicons and synthesized speech cannot establish open-vocabulary recognition on human speech.
+- [The app](../../examples/universal-app/README.md) uses the React adapter from `@link-foundation/ui` 1.0.0. Its navigation order, density and placement are editable. One app is deployed. The historical app is available through Git history. Live processing uses the device and load controls. A fixed tier, cancellable worker and progress indicator allow longer voice searches. The CPU preview has resolution and material limits. Device coverage is incomplete.
+- Chromium checks covered the [desktop](../screenshots/issue-83/desk.png), [tablet](../screenshots/issue-83/tablet.png) and [mobile](../screenshots/issue-83/mobile.png) layouts, [matching](../screenshots/issue-83/fit.png), [portrait editing](../screenshots/issue-83/portrait.png) and [scan](../screenshots/issue-83/scan.png). At 320 CSS pixels the live meters exceeded the page [before](../screenshots/issue-83/before.png) and fit [after](../screenshots/issue-83/after.png). The [browser test](../../scripts/check-app-copy.mjs) asserts both the meter and document width. It also navigates to all seven panels, moves Portrait to the front, enables compact controls and the right-hand viewer, checks the saved layout at three widths after reload and restores the defaults.
 
 These observations cover the linked functions and datasets. They leave the requested universal hardware coverage, accuracy across speakers and languages, historical quality targets and perceptual comparisons unverified.
 
@@ -80,6 +80,17 @@ four-phone, 0.4 s example. The final letter now follows the second IPA
 syllable. See the Chromium component [before](../screenshots/issue-83/hindi-before.png)
 and [after](../screenshots/issue-83/hindi-after.png) and the retained and
 deleted schwa regression in [timeline.test.js](../../tests/timeline.test.js).
+
+In “Hello, world.” the highlighted syllable switches at 177.7 ms.
+The text color changed immediately, but the old and new backgrounds
+faded for another 80 ms. These Chromium views use the same timeline at
+180 ms, with any transitions paused 15 ms into the change. Compare
+light mode [before](../screenshots/issue-83/highlight-before-light.png)
+and [after](../screenshots/issue-83/highlight-after-light.png), and
+dark mode [before](../screenshots/issue-83/highlight-before-dark.png)
+and [after](../screenshots/issue-83/highlight-after-dark.png).
+The Chromium check in `scripts/check-app-copy.mjs` compares the first
+and settled colors when the highlight turns on and off.
 
 ### Automatic engine and startup benchmark (#206–208)
 
@@ -157,6 +168,22 @@ slowdown. With the [071312b4 build](https://github.com/konard/voice-simulator/ac
 the longest task was 54 ms, below the 100 ms gate. The voice stabilized at
 6.40 s at normal speed and 6.83 s at sixfold slowdown, with zero network
 requests during each live fit. These tests use synthetic microphone input.
+
+A later [web build](https://github.com/konard/voice-simulator/actions/runs/52167893198)
+at `4113f19d` still blocked for 164 ms at sixfold slowdown. Set
+`COPY_DIAGNOSTICS=1 COPY_PROFILE=reports/mesh` when running the Chromium
+check to inspect the tasks and CPU profiles. In the profiled run the
+127 ms timer callback searched all latitude rings of the head in one
+step. Yielding between rings let the scheduler pause the search without
+showing unfinished surfaces. With the
+[64eb9f42 web build](https://github.com/konard/voice-simulator/actions/runs/52168471803)
+the longest task at sixfold slowdown was 56 ms. Stability took 6.40 s
+at normal speed and 6.54 s at sixfold slowdown, with zero live requests.
+The [before](../screenshots/issue-83/mesh-before.png) and
+[after](../screenshots/issue-83/mesh-after.png) screenshots show the
+live panels at normal speed. The timings come from the observer in the
+test. Run `node --test tests/geometry.test.js` to compare the incremental
+and synchronous geometry at all four detail levels.
 
 The [8 kHz run](https://github.com/konard/voice-simulator/actions/runs/52130700287)
 found first stability in all six engine and preset combinations at
@@ -303,6 +330,15 @@ worsened on four, including en-02 (237.8 to 418.9 ms), ru-04 (131.3
 to 377.9 ms) and hi-05 (203.8 to 431.2 ms). This timing metric uses a
 second recognizer pass on the rendered audio. It differs from the DTW
 alignment error.
+
+The [timing comparison](https://github.com/konard/voice-simulator/actions/runs/52166538302)
+at `f7a79e0c` repeated the same 24 recordings and thresholds. Comparing
+syllable starts before accepting lower aspiration restored en-02 to
+237.8 ms. The mean fell from 218.3 to 189.3 ms. Pitch error rose from
+3.8262 to 3.8514 semitones. Agreement reached 45.86% with 340 edits on
+628 phones. Both engines still missed all three targets. Run
+`node experiments/issue-83-copy-errors.mjs en-02` to see the two
+options and the chosen source.
 
 To inspect the stages, use a local copy of the golden set and run
 
