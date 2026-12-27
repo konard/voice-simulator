@@ -15,6 +15,7 @@ on:
           - recognition
           - roundtrip
           - copy
+          - voice-evaluation
           - performance
           - recognition-performance
           - gpu
@@ -179,12 +180,16 @@ jobs:
         run: deno run -A scripts/gpu-adapter.mjs
 
       - name: Check out public evaluation tools
-        if: inputs.evaluation
+        if: inputs.evaluation || inputs.suite == 'voice-evaluation'
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           path: .evaluation-tools
           persist-credentials: false
+
+      - name: Fit on one utterance and score the other recordings by each speaker
+        if: inputs.suite == 'voice-evaluation' || (inputs.evaluation && inputs.suite == 'all')
+        run: node .evaluation-tools/experiments/issue-83-evaluation.mjs --mode speakers
 
       - name: Compare objective quality with the starting baseline
         if: inputs.evaluation && (inputs.suite == 'quality' || inputs.suite == 'all')
@@ -207,7 +212,7 @@ jobs:
           taskset -c "$core" node .evaluation-tools/experiments/issue-83-evaluation.mjs --mode recognition-8khz
 
       - name: Run heavy checks
-        if: inputs.suite != 'recognition-performance' && inputs.suite != 'recognition-memory-trace' && (inputs.suite != 'lowest' || inputs.lowest-row == '') && !(inputs.evaluation && (inputs.suite == 'quality' || inputs.suite == 'recognition'))
+        if: inputs.suite != 'voice-evaluation' && inputs.suite != 'recognition-performance' && inputs.suite != 'recognition-memory-trace' && (inputs.suite != 'lowest' || inputs.lowest-row == '') && !(inputs.evaluation && (inputs.suite == 'quality' || inputs.suite == 'recognition'))
         shell: bash
         env:
           SUITE: ${{ inputs.suite }}

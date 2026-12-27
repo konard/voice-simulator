@@ -41,6 +41,7 @@ mkdirSync(out, { recursive: true });
 
 const modes = [
   'quality',
+  'speakers',
   'speed-start',
   'speed-finish',
   'recognition-golden',
@@ -135,6 +136,18 @@ if (values.mode === 'speed-start') {
     ...raw,
     cpu,
     command: `${script} --mode quality --tiers ${tiers} (node scripts/quality-report.mjs ${args.slice(0, -1).join(' ')} reports/heavy)`,
+  });
+} else if (values.mode === 'speakers') {
+  const { measureSpeakers } = await import('./issue-83-speakers.mjs');
+  const api = await fromMain('src/index.js');
+  const { sampleState } = await fromMain('src/articulation/tract-shape.js');
+  const { loadGolden } = await fromMain('tests/helpers/golden.js');
+  write('speakers', {
+    commit,
+    cpu,
+    seed: 1,
+    command: `${script} --mode speakers`,
+    ...measureSpeakers(api, sampleState, loadGolden()),
   });
 } else if (values.mode === 'recognition-golden') {
   const { measureGolden } = await import('./issue-83-recognition.mjs');
