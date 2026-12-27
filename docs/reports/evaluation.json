@@ -8,7 +8,7 @@
     "performance": 46172404155,
     "copy": 46172406787,
     "8 kHz recognition": 46174363200,
-    "detailed quality": 46174359171,
+    "detailed quality": 52128002659,
     "same-runner speed": 46173728547
   },
   "workflowTiming": {
@@ -21,9 +21,9 @@
       "exitCode": 1
     },
     "pullRequest": {
-      "commit": "0004136c89b0dcd3f718e15972b0a9713614c3bb",
-      "run": 46182415299,
-      "seconds": 558,
+      "commit": "fb4c145817fe08b8a6e86a7f173cd11ae7b28304",
+      "run": 52130438450,
+      "seconds": 456,
       "conclusion": "success"
     }
   },
