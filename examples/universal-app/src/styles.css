@@ -714,7 +714,7 @@ h2 {
 .copy-indicators progress,
 .copy-indicators meter {
   width: 100%;
-  min-width: 10rem;
+  min-width: 0;
   accent-color: var(--accent);
 }
 

@@ -96,6 +96,17 @@ async function checkRate(browser, url, rate, screenshot) {
       console.error(`Chromium: ${error.message}`)
     );
     await page.goto(`${url}?seed=copy-preview`, { waitUntil: 'networkidle' });
+    const desktop = page.viewportSize();
+    await page.setViewportSize({ width: 320, height: 720 });
+    const meterFits = await page
+      .locator('#copy-stability')
+      .evaluate(
+        (meter) =>
+          meter.offsetWidth <= meter.parentElement.clientWidth &&
+          document.documentElement.scrollWidth <= window.innerWidth
+      );
+    assert.ok(meterFits, 'Live copy indicators must fit a 320 px screen');
+    await page.setViewportSize(desktop);
     const panel = page.locator('section[aria-labelledby="copy-title"]');
     const start = panel.getByRole('button', { name: t.copyStart });
     const live = panel.getByRole('status');
