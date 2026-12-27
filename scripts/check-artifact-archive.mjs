@@ -16,13 +16,75 @@ import {
 } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, win32 } from 'node:path';
+import {
+  artifactSearch,
+  splitPattern,
+} from '../.github/actions/artifact-transport/search.mjs';
+import { collectArtifactFiles } from './artifact-files.mjs';
 import { URL } from 'node:url';
 import {
   downloadArtifactArchive,
   entryTarget,
   extractArchive,
 } from '../.github/actions/artifact-transport/extract.mjs';
+
+async function checkSearch(base) {
+  const cwd = join(base, 'build[1]');
+  const out = join(cwd, 'out');
+  const nested = join(out, 'nested');
+  const apk = join(nested, 'app.apk');
+  const alias = join(out, 'alias');
+  const bundle = join(out, 'app.aab');
+  const link = join(out, 'linked.aab');
+  await mkdir(nested, { recursive: true });
+  await mkdir(join(out, '.private'));
+  for (const name of [
+    apk,
+    bundle,
+    join(out, '.private', 'hidden.apk'),
+    join(out, '.secret'),
+  ]) {
+    await writeFile(name, 'payload');
+  }
+  await symlink(nested, alias, 'junction');
+  await symlink(out, join(nested, 'cycle'), 'junction');
+  await symlink(bundle, link, 'file');
+  await symlink(join(out, 'missing'), join(out, 'broken'), 'file');
+  const find = (input) =>
+    collectArtifactFiles(artifactSearch(input, cwd), input);
+  const files = [bundle, link, apk].sort();
+  assert.deepEqual(
+    await find('# android\r\nout/**/*.apk\r\nout/**/*.aab\n!out/alias'),
+    { root: out, files }
+  );
+  assert.deepEqual(await find('out/'), {
+    root: out,
+    files: [...files, join(alias, 'app.apk')].sort(),
+  });
+  assert.deepEqual(await find('out\n!out/*\n!!out/nested/app.apk'), {
+    root: out,
+    files: [apk],
+  });
+  assert.deepEqual(await find('./out/nested/app.apk\nout/app.aab'), {
+    root: out,
+    files: [bundle, apk],
+  });
+  assert.deepEqual(await find(join(base, 'build*/out/app.aab')), {
+    root: base,
+    files: [bundle],
+  });
+  await assert.rejects(find('out\n!out'), /missing or empty/);
+  assert.throws(() => artifactSearch('out/../x', cwd), /Invalid relative/);
+  assert.deepEqual(
+    splitPattern('C:\\work/out\\**\\*.apk', 'D:\\workspace', win32),
+    { root: 'C:\\work\\out', pattern: '**/*.apk', directory: false }
+  );
+  assert.deepEqual(
+    splitPattern('\\\\server\\share\\out\\*.zip', 'D:\\workspace', win32),
+    { root: '\\\\server\\share\\out', pattern: '*.zip', directory: false }
+  );
+}
 
 const require = createRequire(
   new URL('../.github/actions/artifact-transport/package.json', import.meta.url)
@@ -37,6 +99,7 @@ const archiver = sdkRequire('archiver');
 const { file } = require('archiver-utils');
 const root = await mkdtemp(join(tmpdir(), 'artifact-sdk-smoke-'));
 try {
+  await checkSearch(root);
   const source = join(root, 'source');
   const destination = join(root, 'destination');
   await mkdir(join(source, 'nested'), { recursive: true });

@@ -6,8 +6,8 @@
   "dependencies": {
     "@actions/artifact": "6.3.1",
     "@actions/core": "3.0.1",
-    "@actions/glob": "0.7.0",
-    "@zip.js/zip.js": "2.24.0"
+    "@zip.js/zip.js": "2.24.0",
+    "glob": "14.0.9"
   },
   "overrides": {
     "archiver-utils": {
