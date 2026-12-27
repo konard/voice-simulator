@@ -306,6 +306,18 @@ describe('voice session reductions', () => {
     expect(rejected).toEqual({ candidate: voice, distance: 1 });
   });
 
+  it('backs off a timing-only correction when the full change overshoots', () => {
+    const objective = ({ head: h }) =>
+      Math.abs(h.pitch - head.pitch) + (h.speechRate - 0.993) ** 2;
+    const chosen = consume(
+      refineFromPhones(voice, tokens, objective, objective(voice))
+    );
+    expect(chosen.candidate.head.speechRate).toBe(
+      (head.speechRate + 0.985) / 2
+    );
+    expect(chosen.distance < objective(voice)).toBe(true);
+  });
+
   it('requires ten confident phones and three distinct vowels', () => {
     const { segments } = reading.decoded;
     expect(usableReading({ segments })).toBe(true);

@@ -353,8 +353,13 @@ export function* refineFromPhones(voice, tokens, objective, limit) {
   if (speechRate === voice.head.speechRate || joint.candidate === target) {
     return joint;
   }
-  yield;
   const candidate = { ...voice, head: { ...voice.head, speechRate } };
-  const distance = objective(candidate);
-  return distance < joint.distance ? { candidate, distance } : joint;
+  const timed = yield* controlledRefit(
+    voice,
+    tokens,
+    objective,
+    joint.distance,
+    candidate
+  );
+  return timed.distance < joint.distance ? timed : joint;
 }
