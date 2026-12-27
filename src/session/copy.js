@@ -11,14 +11,13 @@ import {
 } from '../recognition/recognizer.js';
 import { loadVoice, saveVoice } from '../voice-file.js';
 import { applyPitch, matchLoudness } from './copy-prosody.js';
-import { refineCopy } from './copy-refinement.js';
+import { refineCopy, selectRefinement } from './copy-refinement.js';
 import { recoverCopySimulation } from './copy-simulation.js';
 import {
   planRecording,
   renderScore,
   scoreRenderSettings,
   toScore,
-  REFINED_CHANNELS,
 } from './score.js';
 import { chooseSource } from './copy-source.js';
 import { copyVoice } from './voice-session.js';
@@ -56,7 +55,7 @@ export function measureCopyMetrics(
   output,
   score,
   options,
-  { warnings, plan }
+  { warnings, plan, measured }
 ) {
   let timing = null;
   const diagnostics = [...warnings];
@@ -88,7 +87,7 @@ export function measureCopyMetrics(
     });
   }
   return {
-    ...compareRecordings({ samples, sampleRate }, output),
+    ...(measured ?? compareRecordings({ samples, sampleRate }, output)),
     timingError: timing,
     warnings: diagnostics,
   };
@@ -172,20 +171,25 @@ export function copyRecording(samples, sampleRate, options = {}) {
   const impose = { ...DEFAULT_IMPOSE, ...options.impose };
   const analyzed = analyze(samples, sampleRate, options, impose);
   options.profile?.('Analyze');
-  const score = makeScore(analyzed, samples, sampleRate, options, impose, seed);
+  let score = makeScore(analyzed, samples, sampleRate, options, impose, seed);
+  let output;
+  let measured;
   if (refine && refineBudget) {
     const refined = refineCopy(score, samples, sampleRate, {
       seed,
       budget: refineBudget,
     });
-    score.articulation = Object.fromEntries(
-      REFINED_CHANNELS.map((key) => [
-        key,
-        { rate: refined.frameRate, values: Array.from(refined.channels[key]) },
-      ])
-    );
+    const best = selectRefinement(score, refined, (trial) => {
+      const audio = renderScore(trial, options);
+      const metrics = compareRecordings({ samples, sampleRate }, audio);
+      return { score: trial, output: audio, metrics };
+    });
+    score = best.score;
+    output = best.output;
+    measured = best.metrics;
+  } else {
+    output = renderScore(score, options);
   }
-  const output = renderScore(score, options);
   options.profile?.('Replay');
   const { voice, recognition } = analyzed;
   const metrics = measureCopyMetrics(
@@ -194,7 +198,7 @@ export function copyRecording(samples, sampleRate, options = {}) {
     output,
     score,
     options,
-    analyzed
+    { ...analyzed, measured }
   );
   return { ...output, score, voice, recognition, metrics };
 }

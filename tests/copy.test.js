@@ -15,7 +15,8 @@ import {
   rmsTrack,
 } from '../src/session/copy-prosody.js';
 import { chooseSource, modalSource } from '../src/session/copy-source.js';
-import { planRecording } from '../src/session/score.js';
+import { selectRefinement } from '../src/session/copy-refinement.js';
+import { planRecording, scorePlan } from '../src/session/score.js';
 import { groupPhones, warpPlan } from '../src/session/warp.js';
 import {
   copyRecording,
@@ -452,4 +453,29 @@ describe('copy synthesis', () => {
       rmSync(directory, { recursive: true, force: true });
     }
   });
+});
+
+it('backs off a draft that worsens the final aligned spectral distance', () => {
+  const voice = saveVoice(presetHeadConfig('male'));
+  const plan = planRecording('aː', 'en', voice, []);
+  const score = toScore(
+    plan,
+    { languages: [{ language: 'en' }], words: [], modes: [] },
+    voice
+  );
+  const refined = scorePlan(score);
+  const start = refined.channels.height[0];
+  refined.channels.height[0] = start < 0.5 ? 1 : 0;
+  const halfway = (start + refined.channels.height[0]) / 2;
+  function evaluate(target) {
+    return (trial) => {
+      const height = trial.articulation?.height.values[0] ?? start;
+      return { score: trial, metrics: { lsd: Math.abs(height - target) } };
+    };
+  }
+  assert.equal(selectRefinement(score, refined, evaluate(start)).score, score);
+  const best = selectRefinement(score, refined, evaluate(halfway));
+  assert.equal(best.score.articulation.height.values[0], halfway);
+  assert.equal(best.metrics.lsd, 0);
+  assert.equal(score.articulation, undefined);
 });

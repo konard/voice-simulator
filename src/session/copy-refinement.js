@@ -209,3 +209,29 @@ export function refineCopy(score, samples, sampleRate, { seed, budget }) {
   }
   return plan;
 }
+
+// The fast local search uses unaligned waveguide spectra. Validate its
+// proposal on the full recording with the selected solver and DTW metric.
+// Back off a large change when it overshoots on that solver.
+export function selectRefinement(score, refined, evaluate) {
+  const original = evaluate(score);
+  const base = scorePlan(score);
+  for (const weight of [1, 0.5, 0.25]) {
+    const articulation = Object.fromEntries(
+      REFINED_CHANNELS.map((key) => [
+        key,
+        {
+          rate: refined.frameRate,
+          values: Array.from(refined.channels[key], (value, i) =>
+            blendControl(base.channels[key][i], value, weight)
+          ),
+        },
+      ])
+    );
+    const candidate = evaluate({ ...score, articulation });
+    if (candidate.metrics.lsd < original.metrics.lsd) {
+      return candidate;
+    }
+  }
+  return original;
+}
