@@ -182,7 +182,11 @@ export class CharacterViewer {
     const size = box.getSize(new Vector3());
     const tall = size.y > size.x * 2.2;
     const centre = box.getCenter(new Vector3());
-    const height = tall ? size.y * 0.16 : size.y;
+    const bust = root.userData.bust;
+    const height = tall ? size.y * 0.16 : bust ? size.y * 0.84 : size.y;
+    if (bust) {
+      centre.y = box.max.y - height * 0.49;
+    }
     if (tall) {
       centre.y = box.max.y - height * 0.55;
     }
@@ -192,9 +196,9 @@ export class CharacterViewer {
     this.camera.far = distance * 100;
     this.camera.updateProjectionMatrix();
     this.camera.position.set(
-      centre.x + distance * 0.35,
+      centre.x + distance * (bust ? 0.16 : 0.35),
       centre.y + distance * 0.05,
-      centre.z + distance * 0.94
+      centre.z + distance * (bust ? 0.985 : 0.94)
     );
     this.controls.target.copy(centre);
     this.controls.update();
