@@ -70,7 +70,24 @@ function observeTasks(diagnostics) {
   }
   globalThis.copyTaskWindow = {
     start: () => globalThis.performance.now(),
-    frames: (from) => frames.filter(({ startTime }) => startTime >= from),
+    frames: (from) =>
+      frames
+        .filter(({ startTime }) => startTime >= from)
+        .sort((a, b) => b.duration - a.duration)
+        .slice(0, 8)
+        .map(({ startTime, duration, scripts }) => ({
+          after: Math.round(startTime - from),
+          duration,
+          scripts: scripts
+            .filter((script) => script.duration >= 10)
+            .map((script) => ({
+              name: script.sourceFunctionName,
+              source: script.sourceURL.split('/').pop().slice(-64),
+              position: script.sourceCharPosition,
+              invoker: script.invoker,
+              duration: script.duration,
+            })),
+        })),
     longest(from, to) {
       return Math.max(
         0,
@@ -158,7 +175,7 @@ async function checkRate(browser, url, rate, screenshot) {
       console.log(`  ${request}`);
     }
     if (diagnostics) {
-      console.log(
+      console.dir(
         await page.evaluate(
           (from) => ({
             frames: globalThis.copyTaskWindow.frames(from),
@@ -167,7 +184,8 @@ async function checkRate(browser, url, rate, screenshot) {
               .getAttribute('value'),
           }),
           from
-        )
+        ),
+        { depth: null }
       );
     }
     if (screenshot && rate === 1) {

@@ -151,6 +151,7 @@ jobs:
           COPY_NATIVE_PROBE="$PWD/target/debug/examples/copy_controls" node --test tests/copy-rust-parity.test.js
 
       - name: Restore the speech dataset cache
+        if: inputs.suite == 'all' || startsWith(inputs.suite, 'recognition') || inputs.suite == 'lexicon' || (inputs.suite == 'lowest' && (inputs.lowest-row == '' || inputs.lowest-row == 'recognition'))
         uses: actions/cache@v6
         with:
           path: .datasets
