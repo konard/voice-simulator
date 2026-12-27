@@ -1,4 +1,4 @@
-import { createElement as h, useEffect, useRef, useState } from 'react';
+import { createElement as h, memo, useEffect, useRef, useState } from 'react';
 import { UiView } from '@link-foundation/ui/react';
 import {
   DEFAULT_LAYOUT,
@@ -95,14 +95,27 @@ function showPanel(id) {
   panel.scrollIntoView({ block: 'start' });
 }
 
+// Reparse the navigation only when the layout or language changes. Audio
+// meters update the rest of the workspace several times per second.
+const Navigation = memo(({ layout, labels, edit }) => {
+  const actions = Object.fromEntries(
+    layout.order.map((id) => [id, () => showPanel(id)])
+  );
+  return h(
+    'nav',
+    { 'aria-label': labels.navigation, className: 'workspace-nav' },
+    h(UiView, {
+      source: navigationSource(layout, labels),
+      actions: { ...actions, settings: () => edit(true) },
+    })
+  );
+});
+
 /** Keep the viewer and all seven panels mounted during navigation and reordering. */
 export function Workspace({ panels, stage, locale }) {
   const [layout, setLayout] = useState(initialLayout);
   const [editing, edit] = useState(false);
   const labels = WORKSPACE_LABELS[locale];
-  const actions = Object.fromEntries(
-    layout.order.map((id) => [id, () => showPanel(id)])
-  );
   const update = (next) => {
     setLayout(next);
     try {
@@ -114,14 +127,7 @@ export function Workspace({ panels, stage, locale }) {
   return h(
     'div',
     { className: `studio${layout.compact ? ' compact' : ''}` },
-    h(
-      'nav',
-      { 'aria-label': labels.navigation, className: 'workspace-nav' },
-      h(UiView, {
-        source: navigationSource(layout, labels),
-        actions: { ...actions, settings: () => edit(true) },
-      })
-    ),
+    h(Navigation, { layout, labels, edit }),
     editing
       ? h(Settings, { layout, labels, update, close: () => edit(false) })
       : null,

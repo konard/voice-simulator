@@ -1,6 +1,7 @@
 import {
   createElement as h,
   memo,
+  startTransition,
   useEffect,
   useMemo,
   useRef,
@@ -60,7 +61,7 @@ function useHeadPreview(voice, state, onHead) {
     const delay = Math.max(0, 250 + last.current.time - performance.now());
     const timer = globalThis.setTimeout(() => {
       last.current = { time: performance.now(), stable: state === 'stable' };
-      onHead(voice);
+      startTransition(() => onHead(voice));
     }, delay);
     return () => globalThis.clearTimeout(timer);
   }, [voice, state, onHead]);
