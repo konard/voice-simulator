@@ -7,6 +7,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
+import { HEAD_PARAMETERS } from '../src/head-config.js';
 import { encodeWav } from '../src/audio/wav.js';
 import { strings } from '../examples/universal-app/src/i18n.js';
 import { copyFixture } from '../tests/helpers/copy-app-fixture.js';
@@ -199,6 +200,15 @@ async function checkRate(browser, url, rate, screenshot) {
     if (screenshot && rate === 1) {
       await mkdir(dirname(screenshot), { recursive: true });
       await panel.screenshot({ path: screenshot, timeout: 15000 });
+    }
+    if (stable) {
+      const rows = panel.locator('.copy-parameters tbody tr');
+      assert.equal(await rows.count(), 5);
+      const toggle = panel.locator('#copy-show-all');
+      await toggle.check();
+      assert.equal(await rows.count(), HEAD_PARAMETERS.length);
+      await toggle.uncheck();
+      assert.equal(await rows.count(), 5);
     }
     return result;
   } finally {

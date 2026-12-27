@@ -108,11 +108,19 @@ function Progress({ status, t }) {
   );
 }
 
-const Parameters = memo(({ voice, uncertainty, locale, t }) => {
-  if (!voice) {
-    return null;
-  }
-  return h(
+// Match the five known-parameter error measurements. Updating every
+// advanced row at microphone cadence stalls input on slower devices.
+const fitKeys = new Set([
+  'vocalTractLength',
+  'pitch',
+  'tenseness',
+  'breathiness',
+  'speechRate',
+]);
+const summary = simulator.HEAD_PARAMETERS.filter((p) => fitKeys.has(p.key));
+
+const ParameterTable = memo(({ voice, uncertainty, locale, t, parameters }) =>
+  h(
     'table',
     { className: 'copy-parameters', 'aria-label': t.copyParameters },
     h(
@@ -129,7 +137,7 @@ const Parameters = memo(({ voice, uncertainty, locale, t }) => {
     h(
       'tbody',
       null,
-      simulator.HEAD_PARAMETERS.map((parameter) =>
+      parameters.map((parameter) =>
         h(
           'tr',
           { key: parameter.key },
@@ -145,8 +153,39 @@ const Parameters = memo(({ voice, uncertainty, locale, t }) => {
         )
       )
     )
+  )
+);
+
+function Parameters(props) {
+  const [showAll, setShowAll] = useState(false);
+  if (!props.voice) {
+    return null;
+  }
+  return h(
+    'div',
+    null,
+    h(
+      'label',
+      { className: 'toggle', htmlFor: 'copy-show-all' },
+      h('input', {
+        id: 'copy-show-all',
+        type: 'checkbox',
+        role: 'switch',
+        checked: showAll,
+        onChange: (event) => setShowAll(event.target.checked),
+      }),
+      h(
+        'span',
+        null,
+        `${props.t.voiceFile.showAll} (${simulator.HEAD_PARAMETERS.length})`
+      )
+    ),
+    h(ParameterTable, {
+      ...props,
+      parameters: showAll ? simulator.HEAD_PARAMETERS : summary,
+    })
   );
-});
+}
 
 function save(voice) {
   const file =
