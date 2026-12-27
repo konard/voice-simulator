@@ -105,3 +105,21 @@ chain. Independent measurements of pressure inside and outside a
 human tract are still needed to calibrate the coefficients. Run
 `node --test --test-concurrency=1 tests/{interaction,acoustics,radiation,losses,surface-losses}.test.js`
 for the solver and boundary tests.
+
+### Live copy and stability (#203)
+
+Reproduce in Chromium by opening the copy panel and copying a 20-second
+file. Expanding all controls on each update used to insert 143 rows.
+The compact view shows five values and retains the full editable set
+behind **Show all**. Compare [before](../screenshots/issue-83/copy-before.png)
+and [after](../screenshots/issue-83/copy-after.png). The live path also
+schedules geometry preparation in stages and avoids reshaping a hidden
+character. A new fit supersedes unfinished geometry.
+
+Run `node scripts/check-app-copy.mjs --skip-build` against the built web
+app. Chromium with the [ab6d5ade build](https://github.com/konard/voice-simulator/actions/runs/52131454293)
+reported a 174 ms main-thread task during live fitting under sixfold CPU
+slowdown. With the [071312b4 build](https://github.com/konard/voice-simulator/actions/runs/52138526391)
+the longest task was 54 ms, below the 100 ms gate. The voice stabilized at
+6.40 s at normal speed and 6.83 s at sixfold slowdown, with zero network
+requests during each live fit. These tests use synthetic microphone input.
