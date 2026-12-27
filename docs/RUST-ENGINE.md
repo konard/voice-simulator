@@ -1197,13 +1197,13 @@ worker of the app asks for one thread, so it needs none.
   `forbid` cannot be lifted for one module. `fdtd/parallel.rs` allows it
   for the thread team. Issue 82 also allows it only in the private
   `Fdtd3d::step_grid` method and its private `kernel::step_validated` helper:
-  the scalar wasm scatter loop advances pointers
-  through arrays whose lengths and endpoints are validated at construction.
+  the scalar Wasm scatter loop reads paired cell byte offsets computed
+  after validating every endpoint. The table occupies eight bytes per link
+  on wasm32. Its lifetime matches that of the solver.
   The grid stays private, exposes only a shared reference and never changes
   endpoints or array lengths. Divergence updates remain sequential even when
-  both endpoints coincide. Four links per iteration reduce loop bookkeeping;
-  remainder links keep their original order. A small native unit test compares
-  every bit for empty grids, all skipped prefixes, chunk remainders and shared
+  both endpoints coincide. A native unit test compares every bit for
+  empty grids, all skipped prefixes, varying link counts and shared
   endpoints. Native and SIMD steps retain `Grid::step`, and
   the public grid kernel remains checked. `tests/rust-crates.test.js` checks
   these exceptions, the functions' scope and a `// SAFETY:` comment per block;

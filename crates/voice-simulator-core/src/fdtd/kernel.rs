@@ -334,19 +334,29 @@ impl Grid {
     }
 }
 
-/// Scalar step for the solver's validated, private grid. Four links per
-/// iteration amortize loop bookkeeping without changing the update order.
+/// Cache byte offsets on the immutable topology of the scalar Wasm solver.
+/// Each pair shares a single stream of reads in the hot loop.
+#[cfg(any(test, all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+pub(super) fn endpoint_offsets(grid: &Grid) -> Vec<[usize; 2]> {
+    let offset = |index: &u32| (*index as usize) * size_of::<f64>();
+    grid.link_a
+        .iter()
+        .zip(&grid.link_b)
+        .map(|(a, b)| [offset(a), offset(b)])
+        .collect()
+}
+
+/// Scalar step for the solver's validated, private grid.
 ///
 /// # Safety
 /// All link arrays must have the same length, all cell arrays must have the
-/// same length, endpoints must name existing cells, and `from <= grid.links()`.
+/// same length, offsets must come from endpoint_offsets on this validated
+/// topology, and `from <= grid.links()`.
 #[cfg(any(test, all(target_arch = "wasm32", not(target_feature = "simd128"))))]
 #[allow(unsafe_code)]
 #[inline(never)]
-pub(super) unsafe fn step_validated(grid: &mut Grid, from: usize) {
+pub(super) unsafe fn step_validated(grid: &mut Grid, offsets: &[[usize; 2]], from: usize) {
     let Grid {
-        link_a,
-        link_b,
         velocity,
         damping,
         conductance,
@@ -354,51 +364,22 @@ pub(super) unsafe fn step_validated(grid: &mut Grid, from: usize) {
         divergence,
         ..
     } = grid;
-    // SAFETY: the caller guarantees matching arrays, valid endpoints and from.
-    // Pointers stay within their allocations; even shared endpoints receive
-    // sequential divergence updates in the checked kernel's exact order.
-    unsafe {
-        let mut a = link_a.as_ptr().add(from);
-        let mut b = link_b.as_ptr().add(from);
-        let mut v = velocity.as_mut_ptr().add(from);
-        let end = velocity.as_ptr().add(velocity.len());
-        let mut k = damping.as_ptr().add(from);
-        let mut c = conductance.as_ptr().add(from);
-        let p = pressure.as_ptr();
-        let d = divergence.as_mut_ptr();
-        let update = |a: *const u32, b: *const u32, v: *mut f64, k: *const f64, c: *const f64| {
-            let (i, j) = (*a as usize, *b as usize);
-            let u = *k * (*v - COURANT * (*p.add(j) - *p.add(i)));
+    let p = pressure.as_ptr();
+    let d = divergence.as_mut_ptr();
+    // SAFETY: each offset is aligned and indexes a validated cell in both
+    // arrays. Updates stay sequential even when two endpoints coincide.
+    let links = offsets[from..]
+        .iter()
+        .zip(&mut velocity[from..])
+        .zip(&damping[from..])
+        .zip(&conductance[from..]);
+    for (((&[i, j], v), &k), &c) in links {
+        unsafe {
+            let u = k * (*v - COURANT * (*p.byte_add(j) - *p.byte_add(i)));
             *v = u;
-            let value = *c * u;
-            *d.add(i) += value;
-            *d.add(j) -= value;
-        };
-        let chunk_end = end.sub((velocity.len() - from) % 4);
-        while v.cast_const() != chunk_end {
-            for offset in 0..4 {
-                update(
-                    a.add(offset),
-                    b.add(offset),
-                    v.add(offset),
-                    k.add(offset),
-                    c.add(offset),
-                );
-            }
-            a = a.add(4);
-            b = b.add(4);
-            v = v.add(4);
-            k = k.add(4);
-            c = c.add(4);
-        }
-        for offset in 0..(velocity.len() - from) % 4 {
-            update(
-                a.add(offset),
-                b.add(offset),
-                v.add(offset),
-                k.add(offset),
-                c.add(offset),
-            );
+            let value = c * u;
+            *d.byte_add(i) += value;
+            *d.byte_add(j) -= value;
         }
     }
     grid.pressure_pass();
@@ -678,18 +659,19 @@ pub(crate) mod tests {
                     assert!(reference.index());
                 }
                 let mut batched = reference.clone();
+                let offsets = endpoint_offsets(&batched);
                 for _ in 0..5 {
                     reference.step(from);
                     // SAFETY: random_grid/index validate endpoints and all
                     // arrays have their constructor lengths; from <= links.
-                    unsafe { step_validated(&mut batched, from) };
+                    unsafe { step_validated(&mut batched, &offsets, from) };
                     assert_bit_equal(&reference, &batched);
                 }
             }
         }
         let mut empty = Grid::new(0, 0);
         // SAFETY: there are no links or cells and from is zero.
-        unsafe { step_validated(&mut empty, 0) };
+        unsafe { step_validated(&mut empty, &[], 0) };
     }
 
     #[test]
