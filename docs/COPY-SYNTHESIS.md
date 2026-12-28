@@ -33,7 +33,10 @@ voice-simulator copy --from-score score.json -o replay.wav
   pronunciation. It plans the IPA, aligns a waveguide draft with the recording
   by dynamic time warping on mean-centred mel cepstral coefficients, then
   mixes 75% measured and 25% planned time. This preserves some duration even
-  when several sounds align to one frame. With `impose.durations` disabled it
+  when several sounds align to one frame. Estimated phone spans reserve
+  time for all subsequent releases. If even the shortest spans cannot
+  fit the recording, the usual duration warnings apply.
+  With `impose.durations` disabled it
   keeps planned timing. The returned text is supplied text, word and segment
   confidence is zero and there are no decoded speech modes. Use the ordinary
   recognizer to evaluate transcription or to infer modes.

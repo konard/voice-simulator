@@ -1,0 +1,88 @@
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8815527Z 386 |   return {
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8816178Z 387 |     // Bun/Jest: expect(x).toBe(y) - strict equality
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8816719Z 388 |     toBe(expected, message) {
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8817214Z 389 |       if (actual !== expected) {
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8818501Z 390 |         const defaultMessage = `Expected ${JSON.stringify(actual)} to be ${JSON.stringify(expected)}`;
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8819302Z 391 |         throw new Error(message || defaultMessage);
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8819844Z                                                        ^
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8822992Z error: Expected {"alpha":-18.383232886106967,"energyRatio":-31.89607235985268,"pitch":120.10054397583008,"pitchSpan":5.995122792032879,"voiced":1,"h1h2":3.791408061981201,"hnr":17.24395751953125,"cpp":5.423259019851685,"jitter":0.453776654033173,"rate":4.3198685550396085,"f1":null} to be {"alpha":-18.383232886106967,"energyRatio":-31.89607235985268,"pitch":120.10054397583008,"pitchSpan":5.995122792032879,"voiced":1,"h1h2":3.791408061981201,"hnr":17.24395751953125,"cpp":5.423259019851685,"jitter":0.453776654033173,"rate":4.3198685550396085,"f1":null}
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8824784Z       at toBe (/home/runner/work/voice-simulator/voice-simulator/node_modules/test-anywhere/src/index.js:391:50)
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8825561Z       at <anonymous> (/home/runner/work/voice-simulator/voice-simulator/tests/recognition-mode-integration.test.js:83:31)
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8825971Z
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8846951Z ##[error]
+Test (bun, ubuntu-24.04)	Run tests (Bun)	      at toBe (/home/runner/work/voice-simulator/voice-simulator/node_modules/test-anywhere/src/index.js:391:50)
+Test (bun, ubuntu-24.04)	Run tests (Bun)	      at <anonymous> (/home/runner/work/voice-simulator/voice-simulator/tests/recognition-mode-integration.test.js:83:31)
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8854619Z (fail) uses the prepared telephone references for the matching known voice [2057.93ms]
+bun test v1.5.0 (9749a871a)
+
+tests/recognition-mode-integration.test.js:
+386 |   return {
+387 |     // Bun/Jest: expect(x).toBe(y) - strict equality
+388 |     toBe(expected, message) {
+389 |       if (actual !== expected) {
+390 |         const defaultMessage = `Expected ${JSON.stringify(actual)} to be ${JSON.stringify(expected)}`;
+391 |         throw new Error(message || defaultMessage);
+                                                       ^
+error: Expected {"alpha":-18.383232886106967,"energyRatio":-31.89607235985268,"pitch":120.10054397583008,"pitchSpan":5.995122792032879,"voiced":1,"h1h2":3.791408061981201,"hnr":17.24395751953125,"cpp":5.423259019851685,"jitter":0.453776654033173,"rate":4.3198685550396085,"f1":null} to be {"alpha":-18.383232886106967,"energyRatio":-31.89607235985268,"pitch":120.10054397583008,"pitchSpan":5.995122792032879,"voiced":1,"h1h2":3.791408061981201,"hnr":17.24395751953125,"cpp":5.423259019851685,"jitter":0.453776654033173,"rate":4.3198685550396085,"f1":null}
+      at toBe (./node_modules/test-anywhere/src/index.js:391:50)
+      at <anonymous> (./tests/recognition-mode-integration.test.js:95:31)
+(fail) uses the prepared telephone references for the matching known voice [1479.37ms]
+
+ 0 pass
+ 24 filtered out
+ 1 fail
+Ran 1 test across 1 file. [1.59s]
+bun test v1.5.0 (9749a871a)
+
+tests/recognition-mode-integration.test.js:
+(pass) uses the prepared telephone references for the matching known voice [1348.76ms]
+
+ 1 pass
+ 24 filtered out
+ 0 fail
+Ran 1 test across 1 file. [1409.00ms]
+▶ copy synthesis
+  ✔ CLI copy writes audio and a score (1364.942459ms)
+✔ copy synthesis (1365.407334ms)
+✔ uses the prepared telephone references for the matching known voice (1724.17971ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3356.300419
+(node:18171) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ applies session JSON to speech, retaining valid entries across failed replacements (40.609167ms)
+✔ sends a local spelling through a worker session and clears it for the next one (423.041333ms)
+✔ uses --lexicon for Spanish CLI synthesis and recognition in separate loads (118.57375ms)
+▶ vslex code-point ordering
+  ✔ orders code points without confusing supplementary characters or prefixes (0.582459ms)
+✔ vslex code-point ordering (1.058958ms)
+▶ pronunciation lexicons
+  ✔ round-trips a lexicon (12.642333ms)
+  ✔ keeps all CMUdict variants (0.415375ms)
+  ✔ prefers the user lexicon (8.322334ms)
+  ✔ adds and clears user lexicons (78.069792ms)
+  ✔ finds spellings (76.833958ms)
+  ✔ reads polyphones in words (8.158333ms)
+  ✔ uses the Hindi lexicon (0.407083ms)
+  ✔ opens each shipped lexicon and lists its words (1.874ms)
+✔ pronunciation lexicons (187.319917ms)
+▶ vslex letters
+  ✔ stores the letters of a word as ASCII when asked (0.368083ms)
+✔ vslex letters (0.449542ms)
+▶ lexicon files and budgets
+  ✔ loads --lexicon files in the CLI (6.942916ms)
+  ✔ stays inside the budgets (0.288542ms)
+✔ lexicon files and budgets (7.333375ms)
+ℹ tests 15
+ℹ suites 4
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1069.578

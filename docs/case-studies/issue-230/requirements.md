@@ -3,7 +3,7 @@
 This is the starting point for the [17:16 review][review], including its
 20:33 edit on 28 December 2026 UTC. It separates what the previous draft
 showed from what the reviewer asked to see next. For subsequent results,
-see the [case study](README.md) and [evidence index][index].
+see the [follow-up experiments](paths.md), [case study](README.md) and [evidence index][index].
 
 ## Requests in order
 

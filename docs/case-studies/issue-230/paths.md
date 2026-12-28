@@ -1,0 +1,188 @@
+# How close is a recording-guided simulation?
+
+[Issue 230](https://github.com/konard/voice-simulator/issues/230) · [PR 231](https://github.com/konard/voice-simulator/pull/231) · [Requirements](requirements.md) · [Earlier experiments](README.md) · [Reproduce](../../../examples/issue-230/README.md#reconstruct-a-recording)
+
+Start with [a real “book”][a], the [pressure simulation][b] and the
+[reconstruction][c]. I hear the vowel and final release clearly in the
+reconstruction. The dry voice sounds different. The filter has enough
+information to convey the performance itself. Try the [new passage from
+text alone][newtext] before listening to the [guided version][newfit].
+
+## What the numbers measure
+
+The [review](https://github.com/konard/voice-simulator/pull/231#issuecomment-8158213132)
+asks for 95%, ideally 99%, agreement on voice alone. It specifies no
+metric. I used the earlier study's strict relative error, the Euclidean
+norm of the difference divided by the norm of the reference. Start at
+sample zero, resample both to 16 kHz, zero-pad the shorter signal and
+compare the PCM downloads without a level adjustment, trimming, delay
+search or time warp. Error below 5% or 1% meets the corresponding
+**waveform** threshold under this convention. The aligned spectral
+and pitch metrics in [the log][log] are separate diagnostics.
+
+| Take                            | Reference              | Dry simulation    | Fitted simulation | Dry error | Fitted error |
+| ------------------------------- | ---------------------- | ----------------- | ----------------- | --------: | -----------: |
+| “book” at the end               | [460 ms][a]            | [3D][b]           | [Listen][c]       |   124.54% |       0.271% |
+| “book” mid-phrase               | [380 ms][d]            | [3D][e]           | [Listen][f]       |   100.43% |       0.213% |
+| “The examination and test”      | [1.5 s][exam]          | [Waveguide][edry] | [Listen][efit]    |   145.03% |       0.879% |
+| “In being comparatively modern” | [LJ001-0002][modern]   | [Waveguide][mdry] | [Listen][mfit]    |   153.34% |       0.390% |
+| Apollo                          | [Common Voice][apollo] | [Waveguide][adry] | [Listen][afit]    |   156.28% |       0.328% |
+| “Printing, then…”               | [LJ001-0009][new]      | [Waveguide][ndry] | [Listen][newfit]  |   143.23% |       0.592% |
+| Yellow fish with wind           | [Common Voice][yellow] | [Waveguide][ydry] | [Listen][yfit]    |   125.42% |       1.518% |
+
+These comparisons include all sound in the reference. The first five
+use archived dry inputs to isolate the filter change. The last two use
+the current CLI and verify byte-identical replay with only the saved
+score and the same engine. All the dry simulations in this table
+already have cues from the recording. They differ from the text-only
+reader. The two 3D runs use [67,371 pressure cells on CPU](README.md#pressure-grid).
+The word crops include the natural edges of adjacent sounds.
+
+## A separate voice and background test
+
+I heard wind in the [yellow-fish reconstruction][yfit]. A quiet-pause
+gate could not remove wind under the words. For a controlled test I
+took 400 ms before speech from [that recording][yellow], repeated the
+noise through each word and mixed it at a 20 dB whole-file signal-to-noise
+ratio. The original LJ word, with no added wind, stays out of the copier.
+It is the scoring reference. The copier receives the noisy PCM, the word
+“book”, one shared head and the duration of the initial noise segment.
+It estimates the noise spectrum and attenuates those bands before
+alignment, simulation and fitting. The measurements below exclude the
+400 ms lead-in so muting the prefix alone cannot pass.
+
+| Reference             | Mixture    | Simulated output | Error before | Error after |
+| --------------------- | ---------- | ---------------- | -----------: | ----------: |
+| [Final word][a]       | [Wind][w4] | [Listen][r4]     |       7.253% |      2.580% |
+| [Other occurrence][d] | [Wind][w7] | [Listen][r7]     |       7.050% |      2.539% |
+
+[The noise experiment][noise] also evaluates the spectral mask alone
+on the first word. At 10, 20 and 30 dB the full-file errors after
+filtering were 6.37%, 2.57% and 1.05%. The stronger wind misses 5%.
+In the [cleaner yellow-fish copy][clean] I heard much less rumble, with
+some background still audible. The error against the [filtered estimate][estimate]
+is 0.768%. There is no isolated microphone channel to verify the actual
+speaker alone in this Common Voice take. The controlled mixtures measure
+removal of the added wind. Environmental sound already present in the LJ
+recordings remains part of the reference.
+
+## What made the difference
+
+The [previous timing experiment](README.md#how-much-of-the-remaining-error-comes-from-timing)
+left errors of 68.8% and 65.3% on “book”. Magnitude changes and shifting
+a whole window by one delay could leave the harmonics out of phase.
+I investigated adaptive filters and time-varying impulse responses.
+Relevant search results included [adaptive tracking of an acoustic response](https://doi.org/10.1109/78.139235),
+[spatial response estimation](https://doi.org/10.23919/EUSIPCO63237.2025.11226557)
+and [articulatory dynamics in physical tract models](https://doi.org/10.21437/Interspeech.2026-840).
+These are related research directions. The implementation and the numbers
+here come from this repository's own experiments.
+
+The [offline fitter](../../../src/session/copy-paths.js) uses the existing
+studio, FFT, resampler and band response. It estimates signed gains for
+74 paths at five-sample spacing, with a row every 76 samples. At 16 kHz
+the simulated pressure can arrive 11.56 ms early to 11.25 ms late.
+The solver fits the linear interpolation between rows jointly, using
+regularized least squares. Each observation involves only two adjacent
+rows. A banded matrix of at most 7,474 by 148 doubles (8.44 MiB) is
+reused over blocks. The eight-interval lookahead and a fixed shared
+boundary keep the paths continuous between blocks.
+
+An early render clicked in “examination”. The first fit hit its gain limit
+in quiet releases and independently fitted blocks did not agree at joins.
+A signed square root on the microphone pressure reduces the required gain.
+I increased the limit to 128 and constrained the join. I no longer hear
+that click. See [development logs][archive] for the rejected trials.
+
+**What a control disproved.** Muting the source gives silence. Reversing
+the dry word while retaining its fitted response gives 155% and 146%
+error. But fitting new controls to the reversed pressure gives just
+0.269% and 4.26% error. The model can therefore approximate a take even
+with the wrong source. At nearly one signed coefficient per analysis
+sample plus band gains, the score acts like a recording-specific encoding.
+It is sensitive and can be larger than the WAV. These high fitted scores
+cannot establish vocal anatomy, naturalness or transfer to new text.
+The [API guide](../../COPY-SYNTHESIS.md#offline-fitting-including-phase)
+covers replay and editing.
+
+## A passage outside calibration
+
+At 20:48 UTC on 28 December 2026 I rendered the text of Bookbot row 8
+with both reader settings before downloading its audio. The two readers
+and filter settings had been chosen on earlier takes. The original
+controlled run is in `frozen.log` in [the archive][archive]. The reader
+does not open the ninth WAV during synthesis.
+
+| “Printing, then…”                     | Spectral distance |  Pitch RMSE | Relative error |
+| ------------------------------------- | ----------------: | ----------: | -------------: |
+| [Text, layered reader][layer]         |           9.20 dB |   549 cents |          1.109 |
+| [Text, revised articulation][newtext] |           8.64 dB |   621 cents |          1.121 |
+| Recording-guided, initial alignment   |          0.157 dB | 0.056 cents |        0.00592 |
+
+I could follow the text-only words, but the tone was buzzy and much
+more even than the recording. The [articulated reader](../../../examples/issue-230/text-reader.md)
+separates closure and frication, changes emphasis and adjusts the source.
+It improved average spectral distance on the four development passages
+and this new passage. The pitch and waveform errors here got worse.
+I also heard “thin” close to “fin” in the [new question][question].
+
+The first guided copy produced three timing warnings on this passage.
+The alignment path collapsed several phones onto one frame and extended
+the /b/ in “by” across the preceding pause. The new estimator reserves
+time for subsequent releases, keeps the end of a long stop near the
+next vowel and respects the existing duration bounds. The burst now
+ends at 5.475 s instead of 5.299 s. All six alignment checks returned
+zero warnings, including both versions of yellow fish. Infeasible
+transcripts still report duration constraints. The linked guided WAV
+uses this revised alignment. Spectral distance is now 0.158 dB and
+relative error 0.005918. This follow-up saw the reference.
+
+## Limits on the requested conclusion
+
+The fresh text-only example misses both thresholds. A fixed output for
+“book” cannot coincide with both performances under the sample metric.
+The [two-take bound](../../../dev/log/issues/230/pulls/231/data/repetitions.log)
+gives a minimum worst-case error of about 0.715. That result concerns
+identical inputs and exact performance timing. It leaves room to improve
+voice identity and pronunciation with context. One next physical test
+would measure closure timing and vocal-fold motion simultaneously with
+an isolated microphone channel. The public mono files lack those signals.
+
+No screened human listeners submitted results for the [blind studies](../../../examples/issue-230/README.md#compare-the-text-only-reader-with-ten-recordings).
+Agreement with a waveform cannot supply those judgments. The condition
+for adding speaker presets remains unmet. I found no reproducible defect
+in a third-party library or service during this work.
+
+[a]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0004-book-0.19-reference.wav
+[b]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0004-book-0.19-0.wav
+[c]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0004-book-0.19-paths.wav
+[d]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0007-book-0.19-reference.wav
+[e]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0007-book-0.19-0.wav
+[f]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0007-book-0.19-paths.wav
+[exam]: ../../../dev/log/issues/230/pulls/231/data/known-reference.wav
+[edry]: ../../../dev/log/issues/230/pulls/231/data/known-plain.wav
+[efit]: ../../../dev/log/issues/230/pulls/231/data/known-paths.wav
+[modern]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0002.wav
+[mdry]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0002-plain.wav
+[mfit]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0002-paths.wav
+[apollo]: ../../../dev/log/issues/230/pulls/231/data/common_voice_en_23802082.mp3
+[adry]: ../../../dev/log/issues/230/pulls/231/data/apollo-plain.wav
+[afit]: ../../../dev/log/issues/230/pulls/231/data/apollo-paths.wav
+[new]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0009.wav
+[ndry]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0009-plain.wav
+[newfit]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0009-paths.wav
+[yellow]: ../../../dev/log/issues/230/pulls/231/data/common_voice_en_18399610.mp3
+[ydry]: ../../../dev/log/issues/230/pulls/231/data/yellow-plain.wav
+[yfit]: ../../../dev/log/issues/230/pulls/231/data/yellow-paths.wav
+[w4]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0004-wind.wav
+[r4]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0004-reduced.wav
+[w7]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0007-wind.wav
+[r7]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0007-reduced.wav
+[clean]: ../../../dev/log/issues/230/pulls/231/data/yellow-cleaner.wav
+[estimate]: ../../../dev/log/issues/230/pulls/231/data/yellow-estimate.wav
+[layer]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0009-fitted.wav
+[newtext]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0009-articulated.wav
+[question]: ../../../dev/log/issues/230/pulls/231/data/new-articulated.wav
+[log]: ../../../dev/log/issues/230/pulls/231/data/paths.log
+[noise]: ../../../dev/log/issues/230/pulls/231/data/background.log
+[archive]: ../../../dev/log/issues/230/pulls/231/data/paths-development.tar.gz

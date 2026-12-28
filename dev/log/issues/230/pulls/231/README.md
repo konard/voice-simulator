@@ -104,18 +104,18 @@ The [follow-up request](https://github.com/konard/voice-simulator/pull/231#issue
 is archived in `issues-231-comments.json`. Open the [listening example](../../../../../../examples/issue-230/compare.html)
 from the checkout to compare the two clocks and select repeated words.
 
-| Files in [data](data)                                                                                           | Contents                                                                                                                                                          |
-| --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `catalog.log`, `freesound-*.mp3`, `fables_01_22_aesop_64kb.mp3`                                                 | Source checks, three CC0 previews and the full public-domain fable                                                                                                |
-| `layers.log`, `timing.log`, `breath.log`, `LJ001-0002-{coupled,studio,physical}.wav`                            | Fold coupling, 479 phone alignments, air supply and room trials                                                                                                   |
-| `envelope-fit.log`, `envelope.log`, `pulse.log`, `dynamics.log`, `selected.log`, `repeat.log`                   | Gestures, pressure, pitch, microphone and repeated envelope trials                                                                                                |
-| `layers-held.log`, `*-layers.wav`, `layers-fitted.log`, `*-fitted.wav`                                          | Wider pitch trial followed by the final example with fitted pitch. The `--layers` switch uses the latter.                                                         |
-| [Index](data/annotations/annotations.js), [acoustic tracks](data/annotations), `annotate.log`                   | Two clocks and acoustic summaries per interval, frame arrays and planned syllables for 16 pairs                                                                   |
-| `word.log`, `LJ001-*-book-*.wav`                                                                                | Two occurrences on the waveguide and 1, 0.5 and 0.19 cm grids. Suffix 0 means dry. Suffixes 1 and 2 count calls to the band fitter.                               |
-| `refine.log`, `*-refine-*.wav`                                                                                  | Repeated calibration from the saved dry simulations. The final number counts rounds.                                                                              |
-| `transfer.log`, `book-*.wav`                                                                                    | Three timing and pitch targets, with a comparison of repeated gestures between two readings                                                                       |
+| Files in [data](data)                                                                                                   | Contents                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `catalog.log`, `freesound-*.mp3`, `fables_01_22_aesop_64kb.mp3`                                                         | Source checks, three CC0 previews and the full public-domain fable                                                                                                |
+| `layers.log`, `timing.log`, `breath.log`, `LJ001-0002-{coupled,studio,physical}.wav`                                    | Fold coupling, 479 phone alignments, air supply and room trials                                                                                                   |
+| `envelope-fit.log`, `envelope.log`, `pulse.log`, `dynamics.log`, `selected.log`, `repeat.log`                           | Gestures, pressure, pitch, microphone and repeated envelope trials                                                                                                |
+| `layers-held.log`, `*-layers.wav`, `layers-fitted.log`, `*-fitted.wav`                                                  | Wider pitch trial followed by the final example with fitted pitch. The `--layers` switch uses the latter.                                                         |
+| [Index](data/annotations/annotations.js), [acoustic tracks](data/annotations), `annotate.log`                           | Two clocks and acoustic summaries per interval, frame arrays and planned syllables for 16 pairs                                                                   |
+| `word.log`, `LJ001-*-book-*.wav`                                                                                        | Two occurrences on the waveguide and 1, 0.5 and 0.19 cm grids. Suffix 0 means dry. Suffixes 1 and 2 count calls to the band fitter.                               |
+| `refine.log`, `*-refine-*.wav`                                                                                          | Repeated calibration from the saved dry simulations. The final number counts rounds.                                                                              |
+| `transfer.log`, `book-*.wav`                                                                                            | Three timing and pitch targets, with a comparison of repeated gestures between two readings                                                                       |
 | [Browser checks](data/study-checks.log#L29-L268), [desktop](data/compare-desktop.png), [mobile](data/compare-small.png) | Seek failure and successful retest, all 411 buttons and 32 full files checked, five blinded trials with 29 files. The listening test requested a missing favicon. |
-| [Focused checks](data/study-checks.log#L269-L369), [static checks](data/study-checks.log#L1-L28)                                | 42 local tests and project checks                                                                                                                                 |
+| [Focused checks](data/study-checks.log#L269-L369), [static checks](data/study-checks.log#L1-L28)                        | 42 local tests and project checks                                                                                                                                 |
 
 ### CodeQL review
 
@@ -195,3 +195,44 @@ gzip -dc data/review-593f12fe.json.gz | jq '."draft-log"'
   JSON records up to 1 MiB with an integer exit code. A nonzero exit can
   describe a negative test or an interrupted command. Use the individual
   experiment logs above to interpret outcomes.
+
+## Recording-guided reconstruction and new text
+
+[Listen and compare](../../../../../../docs/case-studies/issue-230/paths.md) · [Commands](../../../../../../examples/issue-230/README.md#reconstruct-a-recording)
+
+- [Articulation](data/articulation.log) records text-only trials and the
+  question in `new-control.wav` and `new-articulated.wav`. The [ninth row](data/bookbot-fresh.json)
+  adds a separate comparison, 19 words, three intervals and 756 original
+  frames. The index now covers 17 clips, 84 intervals and 430 words.
+- [Path measurements](data/paths.log) compare dry pressure, the gated
+  reference and each `*-paths.wav` at 16 kHz. The two `*-reference.wav`
+  word crops are cut from the marked LJ recordings. `wrong` and `refit`
+  use reversed pressure with the original and newly fitted controls.
+- [Background measurements](data/background.log) compare each `*-wind.wav`
+  against the corresponding `*-reduced.wav`. A null prefix reduction
+  denotes a silent output prefix or a speech-only comparison. For yellow
+  fish, `yellow-estimate.wav` is a filtered input and `yellow-cleaner.wav`
+  is its recording-guided simulation.
+- [Before](data/player-before.png), [desktop](data/player-after.png) and
+  [phone](data/player-mobile.png) show the standalone comparison. The
+  keyboard, cancellation, selector and file/HTTP checks run in Chromium.
+- [Development archive](data/paths-development.tar.gz) contains the nine-row
+  download and verification log, word indexing, two browser checks, six
+  alignment cases before and after, failing regressions, CLI traces and
+  focused tests. `frozen.log` predates the alignment change. `updated-cli.log`
+  records three score-only replay checks. `path1` through `path5` show
+  exploratory sweeps of source, delay spacing, tap count, hop, penalty,
+  error and gain statistics. `path6` through `path10` retain the measured
+  trials from the first clipped result through pressure compression,
+  the final 74-tap fit and the shared join.
+- [Link checker run 52384439887](https://github.com/konard/voice-simulator/actions/runs/52384439887)
+  line 286 on `7ba414c5` found that the linked case study page had not
+  been included in that push. The page is included above.
+- [Bun run 52384439710](https://github.com/konard/voice-simulator/actions/runs/52384439710)
+  lines 16365–16372 and [the local regression](data/lexicon-reuse.log)
+  show matching values with different object identities. After adding
+  and clearing a custom pronunciation, a nonzero lexicon revision kept
+  the recognizer from using its prepared telephone references. Revision
+  zero now identifies the shipped lexicon again after a clear. Distinct
+  overrides still get distinct keys. The identity check passes on Bun
+  and Node, including when the same test first changes a pronunciation.

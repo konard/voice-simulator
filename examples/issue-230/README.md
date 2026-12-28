@@ -7,13 +7,18 @@ The page reads the repository's own files. You can also serve the repository
 root on loopback and open `/examples/issue-230/compare.html`. Start quietly.
 “Gone!” is much louder than the counting clip.
 
-- Use **Play selection** to hear “book” at 4.60 s. Switch its occurrence
+- Use **Play A then B** to hear “book” at 4.60 s. Switch its occurrence
   to 0.72 s to hear the same reader use the word earlier in a phrase.
-  The players below compare the unfiltered and guided 3D simulations.
+  Choose **Fitted response** under **Simulation for B** for the guided
+  comparison. The players below keep the earlier 3D controls available.
+  The same menu offers full guided renders for Apollo, yellow fish,
+  LJ001-0002 and LJ001-0009. Choose **Articulated** where available to
+  hear an alternative from text alone. The measurement table always
+  compares the original with the text-only baseline.
 - Pick another recording, choose a phrase, then select a word or **Whole
   phrase**. Use the native audio controls to continue in context. Download
-  saves the full file. [Desktop](../../dev/log/issues/230/pulls/231/data/compare-desktop.png)
-  and [phone-sized](../../dev/log/issues/230/pulls/231/data/compare-small.png)
+  saves the full file. [Desktop](../../dev/log/issues/230/pulls/231/data/player-after.png)
+  and [phone-sized](../../dev/log/issues/230/pulls/231/data/player-mobile.png)
   views show the controls.
 - The left audio is public speech. Every text-only example on the right
   uses one LJ reader, including on the children's lines. Timing on each
@@ -24,6 +29,63 @@ root on loopback and open `/examples/issue-230/compare.html`. Start quietly.
   during pauses. Decompress it with `gzip -dc`. Each planned syllable
   lists IPA, start and end in milliseconds and stress. The [study](../../docs/case-studies/issue-230/README.md)
   explains the measurements and links to each catalogue.
+
+## Reconstruct a recording
+
+[Listen to the comparisons](../../docs/case-studies/issue-230/paths.md)
+or use the [CLI options](../../docs/COPY-SYNTHESIS.md#offline-fitting-including-phase)
+on a short recording that you have permission to copy. Start with a low
+volume. The offline fitter uses information about the whole take.
+Keep the score private and remove its `paths` before changing the voice,
+engine, seed or score.
+
+From the repository root with Node, jq, Python and system libsndfile,
+these commands rebuild the guided comparisons. The archived pressure
+inputs for “book”, “examination”, “modern” and Apollo hold the original
+simulations fixed. The script runs the CLI afresh on yellow fish and the
+ninth Bookbot passage, including score-only replay. It also regenerates
+the controlled wind mixtures and copies.
+
+```sh
+data=dev/log/issues/230/pulls/231/data
+out=experiments/out/230
+mkdir -p "$out"
+python3 experiments/issue-230-decode.py "$data/common_voice_en_18399610.mp3" "$out/yellow.wav"
+python3 experiments/issue-230-decode.py "$data/common_voice_en_23802082.mp3" "$out/apollo.wav"
+node experiments/issue-230-align.mjs
+bash experiments/issue-230-replay.sh
+cat "$out/paths.log" "$out/background.log"
+for name in LJ001-0004-book-0.19-paths LJ001-0007-book-0.19-paths \
+    known-paths LJ001-0002-paths apollo-paths LJ001-0009-paths yellow-paths \
+    LJ001-0004-reduced LJ001-0007-reduced yellow-cleaner; do
+  cmp "$out/$name.wav" "$data/$name.wav" || exit 1
+done
+node --test --test-concurrency=1 tests/copy-paths.test.js tests/copy-spectrum.test.js
+```
+
+For a single input, run the following. Only use `--noise-prefix-ms`
+when the lead-in contains **no speech**. The marked interval supplies
+the background estimate and the copier attenuates it.
+
+```sh
+node bin/voice-simulator.js copy "$out/yellow.wav" --engine js --tier wideband \
+  --transcript "$(cat "$data/yellow.txt")" --languages en --noise-prefix-ms 400 \
+  --voice examples/issue-230/reader.json --match-paths --score "$out/score.json" \
+  --verbose -o "$out/copy.wav"
+node bin/voice-simulator.js copy --engine js --from-score "$out/score.json" -o "$out/replay.wav"
+cmp "$out/copy.wav" "$out/replay.wav"
+```
+
+To compare the fresh passage with the same text spoken independently,
+use the anchored transcript and no input audio.
+
+```sh
+text=$(jq -r '.[0].text' "$data/bookbot-fresh.json")
+node examples/issue-230/say.mjs --articulated "$out/check.wav" "$text"
+cmp "$out/check.wav" "$data/LJ001-0009-articulated.wav"
+node experiments/issue-230-annotate.mjs LJ001-0009
+cmp "$out/annotated/LJ001-0009-fitted.wav" "$data/LJ001-0009-fitted.wav"
+```
 
 ## Speak new text
 
@@ -37,7 +99,9 @@ renders at 24 kHz and resamples to 16 kHz before filtering. Try
 passages by this reader and the [frequency response](phrased-phones.json)
 measured with that pitch contour. With `--layers` the pitch contour stays
 the same and the reader uses changing air pressure, a three-stage response
-for each IPA target and a 20 cm studio microphone. To compare it with the head alone, use the
+for each IPA target and a 20 cm studio microphone. Try
+[`--articulated`](text-reader.md) for separate stop and frication envelopes.
+To compare it with the head alone, use the
 ordinary CLI.
 
 ```sh
