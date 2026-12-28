@@ -1,0 +1,37 @@
+▶ docs/case-studies folders
+  ✔ keeps issue-N folders for issues of this repository (3.691541ms)
+  ✔ allows only known folder name patterns (0.131084ms)
+  ✔ lists every folder in the index (0.532916ms)
+✔ docs/case-studies folders (4.813541ms)
+▶ recording-guided copy
+  ✔ replays a calibrated score and improves the first 1.5 s of LJ Speech (1625.881334ms)
+  ✔ preserves identity through partial frames and rate changes (10.282084ms)
+  ✔ rejects invalid controls and empty transcripts (0.292291ms)
+✔ recording-guided copy (1636.993293ms)
+▶ public speech controls
+  ✔ matches every pinned audio clip byte for byte (1.532791ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (1181.439417ms)
+✔ public speech controls (1183.462ms)
+▶ 3D opening integration
+  ✔ converges at the tract ends without adding pressure states (571.932959ms)
+  ✔ rejects unbounded subdivision counts (0.185333ms)
+✔ 3D opening integration (572.807875ms)
+ℹ tests 10
+ℹ suites 4
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3744.592293
+▶ engine numerical parity
+  ✔ shares the refined tract openings with Wasm (654.080708ms)
+✔ engine numerical parity (654.958333ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 740.263417

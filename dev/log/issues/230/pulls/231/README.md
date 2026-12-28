@@ -1,0 +1,45 @@
+# Evidence for issue 230
+
+[Issue](https://github.com/konard/voice-simulator/issues/230) · [Pull request](https://github.com/konard/voice-simulator/pull/231) · [Case study](../../../../../../docs/case-studies/issue-230/README.md) · [Reproduce](../../../../../../examples/issue-230/README.md)
+
+All paths below are relative to [data](data). The case study links the audio
+in listening order. The data directory contains original clips, new renders,
+machine-readable measurements and initial GitHub snapshots. The scripts live
+in `experiments/issue-230-*`. Raw timing and memory readings depend on hardware.
+
+| Files                                                                                                      | Contents                                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `issues-230*.json`, `timeline-*.json`, `pulls-231*.json`, `issues-231-comments.json`                       | Issue, sub-issues, timelines, draft, conversation, inline comments and reviews at investigation time                                                                |
+| `research.json`                                                                                            | Literature search metadata. Links to the primary sources and interpretation are in the study.                                                                       |
+| `speech.json`, `LJ037-0171.wav`, `LJ025-0076.wav`                                                          | Public-domain LJ Speech recordings from Keith Ito and Linda Johnson, with transcripts and split                                                                     |
+| `common_voice_en_*.mp3`, `apollo.*`, `yellow.*`                                                            | Two CC0 English Common Voice 22.0 clips. Each TSV retains file, sentence ID and text. Each TXT is the exact byte range used by the dataset loader.                  |
+| `phrases.log`, `validated-matches.txt`, `train-shards.json`, `*-search.log`, `mirror.log`, `registry*.log` | Text corpus, selected matches, shard sizes, successful range searches, clean fetch and checksums. The large indexes were streamed and contributor fields discarded. |
+| `tune.log`, `speech.log`, `response.log`, `phones.log`, `balance.log`                                      | Physical settings, new text, static equalization, three-frame and five-frame phoneme controls                                                                       |
+| `*-base.wav`, `*-simulated.wav`, `*-tuned.wav`, `*-phones.wav`                                             | Text inputs with the voice and calibration specified in the study                                                                                                   |
+| `geometry*.log`, `pressure.log`, `first-pressure.log`, `dense.log`, `vowel-*.wav`                          | Before and after opening tables, 100 ms integration test, initial 20 ms density probe and 100 ms density comparison                                                 |
+| `solvers.log`, `waveguide-*`, `fdtd2d-*`, `fdtd3d-*`                                                       | One articulation through three scalar CPU solvers, before and after filtering                                                                                       |
+| `copy*.log`, `known*.log`, `apollo-copy.log`, `*-plain.wav`, `*-matched.wav`, `known-reference.wav`        | Decoded and supplied labels, band trials and same-score ablations. Numeric suffixes denote earlier single-pass experiments, with 62 indicating 62.5 Hz.             |
+| `full.log`, `full.wav`, `full-score.json.gz`, `telephone.*`                                                | Complete LJ037-0171 via Rust/Wasm, compressed editable score, and separate 8 kHz JS run on the short excerpt                                                        |
+| `*-test.log`, `geometry-tests.log`, `parity.log`, `public.log`, `new-measured.log`                         | Focused controls, scalar parity and regression outputs at successive revisions                                                                                      |
+
+Use `gzip -dc` to recover the score JSON. It contains the gain track and should
+be treated as speech content. The [registry](../../../../../../datasets/registry.json)
+pins the original bytes and licences. Scores and simulations are outputs of
+these experiments. No human ratings are included.
+
+## Verification
+
+- `final-tests.log` contains the ten focused checks and one scalar Wasm
+  parity check. `copy-verbose.log` tests CLI output separation. `verbose.log`
+  records the diagnostics from the 8 kHz example with the flag enabled.
+- `performance.log` and `performance-tiers.json` come from the [CPU run](https://github.com/konard/voice-simulator/actions/runs/52295459586).
+  The [8 kHz geometry run](https://github.com/konard/voice-simulator/actions/runs/52295469272)
+  and [copy run](https://github.com/konard/voice-simulator/actions/runs/52298820504)
+  produced `lowest-fe60928.log` and `lowest-0fc39d6.log`. The latter also
+  supplies the [published matrix](../../../../../../docs/reports/lowest-settings.md).
+  All three passed their regression gates.
+- `example-52297482456.log` preserves the failing summary at lines 224–228
+  of the [packaging log](https://github.com/konard/voice-simulator/actions/runs/52297482456/job/161744243662).
+  GitHub could not supply a macOS runner. No package code ran in that job.
+  The [next run](https://github.com/konard/voice-simulator/actions/runs/52300037745)
+  acquired a runner and passed with the same workflow.

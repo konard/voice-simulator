@@ -1,0 +1,66 @@
+# Listen to one reader
+
+Run from the repository root after installing dependencies. For new English
+text, the example reads only [the head](reader.json) and [the response of
+each phoneme](phones.json). It uses the 16 kHz JavaScript waveguide. To
+compare it with the head alone, use the ordinary CLI.
+
+```sh
+mkdir -p experiments/out/230
+out=experiments/out/230
+text='It would once again carry a boilerplate Apollo Command and Service Module.'
+node examples/issue-230/say.mjs "$out/reader.wav" "$text"
+node bin/voice-simulator.js say "$text" --lang en --tier wideband --engine js \
+  --voice examples/issue-230/reader.json -o "$out/head.wav"
+```
+
+The 28 rows each contain 13 whole-dB gains fitted on LJ037-0171.
+The renderer looks up the planned IPA base, smooths over five frames and
+interpolates between frequency centres in Hz. Unseen sounds have zero
+correction. The [case study](../../docs/case-studies/issue-230/README.md)
+reports the results on a second sentence and explains the limitations.
+
+## Reproduce from the recordings
+
+Use only audio you may copy. The [source clips](../../dev/log/issues/230/pulls/231/data)
+are public domain or CC0. The MP3 helper needs Python 3 and libsndfile with
+MP3 support. The other experiments work from WAV files.
+
+```sh
+data=dev/log/issues/230/pulls/231/data
+out=experiments/out/230
+mkdir -p "$out"
+python3 experiments/issue-230-decode.py "$data/common_voice_en_18399610.mp3" "$out/yellow.wav"
+python3 experiments/issue-230-decode.py "$data/common_voice_en_23802082.mp3" "$out/apollo.wav"
+node experiments/issue-230-tune.mjs
+node experiments/issue-230-speech.mjs
+node experiments/issue-230-response.mjs
+node experiments/issue-230-phones.mjs --short
+node experiments/issue-230-phones.mjs
+node experiments/issue-230-copy.mjs
+node experiments/issue-230-copy.mjs --known
+node experiments/issue-230-copy.mjs --apollo
+node experiments/issue-230-geometry.mjs
+```
+
+The calibration scripts write candidates under `experiments/out/230`.
+The comparisons always use the checked-in head, so running them cannot
+silently replace the voice under test. To reproduce the CPU solver tests,
+first [build the Rust WebAssembly engine](../../docs/RUST-ENGINE.md).
+The dense probe stops after 1,600 samples per grid.
+
+```sh
+node experiments/issue-230-pressure.mjs
+node --max-old-space-size=304 --stack-size=768 experiments/issue-230-pressure.mjs --dense
+node experiments/issue-230-solvers.mjs
+node bin/voice-simulator.js copy "$data/LJ037-0171.wav" --tier wideband \
+  --transcript "$(jq -r '.[0].text' "$data/speech.json")" --languages en \
+  --voice examples/issue-230/reader.json --engine rust --match-spectrum \
+  --json --score "$out/score.json" -o "$out/full.wav"
+node bin/voice-simulator.js copy --from-score "$out/score.json" --engine rust -o "$out/replay.wav"
+cmp "$out/full.wav" "$out/replay.wav"
+```
+
+The last command checks replay of the **simulation**. Compare the result with
+LJ037-0171 separately. Removing `spectrum` from the JSON gives the unfiltered
+score. Use the [copy guide](../../docs/COPY-SYNTHESIS.md) for the track format.
