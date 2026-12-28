@@ -193,9 +193,9 @@ function join(parts) {
 }
 
 describe('Rust engine parity', () => {
-  it('reports interface version 5', async () => {
+  it('reports interface version 6', async () => {
     const engine = await loadRustEngine();
-    expect(engine.abiVersion).toBe(5);
+    expect(engine.abiVersion).toBe(6);
     expect(engine.memory instanceof globalThis.WebAssembly.Memory).toBe(true);
   });
 

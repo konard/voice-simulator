@@ -4,7 +4,7 @@ import { CHANNELS } from '../src/articulation/plan.js';
 import { RENDERER_CONFIG } from '../src/engine/layout.js';
 import { renderJob } from '../src/engine/rust-renderer.js';
 import { DEFAULT_HEAD } from '../src/head-config.js';
-import { LANGUAGES } from '../src/g2p/index.js';
+import { AUTO_LANGUAGES } from '../src/recognition/languages.js';
 import { prepareUtterance } from '../src/synthesize.js';
 import { GRID } from '../src/recognition/codebook-features.js';
 import { CODEBOOK_CHANNELS } from '../src/recognition/codebook.js';
@@ -18,7 +18,7 @@ import { LANDMARK_THRESHOLDS } from '../src/recognition/landmark-thresholds.js';
 
 const head = DEFAULT_HEAD;
 const rate = 16000;
-const language = decoderLanguage({ languages: Object.keys(LANGUAGES) });
+const language = decoderLanguage({ languages: AUTO_LANGUAGES });
 const templates = decoderTemplates(head, language.symbols);
 const book = decoderCodebook(head);
 const chunks = [];

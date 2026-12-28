@@ -97,6 +97,31 @@ export const METRICS = Object.freeze([
   'rtf',
 ]);
 
+/** Additional comparison values available from compareRecordings. */
+export const DETAILED_COLUMNS = Object.freeze([
+  { key: 'f0Correlation', label: 'f0 correlation', scale: 1 },
+  { key: 'f1Hz', label: 'F1 error (Hz)', scale: 1 },
+  { key: 'f2Hz', label: 'F2 error (Hz)', scale: 1 },
+  { key: 'f3Hz', label: 'F3 error (Hz)', scale: 1 },
+  { key: 'timingMax', label: 'Max timing error (s)', scale: 1 },
+  { key: 'dtwCost', label: 'Normalized DTW cost', scale: 1 },
+]);
+const DETAILED_METRICS = [
+  ...METRICS,
+  ...DETAILED_COLUMNS.map(({ key }) => key),
+];
+
+function detailedRow(m) {
+  return {
+    f0Correlation: m.f0.correlation,
+    f1Hz: m.formants?.f1?.hz,
+    f2Hz: m.formants?.f2?.hz,
+    f3Hz: m.formants?.f3?.hz,
+    timingMax: m.timing.maxSeconds,
+    dtwCost: m.dtw.normalizedCost,
+  };
+}
+
 /** `value` rounded to 4 significant digits; null for a missing value. */
 export function round4(value) {
   return typeof value === 'number' && Number.isFinite(value)
@@ -152,9 +177,9 @@ export function metricRow(m) {
   };
 }
 
-function roundedRow(head, values) {
+function roundedRow(head, values, metrics) {
   const row = { ...head };
-  for (const key of METRICS) {
+  for (const key of metrics) {
     row[key] = round4(values[key]);
   }
   return row;
@@ -176,9 +201,9 @@ export function meanAndSd(values) {
   return { mean, sd: Math.sqrt(square / (finite.length - 1)) };
 }
 
-function summaryEntry(lang, tier, rows) {
+function summaryEntry(lang, tier, rows, metrics) {
   const entry = { lang, tier, n: rows.length, mean: {}, sd: {} };
-  for (const key of METRICS) {
+  for (const key of metrics) {
     const { mean, sd } = meanAndSd(rows.map((row) => row[key]));
     entry.mean[key] = round4(mean);
     entry.sd[key] = round4(sd);
@@ -190,7 +215,7 @@ function summaryEntry(lang, tier, rows) {
  * One summary entry per (language, tier), per ('all', tier) and per anchor
  * (for each language and for 'all').
  */
-export function summarize(rows, anchors, tiers, languages) {
+export function summarize(rows, anchors, tiers, languages, metrics = METRICS) {
   const summary = [];
   const groups = [
     ...tiers.map((tier) => [tier, rows]),
@@ -201,11 +226,11 @@ export function summarize(rows, anchors, tiers, languages) {
     for (const lang of languages) {
       const ofLang = ofTier.filter((row) => row.lang === lang);
       if (ofLang.length > 0) {
-        summary.push(summaryEntry(lang, tier, ofLang));
+        summary.push(summaryEntry(lang, tier, ofLang, metrics));
       }
     }
     if (ofTier.length > 0) {
-      summary.push(summaryEntry('all', tier, ofTier));
+      summary.push(summaryEntry('all', tier, ofTier, metrics));
     }
   }
   return summary;
@@ -254,10 +279,21 @@ export function selectUtterances(manifest, languages, limit = null) {
  * speaker's sex, female when unknown) and one per anchor, and the phone
  * error rate of the first rendering against the reviewed IPA.
  */
-function scoreUtterance(u, reference, tiers, anchorKinds, progress) {
+function scoreUtterance(
+  u,
+  reference,
+  tiers,
+  anchorKinds,
+  { progress, detailed }
+) {
   const head = presetHeadConfig(u.speaker?.sex === 'male' ? 'male' : 'female');
   const rows = [];
   const anchors = [];
+  const metrics = detailed ? DETAILED_METRICS : METRICS;
+  const scoring = (m) => ({
+    ...metricRow(m),
+    ...(detailed ? detailedRow(m) : {}),
+  });
   let per = null;
   for (const tier of tiers) {
     const start = performance.now();
@@ -268,7 +304,8 @@ function scoreUtterance(u, reference, tiers, anchorKinds, progress) {
     rows.push(
       roundedRow(
         { id: u.id, lang: u.lang, tier },
-        { ...metricRow(m), renderSeconds, rtf: renderSeconds / voice.duration }
+        { ...scoring(m), renderSeconds, rtf: renderSeconds / voice.duration },
+        metrics
       )
     );
     progress(`${u.id} ${tier}: MCD ${round4(m.mcd)} dB`);
@@ -279,7 +316,8 @@ function scoreUtterance(u, reference, tiers, anchorKinds, progress) {
     anchors.push(
       roundedRow(
         { id: u.id, lang: u.lang, tier: anchor },
-        { ...metricRow(m), renderSeconds: null, rtf: null }
+        { ...scoring(m), renderSeconds: null, rtf: null },
+        metrics
       )
     );
     progress(`${u.id} ${anchor}: MCD ${round4(m.mcd)} dB`);
@@ -291,7 +329,7 @@ function scoreUtterance(u, reference, tiers, anchorKinds, progress) {
  * Synthesise, compare and summarise.
  * @param {{manifest?: string, tiers?: string[], lang?: string[],
  *   limit?: number|null, anchors?: boolean, notes?: string[],
- *   onProgress?: (message: string) => void}} [options]
+ *   detailed?: boolean, onProgress?: (message: string) => void}} [options]
  *   manifest: path of the golden manifest (relative paths from the
  *   repository root); lang: languages; limit: first n utterances of each
  *   language; anchors: false leaves the two anchors out (for parts that
@@ -307,6 +345,7 @@ export function qualityReport(options = {}) {
   const languages = [...(options.lang ?? DEFAULT_LANGUAGES)];
   const limit = options.limit ?? null;
   const progress = options.onProgress ?? (() => {});
+  const detailed = options.detailed === true;
   const anchorKinds = options.anchors === false ? [] : ANCHORS;
   checkTiers(tiers);
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
@@ -318,7 +357,10 @@ export function qualityReport(options = {}) {
     const reference = decodeFlac(
       new Uint8Array(readFileSync(path.join(folder, u.file)))
     );
-    const scored = scoreUtterance(u, reference, tiers, anchorKinds, progress);
+    const scored = scoreUtterance(u, reference, tiers, anchorKinds, {
+      progress,
+      detailed,
+    });
     rows.push(...scored.rows);
     anchors.push(...scored.anchors);
     utterances.push({
@@ -336,12 +378,24 @@ export function qualityReport(options = {}) {
       version: packageVersion(),
       node: process.version,
     },
-    settings: { tiers, languages, seed: SEED, limit },
+    settings: {
+      tiers,
+      languages,
+      seed: SEED,
+      limit,
+      ...(detailed ? { detailed } : {}),
+    },
     notes: [...(options.notes ?? [])],
     utterances,
     rows,
     anchors,
-    summary: summarize(rows, anchors, tiers, languages),
+    summary: summarize(
+      rows,
+      anchors,
+      tiers,
+      languages,
+      detailed ? DETAILED_METRICS : METRICS
+    ),
   };
 }
 
@@ -375,7 +429,13 @@ export function mergeReports(parts) {
     utterances,
     rows,
     anchors,
-    summary: summarize(rows, anchors, tiers, first.settings.languages),
+    summary: summarize(
+      rows,
+      anchors,
+      tiers,
+      first.settings.languages,
+      first.settings.detailed ? DETAILED_METRICS : METRICS
+    ),
   };
 }
 
@@ -592,6 +652,7 @@ Options:
   --limit <n>        first n utterances of each language (default all)
   --out <dir>        report folder (default ${DEFAULT_OUT})
   --baseline <json>  show differences to an earlier baseline-quality.json
+  --detailed         include the additional acoustic metrics in JSON
   --update-docs      also copy both files to ${DOCS_DIR}/
   --help             show this help`;
 
@@ -611,6 +672,7 @@ export function parseArguments(argv) {
     out: DEFAULT_OUT,
     baseline: null,
     updateDocs: false,
+    detailed: false,
     help: false,
   };
   for (let index = 0; index < argv.length; index++) {
@@ -640,6 +702,8 @@ export function parseArguments(argv) {
       options.baseline = value();
     } else if (name === '--update-docs') {
       options.updateDocs = true;
+    } else if (name === '--detailed') {
+      options.detailed = true;
     } else if (name === '--help' || name === '-h') {
       options.help = true;
     } else {
@@ -673,6 +737,7 @@ export function main(argv = process.argv.slice(2)) {
     tiers: options.tiers,
     lang: options.lang,
     limit: options.limit,
+    detailed: options.detailed,
     onProgress: (message) => console.error(message),
   });
   const markdown = renderMarkdown(data, baseline);

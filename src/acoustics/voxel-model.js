@@ -33,6 +33,7 @@ import {
   teethWidth,
 } from '../articulation/teeth.js';
 import {
+  arcPoint,
   headLandmarks,
   incisorFrame,
   nasalCenterline,
@@ -44,6 +45,7 @@ import {
   headMesh,
   sectionAxes,
 } from '../geometry/mesh.js';
+import { fraction, materials } from './surface-loss.js';
 import { checkedNumber } from './room.js';
 import { pouchShift, sinusTubes } from './sinuses.js';
 import { normalizeHeadConfig } from '../head-config.js';
@@ -1058,4 +1060,41 @@ export function buildVoxelModel(head, options = {}) {
     landmarks: { lips, nostrils },
     teeth,
   };
+}
+
+/**
+ * Resolve the upper/lower surfaces relative to the bent tract. A cell
+ * crossing the midline sees both. Incisor cells follow the same slot mask
+ * as Fdtd3d, including when the row is thinner than a voxel.
+ */
+export function voxelLosses(model, head = model.head, teeth = true) {
+  const m = materials(head, teeth, model.head);
+  if (!m) {
+    return null;
+  }
+  const { cells, dx } = model;
+  const { layout } = tractCenterline(model.head ?? head);
+  const profile = new Float64Array(cells.length).fill(1);
+  for (let i = 0; i < cells.length; i++) {
+    const cell = cells[i];
+    const arc = cell.arc;
+    if (cell.kind !== CELL_TRACT || arc + dx / 2 <= m.bend) {
+      continue;
+    }
+    const { point, tangent } = arcPoint(arc, layout);
+    const height =
+      (cell.point[1] - point[1]) * tangent[2] -
+      (cell.point[2] - point[2]) * tangent[1];
+    const upper = fraction(0.5 + height / dx);
+    const oral = m.tongue * (1 - upper) + m.palate * upper;
+    const mouth = fraction(0.5 + (arc - m.bend) / dx);
+    const lips = fraction(0.5 + (arc - m.front) / dx);
+    profile[i] = 1 - mouth + (mouth - lips) * oral + lips * m.lips;
+  }
+  if (teeth) {
+    for (const i of model.teeth?.cells ?? []) {
+      profile[i] = m.enamel;
+    }
+  }
+  return profile;
 }

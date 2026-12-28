@@ -1,0 +1,255 @@
+.workspace-nav {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--canvas);
+  border-block: 1px solid var(--line);
+  margin-bottom: 20px;
+  padding: 8px 0;
+}
+.workspace-nav ui-stack {
+  display: flex;
+  flex-flow: row nowrap;
+  gap: 4px;
+  padding: 4px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+.workspace-nav ui-button {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  flex: 1 0 auto;
+}
+.workspace-nav ui-button > button {
+  padding: 8px 14px;
+  font-weight: 600;
+  min-height: 42px;
+  width: 100%;
+  text-align: center;
+  white-space: nowrap;
+}
+.workspace-nav ui-button:hover,
+.workspace-nav ui-button:focus-within {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.workspace-nav ui-button:last-child {
+  color: var(--accent);
+  background: transparent;
+}
+.workspace-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.workspace-panels > div {
+  scroll-margin-top: 92px;
+}
+.stage-column {
+  display: grid;
+  gap: 12px;
+}
+.stage-column > .portrait-tools {
+  justify-content: center;
+}
+.stage-column > .portrait-tools button {
+  flex: 1 0 auto;
+  padding-inline: 9px;
+}
+.studio progress {
+  display: block;
+  width: 100%;
+  accent-color: var(--accent);
+}
+.layout-settings {
+  background: var(--canvas);
+  color: var(--ink);
+  padding: 20px;
+  width: min(28rem, 95vw);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.layout-settings::backdrop {
+  background: rgb(5 23 21 / 55%);
+}
+.layout-settings ol {
+  padding: 0;
+}
+.layout-settings li,
+.layout-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.layout-settings li span,
+.layout-heading h2 {
+  flex: 1;
+}
+.layout-settings .toggle {
+  min-height: 42px;
+}
+.compact .panel {
+  padding: 12px;
+  gap: 8px;
+}
+.compact .workspace-panels {
+  gap: 12px;
+}
+.studio .field,
+.studio .row > *,
+.studio .workspace > * {
+  min-width: 0;
+}
+.studio .workspace .panel .actions {
+  display: flex;
+  flex-wrap: wrap;
+}
+.studio .actions > * {
+  flex: 1 1 auto;
+}
+.studio .head-editor {
+  display: grid;
+  gap: 12px;
+}
+.editor-grid:empty::after {
+  content: '∅';
+  text-align: center;
+}
+@media (min-width: 821px) {
+  .stage-column {
+    position: sticky;
+    top: 96px;
+  }
+  .workspace.right {
+    grid-template-columns: minmax(390px, 0.92fr) minmax(0, 1fr);
+  }
+  .workspace.right .stage-column {
+    order: 1;
+  }
+}
+@media (max-width: 820px) {
+  .app-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 10px;
+  }
+  .header-links {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    white-space: normal;
+  }
+  .app-header .lead {
+    font-size: 0.9rem;
+  }
+  .app-shell,
+  .workspace {
+    gap: 16px;
+  }
+  .stage-hint {
+    font-size: 0.76rem;
+    bottom: 6px;
+  }
+}
+@media (max-width: 560px) {
+  .app-shell {
+    padding: 12px;
+    gap: 12px;
+  }
+  .app-header {
+    grid-template-columns: 1fr;
+  }
+  .header-links {
+    justify-content: space-between;
+  }
+  .lead {
+    margin-top: 4px;
+  }
+  .workspace-nav {
+    margin-bottom: 12px;
+    padding-block: 4px;
+  }
+  .workspace-nav ui-button > button {
+    padding-inline: 12px;
+  }
+  .panel {
+    padding: 14px;
+  }
+  .stage-column > .portrait-tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .editor-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  button,
+  select,
+  input:not([type]),
+  .file-button {
+    min-height: 44px;
+  }
+}
+.speak-panel .actions .primary {
+  min-height: 46px;
+  flex: 1.4 0 7rem;
+}
+.studio .actions .export {
+  flex: 1 1 14rem;
+}
+.studio .actions .export select {
+  width: 8rem;
+}
+@media (max-width: 560px) {
+  .studio .hud {
+    top: 6px;
+    left: 6px;
+    gap: 4px;
+    width: min(142px, 42%);
+  }
+  .studio .meter {
+    padding: 4px;
+    font-size: 0.68rem;
+    gap: 2px;
+  }
+  .studio .hud-note {
+    overflow-wrap: anywhere;
+  }
+  .stage-column {
+    gap: 6px;
+  }
+  .stage {
+    min-height: clamp(260px, 35dvh, 370px);
+  }
+  .app-header {
+    grid-template-columns: 1fr 6rem;
+  }
+  .header-links {
+    gap: 1px;
+    font-size: 0.82rem;
+    text-align: right;
+  }
+  .header-links button {
+    padding: 3px 8px;
+  }
+  .header-links a {
+    padding-block: 6px;
+  }
+  .app-header .lead {
+    font-size: 0.81rem;
+  }
+  .eyebrow {
+    font-size: 0.67rem;
+  }
+  .app-header h1 {
+    font-size: clamp(1.25rem, 6vw, 1.8rem);
+  }
+}
+.fit-settings,
+.fit-controls {
+  display: grid;
+  gap: 12px;
+}

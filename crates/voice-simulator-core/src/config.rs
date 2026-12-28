@@ -6,6 +6,7 @@
 //! The array has `HEADER` fixed fields, then `NOSE_AREA_COUNT` nose areas
 //! (`noseShape(head).areas`), then `LISTENER_LENGTH` listener values (see
 //! [`crate::listener`]). Flags are 0 or 1; seeds are `hashSeed` values.
+//! A waveguide with edited surfaces appends `SECTIONS` boundary loss factors.
 //! The waveguide ignores the 3D fields (`FDTD_OUTPUT` to `MICROPHONE_Z`
 //! and `LENGTH_SCALE`).
 

@@ -230,6 +230,46 @@
           "maximum": 3,
           "default": 1
         },
+        "surfaceMoisture": {
+          "type": "number",
+          "title": "Oral moisture",
+          "description": "Fraction of the mouth lined by a wet film. More coverage increases boundary losses.",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.5
+        },
+        "tongueLoss": {
+          "type": "number",
+          "title": "Tongue losses (factor)",
+          "description": "Scales the boundary losses below the oral centreline.",
+          "minimum": 0,
+          "maximum": 2,
+          "default": 1
+        },
+        "palateLoss": {
+          "type": "number",
+          "title": "Palate losses (factor)",
+          "description": "Scales the boundary losses above the oral centreline.",
+          "minimum": 0,
+          "maximum": 2,
+          "default": 1
+        },
+        "toothLoss": {
+          "type": "number",
+          "title": "Tooth losses (factor)",
+          "description": "Scales the boundary losses in the incisor gap.",
+          "minimum": 0,
+          "maximum": 2,
+          "default": 1
+        },
+        "lipLoss": {
+          "type": "number",
+          "title": "Lip losses (factor)",
+          "description": "Scales the boundary losses from the front teeth to the lip opening.",
+          "minimum": 0,
+          "maximum": 2,
+          "default": 1
+        },
         "nasalCoupling": {
           "type": "number",
           "title": "Nasal coupling (factor)",

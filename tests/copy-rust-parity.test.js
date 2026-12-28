@@ -7,7 +7,10 @@ import {
   loudnessGain,
   matchLevels,
   pitchContour,
+  preservePauses,
   rmsTrack,
+  sourceGain,
+  sustainGaps,
 } from '../src/session/copy-prosody.js';
 import {
   blendControl,
@@ -41,11 +44,19 @@ itUnless(
   );
   const { values, threshold } = rmsTrack(audio, 16000, 11, 200);
   // Rust prints shortest decimal representations of f32; round back before comparing.
-  const [nativePitch, nativeLevels, nativeControls, nativeWarp, nativeGain] =
-    execFileSync(native, { encoding: 'utf8' })
-      .trim()
-      .split('\n')
-      .map((line) => JSON.parse(line.replaceAll('-inf', 'null')));
+  const [
+    nativePitch,
+    nativeLevels,
+    nativeControls,
+    nativeWarp,
+    nativeGain,
+    nativePauses,
+    nativePressure,
+    nativeSource,
+  ] = execFileSync(native, { encoding: 'utf8' })
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line.replaceAll('-inf', 'null')));
   assert.deepEqual(Float32Array.from(nativePitch), pitchContour(f0, 200, 130));
   const near = (actual, expected) =>
     assert.ok(
@@ -106,4 +117,37 @@ itUnless(
     { values: [-28, -60, -60, -25, -12], threshold: -50 }
   );
   assert.deepEqual(Float32Array.from(nativeGain), loudness);
+
+  const gains = new Float32Array(42).fill(0.75);
+  const valuesDb = new Float64Array(42).fill(-70);
+  for (const i of [9, 13, 26]) {
+    valuesDb[i] = -10;
+  }
+  preservePauses(gains, { values: valuesDb, threshold: -50 }, 200);
+  assert.deepEqual(Float32Array.from(nativePauses), gains);
+  checkHeldPressure(nativePressure);
+  assert.deepEqual(nativeSource, [
+    sourceGain(210, false, 0.5),
+    sourceGain(0, false, 0.5),
+    sourceGain(0, true, 0.875),
+    sourceGain(0, true, 1),
+  ]);
 });
+
+function checkHeldPressure(nativePressure) {
+  const gain = new Float32Array(50).fill(0.9);
+  gain[23] = 0.5;
+  const hold = { lungPressure: 735, loudness: 1, voicing: 0.9 };
+  const channels = {
+    lungPressure: new Float32Array(50),
+    voicing: new Float32Array(50),
+    loudness: new Float32Array(50),
+  };
+  sustainGaps(
+    { frameRate: 200, segments: [{ start: 0.02, end: 0.22, hold }], channels },
+    gain
+  );
+  assert.equal(channels.lungPressure[22], 0);
+  assert.equal(channels.lungPressure[24], 735);
+  assert.deepEqual(Float32Array.from(nativePressure), channels.lungPressure);
+}

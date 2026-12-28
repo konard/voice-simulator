@@ -3,8 +3,20 @@
 `createVoiceSession` accepts clean mono speech from one speaker at a time. The
 session recognises incoming chunks while estimating a [voice configuration](VOICE-PARAMETERS.md).
 `copyVoice` runs the same session offline with a window the length of the
-recording and an iteration limit of 12 refinements before waiting for more
-voiced speech.
+recording and an iteration limit of 12 refinements. It fits once the whole
+recording is available. A short clip needs at least half a second of
+voiced speech unless you set `minVoiced` explicitly. More audio is useful
+for stable pitch and formant estimates. Streaming sessions still start
+at two voiced seconds by default.
+
+With no seed voice, the first offline refinement also tries a simplex
+search of up to 24 renders on the same acoustic statistics. It compares
+that result and the phone-based estimate by their render-back distance.
+If too few reliable phones are available, the recording can still
+improve the initial head via the acoustic search. It cannot reach
+stability until the phoneme evidence meets the same minimum as a live
+reading. A shorter distance measures agreement of the chosen features. A blind
+test is needed to assess speaker similarity.
 
 ```js
 import { copyVoice, createVoiceSession } from 'voice-simulator';
@@ -70,20 +82,61 @@ stateDiagram-v2
 
 Standard refinement measures the middle half of confident phones. It uses vowel formants
 for tract length, stressed vowel frames for source parameters and planned
-durations for speech rate. Vowel habits appear as
+durations for speech rate. In stable sessions, each new set of phone
+durations updates the speaking rate. The exponential weights are
+normalised over the voiced time recorded so far. For example, after two
+seconds of voicing, the first second carries nearly half the weight at
+the default 30-second half-life. The first measurement uses aligned
+phones even if the initial acoustic check rejected a rate change. It
+only contributes to a proposal. The acoustic check still has to accept
+a proposal before a pause can make it audible.
+
+The standard session fits four additional heads at convergence, leaving
+out every fourth eligible phone with a different starting index each
+time. It carries those estimates forward with the same voiced-time
+weights as the full estimate. The index continues across tracking
+windows, skipping phones already counted. A speaker change or a new
+convergence after drift starts a fresh set of estimates. The reported
+standard error measures sensitivity to subsets of the observed phones.
+Systematic errors in the transcription or acoustic model can still put
+the true value outside three standard errors.
+
+Vowel habits appear as
 `voice.articulationOffsets`, keyed by IPA. `planUtterance` and `synthesize`
 accept the same mapping. In `stable`, the recognizer applies parameter updates
-when it detects a pause of at least 200 ms.
+when it detects a pause of at least 200 ms. A standard session keeps
+the latest update that passed the acoustic check during a long phrase.
+Real-time sessions limit work to one pending update per pause.
 
-At 8000 Hz with `realtime: true` and `level: 'low'` or `'auto'`, the session
-uses the telephone word decoder with a bounded search. It uses timed phones
+With `realtime: true`, 16 kHz microphone streams and 8 kHz streams at
+`level: 'low'` or `'auto'` use the incremental word decoder. It limits
+preview searches to the live vocabulary. Automatic and low levels keep
+the bounded search at phrase boundaries. Explicit medium and high levels
+at 16 kHz use the full vocabulary for the final reading.
+The decoder uses timed phones
 from the live reading for the confidence gate and emits aligned syllables at
 phrase commits. The first fit estimates the voice source. Subsequent
-refinements require fresh voiced evidence. The `stablePasses` count uses the normalised
+refinements require fresh voiced evidence. When a worker receives several
+seconds of input before its next slice, the fit processes the backlog in
+separate intervals. Each accepted interval adds at least half a second of
+voiced evidence. The `stablePasses` count uses the normalised
 change in pitch and vocal tract length, and the same change is reported as
 the refinement distance. Uncertainty comes from the pooled acoustic
 statistics. Speaker tracking checks recent pitch and tract length and applies
-smoothed updates at pauses.
+smoothed updates at pauses. To resume refinement, two successive live
+observations must exceed the drift limit in the same direction on the
+same parameter. The separate speaker change detector uses formant spacing in
+the recording to estimate tract length independently of the decoded vowels.
+This avoids discarding a voice solely because the decoder chose different
+words. In a standard session it takes the median of the available tract
+estimates over the last three voiced seconds. A speaker change clears
+that history. Pitch and tract thresholds remain four semitones and 8%.
+To trace this decision and the rate proposals, pass a `profile`
+callback and filter stage names beginning with `Speaker `. Profiling
+is off by default. Run `node experiments/issue-83-session-identity.mjs custom`
+to reproduce the single-speaker case. The last estimate fell to 15.77 cm
+at 20 seconds after readings of 16.90 and 16.31 cm. Comparing it alone
+with the fit of 17.35 cm used to reset the session.
 
 The telephone session emits relative mode labels by default. Set
 `includeModeLabels: true` to use synthesized voice references for expressive

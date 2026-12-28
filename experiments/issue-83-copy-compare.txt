@@ -1,0 +1,6 @@
+Medium tier, Rust, seed 1. First recording of each selected language.
+ID,measuredVoicing,MCD_dB,LSD_dB,F0_RMSE_cents,VDE,F0_correlation,timing_ms
+en-01,false,68.4808,9.9316,372.9977,0.2989,0.7857,342.8571
+en-01,true,65.1701,10.1134,321.7275,0.1601,0.8098,105.0000
+ru-01,false,61.2098,10.3212,347.3746,0.2996,0.8288,137.1429
+ru-01,true,60.8663,9.1374,222.9373,0.2363,0.9283,143.3333

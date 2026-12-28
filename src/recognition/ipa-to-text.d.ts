@@ -42,7 +42,7 @@ export interface IpaToTextOptions {
   language?: LanguageCode;
   /** Language-ID spans covering all sounds. One language behaves as language. */
   spans?: LanguageSpan[];
-  /** Number of distinct texts, including the best. Default 1. */
+  /** Number of distinct texts, including the best. Use more than one for homophones. Default 1. */
   nbest?: number;
   /** Partial paths retained at each position. Default 32. */
   beam?: number;

@@ -53,7 +53,7 @@ pub mod whisper;
 
 /// Version of the interface; raise it on any breaking change of a `vs_`
 /// export (a removed or renamed function, a changed signature or meaning).
-pub const ABI_VERSION: u32 = 5;
+pub const ABI_VERSION: u32 = 6;
 
 /// Number of capabilities compiled into this engine.
 #[no_mangle]
@@ -602,8 +602,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn abi_version_is_five() {
-        assert_eq!(vs_abi_version(), 5);
+    fn abi_version_is_six() {
+        assert_eq!(vs_abi_version(), 6);
     }
 
     #[test]

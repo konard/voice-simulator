@@ -6,6 +6,7 @@
  * walls (losses.js) and a piston radiation load at the lips.
  */
 
+import { sectionLosses } from './surface-loss.js';
 import { AIR_DENSITY, SPEED_OF_SOUND } from './constants.js';
 import {
   LOSS_REFERENCE_SECTIONS,
@@ -163,7 +164,13 @@ function chainOf(frequency, tube, from = 0, to = tube.areas.length) {
     const kinetic = reference ? constrictionLoss(area) / reference : 0;
     chain = multiplyMatrix(
       chain,
-      sectionMatrix(frequency, area, sectionLength, loss, kinetic)
+      sectionMatrix(
+        frequency,
+        area,
+        sectionLength,
+        loss * (tube.surfaceLoss?.[index] ?? 1),
+        kinetic
+      )
     );
     if (wall) {
       // Times the shunt [1 0; Y 1].
@@ -224,12 +231,12 @@ function drive(chain, load) {
  * @param {number} length Total length in cm.
  * @param {number} frequency Hz.
  * @param {{
- *   head?: {wallLoss?: number, wallMass?: number, wallResistance?: number,
- *     wallStiffness?: number},
+ *   head?: Record<string, number>,
  *   lossShape?: number,
  *   walls?: boolean,
  *   baffle?: number,
  *   constriction?: boolean,
+ *   teeth?: boolean,
  *   loss?: number,
  *   branches?: {index: number, area: number, length: number}[],
  *   nose?: {areas: ArrayLike<number>, length: number, velumArea: number,
@@ -269,7 +276,19 @@ export function tubeTransfer(areas, length, frequency, options = {}) {
   // The waveguide loses constrictionLoss per 1 / 44 of the tract length.
   const reference =
     options.constriction === false ? 0 : length / LOSS_REFERENCE_SECTIONS;
-  const tract = { areas, sectionLength, loss, branches, wall, reference };
+  const surfaceLoss =
+    options.loss === undefined
+      ? sectionLosses(options.head, areas.length, options.teeth)
+      : null;
+  const tract = {
+    areas,
+    sectionLength,
+    loss,
+    branches,
+    wall,
+    reference,
+    surfaceLoss,
+  };
   if (!nose || !(nose.velumArea > 1e-4)) {
     const glottal = drive(chainOf(frequency, tract), lips).flow;
     const radiated =

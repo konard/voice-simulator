@@ -40,10 +40,11 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:duplication": "jscpd .",
+    "check:claims": "node scripts/check-claims.mjs",
     "check:policy": "node scripts/check-policy.mjs",
     "datasets": "node scripts/datasets.mjs",
     "check:engine-parity": "node scripts/check-engine-parity.mjs",
-    "check": "npm run check:engine-parity && npm run lint && npm run format:check && npm run check:duplication && npm run check:policy",
+    "check": "npm run check:engine-parity && npm run lint && npm run format:check && npm run check:duplication && npm run check:policy && npm run check:claims",
     "export:model": "node scripts/export-head-model.mjs",
     "example:web:dev": "npm --prefix examples/universal-app run dev",
     "example:web:build": "npm --prefix examples/universal-app run build",
@@ -130,6 +131,7 @@
     "node-pty": false
   },
   "overrides": {
+    "cross-spawn@7.0.6": "7.1.2",
     "minimatch@>=7 <11": "^11.0.4",
     "glob@>=9 <=14.0.1": "^14.0.2"
   },

@@ -11,6 +11,7 @@ pub const FEATURES: &[&str] = &[
     "mode.whisper",
     "noise.turbulence",
     "losses.frequency",
+    "losses.surfaces",
     "filters.output",
     "radiation",
     "listener.microphone",

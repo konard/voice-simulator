@@ -237,7 +237,7 @@ export function synthesize(text, options = {}) {
 /** Synthesize into an optional output allocator for sequential consumers. */
 export function synthesizeWithStorage(text, options, allocate) {
   const prepared = prepareUtterance(text, options);
-  return result(
+  return finishSynthesis(
     prepared,
     renderPlanWithStorage(prepared.plan, prepared.renderOptions, allocate),
     options
@@ -257,10 +257,11 @@ export async function synthesizeAsync(text, options = {}) {
     ...prepared.renderOptions,
     chunkSize: options.chunkSize,
   });
-  return result(prepared, samples, options);
+  return finishSynthesis(prepared, samples, options);
 }
 
-function result(prepared, rendered, options) {
+/** Apply the same level controls and metadata to each offline renderer. */
+export function finishSynthesis(prepared, rendered, options) {
   const { sampleRate, levelOffsetDb } = prepared.renderOptions;
   let samples = rendered;
   let offset = levelOffsetDb;

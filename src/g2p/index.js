@@ -1,9 +1,9 @@
 /**
- * Text to IPA for English, Russian, Hindi and Mandarin Chinese.
+ * Text to IPA for the languages in LANGUAGES.
  *
  * The text is normalised first (numbers, dates, money, abbreviations,
  * see `normalize.js`), then each word is routed by its script (Latin,
- * Cyrillic, Devanagari, Han) so mixed-language input works; Latin text is
+ * Cyrillic, Devanagari, Han, Bengali, Arabic) so mixed-language input works; Latin text is
  * read as pinyin when the language is Chinese and the word is valid
  * pinyin. Punctuation becomes prosodic breaks: `.` `?` `!` `…` `,` `;`
  * `|` (dash), `(` `)` and `"`, and questions opening with a question word
@@ -19,6 +19,8 @@
  * end (see `weak-forms.js`).
  */
 
+import { PACKS, PACK_CODES } from './language-packs.js';
+import { PACK_PRONOUNCERS, sharedScript } from './pack-words.js';
 import { englishWordToIpa } from './english.js';
 import { hindiWordToIpa, normalizeDevanagariDigits } from './hindi.js';
 import {
@@ -65,9 +67,11 @@ export const LANGUAGES = Object.freeze({
     native: '中文',
     sample: '你好！这个声音是由头部模型里的声波模拟出来的。',
   },
+  ...Object.fromEntries(PACK_CODES.map((code) => [code, PACKS[code].metadata])),
 });
 
 const WORD_PRONOUNCERS = {
+  ...PACK_PRONOUNCERS,
   en: englishWordToIpa,
   ru: russianWordToIpa,
   hi: hindiWordToIpa,
@@ -75,6 +79,8 @@ const WORD_PRONOUNCERS = {
 };
 
 const SCRIPT_TESTS = [
+  ['bn', /\p{Script=Bengali}/u],
+  ['ar', /\p{Script=Arabic}/u],
   ['ru', /\p{Script=Cyrillic}/u],
   ['hi', /\p{Script=Devanagari}/u],
   ['zh', /\p{Script=Han}/u],
@@ -91,7 +97,7 @@ const ENCLOSING_BREAKS = new Set(['(', ')', '"']);
 /**
  * Detect the script-based language of a word or text.
  * @param {string} text
- * @returns {'en'|'ru'|'hi'|'zh'|null}
+ * @returns {string|null}
  */
 export function scriptLanguage(text) {
   return SCRIPT_TESTS.find(([, pattern]) => pattern.test(text))?.[0] ?? null;
@@ -100,10 +106,10 @@ export function scriptLanguage(text) {
 /**
  * Guess the dominant language of a text by counting letters per script.
  * @param {string} text
- * @returns {'en'|'ru'|'hi'|'zh'}
+ * @returns {string}
  */
 export function detectLanguage(text) {
-  const counts = { en: 0, ru: 0, hi: 0, zh: 0 };
+  const counts = { en: 0, ru: 0, hi: 0, zh: 0, ar: 0, bn: 0 };
   for (const char of String(text ?? '')) {
     const language = scriptLanguage(char);
     if (language) {
@@ -114,13 +120,21 @@ export function detectLanguage(text) {
   const [best, count] = Object.entries(counts).sort(
     (left, right) => right[1] - left[1]
   )[0];
-  return count > 0 ? best : 'en';
+  return count > 0 ? sharedScript(text, best) : 'en';
 }
 
 function wordLanguage(word, preferred) {
   const script = scriptLanguage(word);
   if (script === 'en' && preferred === 'zh' && isPinyin(word)) {
     return 'zh';
+  }
+  if (script === 'ar') {
+    return ['ar', 'ur'].includes(preferred)
+      ? preferred
+      : sharedScript(word, script);
+  }
+  if (script === 'en' && ['es', 'fr', 'pt', 'id'].includes(preferred)) {
+    return preferred;
   }
   return script ?? preferred;
 }
@@ -388,7 +402,7 @@ function textAccent(lang, options, region) {
   const settings = accentSettings(lang, value, {
     level: options.accentLevel,
     lenient,
-  });
+  }) ?? { language: lang, code: null, level: 0, g2p: {}, chain: [] };
   const english =
     lang === 'en'
       ? settings
@@ -501,7 +515,7 @@ function languageOf(tag, source, options, region) {
   const split = splitLanguageTag(tag);
   const { requested } = split;
   const lang =
-    requested === 'auto' || !WORD_PRONOUNCERS[requested]
+    requested === 'auto' || !Object.hasOwn(WORD_PRONOUNCERS, requested)
       ? detectLanguage(source)
       : requested;
   const own = region ?? split.region;
@@ -552,7 +566,7 @@ function markupToIpa(parsed, input, options) {
  * @param {string} text
  * @param {{lang?: string, accent?: string|object, accentLevel?: number, weakForms?: boolean, markup?: boolean, head?: {pitch?: number},
  *   lexicon?: Record<string, Record<string, string|string[]>>}} [options]
- *   `lang` is 'auto', 'en', 'ru', 'hi' or 'zh', or a regional tag such as
+ *   `lang` is 'auto', a code in LANGUAGES, or a regional tag such as
  *   'en-GB'. `accent` picks an accent of the language (a code of ACCENTS
  *   such as `en-GB`, `en-x-ru` or `zh-TW`, `{code, strength}`, or an accent
  *   definition; see src/accent/) and wins over the region of `lang`; a

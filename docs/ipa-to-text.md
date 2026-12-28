@@ -8,7 +8,8 @@ ipaToText('prʲɪˈvʲet', { language: 'ru' }).text; // привет
 ipaToText('ni˧˥ xɑʊ˨˩˦', { language: 'zh' }).text; // 你好
 ```
 
-The language is `en` (default), `ru`, `hi` or `zh`. Input can instead be
+The language is `en` (default), `ru`, `hi`, `zh` or a
+[compact language](language-packs.md) such as `es`. Input can instead be
 an array of `{ ipa, start, end, confidence }` sounds, with times in seconds
 and confidence in `[0, 1]`. Invalid IPA, times and options throw.
 

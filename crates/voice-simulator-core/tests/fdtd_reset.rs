@@ -28,6 +28,7 @@ fn model() -> Model {
         nostrils: [0.0; 3],
         teeth: None,
         open_masks: vec![0, 1],
+        surface_loss: None,
     }
 }
 

@@ -81,7 +81,14 @@ synthesizer; they are initial rules, not a general speaker classifier.
 Short phrases with fewer than three vowels abstain from effort, phonation
 and emotion names. One-word holes are filled, spans are joined, and spans
 under 0.3 seconds are omitted except whisper. Four-word effort runs support
-linear crescendo/diminuendo detection.
+linear crescendo/diminuendo detection. With a known voice and aligned
+neutral context, the recognizer also compares each word against the
+bounded pitch rise or fall of the two inline ramps. It requires every
+word to agree within half a semitone and an independent vowel level
+trend of at least 4 dB across the phrase. This handles the −4 semitone
+floor reached before the end of a diminuendo. Run
+`node experiments/issue-83-ramps.mjs` for three voices, a constant
+control and an abrupt change on the same words.
 
 Without a voice, utterance medians provide the baseline. Constant effort
 is left undecided; absolute whisper, creak and falsetto cues remain usable.
@@ -98,7 +105,20 @@ creak, pressed voice or tempo alone must not command an emotion preset
 whose extra effects would change the replay. These references use the
 same acoustic vectors and never emit emotion names.
 A named emotion removes redundant effects of its own preset before replay.
-Nonverbal pause sounds are conservative acoustic hypotheses.
+
+Nonverbal pause sounds are acoustic hypotheses. The detector uses the
+level envelope to distinguish inhales and exhales. It looks for an
+inhale followed by a fading breathy vowel in a sigh. It measures periodic
+bursts for laughter, separated noise bursts for coughs and short isolated
+transients for clicks. A falling first formant suggests a nasal closure.
+Pulse regularity separates an `um` hesitation from throat clearing. A
+steady central vowel can also be marked as `filler`.
+
+Run `node experiments/issue-83-breath.mjs` to compare the expected and
+detected names. At seed 1 the nine isolated sounds on three preset
+heads at minimal and telephone quality gave 54 matches in 54 trials.
+These are development controls. Background noise, different microphones
+and sounds overlapping words can confound these rules.
 
 An optional `trace(event)` callback exposes baselines, the neutral context
 (`stage: 'context'`), word features, phrase vectors and decisions for

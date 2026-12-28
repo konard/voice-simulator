@@ -290,7 +290,7 @@ describe('language metadata, numerical rules and CLI', () => {
     ).toBe(1);
     for (const options of [
       { languages: [] },
-      { languages: ['fr'] },
+      { languages: ['xx'] },
       { languages: ['en', 'en'] },
       { switchPenalty: -1 },
       { switchPenalty: Infinity },
@@ -346,7 +346,7 @@ describe('language metadata, numerical rules and CLI', () => {
     );
     for (const spans of [
       {},
-      [{ language: 'fr', from: 0, to: 8 }],
+      [{ language: 'xx', from: 0, to: 8 }],
       [{ language: 'en', from: 1, to: 8 }],
       [{ language: 'en', from: 0, to: 1 }],
     ]) {

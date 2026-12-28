@@ -10,7 +10,7 @@ export interface VoiceFitParameter {
   value: number;
   /** Rough standard deviation indicator, not a confidence interval. */
   sd: number;
-  source: 'statistics' | 'refined' | 'default';
+  source: 'statistics' | 'refined' | 'initial' | 'default';
   frames: number;
 }
 export interface VoiceFitState {
@@ -44,6 +44,10 @@ export interface VoiceFitStep {
   head: HeadConfig;
 }
 export interface VoiceFitOptions {
+  /** Retain supplied geometry where speech offers no estimate. */
+  initialHead?: Partial<HeadConfig>;
+  /** Optional synthesis tier for each candidate. 3D tiers can be slow. */
+  renderTier?: string | number;
   transcript?: string;
   language?: string;
   /** Legacy alias for language. */

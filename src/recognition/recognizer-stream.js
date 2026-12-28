@@ -343,6 +343,18 @@ export function createRecognizer(options = {}, live) {
   );
 }
 
+function liveWordOptions(frontEnd, kernels, level, final) {
+  if (final && level !== 'low') {
+    return { frontEnd, kernels };
+  }
+  return {
+    frontEnd,
+    kernels,
+    maxWords: HMM_LIVE_WORDS,
+    search: final ? { beam: 58, maxActive: 640 } : { beam: 48, maxActive: 280 },
+  };
+}
+
 function speechGateOnly(
   settings,
   adaptive,
@@ -491,14 +503,7 @@ function createConfiguredRecognizer(
           includeModeLabels: !liveWords && settings.includeModeLabels,
         };
     const wordOptions = liveWords
-      ? {
-          frontEnd: decoded,
-          kernels: settings.kernels,
-          maxWords: HMM_LIVE_WORDS,
-          search: final
-            ? { beam: 58, maxActive: 640 }
-            : { beam: 48, maxActive: 280 },
-        }
+      ? liveWordOptions(decoded, settings.kernels, level, final)
       : gateWordOptions;
     // A test can supply snapshot IPA while the decoder maintains live timing.
     // Committed phrases take the word decoder, like recognize(); previews

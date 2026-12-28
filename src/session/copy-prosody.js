@@ -4,7 +4,7 @@ import { interpolateGaps, smoothChannel } from '../articulation/plan.js';
 import { renderPlan, visitRenderedPlan } from '../acoustics/voice.js';
 import { analyzePitchFrames } from '../recognition/frontend.js';
 import { trackPitchFrames } from '../recognition/pitch.js';
-import { sampleTrack } from './warp.js';
+import { sampleTrack, silenceZeroGain } from './warp.js';
 
 export const DRAFT_RATE = 16000;
 
@@ -53,32 +53,102 @@ export function pitchContour(measured, frameRate, fallback) {
   return smoothChannel(filtered, 0.01, frameRate);
 }
 
-export function applyPitch(plan, samples, sampleRate, modes, matchVoicing) {
+// A duration clamp can insert a gap without a corresponding source pause.
+// Only hold the boundary gesture where measured vibration persists. On
+// replay, the loudness track already includes level matching and edits.
+export function sustainGaps(plan, gain, replay = false) {
+  const { frameRate, channels } = plan;
+  const minimum = Math.ceil(0.1 * frameRate);
+  for (const { start, end, hold } of plan.segments) {
+    if (!hold) {
+      continue;
+    }
+    const last = Math.min(Math.ceil(end * frameRate), gain.length);
+    let first = Math.ceil(start * frameRate);
+    for (let i = first; i <= last; i++) {
+      if (i < last && gain[i] > 0.5) {
+        continue;
+      }
+      if (i - first >= minimum) {
+        channels.voicing.fill(hold.voicing, first, i);
+        channels.lungPressure.fill(hold.lungPressure, first, i);
+        if (!replay) {
+          channels.loudness.fill(hold.loudness, first, i);
+        }
+      }
+      first = i + 1;
+    }
+  }
+}
+
+// A periodic recording can contradict an unvoiced IPA decision. Restore
+// some excitation only within sustained conflicts, preserving brief
+// closures, silent gaps and whispered intervals elsewhere in the score.
+export function applyMeasuredVoicing(plan, gain, floor = 0) {
+  const { voicing, loudness, whisper } = plan.channels;
+  const minimum = Math.ceil(0.1 * plan.frameRate);
+  let run = 0;
+  for (let i = 0; i < voicing.length; i++) {
+    if (
+      floor > 0 &&
+      gain[i] > 0.5 &&
+      voicing[i] < 0.05 &&
+      loudness[i] > 0 &&
+      !whisper[i]
+    ) {
+      run++;
+      if (run === minimum) {
+        for (let j = i - run + 1; j < i; j++) {
+          voicing[j] = Math.max(voicing[j], floor * gain[j]);
+        }
+      }
+    } else {
+      run = 0;
+    }
+    voicing[i] = gain[i] * Math.max(voicing[i], run >= minimum ? floor : 0);
+  }
+}
+
+// Full whispers have an unpitched source. Keep the planned noise drive
+// when the pitch tracker correctly reports no vibration.
+export function sourceGain(hz, fullWhisper, whisperMix) {
+  return fullWhisper ? whisperMix : Number(hz > 0);
+}
+
+export function applyPitch(
+  plan,
+  samples,
+  sampleRate,
+  modes,
+  matchVoicing,
+  floor = 0.5
+) {
   const { frameRate, frameCount, channels } = plan;
   const track = trackPitchFrames(analyzePitchFrames(samples, sampleRate));
+  // Whispery voice mixes pulses with turbulence. Only a full whisper
+  // lacks a pitch, and its noise still needs the planned source drive.
+  const whispered = new Uint8Array(frameCount);
+  for (const span of modes) {
+    if (span.phonation?.whisper === 1) {
+      whispered.fill(
+        1,
+        Math.max(0, Math.ceil(span.start * frameRate)),
+        Math.max(0, Math.ceil(span.end * frameRate))
+      );
+    }
+  }
   const measured = Float32Array.from({ length: frameCount }, (_, i) => {
-    const t = i / frameRate;
-    if (
-      modes.some(
-        (span) => t >= span.start && t < span.end && span.phonation?.whisper
-      )
-    ) {
+    if (whispered[i]) {
       return 0;
     }
-    const row = (t - track.startTime) / track.hop;
+    const row = (i / frameRate - track.startTime) / track.hop;
     const left = track.f0[Math.floor(row)];
     const right = track.f0[Math.ceil(row)];
     return left > 0 && right > 0 ? sampleTrack(track.f0, row) : 0;
   });
   const filtered = pitchContour(measured, frameRate, plan.head.pitch);
   for (let i = 0; i < frameCount; i++) {
-    const time = i / frameRate;
-    if (
-      !modes.some(
-        (span) =>
-          time >= span.start && time < span.end && span.phonation?.whisper
-      )
-    ) {
+    if (!whispered[i]) {
       channels.f0[i] = pitchBeforePhonation(
         filtered[i],
         channels.creak[i],
@@ -86,16 +156,21 @@ export function applyPitch(plan, samples, sampleRate, modes, matchVoicing) {
       );
     }
   }
-  if (matchVoicing) {
+  // With no voiced evidence anywhere, the tracker cannot distinguish a
+  // missing pitch from an inaudible source. Preserve the planned phonation.
+  if (matchVoicing && measured.some((hz) => hz > 0)) {
     const gain = smoothChannel(
-      Float32Array.from(measured, (hz) => Number(hz > 0)),
+      Float32Array.from(measured, (hz, i) =>
+        sourceGain(hz, whispered[i], channels.whisper[i])
+      ),
       0.005,
       frameRate
     );
-    for (let i = 0; i < frameCount; i++) {
-      channels.voicing[i] *= gain[i];
+    if (floor > 0) {
+      sustainGaps(plan, gain);
     }
-    return { rate: frameRate, values: Array.from(gain) };
+    applyMeasuredVoicing(plan, gain, floor);
+    return { rate: frameRate, values: Array.from(gain), floor };
   }
 }
 
@@ -161,6 +236,35 @@ export function matchLevels(loudness, reference, draft) {
   }
 }
 
+// Gated gain matching cannot remove sound from an IPA gesture stretched
+// across a recorded pause. Require sustained quiet in the 25 ms windows
+// and taper inside it, leaving brief closures and the adjacent speech alone.
+export function preservePauses(loudness, { values, threshold }, frameRate) {
+  if (!Number.isFinite(threshold)) {
+    return;
+  }
+  const minimum = Math.ceil(0.04 * frameRate);
+  const fade = Math.ceil(0.01 * frameRate);
+  // Leave a 20 dB margin below the correction gate for quiet speech.
+  const silence = threshold - 20;
+  let start = 0;
+  for (let end = 0; end <= loudness.length; end++) {
+    if (end < loudness.length && values[end] <= silence) {
+      continue;
+    }
+    if (end - start >= minimum) {
+      for (let i = start; i < end; i++) {
+        const distance = Math.min(
+          start === 0 ? fade : i - start + 1,
+          end === loudness.length ? fade : end - i
+        );
+        loudness[i] *= Math.max(0, 1 - distance / fade);
+      }
+    }
+    start = end + 1;
+  }
+}
+
 function draftSettings(seed) {
   return { solver: 'waveguide', sections: 22, sampleRate: DRAFT_RATE, seed };
 }
@@ -190,4 +294,6 @@ export function matchLoudness(plan, samples, sampleRate, seed, settings) {
     const draft = renderedRmsTrack(plan, render);
     matchLevels(channels.loudness, reference, draft);
   }
+  preservePauses(channels.loudness, reference, frameRate);
+  silenceZeroGain(plan);
 }

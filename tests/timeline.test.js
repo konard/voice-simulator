@@ -286,6 +286,15 @@ describe('syllableSpans', () => {
     expect(syllableSpans('儿', counts(2))).toBe(null);
   });
 
+  it('maps Hindi syllables when the heard pronunciation retains a schwa', () => {
+    expect(syllableSpans('मोद', counts(2))).toEqual([
+      { start: 0, end: 2 },
+      { start: 2, end: 3 },
+    ]);
+    expect(syllableSpans('मोद', counts(1))).toEqual([{ start: 0, end: 3 }]);
+    expect(syllableSpans('मोद्', counts(2))).toBe(null);
+  });
+
   it('marks deleted Hindi schwas', () => {
     expect(hindiAksharas('बनती').map((akshara) => akshara.voiced)).toEqual([
       true,

@@ -30,6 +30,7 @@ pub struct Fdtd2d {
     wall_loss: f64,
     face_exponent: f64,
     wall_admittance: f64,
+    surface_loss: Vec<f64>,
     glottis_admittance: f64,
     pressure: Vec<f64>,
     divergence: Vec<f64>,
@@ -90,11 +91,18 @@ impl Fdtd2d {
             || rows.checked_mul(columns)? > 1 << 20
             || !(2..=4096).contains(&nose_n)
             || branches > 64
-            || values.len() != 5 + columns + 3 * branches
             || nose.is_empty()
         {
             return None;
         }
+        let end = 5 + columns + 3 * branches;
+        let surface_loss = match values.get(end..)? {
+            [] => vec![1.0; columns],
+            factors if factors.len() == columns && factors.iter().all(|v| *v <= 3.0) => {
+                factors.to_vec()
+            }
+            _ => return None,
+        };
         let sheet = Sheet::new(dx, rows, values[5..5 + columns].to_vec());
         let rest_length = columns as f64 * dx;
         let exponent = (44.0 * COURANT) / columns as f64;
@@ -104,7 +112,7 @@ impl Fdtd2d {
             mean: 0.0,
             left: 0.0,
         }];
-        for branch in values[5 + columns..].as_chunks::<3>().0 {
+        for branch in values[5 + columns..end].as_chunks::<3>().0 {
             let column = branch[0] as usize;
             let n = branch[2] as usize;
             if math::floor(branch[0]) != branch[0]
@@ -138,6 +146,7 @@ impl Fdtd2d {
             dt,
             wall_loss,
             face_exponent: 2.0 * exponent,
+            surface_loss,
             wall_admittance: (0.0004 * wall_loss * 44.0) / (rest_length * math::sqrt(PI)),
             glottis_admittance: (1.0 - reflection) / (1.0 + reflection),
             pressure: vec![0.0; cells],
@@ -236,8 +245,10 @@ impl Fdtd2d {
                     + usize::from(r == rows - 1 || h[i + 1] <= 0.0)
                     + usize::from(c > 0 && h[i - rows] <= 0.0)
                     + usize::from(c < columns - 1 && h[i + rows] <= 0.0);
-                let mut admittance =
-                    self.wall_admittance * ((2.0 * dx) / depth + walls as f64) + port;
+                let mut admittance = self.wall_admittance
+                    * self.surface_loss[c]
+                    * ((2.0 * dx) / depth + walls as f64)
+                    + port;
                 if c == 0 {
                     admittance += self.glottis_admittance;
                 }

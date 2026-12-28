@@ -1,0 +1,142 @@
+{
+  "id": "sota-abx-en",
+  "title": "Recording comparison (en)",
+  "commit": "2089515a42880ea7f6fdc66c2d395bd3dd630e4d",
+  "seed": 1,
+  "sentences": [
+    {
+      "id": "en-01",
+      "lang": "en",
+      "text": "Persuasion is better than force.",
+      "reference": "golden/en-01.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/en-01.wav"
+      }
+    },
+    {
+      "id": "en-02",
+      "lang": "en",
+      "text": "But when they cut it open they found it was just like any other goose.",
+      "reference": "golden/en-02.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/en-02.wav"
+      }
+    },
+    {
+      "id": "en-03",
+      "lang": "en",
+      "text": "Look and see which way the wind blows before you commit yourself.",
+      "reference": "golden/en-03.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/en-03.wav"
+      }
+    },
+    {
+      "id": "en-04",
+      "lang": "en",
+      "text": "A Peacock taunted a Crane with the dullness of her plumage.",
+      "reference": "golden/en-04.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/en-04.wav"
+      }
+    },
+    {
+      "id": "en-05",
+      "lang": "en",
+      "text": "Her beauty is without equal, the hue of her plumage exquisite.",
+      "reference": "golden/en-05.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/en-05.wav"
+      }
+    },
+    {
+      "id": "en-06",
+      "lang": "en",
+      "text": "Betray a friend, and you'll often find you have ruined yourself.",
+      "reference": "golden/en-06.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/en-06.wav"
+      }
+    },
+    {
+      "id": "en-07",
+      "lang": "en",
+      "text": "Same way you did.",
+      "clip": {
+        "id": "en-07",
+        "text": "Same way you did.",
+        "dataset": "common-voice-22-abx-en",
+        "file": "common-voice-22-abx-en/common_voice_en_100540.mp3"
+      },
+      "reference": "recordings/en-07.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/en-07.wav"
+      }
+    },
+    {
+      "id": "en-08",
+      "lang": "en",
+      "text": "Hey look, a flying pig!",
+      "clip": {
+        "id": "en-08",
+        "text": "Hey look, a flying pig!",
+        "dataset": "common-voice-22-abx-en",
+        "file": "common-voice-22-abx-en/common_voice_en_10057619.mp3"
+      },
+      "reference": "recordings/en-08.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/en-08.wav"
+      }
+    },
+    {
+      "id": "en-09",
+      "lang": "en",
+      "text": "There is no lock but a golden key will open it.",
+      "clip": {
+        "id": "en-09",
+        "text": "There is no lock but a golden key will open it.",
+        "dataset": "common-voice-22-abx-en",
+        "file": "common-voice-22-abx-en/common_voice_en_100620.mp3"
+      },
+      "reference": "recordings/en-09.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/en-09.wav"
+      }
+    },
+    {
+      "id": "en-10",
+      "lang": "en",
+      "text": "A glassblower is crafting a beautiful piece of art in his fire.",
+      "clip": {
+        "id": "en-10",
+        "text": "A glassblower is crafting a beautiful piece of art in his fire.",
+        "dataset": "common-voice-22-abx-en",
+        "file": "common-voice-22-abx-en/common_voice_en_101044.mp3"
+      },
+      "reference": "recordings/en-10.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/en-10.wav"
+      }
+    }
+  ]
+}

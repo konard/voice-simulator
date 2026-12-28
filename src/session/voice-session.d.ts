@@ -32,6 +32,7 @@ export interface VoiceSessionOptions {
   languages?: readonly LanguageCode[];
   preset?: HeadPresetName | 'auto';
   voice?: VoiceFile | HeadConfig | string | null;
+  /** Voiced seconds before fitting. Defaults to 2 live, 0.5 for copyVoice. */
   minVoiced?: number;
   window?: number;
   tolerance?: number;
@@ -39,6 +40,9 @@ export interface VoiceSessionOptions {
   maxIterations?: number;
   halfLife?: number;
   driftFactor?: number;
+  /** Optional stage timings and speaker-tracking diagnostics. */
+  profile?: (stage: string, milliseconds?: number) => void;
+  /** Schedule incremental work. Live decoding supports 16 kHz and 8 kHz low/auto. */
   realtime?: boolean;
   backgroundShare?: number;
   level?: RecognitionOptions['level'];

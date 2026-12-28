@@ -4,6 +4,10 @@
 // Vite warns about chunks above this many kB (build.chunkSizeWarningLimit).
 export const CHUNK_SIZE_LIMIT_KB = 500;
 
+// Both builds bundle only the scalar file. Tell the worker loaders to
+// skip the optional SIMD request, including on the first offline visit.
+export const engineDefines = { 'import.meta.voiceSimulatorSimd': false };
+
 // three.js ships as two prebuilt files (three.module.js imports
 // three.core.js), so a single vendor bundle passes the 500 kB warning.
 // Keeping each prebuilt file, React and the G2P dictionaries in their own
@@ -11,6 +15,10 @@ export const CHUNK_SIZE_LIMIT_KB = 500;
 // chunkSizeWarningLimit. The workers use the same rules
 // (worker.rollupOptions in vite.config.js).
 const vendorChunks = [
+  [
+    /[\\/]node_modules[\\/](@link-foundation[\\/]ui|links-notation)[\\/]/,
+    'link-ui',
+  ],
   [/[\\/]node_modules[\\/]three[\\/]build[\\/]three\.core\.js$/, 'three-core'],
   [/[\\/]node_modules[\\/]three[\\/]build[\\/]/, 'three'],
   [/[\\/]node_modules[\\/]three[\\/]examples[\\/]/, 'three-addons'],
@@ -21,13 +29,17 @@ const vendorChunks = [
   // src/g2p/lexicon/ since issue 47.
   [/[\\/]src[\\/]g2p[\\/][a-z]+-dict\.js$/, 'g2p-dict'],
   [/[\\/]src[\\/]g2p[\\/]lexicon[\\/][a-z]+\.js$/, 'g2p-dict'],
+  // IPA parsing and compact language rules are shared by speech and its
+  // workers. Keep them out of the pool entry and the recognition bundle.
+  [/[\\/]src[\\/]ipa[\\/]/, 'pronunciation'],
+  [/[\\/]src[\\/]g2p[\\/](language-packs|pack-rules)\.js$/, 'pronunciation'],
   [
     /[\\/]src[\\/]recognition[\\/]data[\\/]simulated-(?:whisper-)?phones\.js$/,
     'recognition-phones',
   ],
   // Standalone numerical kernels have no dependencies on the app or workers.
   [
-    /[\\/]src[\\/]recognition[\\/](fft|lpc|pitch|pitch-rust|inverse-dsp|wasm-memory)\.js$/,
+    /[\\/]src[\\/]recognition[\\/](fft|lpc|pitch|pitch-rust|inverse-dsp|wasm-memory|formants|phonotactics)\.js$/,
     'recognition-dsp',
   ],
   [

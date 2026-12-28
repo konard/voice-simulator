@@ -372,6 +372,25 @@ describe('listening test statistics', () => {
     expect(() => analyzeResults(results)).toThrow();
   });
 
+  it('generates the same twenty distinct native-script prompts on each run', () => {
+    for (const [lang, script] of [
+      ['ru', /\p{Script=Cyrillic}/u],
+      ['hi', /\p{Script=Devanagari}/u],
+      ['zh', /\p{Script=Han}/u],
+    ]) {
+      const sentences = susSentences({ lang });
+      expect(new Set(sentences).size).toBe(20);
+      expect(sentences.every((s) => script.test(s) && !s.includes('{'))).toBe(
+        true
+      );
+      const lines = [];
+      expect(
+        main(['sus', '--lang', lang], { log: (line) => lines.push(line) })
+      ).toBe(0);
+      expect(lines).toEqual(sentences);
+    }
+  });
+
   it('writes semantically unpredictable sentences', () => {
     const words = JSON.parse(
       readFileSync(path.join(TEST_DIR, 'sus.en.json'), 'utf8')

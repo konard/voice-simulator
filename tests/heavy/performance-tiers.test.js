@@ -1,6 +1,6 @@
 /**
  * Heavy check (issue 31): the real-time factor (RTF) of every audio tier
- * except `reference` on the JavaScript and the Rust engine, on one core,
+ * on the JavaScript and the Rust engine, on one core,
  * compared with docs/reports/performance-baseline.json by
  * scripts/performance.mjs. Writes performance-tiers.md and
  * performance-tiers.json (schema 1, the input of
@@ -42,8 +42,7 @@ const TEXT = 'The quick brown fox jumps over the dog.';
 const BASELINE =
   process.env.PERFORMANCE_BASELINE ||
   new URL(`../../docs/reports/${FILES.baseline}`, import.meta.url);
-const candidates = AUDIO_TIERS.filter((tier) => tier.name !== 'reference');
-const tiers = candidates.slice(0, heavyLimit(candidates.length));
+const tiers = AUDIO_TIERS.slice(0, heavyLimit(AUDIO_TIERS.length));
 const partial = Boolean(process.env.HEAVY_LIMIT);
 const compareHere =
   Boolean(process.env.CI) || process.env.PERFORMANCE_COMPARE === '1';

@@ -39,6 +39,7 @@
  * | teeth (flag)       | edge, width              | f64  | 2                    |
  * |                    | cells, groups            | i32  | teeth cells each     |
  * | openMasks          | open face bits           | i32  | cells                |
+ * | surfaceLoss (flag) | boundary loss factors    | f64  | cells                |
  *
  * Bin `b` of the opening table holds the points `starts[b]..starts[b+1]`
  * of weights and shares, and its heads and tails (one more value each)
@@ -52,7 +53,7 @@
  * opening links (`sinus.openings[place]`, indices into the links) follow.
  */
 
-import { CELL_AIR } from '../acoustics/voxel-model.js';
+import { CELL_AIR, voxelLosses } from '../acoustics/voxel-model.js';
 import {
   microphonePosition,
   resolveMicrophone,
@@ -81,7 +82,11 @@ export const MODEL_HEADER = Object.freeze({
 export const MODEL_MAGIC = 0x444d5356;
 export const MODEL_VERSION = 2;
 /** Bits of MODEL_HEADER.FLAGS. */
-export const MODEL_FLAGS = Object.freeze({ OPENING: 1, TEETH: 2 });
+export const MODEL_FLAGS = Object.freeze({
+  OPENING: 1,
+  TEETH: 2,
+  SURFACE_LOSS: 4,
+});
 
 function align(offset) {
   return Math.ceil(offset / 8) * 8;
@@ -104,6 +109,12 @@ function flatten(parts) {
     offset += part.length;
   }
   return values;
+}
+
+function modelSurface(model) {
+  return model.surfaceLoss === undefined
+    ? voxelLosses(model)
+    : model.surfaceLoss;
 }
 
 /** The arrays of a model in layout order, as [type, values] pairs. */
@@ -204,6 +215,11 @@ export function modelArrays(model, join = flatten) {
     );
   }
   arrays.push(['i32', model.openMasks ?? new Int32Array(count)]);
+  const surfaceLoss = modelSurface(model);
+  if (surfaceLoss) {
+    header.flags |= MODEL_FLAGS.SURFACE_LOSS;
+    arrays.push(['f64', surfaceLoss]);
+  }
   return { header, arrays };
 }
 

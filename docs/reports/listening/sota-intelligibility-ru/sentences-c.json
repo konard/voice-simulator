@@ -1,0 +1,195 @@
+{
+  "id": "sota-intelligibility-ru",
+  "title": "Intelligibility (ru)",
+  "commit": "2089515a42880ea7f6fdc66c2d395bd3dd630e4d",
+  "seed": 1,
+  "sentences": [
+    {
+      "id": "sus-ru-01-espeak-ng",
+      "text": "Быстрый дом поднял самолёт.",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-ru-01/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-ru-02-studio",
+      "text": "Корабль хочет взять быстрый день.",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-ru-03-telephone",
+      "text": "Можно выбрать самолёт и стул.",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-ru-04-espeak-ng",
+      "text": "Зачем камень выбрал маленький мост?",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-ru-04/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-ru-05-studio",
+      "text": "Зонт, который нашёл билет, показал ключ.",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-ru-06-telephone",
+      "text": "Старый стол выбрал ветер.",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-ru-07-espeak-ng",
+      "text": "Сыр хочет взять холодный дождь.",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-ru-07/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-ru-08-studio",
+      "text": "Можно поднять платок и поезд.",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-ru-09-telephone",
+      "text": "Как стул показал круглый мяч?",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-ru-10-espeak-ng",
+      "text": "Платок, который открыл хлеб, выбрал мяч.",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-ru-10/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-ru-11-studio",
+      "text": "Белый флаг уронил камень.",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-ru-12-telephone",
+      "text": "Шкаф хочет найти быстрый пирог.",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-ru-13-espeak-ng",
+      "text": "Можно купить самолёт и день.",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-ru-13/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-ru-14-studio",
+      "text": "Зачем хлеб спрятал широкий чемодан?",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-ru-15-telephone",
+      "text": "Подарок, который назвал гриб, менял лес.",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-ru-16-espeak-ng",
+      "text": "Новый пирог взял сапог.",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-ru-16/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-ru-17-studio",
+      "text": "Свет хочет менять тёмный мост.",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-ru-18-telephone",
+      "text": "Можно спрятать замок и камень.",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-ru-19-espeak-ng",
+      "text": "Где мост рисовал тёплый пол?",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-ru-19/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-ru-20-studio",
+      "text": "Хлеб, который спрятал свет, поднял лист.",
+      "lang": "ru",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    }
+  ]
+}

@@ -49,4 +49,27 @@ fn main() {
         (&[-28.0, -60.0, -60.0, -25.0, -12.0], -50.0),
     );
     println!("{loudness:?}");
+
+    let mut gains = [0.75; 42];
+    let mut reference = [-70.0; 42];
+    for i in [9, 13, 26] {
+        reference[i] = -10.0;
+    }
+    preserve_pauses(&mut gains, (&reference, -50.0), 200.0);
+    println!("{gains:?}");
+
+    let mut pressure = [0.0; 50];
+    let mut gain = [0.9; 50];
+    gain[23] = 0.5;
+    sustain_gap(&mut pressure, &gain, [0.02, 0.22], 200.0, 735.0);
+    println!("{pressure:?}");
+    println!(
+        "{:?}",
+        [
+            source_gain(210.0, false, 0.5),
+            source_gain(0.0, false, 0.5),
+            source_gain(0.0, true, 0.875),
+            source_gain(0.0, true, 1.0),
+        ]
+    );
 }

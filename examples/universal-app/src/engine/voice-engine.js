@@ -36,6 +36,7 @@ import {
   writeOverloads,
   writeTierSetting,
 } from './benchmark-cache.js';
+import { getLexicons } from './user-lexicons.js';
 import { fullLexiconLoader } from './full-lexicons.js';
 import { WorkletPlayer } from './worklet-player.js';
 import { readyToPlay, secondsToPlay } from './render-ahead.js';
@@ -552,8 +553,10 @@ export class VoiceEngine {
    * lexicon found for the first time means the text is read again.
    */
   async #transcribe(request) {
+    const lexicon = getLexicons();
     const read = () =>
       textToIpa(request.text, {
+        lexicon,
         lang: request.lang,
         accent: request.accent,
         accentLevel: request.accentLevel,

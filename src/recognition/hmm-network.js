@@ -6,6 +6,7 @@
  * tone, a tree of the words that start with that tone (`after`), where a
  * rising sandhi variant goes on. Unlicense.
  */
+import { PACK_CODES } from '../g2p/language-packs.js';
 import { lexiconRevision } from '../g2p/lexicon.js';
 import { getLexicon } from './lexicon.js';
 import { getHmmModel, stateIndex, toneClass, toneUnits } from './hmm-model.js';
@@ -241,7 +242,12 @@ function addLoop(builder, lang, language, words, phones, pairs) {
     words.push({
       word: '',
       lang,
-      tokens: [{ symbol, kind: phones.get(symbol).kind }],
+      tokens: [
+        {
+          symbol: builder.network.model.packSymbols?.get(symbol) ?? symbol,
+          kind: phones.get(symbol).kind,
+        },
+      ],
       units: [symbol],
       oov: true,
       begin,
@@ -294,16 +300,52 @@ function* pronunciationEntries(lexicon, limit) {
   }
 }
 
-function countPhonePairs(tokens, phones, pairs) {
+function countPhonePairs(tokens, units, phones, pairs) {
   tokens.forEach((token, i) => {
-    phones.set(token.symbol, token);
-    const from = i ? tokens[i - 1].symbol : '';
+    phones.set(units[i], token);
+    const from = i ? units[i - 1] : '';
     const row = pairs.get(from) ?? new Map();
-    pairs.set(from, row.set(token.symbol, (row.get(token.symbol) ?? 0) + 1));
+    pairs.set(from, row.set(units[i], (row.get(units[i]) ?? 0) + 1));
   });
 }
 
-function* recognizedVariants(lexicon, maxWords, model, tonal) {
+// Reuse the nearest available acoustic states for phones absent from
+// the four-language model. Keep the original IPA on each lexical path.
+const SHARED_UNITS = {
+  ʝ: 'j',
+  ʁ: 'ɦ',
+  œ̃: 'ɛ̃ː',
+  ø: 'y',
+  ɛ̃: 'ɛ̃ː',
+  œ: 'ɛ',
+  ɔ̃: 'ɔ̃ː',
+  ɑ̃: 'ãː',
+  ũ: 'ũː',
+  ĩ: 'ĩː',
+  õ: 'õː',
+  ẽ: 'ẽː',
+  ɐ̃: 'ə̃',
+  ʎ: 'lʲ',
+  ã: 'ãː',
+  sˤ: 's',
+  ħ: 'h',
+  ʔ: 'h',
+  ʕ: 'ɦ',
+  dˤ: 'd',
+  ɣ: 'ɡ',
+  q: 'k',
+  tˤ: 't',
+  ðˤ: 'ð',
+};
+
+function packUnit(model, symbol) {
+  if (model.ciIndex.has(`${symbol}#0`)) {
+    return model.packUnits?.get(symbol) ?? symbol;
+  }
+  return SHARED_UNITS[symbol] ?? symbol;
+}
+
+function* recognizedVariants(lexicon, maxWords, model, tonal, compact) {
   const seen = new Set();
   let previousWord;
   for (const entry of pronunciationEntries(lexicon, maxWords)) {
@@ -315,7 +357,11 @@ function* recognizedVariants(lexicon, maxWords, model, tonal) {
       ? toneVariants(entry.word, entry.tokens)
       : [{ tokens: entry.tokens }];
     for (const { tokens, before } of variants) {
-      const units = tonal ? toneUnits(tokens) : tokens.map((t) => t.symbol);
+      const units = tonal
+        ? toneUnits(tokens)
+        : tokens.map(({ symbol }) =>
+            compact ? packUnit(model, symbol) : symbol
+          );
       const ipa = tokens.map(tokenIpa).join(' ');
       if (
         !tokens.length ||
@@ -326,6 +372,24 @@ function* recognizedVariants(lexicon, maxWords, model, tonal) {
       }
       seen.add(ipa);
       yield { word: entry.word, tokens, units, before, prior: entry.prior };
+      // Both acoustic readings can fit the same spelling. Keep one
+      // additional path per word, without expanding every combination.
+      if (
+        compact &&
+        model.packSymbols &&
+        units.some((unit) => model.packSymbols.has(unit))
+      ) {
+        const original = units.map(
+          (unit) => model.packSymbols.get(unit) ?? unit
+        );
+        yield {
+          word: entry.word,
+          tokens,
+          units: original,
+          before,
+          prior: entry.prior,
+        };
+      }
     }
   }
 }
@@ -340,19 +404,27 @@ function addTree(builder, lang, language, { maxWords, oov }) {
   const pairs = new Map();
   const tonal = lang === 'zh' && model.units.some((u) => u.includes('@'));
   const hasLoop = oov && !tonal;
+  const compact = PACK_CODES.includes(lang);
   const ids = [];
   for (const { word, tokens, units, before, prior } of recognizedVariants(
     lexicon,
     maxWords,
     model,
-    tonal
+    tonal,
+    compact
   )) {
     if (hasLoop) {
-      countPhonePairs(tokens, phones, pairs);
+      countPhonePairs(tokens, units, phones, pairs);
     }
     const wid = words.length;
     // `count` is the decoder's unigram backoff: the word's prior.
-    words.push({ word, lang, tokens, count: prior, ...(tonal && { units }) });
+    words.push({
+      word,
+      lang,
+      tokens,
+      count: prior,
+      ...((tonal || compact) && { units }),
+    });
     if (before) {
       words[wid].before = before;
     }
@@ -608,7 +680,7 @@ export function getNetwork(
     oov &&
     PREPARED_VOCABULARIES.has(maxWords) &&
     readPrepared &&
-    model === getHmmModel();
+    (model.base ?? model) === getHmmModel();
   const options = { maxWords, oov, prepared };
   const [language] = languages;
   const { shared, singles } = graphs;

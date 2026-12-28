@@ -25,20 +25,23 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   PerspectiveCamera,
+  Plane,
+  Vector3,
   Points,
   PointsMaterial,
   Scene,
   SphereGeometry,
-  WebGLRenderer,
 } from 'three';
+import { prepareMeshes } from './prepare-meshes.js';
+import { createRenderer } from './renderer.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { headMeshSteps } from '../../../../src/geometry/mesh.js';
 import {
   REST_GAP,
   anatomyMeshes,
   deformJaw,
   enclosureBounds,
   headLandmarks,
-  headMesh,
   jawOpenness,
   lipsMesh,
   lowerTeethMesh,
@@ -128,14 +131,111 @@ function colorTube(geometry, ring, values, peak) {
   colors.needsUpdate = true;
 }
 
+// Keep the previous head live until we can replace every part together.
+// No partly built geometry is attached to a renderer or allocated on the GPU.
+function* buildHead(head, lod) {
+  const next = {};
+  next.head = head;
+  next.lod = lod;
+  const skin = yield* headMeshSteps(head, { lod });
+  yield;
+  next.skinBase = Float32Array.from(skin.positions);
+  const skinGeometry = geometryFrom(skin);
+  next.skin = new Mesh(
+    skinGeometry,
+    new MeshStandardMaterial({
+      color: 0xe8b796,
+      transparent: true,
+      opacity: 0.2,
+      depthWrite: false,
+      side: DoubleSide,
+      flatShading: true,
+    })
+  );
+  next.skin.renderOrder = 2;
+  const wire = new Mesh(
+    skinGeometry,
+    new MeshBasicMaterial({
+      color: 0x9a6a50,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.18,
+    })
+  );
+  next.wire = wire;
+  wire.renderOrder = 3;
+
+  yield;
+  const neutral = tractShape({}, head);
+  // The palate and the back of the pharynx stay put; the tongue moves.
+  next.tractAxes = tractAxes(head, neutral.areas);
+  next.tractMesh = tubeMesh(
+    tractCenterline(head, {
+      sections: neutral.areas.length,
+      length: neutral.length,
+    }),
+    neutral.areas,
+    { lod, axes: next.tractAxes }
+  );
+  next.tract = new Mesh(
+    geometryFrom(next.tractMesh, true),
+    new MeshStandardMaterial({ vertexColors: true, side: DoubleSide })
+  );
+  yield;
+  const nose = noseShape(head);
+  const velumDistance =
+    ((neutral.velumIndex + 0.5) / neutral.areas.length) * neutral.length;
+  next.noseMesh = tubeMesh(
+    nasalCenterline(head, {
+      sections: nose.areas.length,
+      velumDistance,
+      length: nose.length,
+      tractLength: neutral.length,
+    }),
+    nose.areas,
+    { lod, axes: noseAxes }
+  );
+  next.nose = new Mesh(
+    geometryFrom(next.noseMesh, true),
+    new MeshStandardMaterial({ vertexColors: true, side: DoubleSide })
+  );
+  yield;
+  next.lips = new Mesh(
+    geometryFrom(lipsMesh(head, { area: neutral.areas.at(-1), lod })),
+    new MeshStandardMaterial({ color: 0xc0505a, roughness: 0.6 })
+  );
+  yield;
+  next.anatomy = {};
+  const organs = anatomyMeshes(head, { lod, shape: neutral });
+  yield;
+  for (const mesh of organs) {
+    next.anatomy[mesh.name] = new Mesh(
+      geometryFrom(mesh),
+      new MeshStandardMaterial({
+        ...ANATOMY_COLORS[mesh.name],
+        roughness:
+          ANATOMY_COLORS[mesh.name].roughness *
+          (1.3 - 0.6 * (head.surfaceMoisture ?? 0.5)),
+        side: DoubleSide,
+      })
+    );
+    yield;
+  }
+  next.anatomyState = { gap: head.restGap ?? REST_GAP, velum: 0 };
+
+  colorTube(next.tract.geometry, next.tractMesh.ring, null, 1);
+  colorTube(next.nose.geometry, next.noseMesh.ring, null, 1);
+
+  return next;
+}
+
 export class HeadViewer {
   /**
    * @param {HTMLElement} container
    */
   constructor(container) {
     this.container = container;
-    this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio ?? 1));
+    this.renderer = createRenderer();
     container.appendChild(this.renderer.domElement);
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(32, 1, 1, 600);
@@ -190,93 +290,71 @@ export class HeadViewer {
    * Build the meshes for a head at a mesh level of detail.
    * @param {object} head Head configuration.
    * @param {number} lod 0..3
+   * @param {() => void} ready Called after the replacement is attached.
+   * @returns {() => void} Cancel a superseded build.
    */
-  setHead(head, lod) {
-    this.#clear();
-    this.head = head;
-    this.lod = lod;
-    const skin = headMesh(head, { lod });
-    this.skinBase = Float32Array.from(skin.positions);
-    const skinGeometry = geometryFrom(skin);
-    this.skin = new Mesh(
-      skinGeometry,
-      new MeshStandardMaterial({
-        color: 0xe8b796,
-        transparent: true,
-        opacity: 0.2,
-        depthWrite: false,
-        side: DoubleSide,
-        flatShading: true,
-      })
+  setHead(head, lod, ready) {
+    const parts = buildHead(head, lod);
+    return prepareMeshes(
+      parts,
+      (next) => {
+        this.#clear();
+        Object.assign(this, next);
+        this.group.add(
+          ...Object.values(this.anatomy),
+          this.tract,
+          this.nose,
+          this.lips,
+          this.skin,
+          this.wire
+        );
+        this.#finishHead();
+        ready();
+      },
+      !this.head
     );
-    this.skin.renderOrder = 2;
-    const wire = new Mesh(
-      skinGeometry,
-      new MeshBasicMaterial({
-        color: 0x9a6a50,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.18,
-      })
-    );
-    wire.renderOrder = 3;
+  }
 
-    const neutral = tractShape({}, head);
-    // The palate and the back of the pharynx stay put; the tongue moves.
-    this.tractAxes = tractAxes(head, neutral.areas);
-    this.tractMesh = tubeMesh(
-      tractCenterline(head, {
-        sections: neutral.areas.length,
-        length: neutral.length,
-      }),
-      neutral.areas,
-      { lod, axes: this.tractAxes }
-    );
-    this.tract = new Mesh(
-      geometryFrom(this.tractMesh, true),
-      new MeshStandardMaterial({ vertexColors: true, side: DoubleSide })
-    );
-    const nose = noseShape(head);
-    const velumDistance =
-      ((neutral.velumIndex + 0.5) / neutral.areas.length) * neutral.length;
-    this.noseMesh = tubeMesh(
-      nasalCenterline(head, {
-        sections: nose.areas.length,
-        velumDistance,
-        length: nose.length,
-        tractLength: neutral.length,
-      }),
-      nose.areas,
-      { lod, axes: noseAxes }
-    );
-    this.nose = new Mesh(
-      geometryFrom(this.noseMesh, true),
-      new MeshStandardMaterial({ vertexColors: true, side: DoubleSide })
-    );
-    this.lips = new Mesh(
-      geometryFrom(lipsMesh(head, { area: neutral.areas.at(-1), lod })),
-      new MeshStandardMaterial({ color: 0xc0505a, roughness: 0.6 })
-    );
-    this.anatomy = {};
-    for (const mesh of anatomyMeshes(head, { lod, shape: neutral })) {
-      this.anatomy[mesh.name] = new Mesh(
-        geometryFrom(mesh),
-        new MeshStandardMaterial({
-          ...ANATOMY_COLORS[mesh.name],
-          side: DoubleSide,
-        })
-      );
-      this.group.add(this.anatomy[mesh.name]);
-    }
-    this.anatomyState = { gap: head.restGap ?? REST_GAP, velum: 0 };
-    this.group.add(this.tract, this.nose, this.lips, this.skin, wire);
-    colorTube(this.tract.geometry, this.tractMesh.ring, null, 1);
-    colorTube(this.nose.geometry, this.noseMesh.ring, null, 1);
+  #finishHead() {
     if (this.cells) {
       this.setCells(this.cells);
     }
     this.setListening(this.listening);
+    this.setSection(this.section);
     this.dirty = true;
+  }
+
+  /** A sagittal clipping plane follows the same live tract and teeth. */
+  setSection(section = 'full') {
+    this.section = section;
+    const cut = section === 'section';
+    this.renderer.clippingPlanes = cut
+      ? [new Plane(new Vector3(-1, 0, 0), 0)]
+      : [];
+    if (!this.skin) {
+      return;
+    }
+    this.skin.visible = section === 'full';
+    this.wire.visible = section === 'full';
+    this.lips.visible = section !== 'air';
+    for (const organ of Object.values(this.anatomy)) {
+      organ.visible = section !== 'air';
+    }
+    this.tract.visible = section !== 'organs';
+    this.nose.visible = section !== 'organs';
+    this.dirty = true;
+  }
+
+  focus(section) {
+    this.setSection(section);
+    if (section === 'full') {
+      this.camera.position.set(62, 4, 26);
+      this.controls.target.set(...TARGET);
+    } else {
+      this.camera.position.set(39, -5, section === 'section' ? 3 : 16);
+      this.controls.target.set(0, -6, 3);
+    }
+    this.controls.update();
   }
 
   /**
@@ -476,6 +554,9 @@ export class HeadViewer {
   render(force = false) {
     this.controls.update();
     if (!this.dirty && !force) {
+      return false;
+    }
+    if (this.renderer.nextFrame > performance.now()) {
       return false;
     }
     this.dirty = false;

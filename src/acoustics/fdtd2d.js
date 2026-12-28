@@ -44,6 +44,7 @@
  * stretches the time step (see stepDuration).
  */
 
+import { sectionLosses } from './surface-loss.js';
 import { glottalReflection } from './glottis.js';
 import { NoseLine } from './nose-line.js';
 import { RADIATION_RESISTANCE } from './radiation.js';
@@ -68,7 +69,7 @@ export class Fdtd2d {
   /**
    * `sheet` takes a prebuilt buildSheet(head, {dx}); `piriform: false` or
    * `vallecula: false` leave out a pouch.
-   * @param {{head?: object, dx?: number, sheet?: object, piriform?: boolean, vallecula?: boolean}} [options]
+   * @param {{head?: object, teeth?: boolean, dx?: number, sheet?: object, piriform?: boolean, vallecula?: boolean}} [options]
    */
   constructor(options = {}) {
     const head = normalizeHeadConfig(options.head ?? {});
@@ -77,6 +78,7 @@ export class Fdtd2d {
     const { dx, columns, rows } = this.sheet;
     this.dx = dx;
     this.columns = columns;
+    this.surfaceLoss = sectionLosses(head, columns, options.teeth);
     this.rows = rows;
     this.courant = COURANT_2D;
     this.dt = (COURANT_2D * dx) / SPEED_OF_SOUND;
@@ -354,6 +356,7 @@ export class Fdtd2d {
         }
         let admittance =
           this.wallAdmittance *
+            (this.surfaceLoss?.[column] ?? 1) *
             ((2 * dx) / depth + this.#wallNeighbours(column, row)) +
           portAdmittance[column];
         if (column === 0) {

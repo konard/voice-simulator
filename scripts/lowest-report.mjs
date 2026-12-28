@@ -18,6 +18,15 @@ export const README_START = '<!-- lowest-settings:start -->';
 export const README_END = '<!-- lowest-settings:end -->';
 export const REPORT_PATH = 'docs/reports/lowest-settings.md';
 export const HEAP_LIMIT_MB = 192;
+// A row allocates many short-lived objects while building its lexicon.
+// Bound V8's nursery independently of the old generation and host RAM.
+export const SEMI_SPACE_MB = 2;
+export const ROW_HEAP_FLAGS = [
+  `--max-old-space-size=${HEAP_LIMIT_MB}`,
+  `--max-semi-space-size=${SEMI_SPACE_MB}`,
+  // Collect unused decoder allocations sooner on machines with ample RAM.
+  '--optimize-for-size',
+];
 
 /** Metrics that must reach their limit. */
 const MINIMUMS = new Set([
@@ -246,7 +255,7 @@ function status(cell) {
   return cell.issue ? `[${cell.status}](${cell.issue})` : cell.status;
 }
 
-function matrix(data, link = (cell) => status(cell)) {
+export function matrix(data, link = (cell) => status(cell)) {
   return [
     '| Row | quality | js-1 | rust-1 | memory |',
     '| --- | --- | --- | --- | --- |',
@@ -301,7 +310,9 @@ function runLines(data) {
       const cap = run.capped?.crashed
         ? `crashed at 192 MB (${run.capped.crashed}); rerun without the cap`
         : run.capped
-          ? '192 MB'
+          ? run.capped.semiSpaceMb
+            ? `${run.capped.heapLimitMb} MB, ${run.capped.semiSpaceMb} MB semi-space`
+            : '192 MB'
           : 'none';
       const extra = Object.entries(run.metrics ?? {})
         .filter(([, value]) => typeof value !== 'object' || value === null)

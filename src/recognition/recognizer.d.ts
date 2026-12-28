@@ -22,6 +22,7 @@ export interface RecognitionEngine {
 }
 
 export interface RecognitionOptions extends RecognitionEngineOptions {
+  /** Defaults to en, ru, hi and zh. Select compact languages explicitly. */
   languages?: readonly LanguageCode[];
   voice?: HeadConfig | null;
   /** Maximum number of results including the primary result, from 1 to 10. */

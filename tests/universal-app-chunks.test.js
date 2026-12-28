@@ -59,6 +59,17 @@ describe('universal app chunking', () => {
       expect(vendorChunk(['repo', 'src', 'g2p', 'english.js'].join(sep))).toBe(
         undefined
       );
+      for (const [folder, file, chunk] of [
+        ['ipa', 'parse', 'pronunciation'],
+        ['g2p', 'language-packs', 'pronunciation'],
+        ['g2p', 'pack-rules', 'pronunciation'],
+        ['recognition', 'formants', 'recognition-dsp'],
+        ['recognition', 'phonotactics', 'recognition-dsp'],
+      ]) {
+        expect(
+          vendorChunk(['repo', 'src', folder, `${file}.js`].join(sep))
+        ).toBe(chunk);
+      }
       for (const table of [
         'hi',
         'hi-bigrams',
@@ -131,7 +142,9 @@ describe('universal app chunking', () => {
     expect(viteConfig).toContain('chunkSizeWarningLimit: CHUNK_SIZE_LIMIT_KB');
     expect(CHUNK_SIZE_LIMIT_KB).toBe(500);
   });
+});
 
+describe('universal app size guard', () => {
   it('fails the build when a chunk or worker passes the limit', () => {
     const small = 'x'.repeat(CHUNK_SIZE_LIMIT_KB * 1000);
     const large = `${small}x`;

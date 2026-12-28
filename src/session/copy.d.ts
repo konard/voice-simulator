@@ -26,10 +26,26 @@ export interface CopyOptions extends ScoreRenderOptions {
   languages?: readonly LanguageCode[];
   voice?: VoiceFile | HeadConfig | string;
   impose?: Partial<
-    Record<'durations' | 'pitch' | 'loudness' | 'modes', boolean>
+    Record<'durations' | 'pitch' | 'voicing' | 'loudness' | 'modes', boolean>
   >;
   refine?: boolean;
   refineBudget?: number;
+  /** Whispery source distances in dB and, for waveguide replays, syllable timing errors in ms. */
+  trace?: (
+    event:
+      | {
+          stage: 'copy-source';
+          fittedError: number;
+          modalError: number;
+          quieterError: number;
+        }
+      | {
+          stage: 'copy-timing';
+          quieterMs: number | null;
+          standardMs: number | null;
+          reducedAspiration: boolean;
+        }
+  ) => void;
 }
 export interface ScoreTrack {
   /** Frames per second. */
@@ -49,7 +65,11 @@ export interface CopyScore {
   /** Hertz, with zero denoting unvoiced frames. */
   f0: ScoreTrack;
   /** Measured gain on vocal fold vibration, from zero to one. */
-  voicing?: ScoreTrack;
+  voicing?: ScoreTrack & {
+    /** Minimum excitation before applying the gain during sustained voicing conflicts. Absent means zero. */
+    floor?: number;
+  };
+  /** Linear gain. Zero silences airflow and vibration during replay. */
   loudness: ScoreTrack;
   modes: ModeSpan[];
   planDuration?: number;

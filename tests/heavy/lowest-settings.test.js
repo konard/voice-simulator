@@ -16,6 +16,8 @@ import { loadManifest } from '../../scripts/golden.mjs';
 import {
   formatReport,
   HEAP_LIMIT_MB,
+  ROW_HEAP_FLAGS,
+  SEMI_SPACE_MB,
   judge,
   passes,
   regressions,
@@ -42,7 +44,6 @@ assert.ok(
 );
 const rows = selected ? [selected] : ALL_ROWS;
 const ENGINES = ['js', 'rust'];
-const HEAP_CAP = `--max-old-space-size=${HEAP_LIMIT_MB}`;
 const STREAM_SECONDS = 60;
 const MODE_UTTERANCES = 60;
 const ROW_TIMEOUT_MS = 6 * 3_600_000;
@@ -61,7 +62,7 @@ const pinned =
 
 function command(row, engine, cap) {
   const args = [
-    ...(cap ? [HEAP_CAP] : []),
+    ...(cap ? ROW_HEAP_FLAGS : []),
     'scripts/lowest-settings.mjs',
     '--row',
     row,
@@ -143,7 +144,14 @@ async function measure(row, engine, core) {
   }
   const capped = await run(row, engine, core, true);
   if (capped.result) {
-    return { ...capped.result, capped: { heapLimitMb: HEAP_LIMIT_MB } };
+    return {
+      ...capped.result,
+      capped: {
+        heapLimitMb: HEAP_LIMIT_MB,
+        semiSpaceMb: SEMI_SPACE_MB,
+        nodeFlags: ROW_HEAP_FLAGS,
+      },
+    };
   }
   const crash = OUT_OF_MEMORY.test(capped.stderr)
     ? 'JavaScript heap out of memory'
@@ -225,6 +233,19 @@ function commit() {
 
 function checkMeasurement(measured) {
   assert.ok(!measured.error, measured.error);
+  if (measured.row === 'copy' && measured.metrics) {
+    const { cases, metrics } = measured;
+    assert.equal(cases.length, metrics.recordings);
+    assert.equal(new Set(cases.map(({ id }) => id)).size, cases.length);
+    assert.equal(
+      Math.max(...cases.map(({ timingErrorMs }) => timingErrorMs)),
+      metrics.maxTimingErrorMs
+    );
+    assert.equal(
+      Math.max(...cases.map(({ f0RmseSemitones }) => f0RmseSemitones)),
+      metrics.maxF0RmseSemitones
+    );
+  }
   if (measured.row === 'modes' && !Number.isFinite(limit)) {
     certifyModes(measured.engine, measured);
   }

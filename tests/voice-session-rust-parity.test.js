@@ -6,6 +6,8 @@ import {
   normalizedChange,
   quantile,
   retainedWeight,
+  tempoWeight,
+  tractChanged,
   vowelPitch,
 } from '../src/session/numerics.js';
 import { loadRustEngine, noRust } from './helpers/rust-engine.js';
@@ -16,6 +18,27 @@ const near = (actual, expected) =>
   expect(Math.abs(actual - expected)).toBeLessThan(1e-9);
 
 describe('Rust voice session', () => {
+  it('matches normalized tempo weights and corroborated tract changes', async () => {
+    const { exports: e } = await loadRustEngine();
+    for (const elapsed of [0, 1e-8, 0.25, 2, 60]) {
+      near(
+        e.vs_voice_session_tempo(elapsed, 60, 30),
+        tempoWeight(elapsed, 60, 30)
+      );
+    }
+    for (const [median, latest, recent] of [
+      [17, 15, 120],
+      [17, 15, 210],
+      [17, 16, 210],
+      [15, 17, 120],
+    ]) {
+      const args = [17, median, latest, 120, recent];
+      expect(Boolean(e.vs_voice_session_tract_changed(...args))).toBe(
+        tractChanged(...args)
+      );
+    }
+  });
+
   it('matches percentile pitch, decay, normalized changes and jackknife errors', async () => {
     const engine = await loadRustEngine();
     const e = engine.exports;

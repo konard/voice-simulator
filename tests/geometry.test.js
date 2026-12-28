@@ -14,6 +14,7 @@ import {
   deformJaw,
   headField,
   headMesh,
+  headMeshSteps,
   meshesToObj,
   sectionAxes,
   tractAxes,
@@ -83,6 +84,19 @@ describe('tract centreline', () => {
 });
 
 describe('head meshes', () => {
+  it('can pause between rings without changing the rendered head', () => {
+    const head = { ...DEFAULT_HEAD, headWidth: 0.87, noseLength: 1.09 };
+    for (const [lod, { rings }] of MESH_LODS.entries()) {
+      const steps = headMeshSteps(head, { lod });
+      for (let ring = 1; ring < rings; ring++) {
+        expect(steps.next().done).toBe(false);
+      }
+      const result = steps.next();
+      expect(result.done).toBe(true);
+      expect(result.value).toEqual(headMesh(head, { lod }));
+    }
+  });
+
   it('head field is negative inside and positive outside', () => {
     const field = headField(DEFAULT_HEAD);
     expect(field([0, -2, 2])).toBeLessThan(0);

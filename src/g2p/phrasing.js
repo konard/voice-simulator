@@ -1,3 +1,4 @@
+import { PACKS } from './language-packs.js';
 /**
  * Phrasing of a text: the sentence type of each question, alternative
  * and tag questions, the Russian constructions IK4 and IK5, and phrase
@@ -164,7 +165,7 @@ function whWord(words, lang, firstClause) {
   }
   const index = texts
     .slice(0, 2)
-    .findIndex((text) => verbalizer?.isWhWord(text));
+    .findIndex((text) => PACKS[lang]?.questions.has(text));
   return index >= 0 ? { index } : null;
 }
 

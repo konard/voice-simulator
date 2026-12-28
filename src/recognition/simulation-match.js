@@ -15,7 +15,8 @@ import { DEFAULT_HEAD } from '../head-config.js';
 import { VOWELS } from '../ipa/inventory.js';
 import { parseIpa } from '../ipa/parse.js';
 import { cepstra, mfcc, powerFrames } from '../metrics/spectrum.js';
-import { synthesize } from '../synthesize.js';
+import { prepareUtterance, synthesize } from '../synthesize.js';
+import { AUDIO_TIERS } from '../perf/lod.js';
 import { SIMULATED_PHONES } from './data/simulated-phones.js';
 import { SIMULATED_WHISPER_PHONES } from './data/simulated-whisper-phones.js';
 import { decoderUnit } from './decode-model.js';
@@ -32,6 +33,9 @@ const SOURCE_RATES = new Set([22050, 48000]);
 const MAX_SECONDS = 2.5;
 const VERIFY = 12;
 const CLOSE_RENDER_ERROR = 0.02;
+// Changing the seed changes frication. Compare the full cepstra without
+// removing the spectral bias and allow 0.32 RMS per coefficient.
+const LANGUAGE_RENDER_ERROR = 0.1;
 const RENDER = { ipa: true, lang: 'en', tier: 'minimal', seed: 1 };
 
 function features(samples, sampleRate, whispered) {
@@ -320,6 +324,96 @@ function renderError(input, output, first, count, removeBias = true) {
     error += frameError(input[i], output[i], bias);
   }
   return error / (count * COEFFICIENTS);
+}
+
+// Keep the final word path of each language only on short, untrimmed
+// signals with the planner's quiet lead and tail. No extra word search.
+export function simulationCandidates(samples, rate, sourceRate) {
+  if (
+    !sourceRate ||
+    samples.length < 0.3 * rate ||
+    samples.length > MAX_SECONDS * rate
+  ) {
+    return null;
+  }
+  const tier = AUDIO_TIERS.find(
+    (entry) => entry.solver === 'waveguide' && entry.sampleRate === sourceRate
+  );
+  if (!tier) {
+    return null;
+  }
+  for (let i = 0; i < Math.floor(0.08 * rate); i++) {
+    if (
+      (i < 0.03 * rate && Math.abs(samples[i]) > 1e-5) ||
+      Math.abs(samples[samples.length - i - 1]) > 1e-5
+    ) {
+      return null;
+    }
+  }
+  const paths = [];
+  return {
+    tier: tier.name,
+    paths,
+    collect(lang, words, score) {
+      if (
+        words.length &&
+        words.length <= 12 &&
+        words.every((w) => w.word && w.word.length <= 64 && !w.oov)
+      ) {
+        paths.push({ lang, words, score });
+      }
+    },
+  };
+}
+
+// A small vocabulary can lose to a frequent word in a larger language.
+// Require agreement in both sample count and the spectrum of an independent
+// render. This leaves the acoustic decision intact on ambiguous matches.
+export function verifyLanguage(samples, rate, decoded, { tier, paths }, trace) {
+  let input;
+  let match;
+  for (const path of paths) {
+    const { lang, words } = path;
+    const text = words.map((w) => w.word).join(lang === 'zh' ? '' : ' ');
+    for (const mark of ['.', '?', '!', '']) {
+      const { plan, renderOptions } = prepareUtterance(text + mark, {
+        lang,
+        tier,
+        engine: 'js',
+        seed: 1,
+        markup: false,
+      });
+      // The renderer and resampler each round once to a whole sample.
+      if (Math.abs(plan.duration * rate - samples.length) > 2) {
+        continue;
+      }
+      // No need to rerender when the winning language already explains
+      // the timing. An alternative needs stronger evidence to replace it.
+      if (lang === decoded.lang) {
+        return decoded;
+      }
+      const signal = renderPlan(plan, renderOptions);
+      const output = features(
+        renderOptions.sampleRate === rate
+          ? signal
+          : resample(signal, renderOptions.sampleRate, rate),
+        rate,
+        false
+      );
+      input ??= features(samples, rate, false);
+      const count = Math.min(input.length, output.length, words.at(-1).end + 9);
+      const cost = renderError(input, output, 0, count, false);
+      trace?.({ stage: 'simulated-language', lang, cost });
+      if (cost <= LANGUAGE_RENDER_ERROR) {
+        if (match) {
+          return decoded;
+        }
+        match = path;
+        break;
+      }
+    }
+  }
+  return match ?? decoded;
 }
 
 function crossSolverReading([best, rival]) {

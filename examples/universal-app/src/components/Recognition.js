@@ -10,6 +10,7 @@ import {
   useRecognitionHighlight,
 } from './recognition-preview.js';
 import { SpokenText } from './SpokenText.js';
+import { Lexicon, useLexicons } from './Lexicon.js';
 import { RecognitionSettings } from './RecognitionSettings.js';
 import {
   DEFAULT_RECOGNITION_SETTINGS,
@@ -99,7 +100,7 @@ function LanguageChoice({ lang, onChange, disabled, t }) {
         onChange: (event) => onChange(event.target.value),
         disabled,
       },
-      h('option', { value: 'auto' }, t.recognitionAuto),
+      h('option', { value: 'auto' }, `${t.recognitionAuto} (en, ru, hi, zh)`),
       Object.values(LANGUAGES).map(({ code, native }) =>
         h('option', { key: code, value: code, lang: code }, native)
       )
@@ -174,9 +175,16 @@ function ExtraSources({ active, session, spokenAudio, onSpoken, t }) {
   );
 }
 
-export function Recognition({ t, onSpeakBack, spokenAudio, synthesisVoice }) {
+export function Recognition({
+  t,
+  locale,
+  onSpeakBack,
+  spokenAudio,
+  synthesisVoice,
+}) {
   const { session, status, pending } = useRecognition();
   const [lang, setLang] = useState('auto');
+  const lexicons = useLexicons();
   const [settings, setSettings] = useState(DEFAULT_RECOGNITION_SETTINGS);
   const [dragging, setDragging] = useState(false);
   const root = useRef(null);
@@ -197,6 +205,7 @@ export function Recognition({ t, onSpeakBack, spokenAudio, synthesisVoice }) {
       source,
       {
         ...recognitionOptions(settings),
+        ...(lexicons[lang] && { dictionary: lexicons[lang] }),
         languages: lang === 'auto' ? undefined : [lang],
         ...(voice && { synthesisVoice: voice }),
       },
@@ -267,6 +276,7 @@ export function Recognition({ t, onSpeakBack, spokenAudio, synthesisVoice }) {
       t,
     }),
     h(LanguageChoice, { lang, onChange: setLang, disabled: active, t }),
+    h(Lexicon, { key: lang, lang, locale, disabled: active }),
     h(RecognitionSettings, {
       settings,
       onChange: setSettings,

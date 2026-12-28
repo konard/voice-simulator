@@ -4,6 +4,7 @@ import {
   addLexicon,
   clearLexicons,
   recognize,
+  recognizeAsync,
   synthesize,
 } from '../src/index.js';
 import {
@@ -517,4 +518,79 @@ it('leaves scores outside the beam out of the active-node histogram', () => {
   const work = scores.map((_, i) => i);
   assert.equal(thresholds(work, scores, scores.length, -1)[0], -1);
   assert.ok(workspace.rows[0] === row);
+});
+
+it('can change word language after a pause without resetting syllable times', () => {
+  const render = (text, lang) =>
+    synthesize(text, {
+      tier: 'telephone',
+      lang,
+      engine: 'js',
+      seed: 1,
+    }).samples;
+  const first = render('Hello world.', 'en');
+  const second = render('Добрый день.', 'ru');
+  const start = first.length + RATE / 2;
+  const samples = new Float32Array(start + second.length);
+  samples.set(first);
+  samples.set(second, start);
+  const options = {
+    modes: false,
+    level: 'low',
+    engine: 'js',
+    languages: ['en', 'ru'],
+    segments: true,
+  };
+  const result = recognize(samples, RATE, options);
+  assert.deepEqual(
+    result.words.map(({ language }) => language),
+    ['en', 'en', 'ru', 'ru']
+  );
+  assert.equal(result.text, 'hello world добрый день');
+  assert.ok(result.words[2].syllables[0].start >= first.length / RATE);
+  assert.ok(result.segments.at(-1).end <= samples.length / RATE);
+  const stages = [];
+  const profiled = recognize(samples, RATE, {
+    ...options,
+    profile(stage) {
+      stages.push(stage);
+    },
+  });
+  assert.equal(profiled.text, result.text);
+  assert.deepEqual(profiled.words, result.words);
+  assert.deepEqual(profiled.segments, result.segments);
+  assert.equal(stages.filter((stage) => stage === 'HMM search').length, 2);
+});
+
+it('checks noise on the whole recording when a pause isolates a steady tail', async () => {
+  const { samples: phrase } = synthesize('Hello world.', {
+    tier: 'telephone',
+    lang: 'en',
+    engine: 'js',
+    seed: 1,
+  });
+  const speech = phrase.subarray(0, 0.9 * RATE);
+  const samples = Float32Array.from(
+    { length: speech.length + RATE * 2 },
+    (_, i) => {
+      const amplitude = i < speech.length + RATE * 0.4 ? 0.002 : 0.003;
+      return amplitude * Math.sin((2 * Math.PI * 200 * i) / RATE);
+    }
+  );
+  samples.set(speech);
+  const options = {
+    engine: 'js',
+    level: 'low',
+    modes: false,
+    languages: ['en', 'ru'],
+  };
+  const tail = samples.subarray(speech.length + 0.2 * RATE);
+  assert.throws(() => recognize(tail, RATE, options), { code: 'too-noisy' });
+  const whole = recognize(samples, RATE, { ...options, unsplit: true });
+  assert.ok(whole.ipa.length);
+  assert.deepEqual(recognize(samples, RATE, options), whole);
+  assert.deepEqual(await recognizeAsync(samples, RATE, options), whole);
+  await assert.rejects(recognizeAsync(tail, RATE, options), {
+    code: 'too-noisy',
+  });
 });

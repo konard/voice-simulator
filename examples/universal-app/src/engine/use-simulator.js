@@ -157,11 +157,10 @@ export function useSimulator(settings) {
   const meshLod = VISUAL_TIERS[visual.level].meshLod;
   useEffect(() => {
     const viewer = viewerRef.current;
-    if (viewer) {
-      viewer.setHead(settings.head, meshLod);
+    return viewer?.setHead(settings.head, meshLod, () => {
       warmupRef.current = WARMUP_FRAMES;
       viewer.update({ state: {}, field: null, animateMouth: false });
-    }
+    });
   }, [settings.head, meshLod, webglError]);
 
   useEffect(() => {
@@ -235,6 +234,7 @@ export function useSimulator(settings) {
   }, []);
 
   return {
+    viewerRef,
     containerRef,
     phonemeRef,
     progressRef,

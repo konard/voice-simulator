@@ -37,6 +37,8 @@ import { open } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 
+import { isSovaTest, sovaPage, sovaRanges } from './sova-rows.mjs';
+
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(SCRIPT_DIR, '..');
 export const REGISTRY_FILE = path.join(REPO_ROOT, 'datasets', 'registry.json');
@@ -173,7 +175,12 @@ export function entryUrls(entry, { endpoint = ROWS_ENDPOINT } = {}) {
   if (source.kind === 'rows') {
     const splits = new URL(endpoint.replace(/\/rows$/, '/splits'));
     splits.searchParams.set('dataset', source.dataset);
-    urls.push(splits.toString(), rowsUrl(source, { endpoint }));
+    urls.push(splits.toString());
+    if (endpoint === ROWS_ENDPOINT && isSovaTest(source)) {
+      urls.push(...sovaRanges);
+    } else {
+      urls.push(rowsUrl(source, { endpoint }));
+    }
     urls.push(`https://huggingface.co/datasets/${source.dataset}`);
   } else if (Array.isArray(source.files)) {
     urls.push(...source.files.map((file) => file?.url).filter(Boolean));
@@ -206,6 +213,17 @@ const REQUIRED_TEXT = [
   'citation',
 ];
 
+function validByteRange(offset, size) {
+  return (
+    offset === undefined ||
+    (Number.isSafeInteger(offset) &&
+      offset >= 0 &&
+      Number.isSafeInteger(size) &&
+      size > 0 &&
+      Number.isSafeInteger(offset + size))
+  );
+}
+
 function filesProblems(label, source, problem) {
   if (!Array.isArray(source.files) || source.files.length === 0) {
     problem('usage', `${label}: source.files must be a non-empty list`);
@@ -234,6 +252,12 @@ function filesProblems(label, source, problem) {
       problem('checksum', `${where}: size is null; run fetch --record`);
     } else if (!Number.isInteger(file.size) || file.size <= 0) {
       problem('usage', `${where}: size must be a positive integer`);
+    }
+    if (!validByteRange(file.offset, file.size)) {
+      problem(
+        'usage',
+        `${where}: offset needs a nonnegative byte position and a fixed size`
+      );
     }
     if (file.sha256 === null || file.sha256 === undefined) {
       problem('checksum', `${where}: sha256 is null; run fetch --record`);
@@ -548,14 +572,33 @@ async function writeBody(response, url, part, { resumed, budget }) {
 
 /** One request; writes the body to `part`. @returns {'downloaded'|'resumed'} */
 async function requestOnce(url, part, options) {
-  const { fetcher, size, budget } = options;
+  const { fetcher, size, budget, offset } = options;
   const have = sizeOf(part);
   const headers = { 'User-Agent': USER_AGENT };
-  if (have > 0) {
+  const bounded = offset !== undefined;
+  const last = offset + size - 1;
+  if (bounded) {
+    headers.Range = `bytes=${offset + have}-${last}`;
+  } else if (have > 0) {
     headers.Range = `bytes=${have}-`;
   }
   const response = await fetcher(url, { headers, redirect: 'follow' });
-  const resumed = await checkStatus(response, url, part, have);
+  if (
+    bounded &&
+    (response.status !== 206 ||
+      !response.headers
+        .get('content-range')
+        ?.startsWith(`bytes ${offset + have}-${last}/`))
+  ) {
+    await drop(response);
+    throw new DatasetError(
+      `${url} did not return ${headers.Range}`,
+      EXIT.network
+    );
+  }
+  const resumed = bounded
+    ? have > 0
+    : await checkStatus(response, url, part, have);
   const start = resumed ? have : 0;
   const length = await checkLength(response, url, part, {
     size,
@@ -614,7 +657,7 @@ async function retrieve(url, part, options) {
  * @param {string} url
  * @param {string} target
  * @param {{size?: number|null, sha256?: string|null, attempts?: number,
- *   delay?: number, fetcher?: typeof fetch,
+ *   delay?: number, fetcher?: typeof fetch, offset?: number,
  *   maxBytes?: number|{left: number}}} [options]
  * @returns {Promise<{path: string, size: number, sha256: string,
  *   status: 'cached'|'downloaded'|'resumed'}>}
@@ -622,11 +665,15 @@ async function retrieve(url, part, options) {
 export async function downloadFile(url, target, options = {}) {
   const {
     size = null,
+    offset,
     sha256: expected = null,
     attempts = ATTEMPTS,
     delay = DELAY,
     fetcher = globalThis.fetch,
   } = options;
+  if (!validByteRange(offset, size)) {
+    throw new DatasetError('A byte offset requires a fixed size', EXIT.usage);
+  }
   const sizeWrong = (actual) => size !== null && actual.size !== size;
   const matches = (actual) =>
     !sizeWrong(actual) && (expected === null || actual.sha256 === expected);
@@ -642,6 +689,7 @@ export async function downloadFile(url, target, options = {}) {
   const budget = budgetOf(options.maxBytes);
   const status = await retrieve(url, part, {
     size,
+    offset,
     attempts,
     delay,
     fetcher,
@@ -741,7 +789,8 @@ async function fetchFiles(entry, dir, options) {
     const target = path.join(dir, file.name);
     const result = await downloadFile(file.url, target, {
       ...options,
-      size: record ? null : file.size,
+      size: record && file.offset === undefined ? null : file.size,
+      offset: file.offset,
       sha256: record ? null : file.sha256,
       maxBytes: budget,
     });
@@ -772,8 +821,29 @@ async function cachedRows(dir, previous, limit) {
   return cached;
 }
 
+async function loadPage(source, dir, options) {
+  const { endpoint, budget } = options;
+  if (endpoint !== ROWS_ENDPOINT || !isSovaTest(source)) {
+    return { page: await fetchJson(rowsUrl(source, { endpoint }), options) };
+  }
+  const { rows, audioOptions } = await sovaPage(
+    async (url, { offset, size, sha256: expected }) => {
+      const target = path.join(dir, `shard-${offset}`);
+      await downloadFile(url, target, {
+        ...options,
+        offset,
+        size,
+        sha256: expected,
+        maxBytes: budget,
+      });
+      return readFileSync(target);
+    }
+  );
+  return { page: { rows }, audioOptions };
+}
+
 async function fetchRows(entry, dir, options) {
-  const { record, limit, budget, endpoint } = options;
+  const { record, limit, budget } = options;
   const source = entry.source;
   const want = Math.min(limit, source.length);
   const previous = readRowsJson(dir);
@@ -791,7 +861,7 @@ async function fetchRows(entry, dir, options) {
       }));
     }
   }
-  const page = await fetchJson(rowsUrl(source, { endpoint }), options);
+  const { page, audioOptions } = await loadPage(source, dir, options);
   const rows = (Array.isArray(page?.rows) ? page.rows : [])
     .filter((item) => Number.isInteger(item?.row_idx))
     .sort((a, b) => a.row_idx - b.row_idx)
@@ -833,6 +903,7 @@ async function fetchRows(entry, dir, options) {
             ? stored.sha256
             : null,
         maxBytes: budget,
+        ...audioOptions?.(at),
       });
       kept.set(at, { audio, sha256: result.sha256 });
       return { name: audio, status: result.status, bytes: result.size };

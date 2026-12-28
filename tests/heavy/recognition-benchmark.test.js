@@ -9,15 +9,12 @@ import { parseAishellLine } from '../../scripts/lexicon-metrics.mjs';
 import { textToIpa } from '../../src/g2p/index.js';
 import { pinyinSyllableToIpa, TONE_CONTOURS } from '../../src/g2p/pinyin.js';
 import {
-  recognize,
-  RecognitionError,
-} from '../../src/recognition/recognizer.js';
-import {
   BENCHMARK,
   checkBaseline,
   compareSyllableTones,
   fetchBenchmarkSource,
   loadBenchmark,
+  measureRecognition,
   prepareReference,
   scoreUtterance,
   toneSyllables,
@@ -42,31 +39,6 @@ const TONE_NUMBERS = new Map(
   ])
 );
 const ratio = (sum, length) => (length ? sum / length : null);
-
-function measureRecognition(row, options) {
-  const started = performance.now();
-  try {
-    const result = recognize(row.samples, row.sampleRate, options);
-    return {
-      result,
-      seconds: (performance.now() - started) / 1000,
-      rejected: 0,
-    };
-  } catch (error) {
-    if (
-      !(error instanceof RecognitionError) ||
-      !['empty', 'too-noisy'].includes(error.code)
-    ) {
-      throw error;
-    }
-    // A recognizer rejection has an empty hypothesis and misses the language.
-    return {
-      result: {},
-      seconds: (performance.now() - started) / 1000,
-      rejected: 1,
-    };
-  }
-}
 
 function measureLevel(rows, set, options, onConfusion) {
   const { language, id } = set;

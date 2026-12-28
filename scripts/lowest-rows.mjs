@@ -29,6 +29,7 @@ import { synthesizeWithStorage } from '../src/synthesize.js';
 import {
   BENCHMARK,
   benchmarkRecordings,
+  measureRecognition,
   prepareReference,
   scoreUtterance,
 } from '../tests/heavy/helpers/benchmark.js';
@@ -228,6 +229,8 @@ async function recognitionRow({ engine, limit, baseline, profile }) {
   const storage = sampleStorage();
   const conversion = sampleStorage();
   const sums = { low: [], base: [] };
+  let rejected = 0;
+  let rejected16k = 0;
   let seconds = 0;
   let audioSeconds = 0;
   let utterances = 0;
@@ -239,24 +242,36 @@ async function recognitionRow({ engine, limit, baseline, profile }) {
       }
       utterances++;
       const low = convertRecording(row, RATE, conversion);
-      const [result, cpu] = cpuTime(() =>
-        recognize(low, RATE, {
-          level: LEVEL,
-          engine: engine.recognition,
-          profile,
-        })
+      const [heardLow, cpu] = cpuTime(() =>
+        measureRecognition(
+          { id: row.id, samples: low, sampleRate: RATE },
+          {
+            level: LEVEL,
+            engine: engine.recognition,
+            profile,
+          }
+        )
       );
       seconds += cpu;
       audioSeconds += low.length / RATE;
-      sums.low.push(scoreUtterance(row, result, set.language, { reference }));
+      rejected += heardLow.rejected;
+      sums.low.push(
+        scoreUtterance(row, heardLow.result, set.language, { reference })
+      );
       if (baseline) {
         const wide = convertRecording(row, 16000, conversion);
-        const heard = recognize(wide, 16000, {
-          level: 'medium',
-          engine: engine.recognition,
-          profile,
-        });
-        sums.base.push(scoreUtterance(row, heard, set.language, { reference }));
+        const heard = measureRecognition(
+          { id: row.id, samples: wide, sampleRate: 16000 },
+          {
+            level: 'medium',
+            engine: engine.recognition,
+            profile,
+          }
+        );
+        rejected16k += heard.rejected;
+        sums.base.push(
+          scoreUtterance(row, heard.result, set.language, { reference })
+        );
       }
     }
   }
@@ -273,9 +288,11 @@ async function recognitionRow({ engine, limit, baseline, profile }) {
     seconds,
     audioSeconds,
     metrics: {
+      rejected,
       per: round(low.per),
       wer: round(low.wer),
       ...(base && {
+        rejected16k,
         per16k: round(base.per),
         wer16k: round(base.wer),
         perIncrease: round(low.per - base.per),
@@ -512,6 +529,7 @@ async function copyRow({ engine, limit, profile, traceCopy }) {
   const f0 = [];
   const timing = [];
   const phonemes = [];
+  const cases = [];
   for await (const item of goldenRecordings({ limit, storage })) {
     const samples = convertRecording(item, RATE, conversion);
     const copy = copyForScoring(samples, engine, profile);
@@ -529,7 +547,7 @@ async function copyRow({ engine, limit, profile, traceCopy }) {
     });
     const phones = errorRate(copy.ipa, again.ipa, 'phone');
     phonemes.push(phones);
-    traceCopy?.({
+    const result = {
       id: item.id,
       language,
       f0RmseSemitones: round(pitchError),
@@ -537,11 +555,14 @@ async function copyRow({ engine, limit, profile, traceCopy }) {
       phoneEdits: phones.distance,
       referencePhones: phones.referenceLength,
       seconds: round(cpu, 3),
-    });
+    };
+    cases.push(result);
+    traceCopy?.(result);
   }
   const mean = (values) =>
     values.reduce((sum, value) => sum + value, 0) / values.length;
   return {
+    cases,
     seconds,
     audioSeconds,
     metrics: {

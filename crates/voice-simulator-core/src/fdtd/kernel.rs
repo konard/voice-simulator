@@ -334,19 +334,67 @@ impl Grid {
     }
 }
 
-/// Scalar step for the solver's validated, private grid. Four links per
-/// iteration amortize loop bookkeeping without changing the update order.
+/// Cache byte offsets on the immutable topology of the scalar Wasm solver.
+/// Bit zero of an aligned source offset marks three consecutive links
+/// from the same cell. A self-link would require interleaving writes.
+#[cfg(any(test, all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+pub(super) fn endpoint_offsets(grid: &Grid) -> Vec<[usize; 2]> {
+    let offset = |index: &u32| (*index as usize) * size_of::<f64>();
+    let mut offsets: Vec<_> = grid
+        .link_a
+        .iter()
+        .zip(&grid.link_b)
+        .map(|(a, b)| [offset(a), offset(b)])
+        .collect();
+    for (link, (sources, targets)) in grid
+        .link_a
+        .windows(3)
+        .zip(grid.link_b.windows(3))
+        .enumerate()
+    {
+        let source = sources[0];
+        if sources[1] == source && sources[2] == source && !targets.contains(&source) {
+            offsets[link][0] |= 1;
+        }
+    }
+    offsets
+}
+
+/// Longest contiguous run of links with unit coefficients. The exterior
+/// air usually forms one large block. Detect this from the actual values
+/// so an enclosure, radiation links and custom grids work in any order.
+#[cfg(any(test, all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+pub(super) fn free_air(grid: &Grid) -> core::ops::Range<usize> {
+    let mut best = 0..0;
+    let mut start = 0;
+    for (i, (&k, &c)) in grid.damping.iter().zip(&grid.conductance).enumerate() {
+        if k == 1.0 && c == 1.0 {
+            if i + 1 - start > best.len() {
+                best = start..i + 1;
+            }
+        } else {
+            start = i + 1;
+        }
+    }
+    best
+}
+
+/// Scalar step for the solver's validated, private grid.
 ///
 /// # Safety
 /// All link arrays must have the same length, all cell arrays must have the
-/// same length, endpoints must name existing cells, and `from <= grid.links()`.
+/// same length, offsets must come from endpoint_offsets on this validated
+/// topology, `from <= grid.links()`, and `air` must be the range from `free_air(grid)`.
 #[cfg(any(test, all(target_arch = "wasm32", not(target_feature = "simd128"))))]
 #[allow(unsafe_code)]
 #[inline(never)]
-pub(super) unsafe fn step_validated(grid: &mut Grid, from: usize) {
+pub(super) unsafe fn step_validated(
+    grid: &mut Grid,
+    offsets: &[[usize; 2]],
+    from: usize,
+    air: core::ops::Range<usize>,
+) {
     let Grid {
-        link_a,
-        link_b,
         velocity,
         damping,
         conductance,
@@ -354,51 +402,56 @@ pub(super) unsafe fn step_validated(grid: &mut Grid, from: usize) {
         divergence,
         ..
     } = grid;
-    // SAFETY: the caller guarantees matching arrays, valid endpoints and from.
-    // Pointers stay within their allocations; even shared endpoints receive
-    // sequential divergence updates in the checked kernel's exact order.
-    unsafe {
-        let mut a = link_a.as_ptr().add(from);
-        let mut b = link_b.as_ptr().add(from);
-        let mut v = velocity.as_mut_ptr().add(from);
-        let end = velocity.as_ptr().add(velocity.len());
-        let mut k = damping.as_ptr().add(from);
-        let mut c = conductance.as_ptr().add(from);
-        let p = pressure.as_ptr();
-        let d = divergence.as_mut_ptr();
-        let update = |a: *const u32, b: *const u32, v: *mut f64, k: *const f64, c: *const f64| {
-            let (i, j) = (*a as usize, *b as usize);
-            let u = *k * (*v - COURANT * (*p.add(j) - *p.add(i)));
-            *v = u;
-            let value = *c * u;
-            *d.add(i) += value;
-            *d.add(j) -= value;
-        };
-        let chunk_end = end.sub((velocity.len() - from) % 4);
-        while v.cast_const() != chunk_end {
-            for offset in 0..4 {
-                update(
-                    a.add(offset),
-                    b.add(offset),
-                    v.add(offset),
-                    k.add(offset),
-                    c.add(offset),
-                );
+    let p = pressure.as_ptr();
+    let d = divergence.as_mut_ptr();
+    let start = air.start.max(from);
+    let end = air.end.max(from);
+    // Split without reordering. Multiplication by exactly 1.0 can be
+    // omitted on the free-air run, including for signed zero.
+    for (range, free) in [
+        (from..start, false),
+        (start..end, true),
+        (end..offsets.len(), false),
+    ] {
+        let mut link = range.start;
+        // SAFETY: all byte offsets originate from the validated topology.
+        // The range and each lookahead are bounded by the link count.
+        unsafe {
+            while link < range.end {
+                let [tagged, j] = *offsets.get_unchecked(link);
+                let i = tagged & !1;
+                let base = *p.byte_add(i);
+                let mut flux = |index: usize, to: usize| {
+                    let v = velocity.get_unchecked_mut(index);
+                    let u = *v - COURANT * (*p.byte_add(to) - base);
+                    if free {
+                        *v = u;
+                        u
+                    } else {
+                        *v = *damping.get_unchecked(index) * u;
+                        *conductance.get_unchecked(index) * *v
+                    }
+                };
+                // A run of unit coefficients can split a marked triple.
+                // Keep all three updates in their original arithmetic order.
+                if (tagged & 1 != 0) & (link + 2 < range.end) {
+                    let b = offsets.get_unchecked(link + 1)[1];
+                    let e = offsets.get_unchecked(link + 2)[1];
+                    let x = flux(link, j);
+                    let y = flux(link + 1, b);
+                    let z = flux(link + 2, e);
+                    *d.byte_add(i) = ((*d.byte_add(i) + x) + y) + z;
+                    *d.byte_add(j) -= x;
+                    *d.byte_add(b) -= y;
+                    *d.byte_add(e) -= z;
+                    link += 3;
+                    continue;
+                }
+                let value = flux(link, j);
+                *d.byte_add(i) += value;
+                *d.byte_add(j) -= value;
+                link += 1;
             }
-            a = a.add(4);
-            b = b.add(4);
-            v = v.add(4);
-            k = k.add(4);
-            c = c.add(4);
-        }
-        for offset in 0..(velocity.len() - from) % 4 {
-            update(
-                a.add(offset),
-                b.add(offset),
-                v.add(offset),
-                k.add(offset),
-                c.add(offset),
-            );
         }
     }
     grid.pressure_pass();
@@ -665,31 +718,82 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn air_run_excludes_changed_coefficients() {
+        let mut grid = Grid::new(10, 3);
+        assert_eq!(free_air(&grid), 0..10);
+        grid.damping[2] = 1.0 - f64::EPSILON;
+        grid.conductance[8] = 0.0;
+        assert_eq!(free_air(&grid), 3..8);
+        grid.conductance.fill(0.0);
+        assert_eq!(free_air(&grid), 0..0);
+    }
+
+    #[test]
+    fn cached_batches_exclude_self_links_and_incomplete_triples() {
+        let mut grid = Grid::new(9, 4);
+        grid.link_a.copy_from_slice(&[0, 0, 0, 0, 0, 0, 1, 1, 1]);
+        grid.link_b.copy_from_slice(&[1, 2, 0, 1, 2, 3, 0, 2, 3]);
+        assert!(grid.index());
+        let offsets = endpoint_offsets(&grid);
+        for (link, &[source, target]) in offsets.iter().enumerate() {
+            assert_eq!(source & 1, usize::from(matches!(link, 3 | 6)));
+            assert_eq!(source & !1, grid.link_a[link] as usize * size_of::<f64>());
+            assert_eq!(target, grid.link_b[link] as usize * size_of::<f64>());
+        }
+    }
+
+    #[test]
     #[allow(unsafe_code)]
     fn validated_batches_preserve_every_bit() {
+        let mut grids = Vec::new();
         for links in 0..18 {
-            for from in 0..=links {
-                let mut reference = random_grid(71, 7, links);
-                if links > 0 {
-                    // Include equal endpoints and successive writes to the
-                    // same cell, including at chunk and remainder boundaries.
-                    reference.link_a.fill(0);
-                    reference.link_b[0] = 0;
-                    assert!(reference.index());
+            let mut grid = random_grid(71, 7, links);
+            if links > 0 {
+                grid.link_a.fill(0);
+                grid.link_b[0] = 0;
+            }
+            let run = links / 4..links - links / 4;
+            grid.damping[run.clone()].fill(1.0);
+            grid.conductance[run].fill(1.0);
+            grids.push(grid);
+        }
+        // Three edges of an interior voxel, a repeated destination and a
+        // self-link in every position. Exercise weighted and unit links.
+        for targets in [[1, 2, 3], [1, 1, 1], [0, 1, 2], [1, 0, 2], [1, 2, 0]] {
+            for unit in [false, true] {
+                let mut grid = random_grid(23, 4, 7);
+                grid.velocity
+                    .copy_from_slice(&[0.3, 1.0, 1.0e16, 0.7, -2.0, 3.0, 0.2]);
+                grid.link_a.copy_from_slice(&[3, 0, 0, 0, 0, 0, 0]);
+                grid.link_b[0] = 0;
+                grid.link_b[1..4].copy_from_slice(&targets);
+                grid.link_b[4..].copy_from_slice(&targets);
+                if unit {
+                    grid.conductance.fill(1.0);
+                    grid.damping.fill(1.0);
                 }
-                let mut batched = reference.clone();
-                for _ in 0..5 {
+                grids.push(grid);
+            }
+        }
+        for mut grid in grids {
+            assert!(grid.index());
+            let offsets = endpoint_offsets(&grid);
+            let air = free_air(&grid);
+            for from in 0..=grid.links() {
+                let mut batched = grid.clone();
+                let mut reference = grid.clone();
+                for _ in 0..6 {
                     reference.step(from);
-                    // SAFETY: random_grid/index validate endpoints and all
-                    // arrays have their constructor lengths; from <= links.
-                    unsafe { step_validated(&mut batched, from) };
+                    // SAFETY: index validated the endpoints and all arrays
+                    // have their constructor lengths. from <= links.
+                    unsafe { step_validated(&mut batched, &offsets, from, air.clone()) };
                     assert_bit_equal(&reference, &batched);
                 }
             }
         }
         let mut empty = Grid::new(0, 0);
         // SAFETY: there are no links or cells and from is zero.
-        unsafe { step_validated(&mut empty, 0) };
+        unsafe { step_validated(&mut empty, &[], 0, 0..0) };
     }
 
     #[test]

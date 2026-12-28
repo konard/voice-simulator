@@ -7,7 +7,9 @@
 array when greater than one.
 
 `languages` defaults to English, Russian, Hindi and Mandarin. Pass a single
-code to skip language identification. `voice` accepts a head configuration.
+code in the array to skip language identification. Select
+[compact languages](language-packs.md) explicitly, for example
+`languages: ['bn']`. `voice` accepts a head configuration.
 Set `modes: false` to skip tone, stress, punctuation and mode analysis, or
 `rescoring: true` to compare alternative IPA readings. The `low`, `medium` and `high` levels use
 8/16/16 kHz rate ceilings, 10/5/5 ms frame hops, and beams of 8/32/128.
@@ -61,6 +63,14 @@ a phrase. The spectrum is checked against the preceding voiced interval
 before the recognizer commits sounds from the quiet interval. The detector
 can also bound a quieter whisper between two voiced intervals in one speech
 run.
+
+For a batch word search over several languages, a quiet interval of at
+least 300 ms between utterances lets the next phrase choose a different
+language. The word search reuses its lexicon, adjusts any supplied whisper
+spans to each phrase and returns all words and syllables on the original
+timeline. Each phrase still selects a single language tree. Within-phrase
+code switching remains a limitation. Custom stages and profiling continue
+to observe the original input in one piece.
 
 At 8 kHz with level `low` and one selected language, the built-in word
 decoder uses the same phrase boundaries and feature normalization in batch
@@ -144,6 +154,15 @@ JavaScript recognizer adds
 speaker fitting, language identification, words, prosody and speech modes.
 Run `node scripts/build-native-recognition.mjs` to regenerate the native
 tables from the default acoustic model.
+
+Single-language batch word search can distribute recordings longer than
+ten seconds at pauses of at least 300 ms. Every thread count uses the
+same phrase boundaries and restores absolute timings in recording order.
+The single-language low-level 8 kHz frontend handles its own pauses.
+Multilingual word search uses one shared dictionary on the caller and
+can switch languages across pauses even on shorter clips. Profiling and
+trace callbacks stay on the caller. A phrase failing the 5 dB noise check
+triggers a single retry of the intact recording with the same check.
 
 To time five fox sentences per quality level, build WebAssembly and run
 `node scripts/profile-recognition.mjs js` and

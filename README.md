@@ -2,7 +2,7 @@
 
 A physical 3D voice simulator. There are no recordings and no samples: text is transcribed to IPA, turned into a smooth articulation plan, and every sound is a pressure wave travelling through the 3D shape of a parametric low-poly head (vocal tract, nasal cavity, lips and the air in front of the mouth).
 
-![Voice simulator web UI while speaking](docs/screenshots/web-app-speaking.png)
+![Voice simulator workspace](docs/screenshots/issue-83/desk.png)
 
 ## Features
 
@@ -322,9 +322,63 @@ and child voices, WebGPU) in
 
 The project aims to use one physical model for synthesis (text → IPA → audio), recognition (audio → IPA → language → text), and voice copying. It stays in the public domain and uses no neural networks. [Vision](docs/VISION.md)
 
-The example app supports local recognition and initial voice fitting from microphone input and audio files. The voice session’s convergence criteria remain open. [Voice session validation](docs/reports/issue-78-validation.md)
+In the [configurable app](examples/universal-app/README.md), fit an editable head from a [portrait or neutral airway scan](docs/PORTRAIT.md), adjust [surface losses](docs/SURFACE-LOSSES.md), then refine the voice from a recording or the last synthesized utterance. These are estimates. The [voice session’s convergence criteria](docs/reports/issue-78-validation.md) remain open.
+
+For Spanish, French, Portuguese, Indonesian, Arabic, Urdu and Bengali, select a [compact language pack](docs/language-packs.md) explicitly. Each offers pronunciation rules and a small recognition dictionary. You can combine candidates in the API, for example `recognize(samples, rate, { languages: ['en', 'fr'] })`. French uses [local agreement](docs/language-packs.md#spelling-from-context) to rank homophones. Request multiple spellings with `nbest` when the audio is ambiguous. The four-language evaluation below predates these additions.
 
 The plan is [docs/ROADMAP.md](docs/ROADMAP.md): GitHub issues marked as bugs and features, grouped in six milestones, with the blockers between them. The analysis, the survey of similar projects and the research behind the plan are in [docs/case-studies/issue-11](docs/case-studies/issue-11/README.md).
+
+## How good is it?
+
+The [public evaluation](docs/reports/state-of-the-art.md) tracks audio quality, listening studies, recognition accuracy, the 8 kHz certification and speed. [Volunteer for a listening study](docs/reports/listening/README.md).
+
+<!-- evaluation-goals -->
+
+<!-- prettier-ignore-start -->
+| Goal | Evidence | Status | Gap |
+| --- | --- | --- | --- |
+| Speech people cannot distinguish from a real recording | en not measured, ru not measured, hi not measured, zh not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #192](https://github.com/konard/voice-simulator/issues/192) |
+| Support the blind-test naturalness goal with published numbers | en not measured, ru not measured, hi not measured, zh not measured. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #193](https://github.com/konard/voice-simulator/issues/193) |
+| Produce every common speech mode | not measured. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | not measured | [Issue #194](https://github.com/konard/voice-simulator/issues/194) |
+| Model the physical voice source and tract in 1D and 3D | not measured. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | not measured | [Issue #195](https://github.com/konard/voice-simulator/issues/195) |
+| Highlight every syllable as it is spoken | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | [Issue #196](https://github.com/konard/voice-simulator/issues/196) |
+| Return timed IPA, language and text from recordings or a microphone | 428/432 timed outputs on digital recordings and streams. Physical microphone unmeasured. [Part C](docs/reports/state-of-the-art.md#part-c-recognition-accuracy) | not met | [Issue #197](https://github.com/konard/voice-simulator/issues/197) |
+| Recognise and mark the same modes the simulator produces | not measured. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not measured | [Issue #198](https://github.com/konard/voice-simulator/issues/198) |
+| Highlight every syllable as it is recognised | not measured. [Part C](docs/reports/state-of-the-art.md#part-c-recognition-accuracy) | not measured | [Issue #199](https://github.com/konard/voice-simulator/issues/199) |
+| Copy a voice in several mutually refining passes | 19/24 recordings improved in LSD. 0/24 met the distance gate. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not met | [Issue #200](https://github.com/konard/voice-simulator/issues/200) |
+| Fit the head, folds and articulation habits | no transcript median speechRate error 0.0924 (target <= 0.08). [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not met | [Issue #201](https://github.com/konard/voice-simulator/issues/201) |
+| Invert the fitted voice to recover movements and phonemes | Mean height/backness RMSE 0.265/0.334 over 3 synthetic voices. 14 phone edits on 60 held-out phones. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not met | [Issue #202](https://github.com/konard/voice-simulator/issues/202) |
+| Refine both estimates until stable | 0/4 synthetic sessions converged. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not met | [Issue #203](https://github.com/konard/voice-simulator/issues/203) |
+| Use the fitted voice for synthesis and follow the speaker | 0 speaker changes detected. Expected one at 12–16 s. Fitted PER 73.1% on 14 held-out recordings. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not met | [Issue #204](https://github.com/konard/voice-simulator/issues/204) |
+| Reproduce real words, timing, melody and voice quality | 48/48 copy rows missed a gate. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not met | [Issue #205](https://github.com/konard/voice-simulator/issues/205) |
+| Ship the Rust core in the browser, CLI and server | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | [Issue #206](https://github.com/konard/voice-simulator/issues/206) |
+| Keep a JavaScript reference and fallback | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | [Issue #207](https://github.com/konard/voice-simulator/issues/207) |
+| Select precision with a silent background startup benchmark | Benchmark 0.247 s CPU, longest slice 0.146 s. UI responsiveness not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | [Issue #208](https://github.com/konard/voice-simulator/issues/208) |
+| Adapt precision mid-utterance without clicks or gaps | not measured. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | [Issue #209](https://github.com/konard/voice-simulator/issues/209) |
+| Use all available cores and run on one core | 7/30 cells failed. [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not met | [Issue #210](https://github.com/konard/voice-simulator/issues/210) |
+| Run expensive checks manually and keep PR checks fast | Manual suite ran 30 files in 7555 s (exit 1). PR checks passed in 456 s. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | met | — |
+| Measure spectral, pitch, formant and timing distance to real speech | 40/40 full language/tier measurements. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | met | — |
+| Measure intelligibility with people and the recogniser | 0/4 languages with a powered human test. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #212](https://github.com/konard/voice-simulator/issues/212) |
+| Measure naturalness in blind comparisons | 0/4 languages with powered comparisons. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #213](https://github.com/konard/voice-simulator/issues/213) |
+| Compare current acoustic measurements with the first golden baseline | 24/24 full language/tier measurements. [Part A](docs/reports/state-of-the-art.md#part-a-objective-quality) | met | — |
+| Measure phoneme, syllable, word and character error rates | 288 scored recordings across 48 language, level, input and rate combinations at 8 and 16 kHz. [Part C](docs/reports/state-of-the-art.md#part-c-recognition-accuracy) | met | — |
+| Measure language identification including mixed speech | FLEURS medium 25/87 (28.7%). Benchmark floor 50%. 0/144 constructed switches correctly identified. [Part C](docs/reports/state-of-the-art.md#part-c-recognition-accuracy) | not met | [Issue #215](https://github.com/konard/voice-simulator/issues/215) |
+| Measure synthetic parameter recovery and real copy distance | 48/48 copy rows missed a gate. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not met | [Issue #216](https://github.com/konard/voice-simulator/issues/216) |
+| Recover the original text in every language, mode and tier | 4/4 telephone language rows had text errors (target 0%). [Part D](docs/reports/state-of-the-art.md#part-d-lowest-settings-matrix) | not met | [Issue #217](https://github.com/konard/voice-simulator/issues/217) |
+| Measure RTF, time to first sound and benchmark cost | 9 tiers, first sound 0.858 s, benchmark 0.247 s, longest slice 0.146 s (incomplete same-runner measurements). [Part E](docs/reports/state-of-the-art.md#part-e-speed) | not measured | [Issue #218](https://github.com/konard/voice-simulator/issues/218) |
+| Report every number with its script, data and commit | 14/14 measurements matched the archived inputs and commands. 15/15 study definitions matched the evaluation revision and seed. [Part E](docs/reports/state-of-the-art.md#part-e-speed) | met | — |
+| People cannot tell the voice from a recording (en) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #220](https://github.com/konard/voice-simulator/issues/220) |
+| More natural than other network-free synthesisers (en) | baseline [—, —], espeak-ng [—, —]. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #221](https://github.com/konard/voice-simulator/issues/221) |
+| People cannot tell the voice from a recording (ru) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #222](https://github.com/konard/voice-simulator/issues/222) |
+| More natural than other network-free synthesisers (ru) | baseline [—, —], espeak-ng [—, —]. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #223](https://github.com/konard/voice-simulator/issues/223) |
+| People cannot tell the voice from a recording (hi) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #224](https://github.com/konard/voice-simulator/issues/224) |
+| More natural than other network-free synthesisers (hi) | baseline [—, —], espeak-ng [—, —]. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #225](https://github.com/konard/voice-simulator/issues/225) |
+| People cannot tell the voice from a recording (zh) | ABX not measured. Reference − studio 95% [—, —] points. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #226](https://github.com/konard/voice-simulator/issues/226) |
+| More natural than other network-free synthesisers (zh) | baseline [—, —], espeak-ng [—, —]. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #227](https://github.com/konard/voice-simulator/issues/227) |
+| More natural than other network-free synthesisers (isolated sounds) | espeak-ng [—, —], klatt [—, —], pink-trombone [—, —], vocaltractlab [—, —]. [Part B](docs/reports/state-of-the-art.md#part-b-listening-tests) | not measured | [Issue #228](https://github.com/konard/voice-simulator/issues/228) |
+<!-- prettier-ignore-end -->
+
+<!-- evaluation-goals -->
 
 ## Quick Start
 
@@ -344,11 +398,7 @@ solver) by the simulated acoustic pressure. **Recognise speech** processes a
 microphone stream or dropped audio file on the device and shows text and
 IPA with the same live syllable highlighting.
 
-Every published release stays online at its own path so all versions can be
-compared: `/v1/`, `/v2/` (the release before issue 9) and so on, with the
-current version at both `/` and the next path (`/v3/` for this one). The
-header of the app links every version
-(`https://konard.github.io/voice-simulator/v2/`).
+GitHub Pages serves the latest app. Earlier releases remain in Git history.
 
 ### Library
 
@@ -488,7 +538,7 @@ npx voice-simulator say "Hello" --tier high --box 30x44x30 -o box.wav  # simulat
 npx voice-simulator say "Hello" --source folds -o folds.wav  # vocal-fold source
 npx voice-simulator say "Hello" --source folds --interaction -o coupled.wav
 npx voice-simulator convert hello.flac -o hello.aiff --sample-rate 16000
-npx voice-simulator match recording.wav --transcript "What it says" --json
+npx voice-simulator match recording.wav --voice bass.json --tier wideband --transcript "What it says" --json
 npx voice-simulator compare recording.wav hello.wav --json   # distances from a reference
 npx voice-simulator mesh --lod 3 -o head.obj
 npx voice-simulator benchmark
@@ -616,9 +666,11 @@ listener.update(firstChunk, sampleRate).update(nextChunk, sampleRate);
 const estimate = listener.result(); // statistics only
 ```
 
-The result contains `head`, `parameters`, `preset`, `features`, `rendered`, `distance`, `renders`, `voicedDuration` and JSON `state`. Each parameter has `value`, `sd`, `frames` and `source` (`statistics`, `refined` or `default`). The SD is a rough indicator, **not a confidence interval**. Unheard head shape parameters keep defaults. `refine: false` uses statistics without rendering; `parts` selects `tract`, `pitch`, `source` and/or `rate`.
+Set `initialHead` to keep edited proportions outside the fit and `renderTier` to select the solver and resolution of candidate renders. The CLI equivalents are `--head` or `--voice` for the starting head and `--tier` for rendering.
 
-Refinement uses a bounded deterministic simplex with waveguide renders and adds aligned mel-cepstral distortion when text is supplied. For 8000 Hz input without a transcript, it preserves the measured tract length and baseline pitch, renders at the telephone tier, and defaults to 8 renders. Other fits render at 16000 Hz and default to 40 renders. Set `maxRenders` to choose the budget and `seed` to override the default of 1. `onStep` runs after every render. `fitVoiceSteps` yields stage A and each improvement, then returns the result. No-refinement results have `rendered: null`, `distance: Infinity`.
+The result contains `head`, `parameters`, `preset`, `features`, `rendered`, `distance`, `renders`, `voicedDuration` and JSON `state`. Each parameter has `value`, `sd`, `frames` and `source` (`statistics`, `refined`, `initial` or `default`). The SD is a rough indicator, **not a confidence interval**. Unheard head shape parameters keep their starting values. `refine: false` uses statistics without rendering; `parts` selects `tract`, `pitch`, `source` and/or `rate`.
+
+By default, refinement uses a bounded deterministic simplex with waveguide renders and adds aligned mel-cepstral distortion when text is supplied. For 8000 Hz input without a transcript, it preserves the measured tract length and baseline pitch, renders at the telephone tier, and defaults to 8 renders. Other fits render at 16000 Hz and default to 40 renders. Set `maxRenders` to choose the budget and `seed` to override the default of 1. `onStep` runs after every render. `fitVoiceSteps` yields stage A and each improvement, then returns the result. No-refinement results have `rendered: null`, `distance: Infinity`.
 
 Stage A reads the source and rate through tables measured once on the default head (`src/analysis/voice-fit-calibration.js`, reproducible with `experiments/issue-63/*-calibrate.mjs`). Breathiness comes from the median inverse-filter CPP at the measured pitch, tenseness from the median rd at the measured pitch and breathiness, and, with a transcript, speech rate, pitch range and pitch from the speaking time, f0 range and median f0 that the planner gives the text. Without a transcript the words are unknown, so the rate is the `findLandmarks` syllable rate and the tract the formant-spacing reading, each relative to the default head's median over twelve texts (`TEXT_SYLLABLE_RATIO`, `TEXT_TRACT`; the tract sd includes the 2.9 % spread between texts), and the objective, which renders `MATCH_TEXT`, weighs the formant terms at 0.1. With a transcript, refinement first renders the stage A head once and scales the tract by the ratio of the recording's and the render's formant reading, compares speaking times in place of syllable rates, and leaves the speech rate of stage A out of the search: the aligned distortion does not see timing. The fitted `preset` stays the one of the stage A head while the tract stays within 1 cm of that preset's range, as `matchVoice` kept its first person.
 
@@ -662,7 +714,7 @@ Measured with `node experiments/issue-58-rtf.mjs` (10 s of speech, one thread): 
 
 Copy only your own voice, a voice you have permission to copy, or a public-domain recording. See [Not goals](docs/VISION.md#not-goals).
 
-Run `voice-simulator copy speech.wav -o copy.wav --score speech-score.json` to save simulated audio and its editable IPA score. For short 16 kHz English recordings from a stock simulator voice, copying can recover the original prosody by verifying the input against a new waveguide render. See the [copy synthesis guide](docs/COPY-SYNTHESIS.md) for replay and options.
+Run `voice-simulator copy speech.wav -o copy.wav --score speech-score.json` to save simulated audio and its editable IPA score. A zero on the score’s loudness track silences airflow and voicing during replay. For short 16 kHz English recordings from a stock simulator voice, copying can recover the original prosody by verifying the input against a new waveguide render. For whispery speech, automatic fitting also compares aspiration levels after matching loudness. On waveguide tiers without refinement it rechecks syllable timing before reducing aspiration. See the [copy synthesis guide](docs/COPY-SYNTHESIS.md) for replay and options.
 
 ## Recognition (speech to text)
 
@@ -673,7 +725,7 @@ By default (`decoder: 'words'`) a Gaussian HMM decodes words over the lexicons o
 ### Recognition engines and workers
 
 `engine: 'auto'` selects scalar Rust WebAssembly with a JavaScript fallback. Use `'js'` for the reference or `'rust'` to require WebAssembly.
-`recognize(samples, rate, options)` is synchronous with `threads: 1` or when the option is omitted. Call `recognizeAsync` or supply `threads: 'auto'` or a count above one for parallel batch work. The async API and file CLI default to up to eight logical cores. Over ten seconds, pauses of at least 300 ms allow independent chunks. The streaming API runs synchronously inside its caller.
+`recognize(samples, rate, options)` is synchronous with `threads: 1` or when the option is omitted. Call `recognizeAsync` or supply `threads: 'auto'` or a count above one for parallel batch work. The async API and file CLI default to up to eight logical cores. On recordings longer than ten seconds, pauses of at least 300 ms allow independent workers for phone decoding and single-language word search. Low-level 8 kHz single-language recognition uses its own streaming frontend. Multilingual batch word recognition also uses these pauses on shorter recordings to allow a change of language. The streaming API runs synchronously inside its caller.
 
 ```sh
 voice-simulator recognize speech.wav --level high --engine rust --threads 4
@@ -695,6 +747,8 @@ The GitHub Actions reports below include the test input, runner CPU topology and
 | IPA to text, high, x64          |   93.17 ms |  52.11 ms |        1.79× |
 
 RTF is elapsed time divided by audio duration. The default x64 CI runner met the 0.25 RTF target for the cold Rust CLI. Both engines printed the same text on both runners. On four physical ARM64 cores, Rust high recognition of 60 seconds took 7.018 s with one worker and 3.798 s with four, a 1.85× speedup. The x64 runner had two physical cores. [Linux x64](https://github.com/konard/voice-simulator/actions/runs/44849741353), [Linux ARM64](https://github.com/konard/voice-simulator/actions/runs/44849745124)
+
+The [ARM64 follow-up](https://github.com/konard/voice-simulator/actions/runs/52159272325) at `61c69059` measured a 2.05× speedup for the default word decoder on a minute of English with pauses. The one-worker and four-worker medians were 5.360 and 2.621 seconds. The CLI output matched byte for byte in all six runs.
 
 After `npm run build:wasm`, `node --test tests/heavy/performance-recognition.test.js` measures the CLI and worker scaling. `node scripts/profile-recognition.mjs js` and `node scripts/profile-recognition.mjs rust` measure the stages. The manually triggered `recognition-performance` workflow checks cold latency on the x64 reference runner and scaling on any runner with four physical cores. It also records cold timings on ARM64.
 
@@ -1220,40 +1274,7 @@ npm run example:desktop:package
 
 ## Project Structure
 
-```
-.
-├── bin/voice-simulator.js # CLI
-├── crates/                # Rust engine: core (no_std), wasm (vs_* exports), cli
-├── Cargo.toml             # Rust workspace (Cargo.lock, rust-toolchain.toml)
-├── datasets/              # Speech dataset registry (data is fetched, never committed)
-├── Dockerfile             # Server image
-├── docs/case-studies/     # Research, requirements and plans
-├── examples/
-│   ├── basic-usage.js     # Library example
-│   ├── listening-test/    # Blind listening test page (MUSHRA, ABX, intelligibility)
-│   └── universal-app/     # Web app (GitHub Pages, Electron, Capacitor)
-├── experiments/           # Measurement and debugging scripts
-├── scripts/               # Repository tools (listening-test.mjs, golden.mjs, ...)
-├── src/
-│   ├── g2p/               # Text normalisation, accents, text to IPA
-│   ├── accent/            # Accent files, rules, regional and foreign accents
-│   ├── ipa/               # IPA parsing, phone inventory, syllables
-│   ├── articulation/      # Plan, prosody, timeline and tract shapes
-│   ├── geometry/          # Head model, centrelines and meshes
-│   ├── animation/         # ARKit, VRM and Oculus face animation
-│   ├── acoustics/         # Glottis, waveguide, voxel model, 3D FDTD,
-│   │                      # microphone and room
-│   ├── analysis/          # Voice features and voice matching
-│   ├── metrics/           # Objective speech metrics and recording comparison
-│   ├── perf/              # Benchmarks and LOD governor
-│   ├── audio/             # WAV, FLAC, AIFF, AU, raw and resampling
-│   ├── server/            # HTTP API (voice-simulator/server)
-│   ├── engine/            # Rust engine: loader, layouts, RustVoiceRenderer (the .wasm is built, never committed)
-│   ├── index.js           # Library entry point
-│   └── index.d.ts         # TypeScript definitions
-└── tests/                 # test-anywhere tests (Node, Bun, Deno)
-    └── fixtures/golden/   # 24 public-domain sentences with text and IPA
-```
+See the [contributor guide](docs/CONTRIBUTING.md#project-structure).
 
 ## Design Choices
 
@@ -1462,27 +1483,7 @@ Prettier is configured in `.prettierrc`: single quotes, semicolons, 2-space inde
 
 ## Scripts Reference
 
-| Script                               | Description                                           |
-| ------------------------------------ | ----------------------------------------------------- |
-| `bun test --timeout 30000`           | Run tests with Bun and a 30s per-test cap             |
-| `npm test`                           | Run tests with Node.js and a 30s per-test cap         |
-| `npm run test:heavy`                 | Run the slow tests of `tests/heavy/` (CONTRIBUTING)   |
-| `npm run datasets -- list`           | List, fetch or verify speech datasets (CONTRIBUTING)  |
-| `node scripts/golden.mjs verify`     | Check the golden set of `tests/fixtures/golden/`      |
-| `node scripts/quality-report.mjs`    | Score the tiers against the golden set (Quality)      |
-| `node scripts/lowest-settings.mjs`   | Measure or publish the lowest-settings matrix         |
-| `bun run lint`                       | Check code with ESLint                                |
-| `bun run lint:fix`                   | Fix ESLint issues automatically                       |
-| `bun run format`                     | Format code with Prettier                             |
-| `bun run format:check`               | Check formatting without changing files               |
-| `bun run check`                      | Run all checks (lint + format)                        |
-| `npm run example:web:dev`            | Start the universal app Vite dev server               |
-| `npm run example:web:build`          | Build the universal app static web bundle             |
-| `npm run example:web:preview-images` | Regenerate preview screenshots via browser-commander  |
-| `npm run example:desktop:package`    | Package the Electron desktop app locally              |
-| `npm run example:mobile:sync`        | Build and sync the app bundle into Capacitor projects |
-| `npm run build:wasm`                 | Build the Rust engine into `src/engine/` (optional)   |
-| `bun run changeset`                  | Create a new changeset                                |
+See the [contributor guide](docs/CONTRIBUTING.md#scripts-reference).
 
 ## Contributing
 

@@ -107,6 +107,20 @@ describe('WebGPU 3D FDTD step loop', () => {
     }
   );
 
+  itUnless(noGpu)('tracks wet surfaces when the vowel changes', async () => {
+    const head = { surfaceMoisture: 1, palateLoss: 0.4, tongueLoss: 2 };
+    const cpu = await drive(new Fdtd3d({ model, head }), 600);
+    const neutral = await drive(new Fdtd3d({ model }), 600);
+    expect(relativeError(cpu, neutral)).toBeGreaterThan(1e-3);
+    const solver = new Fdtd3d({ model, head, device });
+    try {
+      const gpu = await drive(solver, 600);
+      expect(relativeError(gpu, cpu)).toBeLessThan(1e-3);
+    } finally {
+      solver.gpu.destroy();
+    }
+  });
+
   itUnless(noGpu)('follows the CPU kernel at a microphone', async () => {
     const microphone = { distance: 10 };
     const head = DEFAULT_HEAD;

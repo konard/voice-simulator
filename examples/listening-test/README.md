@@ -51,8 +51,9 @@ details; `listener` is 8 random hexadecimal characters.
    the listener picks among `choices` (by default the emotions; it must
    hold each of them).
 
-   For intelligibility, use semantically unpredictable sentences, which a
-   listener cannot guess from context:
+   For intelligibility, generate sentences whose meaning gives few clues
+   to the next word. Choose English (`en`), Russian (`ru`), Hindi (`hi`) or
+   Mandarin (`zh`). The default uses English.
 
    ```sh
    node scripts/listening-test.mjs sus --lang en --count 20 --seed 1
@@ -156,7 +157,7 @@ claim.
 | `config.example.js`       | A hand-written configuration showing every field               |
 | `sentences.example.json`  | Input of `build`: one trial of each kind                       |
 | `emotions.sentences.json` | Input of `build`: the emotion study of issue 55 (48 trials)    |
-| `sus.en.json`             | Frames and word lists of `sus` (CC0)                           |
+| `sus.<lang>.json`         | Frames and word lists of `sus` (CC0)                           |
 | `config.js`, `stimuli/`   | Written by `build`; not committed                              |
 
 The page sets `Content-Security-Policy: connect-src 'none'`, so it cannot

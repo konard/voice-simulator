@@ -1,11 +1,22 @@
 /** Shipped public-domain counts. Modules contain counts, never IPA. */
+import { PACKS, PACK_CODES } from '../../g2p/language-packs.js';
 import * as en from './en.js';
 import * as ru from './ru.js';
 import * as hi from './hi.js';
 import * as zh from './zh.js';
 import * as enSpoken from './en-spoken.js';
 
+// Compact vocabularies use uniform priors. No corpus counts are inferred.
 const DATA = new Map([
+  ...PACK_CODES.map((code) => [
+    code,
+    {
+      WORDS: PACKS[code].words
+        .map((word) => `${word.normalize('NFC')}=1`)
+        .join(' '),
+      BIGRAMS: '',
+    },
+  ]),
   ['en', en],
   ['ru', ru],
   ['hi', hi],

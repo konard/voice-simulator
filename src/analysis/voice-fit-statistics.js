@@ -5,7 +5,11 @@ import { withFrameStorage } from '../recognition/frame-storage.js';
 import { trackPitch, jitterToHead } from '../recognition/pitch.js';
 import { trackBatchFormants } from '../recognition/formants.js';
 import { inverseFilter } from '../recognition/inverse-filter.js';
-import { HEAD_PARAMETERS, DEFAULT_HEAD } from '../head-config.js';
+import {
+  HEAD_PARAMETERS,
+  DEFAULT_HEAD,
+  normalizeHeadConfig,
+} from '../head-config.js';
 import { prepareLegacyVoice, sliceVoiceSamples } from './voice-features.js';
 import {
   transcriptSpeechRate,
@@ -449,11 +453,18 @@ export function statisticsResult(state, options = {}) {
     throw new NoVoicedSpeechError();
   }
   const features = stateFeatures(state),
-    head = { ...DEFAULT_HEAD };
+    head = normalizeHeadConfig(options.initialHead);
   const parameters = Object.fromEntries(
     HEAD_PARAMETERS.map((p) => [
       p.key,
-      { value: p.default, sd: 0, source: 'default', frames: 0 },
+      {
+        value: head[p.key],
+        sd: 0,
+        source: Number.isFinite(options.initialHead?.[p.key])
+          ? 'initial'
+          : 'default',
+        frames: 0,
+      },
     ])
   );
   const parts = options.parts ?? ['tract', 'pitch', 'source', 'rate'];

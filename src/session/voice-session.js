@@ -21,6 +21,7 @@ import {
 import { createLivePasses } from './live-passes.js';
 import { sessionPasses } from './passes.js';
 import { cpuTime, createSessionScheduler } from './scheduler.js';
+import { parameterChanges } from './numerics.js';
 import { createSpeakerTracking } from './tracking.js';
 
 const ANALYSIS_BLOCK = 0.25;
@@ -102,6 +103,14 @@ function audioWindow(settings, openWindow = createAudioWindow) {
   return openWindow(capacity);
 }
 
+function liveWordStream({ realtime, sampleRate, level }) {
+  return (
+    realtime &&
+    (sampleRate === 16000 ||
+      (sampleRate === 8000 && ['auto', 'low'].includes(level)))
+  );
+}
+
 // State, sample cursors and scheduled pass publication share the same lifetime.
 // eslint-disable-next-line max-lines-per-function, max-statements
 export function createSession(
@@ -119,8 +128,7 @@ export function createSession(
   const stride = Math.round(sampleRate * ANALYSIS_BLOCK);
   const seed = settings.voice ? loadVoice(settings.voice) : null;
   const events = createEvents();
-  const liveWords =
-    realtime && sampleRate === 8000 && ['auto', 'low'].includes(settings.level);
+  const liveWords = liveWordStream(settings);
   const live =
     liveWords && passes === sessionPasses ? createLivePasses() : null;
   let livePitch = [];
@@ -132,7 +140,7 @@ export function createSession(
   const recognizer = openRecognizer(
     {
       sampleRate,
-      level: liveWords ? 'low' : settings.level,
+      level: liveWords && settings.level === 'auto' ? 'low' : settings.level,
       languages: settings.languages,
       segments: settings.segments,
       includeModeLabels: settings.includeModeLabels,
@@ -273,11 +281,15 @@ export function createSession(
       stableCount = iterations = 0;
       refinement = null;
       transition('refining', 'drift');
-    } else if (action?.candidate && !awaitingPause) {
+    } else if (action?.candidate && (!awaitingPause || !realtime)) {
+      // Offline tracking can verify a fresher estimate before the next
+      // pause. The recognizer holds only the last accepted update.
+      // Avoid extra acoustic searches on the real-time path.
       enqueue('updating', samples, {
         voice,
         ...result,
         candidate: action.candidate,
+        uncertainty: action.uncertainty,
       });
     }
   }
@@ -311,7 +323,10 @@ export function createSession(
       }
     } else if (kind === 'inverting') {
       publish(result.voice, result.distance, {
-        changes: {},
+        changes:
+          result.voice === voice
+            ? {}
+            : parameterChanges(voice.head, result.voice.head),
         ipa: result.reading.decoded.ipa,
       });
       if (result.usable) {
@@ -321,17 +336,21 @@ export function createSession(
         waitAudio = captured + sampleRate;
       }
     } else {
-      finishRefinement(result, samples, generationVoiced);
+      finishRefinement(result, samples, generationVoiced, captured);
     }
     queueDue();
   }
 
-  function finishRefinement(result, samples, generationVoiced) {
-    if (live) {
-      waitVoiced = generationVoiced + 0.5;
-      if (result.wait) {
-        return;
-      }
+  function finishRefinement(result, samples, generationVoiced, captured) {
+    if (live || result.wait) {
+      waitVoiced = result.pending ? generationVoiced : generationVoiced + 0.5;
+    }
+    // A new pass over the same empty observation set cannot help. Release
+    // the old snapshot so the next pass includes the additional speech.
+    if (result.wait) {
+      refinement = null;
+      stableCount = 0;
+      return;
     }
     iterations++;
     stableCount = result.unchanged ? stableCount + 1 : 0;
@@ -343,7 +362,12 @@ export function createSession(
     });
     refinement = { samples, reading: result.reading };
     if (converged) {
-      tracking.start(result.distance, voiced);
+      tracking.start(result.distance, voiced, {
+        folds: result.folds,
+        count: result.tokenCount,
+        measuredRate: result.measuredRate,
+        through: captured,
+      });
       trackedVoiced = voiced;
       trackAfter = window.end + trackingInterval();
       refinement = null;
@@ -413,6 +437,7 @@ export function createSession(
       distance: lastDistance(),
       reading: refinement?.reading,
       stableCount,
+      searchRecording: finalOnly && !seed && iterations === 0,
     });
   }
 
@@ -445,7 +470,9 @@ export function createSession(
         changeSpeaker();
       }
     }
-    advance();
+    if (!finalOnly) {
+      advance();
+    }
   }
 
   function push(chunk) {
@@ -525,6 +552,11 @@ export function createSession(
         if (at > bufferOffset && window.end > lastAnalyzed) {
           analyze();
         }
+        // One offline voice, measured on exactly the recording that the
+        // final recognizer receives, even at an exact block boundary.
+        if (finalOnly) {
+          advance();
+        }
         scheduler.drain(true);
         scheduler.cancel();
         recognizer.discardVoiceChange();
@@ -576,6 +608,7 @@ export function copyVoice(samples, sampleRate, options = {}) {
     !samples.buffer.resizable;
   const session = createSession(
     {
+      minVoiced: 0.5,
       ...options,
       sampleRate,
       window: Math.max(1, samples.length) / sampleRate,

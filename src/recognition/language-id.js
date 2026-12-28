@@ -1,8 +1,7 @@
 /** Language and language changes from IPA alone; no stored pronunciation data. */
 import { parseIpa, formatIpa } from '../ipa/parse.js';
 import { syllabifyTokens } from '../ipa/syllables.js';
-import { LANGUAGES } from '../g2p/index.js';
-import { checkLanguage } from './languages.js';
+import { AUTO_LANGUAGES, checkLanguage } from './languages.js';
 import { recognitionInput } from './input.js';
 import { ipaToText } from './ipa-to-text.js';
 import {
@@ -156,7 +155,7 @@ export function languageShares(words) {
 
 /** Identify the supported languages, with sound offsets and optional seconds. */
 export function identifyLanguage(ipa, options = {}) {
-  const languages = options.languages ?? Object.keys(LANGUAGES);
+  const languages = options.languages ?? AUTO_LANGUAGES;
   if (
     !Array.isArray(languages) ||
     !languages.length ||

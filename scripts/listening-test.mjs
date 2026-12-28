@@ -11,7 +11,7 @@
  * that the listeners send back and prints a Markdown report. Choice trials
  * (issue 55) play one sentence in one emotion and ask which emotion it was.
  * `sus` prints
- * English semantically unpredictable sentences (Benoît et al. 1996) for the
+ * Semantically unpredictable sentences (Benoît et al. 1996) for the
  * intelligibility trials.
  *
  * Usage:
@@ -82,7 +82,7 @@ export const USAGE = `Usage:
       intelligibility and choice trials need the config.js of the test
       (default examples/listening-test/config.js).
   node scripts/listening-test.mjs sus [--lang en] [--count 20] [--seed 1]
-      Print semantically unpredictable sentences (English only).`;
+      Print semantically unpredictable sentences (en, ru, hi, zh).`;
 
 class UsageError extends Error {}
 
@@ -698,7 +698,12 @@ function analyzeAbx(results) {
   return { trials: records.length, rows, all: abxRow('all', records) };
 }
 
+export function intelligibilityUnit(id) {
+  return id === 'sota-intelligibility-zh' ? 'char' : 'word';
+}
+
 function analyzeIntelligibility(results, config) {
+  const unit = intelligibilityUnit(config?.id);
   const texts = new Map(
     (config?.trials ?? [])
       .filter((trial) => trial.type === 'intelligibility')
@@ -714,9 +719,13 @@ function analyzeIntelligibility(results, config) {
           `intelligibility trial "${record.id}" is not in the configuration; pass --config <config.js> of the test`
         );
       }
-      const wer = errorRate(texts.get(record.id), record.typed ?? '').rate;
-      records.push({ id: record.id, wer });
-      own.push(wer);
+      const { rate } = errorRate(
+        texts.get(record.id),
+        record.typed ?? '',
+        unit
+      );
+      records.push({ id: record.id, rate });
+      own.push(rate);
     }
     if (own.length > 0) {
       perListener.push(average(own));
@@ -724,10 +733,11 @@ function analyzeIntelligibility(results, config) {
   }
   const rows = groupById(records).map(([id, list]) => ({
     id,
-    ...bootstrapInterval(list.map((record) => record.wer)),
+    ...bootstrapInterval(list.map((record) => record.rate)),
   }));
   return {
     trials: records.length,
+    unit,
     rows,
     all: { id: 'all', ...bootstrapInterval(perListener) },
   };
@@ -910,16 +920,21 @@ function abxSection({ trials, rows, all }) {
   ].join('\n\n');
 }
 
-function intelligibilitySection({ trials, rows, all }) {
+function intelligibilitySection({ trials, rows, all, unit }) {
   if (trials === 0) {
     return '## Intelligibility\n\nNo intelligibility trial.';
   }
   const line = (row) => [row.id, row.n, fixed(row.mean, 3), interval(row, 3)];
   return [
     '## Intelligibility',
-    `${trials} answers. Word error rate of the typed words against the text (lower case, punctuation removed, Levenshtein distance over words divided by the number of words of the text); "all" averages each listener first. Intervals: bootstrap, 10 000 resamples, seed 1.`,
+    `${trials} answers. ${unit === 'char' ? 'Character' : 'Word'} error rate compares the typed response to the prompt after lowercasing and removing punctuation. The rate divides the number of edits by the reference length. The overall row averages each listener first. Bootstrap intervals use 10 000 resamples and seed 1.`,
     table(
-      ['Trial', 'Answers', 'Mean WER', '95 % interval'],
+      [
+        'Trial',
+        'Answers',
+        unit === 'char' ? 'Mean CER' : 'Mean WER',
+        '95 % interval',
+      ],
       [...rows.map(line), line({ ...all, id: 'all (listeners)' })]
     ),
   ].join('\n\n');
@@ -1031,16 +1046,19 @@ function readResult(file) {
 // Semantically unpredictable sentences
 
 /**
- * English semantically unpredictable sentences: the five frames of the
+ * Semantically unpredictable sentences: the five frames of the
  * word list in turn, each slot filled with a word drawn with
  * createRandom(seed); no noun appears twice in a sentence.
- * @param {{count?: number, seed?: number|string, words?: object}} [options]
+ * @param {{count?: number, seed?: number|string, words?: object, lang?: string}} [options]
  * @returns {string[]}
  */
 export function susSentences(options = {}) {
-  const { count = 20, seed = 1 } = options;
+  const { count = 20, seed = 1, lang = 'en' } = options;
+  if (!['en', 'ru', 'hi', 'zh'].includes(lang)) {
+    throw new UsageError(`no word lists for "${lang}": use en, ru, hi or zh`);
+  }
   const words =
-    options.words ?? JSON.parse(readFileSync(SUS_FILE('en'), 'utf8'));
+    options.words ?? JSON.parse(readFileSync(SUS_FILE(lang), 'utf8'));
   const random = createRandom(seed);
   const pick = (list) => list[Math.floor(random() * list.length)];
   const sentences = [];
@@ -1162,17 +1180,12 @@ function analyzeCommand(options, argv, out) {
 
 function susCommand(options, out) {
   const lang = options.lang ?? 'en';
-  if (lang !== 'en') {
-    throw new UsageError(
-      `no word lists for "${lang}": only English (en) is available; write the sentences of other languages into the sentences file`
-    );
-  }
   const count = Number(options.count ?? 20);
   if (!Number.isInteger(count) || count < 1) {
     throw new UsageError('--count must be a positive integer');
   }
   const seed = options.seed === undefined ? 1 : Number(options.seed);
-  for (const sentence of susSentences({ count, seed })) {
+  for (const sentence of susSentences({ count, seed, lang })) {
     out.log(sentence);
   }
   return EXIT.ok;

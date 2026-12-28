@@ -1,0 +1,142 @@
+{
+  "id": "sota-abx-hi",
+  "title": "Recording comparison (hi)",
+  "commit": "2089515a42880ea7f6fdc66c2d395bd3dd630e4d",
+  "seed": 1,
+  "sentences": [
+    {
+      "id": "hi-01",
+      "lang": "hi",
+      "text": "ईश्वर को धन्यवाद देती हूँ कि मेरे पिताजी पुरानी लकीर पीटने वालों में नहीं।",
+      "reference": "golden/hi-01.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/hi-01.wav"
+      }
+    },
+    {
+      "id": "hi-02",
+      "lang": "hi",
+      "text": "यह उन पर न्योछावर होने के लिए विकल हो जाता है।",
+      "reference": "golden/hi-02.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/hi-02.wav"
+      }
+    },
+    {
+      "id": "hi-03",
+      "lang": "hi",
+      "text": "अगर माता-पिता अकाल मर जायँ, तो लड़की का विवाह कौन करे।",
+      "reference": "golden/hi-03.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/hi-03.wav"
+      }
+    },
+    {
+      "id": "hi-04",
+      "lang": "hi",
+      "text": "योग्यता का फूल लगा और अधिकार का फल आया।",
+      "reference": "golden/hi-04.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/hi-04.wav"
+      }
+    },
+    {
+      "id": "hi-05",
+      "lang": "hi",
+      "text": "कभी कोठे पर जाती थी, कभी नीचे आती थी।",
+      "reference": "golden/hi-05.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/hi-05.wav"
+      }
+    },
+    {
+      "id": "hi-06",
+      "lang": "hi",
+      "text": "इस विषय में तुम्हें मुझसे उपदेश लेना चाहिए।",
+      "reference": "golden/hi-06.flac",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/hi-06.wav"
+      }
+    },
+    {
+      "id": "hi-07",
+      "lang": "hi",
+      "text": "तुम्हारे पास तीन महीने बचे हैं।",
+      "clip": {
+        "id": "hi-07",
+        "text": "तुम्हारे पास तीन महीने बचे हैं।",
+        "dataset": "common-voice-22-abx-hi",
+        "file": "common-voice-22-abx-hi/common_voice_hi_23795238.mp3"
+      },
+      "reference": "recordings/hi-07.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/hi-07.wav"
+      }
+    },
+    {
+      "id": "hi-08",
+      "lang": "hi",
+      "text": "बाईं ओर को एक गुप्त रास्ता है।",
+      "clip": {
+        "id": "hi-08",
+        "text": "बाईं ओर को एक गुप्त रास्ता है।",
+        "dataset": "common-voice-22-abx-hi",
+        "file": "common-voice-22-abx-hi/common_voice_hi_23795241.mp3"
+      },
+      "reference": "recordings/hi-08.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/hi-08.wav"
+      }
+    },
+    {
+      "id": "hi-09",
+      "lang": "hi",
+      "text": "यह स्याही सबसे अच्छी है।",
+      "clip": {
+        "id": "hi-09",
+        "text": "यह स्याही सबसे अच्छी है।",
+        "dataset": "common-voice-22-abx-hi",
+        "file": "common-voice-22-abx-hi/common_voice_hi_23795243.mp3"
+      },
+      "reference": "recordings/hi-09.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/hi-09.wav"
+      }
+    },
+    {
+      "id": "hi-10",
+      "lang": "hi",
+      "text": "डब्बा इतना भारी था कि मैं उसे हिला नहीं सका।",
+      "clip": {
+        "id": "hi-10",
+        "text": "डब्बा इतना भारी था कि मैं उसे हिला नहीं सका।",
+        "dataset": "common-voice-22-abx-hi",
+        "file": "common-voice-22-abx-hi/common_voice_hi_23795244.mp3"
+      },
+      "reference": "recordings/hi-10.wav",
+      "type": "abx",
+      "tiers": [],
+      "extra": {
+        "studio": "fitted/hi-10.wav"
+      }
+    }
+  ]
+}

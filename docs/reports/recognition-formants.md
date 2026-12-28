@@ -48,7 +48,7 @@ F2 jump target met: yes.
 | zh-06 | 16000 | 14.23 | 452 | 99.1 % | 2.1 % |
 
 The golden set has no formant reference, so the error per formant is
-not measured. The [VTR Formants Database](https://www.seas.ucla.edu/spapl/VTRFormants.html) (Deng et
+not measured. The [VTR Formants Database (archived)](https://web.archive.org/web/20240413224750/http://www.seas.ucla.edu/spapl/VTRFormants.html) (Deng et
 al. 2006) of hand-checked formants is refused by the licence policy
 of docs/CONTRIBUTING.md (datasets/refused.json): All rights reserved;
 "(c) Portions hereof copyright UC Regents. All Rights Reserved."; formant labels of 538 TIMIT sentences, whose audio needs the paid LDC licence.

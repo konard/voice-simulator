@@ -56,11 +56,8 @@ import {
 import { resolveMicrophone } from '../acoustics/microphone.js';
 import { resolveRoom } from '../acoustics/room.js';
 import { AUDIO_TIERS, DEFAULT_AUDIO_TIER, VISUAL_TIERS } from '../perf/lod.js';
-import {
-  prepareUtterance,
-  synthesize,
-  synthesizeStream,
-} from '../synthesize.js';
+import { prepareUtterance, synthesizeStream } from '../synthesize.js';
+import { synthesizeFile } from './native-render.js';
 import { createEngine } from '../engine/index.js';
 import { RecognitionError } from '../recognition/recognizer.js';
 import { HttpError, readBytes } from './http-body.js';
@@ -360,7 +357,7 @@ function requestEngine(params, engine) {
   return createEngine('js');
 }
 
-function createRoutes(version, engine) {
+function createRoutes(version, engine, threads) {
   return {
     'POST /api/recognize': recognizeRoute,
     'GET /api/health': () => ({ status: 'ok', version }),
@@ -425,11 +422,12 @@ function createRoutes(version, engine) {
       const { text, options } = synthesisOptions(params);
       const { format, ...encoding } = encodingOptions(params);
       options.engine = await requestEngine(params, engine);
-      const result = synthesize(text, options);
+      const result = await synthesizeFile(text, { ...options, threads });
       const audio = AUDIO_FORMATS[format];
       response.writeHead(200, {
         'content-type': audio.mimeType,
         'content-disposition': `inline; filename="voice.${audio.extension}"`,
+        'x-voice-native': String(result.native),
         'x-ipa': encodeURIComponent(result.ipa),
         'x-language': result.lang,
       });
@@ -446,7 +444,7 @@ function createRoutes(version, engine) {
 
 /**
  * Create the HTTP server (call `.listen(port)` to start it).
- * @param {{version?: string, index?: string, engine?: 'auto'|'rust'|'js'|object}} [options]
+ * @param {{version?: string, index?: string, engine?: 'auto'|'rust'|'js'|object, threads?: 'auto'|number}} [options]
  *   `index` is HTML served at "/". `engine` (default 'auto') is created
  *   once, here, and renders every request (see createEngine).
  */
@@ -454,7 +452,11 @@ export function createVoiceServer(options = {}) {
   const engine = createEngine(options.engine ?? 'auto');
   // A failed load is reported by the requests that need the engine.
   engine.catch(() => {});
-  const routes = createRoutes(options.version ?? '0.0.0', engine);
+  const routes = createRoutes(
+    options.version ?? '0.0.0',
+    engine,
+    options.threads
+  );
   return createServer(async (request, response) => {
     response.setHeader('access-control-allow-origin', '*');
     response.setHeader('access-control-allow-headers', 'content-type');

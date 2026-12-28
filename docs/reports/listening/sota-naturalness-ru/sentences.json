@@ -1,0 +1,98 @@
+{
+  "id": "sota-naturalness-ru",
+  "title": "Sentence naturalness (ru)",
+  "commit": "2089515a42880ea7f6fdc66c2d395bd3dd630e4d",
+  "seed": 1,
+  "sentences": [
+    {
+      "id": "ru-01",
+      "lang": "ru",
+      "text": "Старый больной лев лежал в пещере.",
+      "reference": "golden/ru-01.flac",
+      "tiers": [
+        "studio",
+        "medium",
+        "telephone"
+      ],
+      "extra": {
+        "baseline": "external/ru-01/baseline.wav",
+        "espeak-ng": "external/ru-01/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "ru-02",
+      "lang": "ru",
+      "text": "Приходили все звери проведывать царя, только лисица не бывала.",
+      "reference": "golden/ru-02.flac",
+      "tiers": [
+        "studio",
+        "medium",
+        "telephone"
+      ],
+      "extra": {
+        "baseline": "external/ru-02/baseline.wav",
+        "espeak-ng": "external/ru-02/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "ru-03",
+      "lang": "ru",
+      "text": "Только теперь нашла, вот и прибежала.",
+      "reference": "golden/ru-03.flac",
+      "tiers": [
+        "studio",
+        "medium",
+        "telephone"
+      ],
+      "extra": {
+        "baseline": "external/ru-03/baseline.wav",
+        "espeak-ng": "external/ru-03/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "ru-04",
+      "lang": "ru",
+      "text": "И комар затрубил и стал кусать льва в голые щёки и в нос.",
+      "reference": "golden/ru-04.flac",
+      "tiers": [
+        "studio",
+        "medium",
+        "telephone"
+      ],
+      "extra": {
+        "baseline": "external/ru-04/baseline.wav",
+        "espeak-ng": "external/ru-04/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "ru-05",
+      "lang": "ru",
+      "text": "Я ещё не знаю, кто из вас мёд делает.",
+      "reference": "golden/ru-05.flac",
+      "tiers": [
+        "studio",
+        "medium",
+        "telephone"
+      ],
+      "extra": {
+        "baseline": "external/ru-05/baseline.wav",
+        "espeak-ng": "external/ru-05/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "ru-06",
+      "lang": "ru",
+      "text": "Вот через неделю я увижу, кто больше и лучше мёду наделает.",
+      "reference": "golden/ru-06.flac",
+      "tiers": [
+        "studio",
+        "medium",
+        "telephone"
+      ],
+      "extra": {
+        "baseline": "external/ru-06/baseline.wav",
+        "espeak-ng": "external/ru-06/espeak-ng.wav"
+      }
+    }
+  ]
+}

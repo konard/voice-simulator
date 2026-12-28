@@ -13,7 +13,7 @@ import {
   wordTransitionFile,
   wordTransitionVersion,
 } from '../src/recognition/node-models.js';
-import { LANGUAGES } from '../src/g2p/index.js';
+import { AUTO_LANGUAGES } from '../src/recognition/languages.js';
 import { packWordTransitions } from '../src/recognition/data/index.js';
 import { getLanguageModel } from '../src/recognition/language-model.js';
 import { getLexicon } from '../src/recognition/lexicon.js';
@@ -71,7 +71,7 @@ function writeHmm(language, maxWords) {
   };
 }
 
-const models = Object.keys(LANGUAGES).map((language) => {
+const models = AUTO_LANGUAGES.map((language) => {
   const lexicon = getLexicon(language);
   writeAsset(
     recognitionDataFile(language),

@@ -1,0 +1,195 @@
+{
+  "id": "sota-intelligibility-zh",
+  "title": "Intelligibility (zh)",
+  "commit": "2089515a42880ea7f6fdc66c2d395bd3dd630e4d",
+  "seed": 1,
+  "sentences": [
+    {
+      "id": "sus-zh-01-telephone",
+      "text": "清楚的天空带走了星星。",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-zh-02-espeak-ng",
+      "text": "朋友想拿走清楚的路。",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-zh-02/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-zh-03-studio",
+      "text": "请写出星星和小狗。",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-zh-04-telephone",
+      "text": "鱼为什么写出黑的鸟？",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-zh-05-espeak-ng",
+      "text": "推开水的手接受了大海。",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-zh-05/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-zh-06-studio",
+      "text": "红的石头写出了灯。",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-zh-07-telephone",
+      "text": "汽车想拿走白的学校。",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-zh-08-espeak-ng",
+      "text": "请带走云和风。",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-zh-08/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-zh-09-studio",
+      "text": "路怎么接受轻的月亮？",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-zh-10-telephone",
+      "text": "抓住鸟的飞机写出了月亮。",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-zh-11-espeak-ng",
+      "text": "小的米饭学会了树。",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-zh-11/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-zh-12-studio",
+      "text": "太阳想听见清楚的声音。",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-zh-13-telephone",
+      "text": "请打开星星和路。",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-zh-14-espeak-ng",
+      "text": "眼睛怎么记住好的小猫？",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-zh-14/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-zh-15-studio",
+      "text": "看懂小猫的水果发现了花。",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-zh-16-telephone",
+      "text": "新的声音拿走了白马。",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-zh-17-espeak-ng",
+      "text": "桌子想发现漂亮的鸟。",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-zh-17/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-zh-18-studio",
+      "text": "请记住音乐和树。",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-zh-19-telephone",
+      "text": "星星为什么画出大的眼睛？",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-zh-20-espeak-ng",
+      "text": "送走学校的桌子带走了山。",
+      "lang": "zh",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-zh-20/espeak-ng.wav"
+      }
+    }
+  ]
+}

@@ -51,6 +51,20 @@ export const ENGINE_FEATURES = Object.freeze([
   feature('losses.frequency', ['src/acoustics/losses.js'], {
     head: { wallLoss: 1.5 },
   }),
+  feature(
+    'losses.surfaces',
+    ['src/acoustics/surface-loss.js'],
+    {
+      head: {
+        surfaceMoisture: 0.8,
+        tongueLoss: 1.7,
+        palateLoss: 0.5,
+        toothLoss: 0.2,
+        lipLoss: 1.4,
+      },
+    },
+    'ˈa'
+  ),
   feature('filters.output', [
     'src/acoustics/filters.js',
     'src/acoustics/voice.js',

@@ -16,12 +16,15 @@ import { emptyRecognition } from '../src/recognition/recognizer.js';
 import { createEvents } from '../src/recognition/recognizer-stream.js';
 import {
   controlledRefit,
+  phoneObservations,
   refit,
+  refineFromPhones,
   uncertaintyFor,
   usableReading,
 } from '../src/session/refine.js';
 import { parameterChanges } from '../src/session/numerics.js';
 import { createSpeakerTracking } from '../src/session/tracking.js';
+import { createLivePasses } from '../src/session/live-passes.js';
 import { createSessionScheduler } from '../src/session/scheduler.js';
 import { channelTargets } from '../src/articulation/plan.js';
 
@@ -184,6 +187,27 @@ describe('voice session', () => {
     expect(silent.passes).toBe(0);
   });
 
+  it('waits for fresh audio when a reading yields no observations', () => {
+    const sizes = [];
+    const waiting = {
+      ...passes,
+      *refining(input, context, settings) {
+        sizes.push(input.length);
+        if (sizes.length === 1) {
+          return { wait: true };
+        }
+        return yield* passes.refining(input, context, settings);
+      },
+    };
+    const session = createSession(options, { passes: waiting, openRecognizer });
+    session.push(samples);
+    session.flush();
+    expect(session.converged).toBe(true);
+    expect(sizes.length).toBe(3);
+    expect(sizes[1]).toBeGreaterThan(sizes[0]);
+    expect(sizes[2]).toBe(sizes[1]);
+  });
+
   it('can seed inversion and pause background work', () => {
     const pending = [];
     const session = createSession(
@@ -268,6 +292,41 @@ describe('voice session reductions', () => {
     );
     expect(tried).toEqual([123, 120.5, 119.25, 118.625]);
     expect(result).toEqual({ candidate: voice, distance: 1 });
+  });
+
+  it('checks phone timing independently when the joint step goes uphill', () => {
+    const objective = ({ head: h }) =>
+      Math.abs(h.pitch - head.pitch) + Math.abs(h.speechRate - 0.985);
+    const chosen = consume(
+      refineFromPhones(voice, tokens, objective, objective(voice))
+    );
+    expect(chosen.distance).toBe(0);
+    expect(chosen.candidate.head).toEqual({ ...head, speechRate: 0.985 });
+    const rejected = consume(refineFromPhones(voice, tokens, () => 2, 1));
+    expect(rejected).toEqual({ candidate: voice, distance: 1 });
+  });
+
+  it('uses the tracked rate for an independent step after convergence', () => {
+    const target = { ...voice, head: { ...head, pitch: 124, speechRate: 0.9 } };
+    const objective = ({ head: h }) =>
+      Math.abs(h.pitch - head.pitch) + Math.abs(h.speechRate - 0.9);
+    const chosen = consume(
+      refineFromPhones(voice, tokens, objective, objective(voice), target)
+    );
+    expect(chosen.candidate.head).toEqual({ ...head, speechRate: 0.9 });
+    expect(chosen.distance).toBe(0);
+  });
+
+  it('backs off a timing-only correction when the full change overshoots', () => {
+    const objective = ({ head: h }) =>
+      Math.abs(h.pitch - head.pitch) + (h.speechRate - 0.993) ** 2;
+    const chosen = consume(
+      refineFromPhones(voice, tokens, objective, objective(voice))
+    );
+    expect(chosen.candidate.head.speechRate).toBe(
+      (head.speechRate + 0.985) / 2
+    );
+    expect(chosen.distance < objective(voice)).toBe(true);
   });
 
   it('requires ten confident phones and three distinct vowels', () => {
@@ -374,6 +433,24 @@ it('reuses the default word decode for the same session window and options', () 
   expect(invert(snapshot, adjusted).decoded === reused.decoded).toBe(false);
 });
 
+it('measures vowels from word alignments without an articulation track', () => {
+  const settings = { ...options, recognitionEngine: 'js', language: 'en' };
+  const input = samples.slice(0, 2 * SAMPLE_RATE);
+  const { reading: words } = consume(
+    sessionPasses.inverting(input, { voice, distance: 1 }, settings)
+  );
+  expect(words.decoded.tracks.articulation).toBe(undefined);
+  const tokens = consume(phoneObservations(words, voice, settings));
+  expect(tokens.some(({ f0 }) => f0?.length > 0)).toBe(true);
+  expect(tokens.some(({ tractRatio }) => Number.isFinite(tractRatio))).toBe(
+    true
+  );
+  expect(tokens.some(({ durationRatio }) => durationRatio > 0)).toBe(true);
+  const measured = refit(voice, tokens);
+  expect(measured.head.pitch === voice.head.pitch).toBe(false);
+  expect(measured.articulationOffsets).toEqual({});
+});
+
 it('uses recognized word timing and stress for fitting without mode analysis', () => {
   const syllable = { text: 'bird', ipa: 'bɝd', start: 0, end: 0.4, stress: 1 };
   const word = {
@@ -401,4 +478,332 @@ it('uses recognized word timing and stress for fitting without mode analysis', (
   expect(result.usable).toBe(true);
   expect(result.reading.words[0].syllables).toEqual([syllable]);
   expect(stages.includes('Modes')).toBe(false);
+});
+
+it('fits the full offline take, including audio beyond the first voiced threshold', () => {
+  const seen = [];
+  const whole = samples.subarray(
+    0,
+    samples.length - (samples.length % (SAMPLE_RATE / 4))
+  );
+  const session = createSession(
+    { ...options, minVoiced: 0.5 },
+    {
+      finalOnly: true,
+      openRecognizer,
+      passes: {
+        ...passes,
+        *fitting(input) {
+          seen.push(input.length);
+          return yield* passes.fitting(input);
+        },
+      },
+    }
+  );
+  session.push(whole);
+  expect(seen).toEqual([]);
+  session.flush();
+  expect(seen).toEqual([whole.length]);
+  expect(session.converged).toBe(true);
+});
+
+it('requires live drift in the same direction on the same parameter', () => {
+  const live = createLivePasses();
+  const settings = {
+    ...options,
+    tolerance: 0.02,
+    driftFactor: 1.5,
+    halfLife: 0.001,
+  };
+  const input = new Float32Array(samples.length * 2);
+  input.set(samples);
+  input.set(samples, samples.length);
+  let captured = 0;
+  const observe = (reference) => {
+    captured += input.length;
+    return consume(
+      live.passes.tracking(
+        input,
+        { captured, voice: { head: reference } },
+        settings
+      )
+    );
+  };
+  live.reset(0);
+  const reference = observe(head).candidate.head;
+  live.reset(captured);
+  const shift = (cm, hz = 0) =>
+    observe({
+      ...reference,
+      vocalTractLength: reference.vocalTractLength + cm,
+      pitch: reference.pitch + hz,
+    });
+  expect(Boolean(shift(-0.5).candidate)).toBe(true);
+  expect(Boolean(shift(0.5).candidate)).toBe(true);
+  expect(Boolean(shift(0, 15).candidate)).toBe(true);
+  expect(shift(0, 15).drift).toBe(true);
+});
+
+it('uses the newest accepted fit at a pause after a long phrase', () => {
+  let pending;
+  let updates = 0;
+  const session = createSession(options, {
+    passes: {
+      ...passes,
+      *tracking(samples) {
+        yield;
+        const end = samples.length / SAMPLE_RATE;
+        return { samples, tokens: [{ end, durationRatio: 1 }], distance: 1 };
+      },
+      *updating() {
+        yield;
+        const pitch = adjusted.head.pitch + ++updates;
+        return {
+          voice: { ...adjusted, head: { ...adjusted.head, pitch } },
+          distance: 1,
+          uncertainty: { pitch: 1 },
+        };
+      },
+    },
+    openRecognizer: () => ({
+      ...openRecognizer(),
+      setVoice(_head, _offsets, _immediate, onApplied) {
+        pending = onApplied;
+      },
+    }),
+  });
+  session.push(samples);
+  session.push(samples);
+  expect(updates > 1).toBe(true);
+  expect(loadVoice(session.voice).head.pitch).toBe(adjusted.head.pitch);
+  pending();
+  expect(loadVoice(session.voice).head.pitch).toBe(
+    adjusted.head.pitch + updates
+  );
+  session.flush();
+});
+
+it('propagates jackknife folds through the same voiced-time average', () => {
+  const tracker = createSpeakerTracking({
+    sampleRate: SAMPLE_RATE,
+    halfLife: 1,
+    driftFactor: 1.5,
+  });
+  const folds = [-1, -1, 1, 1].map((delta) => ({
+    ...head,
+    vocalTractLength: head.vocalTractLength + delta,
+  }));
+  const samples = new Float32Array(3 * SAMPLE_RATE);
+  const tokens = [1, 2, 3, 4].map((i) => ({ end: 1 + i / 4, tractRatio: 1 }));
+  const update = () =>
+    tracker.observe({ samples, tokens, distance: 1 }, voice, samples.length, 2);
+  // The latest interval alone has zero spread. The earlier observations
+  // still have half the weight when one half-life has elapsed.
+  tracker.start(1, 1, { folds });
+  expect(
+    Math.abs(update().uncertainty.vocalTractLength - Math.sqrt(3) / 2) < 1e-10
+  ).toBe(true);
+  tracker.start(1, 1);
+  expect(update().uncertainty.vocalTractLength).toBe(0);
+});
+
+it('preserves prior fold estimates when an interval has no measurement', () => {
+  const tracker = createSpeakerTracking({
+    sampleRate: SAMPLE_RATE,
+    halfLife: 1,
+    driftFactor: 1.5,
+  });
+  const folds = [-1, -1, 1, 1].map((delta) => ({
+    ...head,
+    vocalTractLength: head.vocalTractLength + delta,
+    speechRate: 0.8,
+  }));
+  tracker.start(1, 1, { folds, measuredRate: 0.8, through: SAMPLE_RATE });
+  // A lone consonant supplies no tract measurement, nor does it supply a
+  // timing measurement for the fold excluding that consonant. The voice
+  // still in use at this point has rate 1.0, which is not an observation.
+  const samples = new Float32Array(2 * SAMPLE_RATE);
+  const tokens = [{ end: 1.5, durationRatio: 0.8 }];
+  const { uncertainty } = tracker.observe(
+    { samples, tokens, distance: 1 },
+    voice,
+    samples.length,
+    2
+  );
+  expect(uncertainty.speechRate).toBeLessThan(1e-10);
+  expect(Math.abs(uncertainty.vocalTractLength - Math.sqrt(3))).toBeLessThan(
+    1e-10
+  );
+});
+
+it('counts phones once across convergence and overlapping windows', () => {
+  const tracker = createSpeakerTracking({
+    sampleRate: SAMPLE_RATE,
+    halfLife: 1,
+    driftFactor: 1.5,
+  });
+  const folds = [-1, -1, 1, 1].map((delta) => ({
+    ...head,
+    vocalTractLength: head.vocalTractLength + delta,
+  }));
+  tracker.start(1, 1, { folds, count: 5, through: SAMPLE_RATE });
+  const samples = new Float32Array(2 * SAMPLE_RATE);
+  const tokens = [1, 1.25, 1.5, 1.75, 2].map((end, i) => ({
+    end,
+    tractRatio: 1 + [2, -1, 1, 1, -1][i] / head.vocalTractLength,
+  }));
+  const observation = { samples, tokens, distance: 1 };
+  const result = tracker.observe(observation, voice, samples.length, 2);
+  // The first token belongs to the previous snapshot. The next token
+  // has index five (fold one). Omitting it raises that fold's median,
+  // cancelling its earlier negative offset. All four offsets cancel.
+  expect(result.candidate.head.vocalTractLength).toBe(head.vocalTractLength);
+  expect(result.uncertainty.vocalTractLength).toBeLessThan(1e-10);
+  expect(tracker.observe(observation, voice, samples.length, 2)).toBe(null);
+});
+
+it('keeps the first measured tempo even when the acoustic fit rejected it', () => {
+  const tracker = createSpeakerTracking({
+    sampleRate: SAMPLE_RATE,
+    halfLife: 30,
+    driftFactor: 1.5,
+  });
+  // The first voice was fitted from the syllable count at 1x, while both
+  // intervals of aligned phones suggest 0.8x. Only a later accepted step
+  // may publish a change to the voice.
+  tracker.start(1, 1, { measuredRate: 0.8, through: SAMPLE_RATE });
+  const samples = new Float32Array(2 * SAMPLE_RATE);
+  const tokens = [{ end: 1.5, durationRatio: 0.8 }];
+  const { candidate } = tracker.observe(
+    { samples, tokens, distance: 1 },
+    voice,
+    samples.length,
+    2
+  );
+  expect(voice.head.speechRate).toBe(1);
+  expect(candidate.head.speechRate).toBe(0.8);
+});
+
+it('weights the first tempo estimate by its voiced duration', () => {
+  const tracker = createSpeakerTracking({
+    sampleRate: SAMPLE_RATE,
+    halfLife: 30,
+    driftFactor: 1.5,
+  });
+  const samples = new Float32Array(3 * SAMPLE_RATE);
+  const rate = (start, ratio) => {
+    tracker.start(1, start);
+    const { candidate } = tracker.observe(
+      { samples, tokens: [{ end: 1, durationRatio: ratio }], distance: 1 },
+      voice,
+      samples.length,
+      2
+    );
+    return candidate.head.speechRate / head.speechRate;
+  };
+  // Two one-second observations. Only the first has aged one second.
+  expect(
+    Math.abs(rate(1, 0.8) - (1 - 0.2 / (1 + 2 ** (-1 / 30)))) < 1e-12
+  ).toBe(true);
+  expect(rate(2, 0.8)).toBe(1);
+  expect(rate(1, NaN)).toBe(1);
+  expect(rate(0, 1.2)).toBe(1.2);
+});
+
+it('keeps the speaker through an isolated formant shift in three voiced seconds', () => {
+  const tracker = createSpeakerTracking({
+    sampleRate: SAMPLE_RATE,
+    halfLife: 30,
+    driftFactor: 1.5,
+  });
+  tracker.start(1, 2);
+  tracker.addPitch(Array.from({ length: 300 }, () => ({ f0: head.pitch })));
+  const samples = new Float32Array(3 * SAMPLE_RATE);
+  const lengths = [16.9, 16.31, 15.77, 15.77];
+  const fitted = { ...voice, head: { ...head, vocalTractLength: 17.35 } };
+  const changes = lengths.map((tractLength, i) =>
+    Boolean(
+      tracker.observe(
+        { samples, tokens: [], distance: 1, tractLength },
+        fitted,
+        (18 + i) * SAMPLE_RATE,
+        12 + i
+      )?.speakerChanged
+    )
+  );
+  expect(changes).toEqual([false, false, false, true]);
+});
+
+it('accepts a new tract length when the last voiced second confirms a pitch shift', () => {
+  const tracker = createSpeakerTracking({
+    sampleRate: SAMPLE_RATE,
+    halfLife: 30,
+    driftFactor: 1.5,
+  });
+  tracker.start(1, 2);
+  const frames = (f0, length) => Array.from({ length }, () => ({ f0 }));
+  tracker.addPitch(frames(head.pitch, 300));
+  const observe = (time, tractLength) =>
+    tracker.observe(
+      {
+        samples: new Float32Array(3 * SAMPLE_RATE),
+        tokens: [],
+        distance: 1,
+        tractLength,
+      },
+      voice,
+      time * SAMPLE_RATE,
+      time
+    );
+  expect(observe(5, head.vocalTractLength)).toBe(null);
+  tracker.addPitch(frames(210, 100));
+  expect(tracker.pitchChanged(head.pitch)).toBe(false);
+  expect(observe(6, 16.1)).toBe(null);
+  expect(observe(7, 15)).toEqual({ speakerChanged: true });
+});
+
+it('tracks tract length independently of errors in the recognised vowels', () => {
+  const tracker = createSpeakerTracking({
+    sampleRate: SAMPLE_RATE,
+    halfLife: 30,
+    driftFactor: 1.5,
+  });
+  const observe = (tractLength, ratio) => {
+    tracker.start(1, 2);
+    tracker.addPitch(
+      Array.from({ length: 300 }, (_, i) => ({ f0: head.pitch, time: i / 100 }))
+    );
+    return tracker.observe(
+      {
+        samples: new Float32Array(3 * SAMPLE_RATE),
+        tokens: [1, 2, 3].map((end) => ({ end, tractRatio: ratio })),
+        distance: 1,
+        tractLength,
+      },
+      voice,
+      3 * SAMPLE_RATE,
+      5
+    );
+  };
+  expect(Boolean(observe(head.vocalTractLength, 1.15)?.speakerChanged)).toBe(
+    false
+  );
+  expect(observe(head.vocalTractLength * 0.9, 1)?.speakerChanged).toBe(true);
+});
+
+it('refines a complete short clip without claiming reliable phone alignment', () => {
+  const settings = {
+    ...options,
+    language: 'en',
+    recognitionEngine: 'js',
+    preset: 'any',
+  };
+  const clip = samples.slice(0, 0.6 * SAMPLE_RATE);
+  const first = consume(sessionPasses.fitting(clip, {}, settings));
+  const result = consume(
+    sessionPasses.inverting(clip, { ...first, searchRecording: true }, settings)
+  );
+  expect(result.usable).toBe(false);
+  expect(result.distance < first.distance).toBe(true);
+  expect(result.reading.words).toEqual([]);
 });

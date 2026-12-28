@@ -26,7 +26,8 @@ import {
 } from '../src/head-config.js';
 import { loadAccent } from '../src/accent/index.js';
 import { loadVoice, saveVoice } from '../src/voice-file.js';
-import { prepareUtterance, synthesize } from '../src/synthesize.js';
+import { synthesizeFile } from '../src/server/native-render.js';
+import { prepareUtterance } from '../src/synthesize.js';
 import { resample } from '../src/audio/resample.js';
 import { textToIpa } from '../src/g2p/index.js';
 import { ipaToText } from '../src/recognition/ipa-to-text.js';
@@ -127,16 +128,27 @@ const LIBRARY_USAGE = [
   '',
 ];
 
+const COPY_USAGE = [
+  '  match <file>        Find the head that sounds like a recording',
+  '  copy <in> -o out    Simulate a recording and optionally write --score <file>',
+  '                      --voice <file> --refine --tier <name> --json',
+  '                      Whispery voice fitting checks noise and waveguide replay timing',
+  '                      Can recover short 16 kHz English recordings of stock voices',
+  '  copy --from-score <file> -o out  Replay an edited score (zero gain mutes)',
+  '  Copy only your own voice, a voice you have permission to copy, or a public-domain recording.',
+];
+
 function usage() {
   return [
     'Usage: voice-simulator <command> [options]',
     '',
     'Commands:',
-    '  ipa <text>          Print the IPA transcription (en, ru, hi, zh)',
+    '  ipa <text>          Print the IPA transcription (--lang code)',
     '                      (Russian: + before a vowel or U+0301 after it sets',
     '                      the stress, з+амок; ё is restored from е)',
-    '  text <ipa>          Decode IPA into words (--lang en, ru, hi, zh)',
+    '  text <ipa>          Decode IPA into words (--lang code)',
     '                      --boundaries given|search --beam 32 --nbest 1 --json',
+    '                      Increase --nbest to see alternatives for homophones.',
     '  language <ipa>      Identify languages and print language, sound range, confidence',
     '                      --languages en,ru,hi,zh --switch-penalty 6 --min-sounds 8 --json',
     '  say <text> -o f.wav Simulate speech and write an audio file',
@@ -155,12 +167,7 @@ function usage() {
     '                      --decoder words|phones (default words: HMM over the lexicons)',
     '                      --no-oov hears lexicon words only (words decoder)',
     '                      --rescore; raw stdin: -f raw --sample-rate 16000 --bit-depth 16',
-    '  match <file>        Find the head that sounds like a recording',
-    '  copy <in> -o out    Simulate a recording and optionally write --score <file>',
-    '                      --voice <file> --refine --tier <name> --json',
-    '                      Can recover short 16 kHz English recordings of stock voices',
-    '  copy --from-score <file> -o out  Render a saved or edited score',
-    '  Copy only your own voice, a voice you have permission to copy, or a public-domain recording.',
+    ...COPY_USAGE,
     '  landmarks <file>    Experimental nuclei, sound changes and broad classes',
     '                      as JSON (see README accuracy limits)',
     '  compare <ref> <test>',
@@ -172,6 +179,7 @@ function usage() {
     ...LIBRARY_USAGE,
     'Options:',
     '  -l, --lang <code>     auto | en | ru | hi | zh (default auto)',
+    '                        es | fr | pt | id | bn | ar | ur (select for listening)',
     '      --accent <code|file.json>',
     '                        Accent of the language (docs/accents.md): en-US |',
     '                        en-GB | en-AU | en-IN | en-CA | ru-x-north |',
@@ -252,6 +260,8 @@ function usage() {
     '      --box-absorption <0-1>  Wall absorption of the box (default 0.2)',
     '      --ipa             Treat <text> as IPA',
     '      --transcript <t>  What the recording says (closer match)',
+    '      match accepts --head or --voice as the initial geometry and',
+    '      --tier for each candidate render (3D may take much longer).',
     '      --iterations <n>  Fit rounds of 10 renders (default 4, max 12)',
     '      --seconds <s>     Audio per benchmark measurement (default 0.3)',
     '      --repeats <n>     Benchmark measurements per tier, median (default 5)',
@@ -576,7 +586,7 @@ export function loadLexiconFiles(files, lang) {
     const target = typeof data?.format === 'string' ? data.lang : lang;
     if (!target || target === 'auto') {
       throw new Error(
-        `--lexicon ${file}: the file has no "lang"; give --lang en, ru, hi or zh`
+        `--lexicon ${file}: the file has no "lang"; give --lang with a supported language code`
       );
     }
     try {
@@ -749,12 +759,13 @@ const COMMANDS = {
     io.stdout(values.json ? JSON.stringify(result) : result.ipa);
   },
 
-  say(values, positionals, io, engine) {
+  async say(values, positionals, io, engine) {
     const output = audioOutput(values, 'voice');
     const text = requireText(positionals);
     const markup = markupOption(values);
-    const result = synthesize(text, {
+    const result = await synthesizeFile(text, {
       engine,
+      threads: engineFlags(values).threads,
       lang: values.lang,
       ...accentOptions(values),
       weakForms: values['strong-forms'] ? false : undefined,
@@ -782,6 +793,7 @@ const COMMANDS = {
       io.stdout(
         JSON.stringify({
           lang: result.lang,
+          native: result.native,
           accent: result.accent,
           accentLevel: result.accentLevel,
           ipa: result.ipa,
@@ -923,6 +935,9 @@ const COMMANDS = {
     const { matchVoice } = await import('../src/analysis/voice-match.js');
     const { samples, sampleRate } = decodeAudio(readFileSync(file));
     const result = matchVoice(samples, sampleRate, {
+      initialHead:
+        values.head || values.voice ? resolveHead(values) : undefined,
+      renderTier: values.tier,
       preset: values.preset,
       transcript: values.transcript,
       lang: values.lang,
@@ -1041,6 +1056,7 @@ const COMMANDS = {
       version: readVersion(),
       index: INDEX_PAGE,
       engine,
+      threads: engineFlags(values).threads,
     });
     return new Promise((resolve, reject) => {
       server.once('error', reject);

@@ -157,19 +157,19 @@ are never a component.
 
 ## Where the project is today
 
-Version 0.11 speaks; it does not listen yet.
+The simulator speaks, recognises speech and can make editable copies of recordings.
 
-| Area               | Today                                                                                                      | Gap to the vision                                                                                                        |
-| ------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Languages          | English, Russian, Hindi and Mandarin Chinese to IPA, with text normalisation; four English accents         | Small dictionaries: wrong stress and wrong readings of words spelled alike; accents for English only                     |
-| Prosody            | Pauses, final pitch movements and lengthening from punctuation; lexical tones from start and end level     | No model of intonation per language, no focus or emphasis, tones lose their middle target, no expressive modes           |
-| Voice source       | Liljencrants-Fant pulse with tenseness, breathiness, jitter, shimmer, vibrato and a glottal chink          | No simulated vocal folds, no lung pressure, no whisper, creak or falsetto, no coupling of the source to the tract        |
-| Acoustics          | 1D waveguide in real time; sparse-voxel 3D FDTD (WebAssembly kernel, optional WebGPU) at 1 to 0.4 cm       | The 3D default is about 12 times slower than real time on a CPU; frequency-dependent losses and noise sources are simple |
-| Configuration      | 33 head and voice parameters, three presets                                                                | Folds, breathing, expression and articulation habits are not parameters yet                                              |
-| Performance        | JavaScript engine in a Web Worker, start-up benchmark, restart on a cheaper tier in the first 40-300 ms    | No Rust engine, one core only, no change of quality in the middle of an utterance, lowest tier is 22.05 kHz              |
-| Listening          | `analyzeVoice` measures pitch, formants, tilt, noise and rate; `matchVoice` fits six parameters            | No recognition of phonemes, language or text; voice matching was tested on synthetic recordings only                     |
-| Syllable highlight | While speaking, from the planned timeline                                                                  | Not for recognition                                                                                                      |
-| Evidence           | Formant checks against Hillenbrand et al. (1995) and Story (2008); anatomy checked against MRI and atlases | No test on recordings of running speech, no listening test                                                               |
+| Area               | Today                                                                                                                                            | Gap to the vision                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Languages          | Four core languages and seven [compact packs](language-packs.md) for pronunciation and known-language recognition                                | Limited dictionaries and little evidence on human speech outside the core languages     |
+| Prosody            | Sentence intonation, lexical tones, stress, voice effort, whisper and expressive controls                                                        | Coverage and perception of the full set of speech modes require measurement             |
+| Voice source       | A physical fold model alongside the LF source, with coupling, turbulence and voice qualities                                                     | Validate both solvers across the operating ranges and all voice qualities               |
+| Acoustics          | 1D, 2D and 3D solvers, Rust/Wasm, optional GPU paths and [oral surface losses](SURFACE-LOSSES.md)                                                | Validate material parameters and real-time use of high precision on more devices        |
+| Configuration      | [Portrait and MRI estimates](PORTRAIT.md), editable anatomy, recording and generated audio fits at a chosen tier                                 | Measure how well each recovered head matches anatomy and voice on unseen inputs         |
+| Performance        | JavaScript and Rust engines, a startup benchmark, a worker and 8 kHz single-core settings                                                        | Measure time to first sound and adaptive continuity across devices                      |
+| Listening          | Timed IPA, text, language and voice-mode estimates from files or the microphone                                                                  | Large real-recording errors and limited automatic language coverage                     |
+| Syllable highlight | Timed highlighting in the speaking and recognition views                                                                                         | Verify alignment for each playing and recognised syllable                               |
+| Evidence           | Golden recordings, corpus recognition, copy metrics, single-core certification and speed in the [public evaluation](reports/state-of-the-art.md) | All 15 listening studies have zero screened participants. Perception remains unmeasured |
 
 The measurements behind this table, the full list of requirements and the
 research are in the case studies:
@@ -213,12 +213,12 @@ produced it.
 
 ## History of the vision
 
-| Issue                                                      | What it added                                                                                                                                                                                                       |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [#1](https://github.com/konard/voice-simulator/issues/1)   | A physical 3D voice simulator instead of a recording- or network-based one: text → IPA → articulation → waves in a low-poly head; four languages; library, command line, server and one app for every platform      |
-| [#5](https://github.com/konard/voice-simulator/issues/5)   | Precision everywhere: teeth, tongue and palate; microphone and room; every parameter that changes the sound; presets; copying a voice from a recording; audio formats; punctuation; accents; syllable highlighting  |
-| [#9](https://github.com/konard/voice-simulator/issues/9)   | Full 3D acoustics by default, quality chosen per device, female and child voices that sound right, anatomy checked against real data                                                                                |
-| [#11](https://github.com/konard/voice-simulator/issues/11) | State of the art without neural networks; the reverse direction (audio → IPA → language → text); multi-pass voice copying; Rust engine; quality that adapts while streaming; all modes of speech in both directions |
+| Issue                                                      | What it added                                                                                                                                                                                                               |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#1](https://github.com/konard/voice-simulator/issues/1)   | A physical 3D voice simulator instead of a recording- or network-based one: text → IPA → articulation → waves in a low-poly head; four languages; library, command line, server and one app for every platform              |
+| [#5](https://github.com/konard/voice-simulator/issues/5)   | Precision everywhere: teeth, tongue and palate; microphone and room; every parameter that changes the sound; presets; copying a voice from a recording; audio formats; punctuation; accents; syllable highlighting          |
+| [#9](https://github.com/konard/voice-simulator/issues/9)   | Full 3D acoustics by default, quality chosen per device, female and child voices that sound right, anatomy checked against real data                                                                                        |
+| [#11](https://github.com/konard/voice-simulator/issues/11) | Goal of state of the art without neural networks; the reverse direction (audio → IPA → language → text); multi-pass voice copying; Rust engine; quality that adapts while streaming; all modes of speech in both directions |
 
 One recommendation of the issue 9 case study is withdrawn. It proposed to
 learn the control of the articulators with a sequence model and to add a small

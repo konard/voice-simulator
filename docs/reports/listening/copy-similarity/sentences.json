@@ -1,0 +1,58 @@
+{
+  "id": "copy-similarity",
+  "title": "Speaker similarity",
+  "instructions": "Use headphones in a quiet room. Compare the speaker of each sound with the reference speaker. Rate from 0 (different speaker) to 100 (same speaker), regardless of the words or audio quality.",
+  "volume": "stimuli/volume.wav",
+  "trials": [
+    {
+      "type": "mushra",
+      "id": "en-03",
+      "rating": "speaker",
+      "reference": "stimuli/original-en-03.wav",
+      "conditions": {
+        "reference": "stimuli/original-en-04.wav",
+        "copy": "stimuli/copy-en-03.wav",
+        "default": "stimuli/default-en-03.wav",
+        "anchor": "stimuli/original-en-01.wav"
+      }
+    },
+    {
+      "type": "mushra",
+      "id": "en-04",
+      "rating": "speaker",
+      "reference": "stimuli/original-en-04.wav",
+      "conditions": {
+        "reference": "stimuli/original-en-03.wav",
+        "copy": "stimuli/copy-en-04.wav",
+        "default": "stimuli/default-en-04.wav",
+        "anchor": "stimuli/original-en-02.wav"
+      }
+    },
+    {
+      "type": "mushra",
+      "id": "ru-01",
+      "rating": "speaker",
+      "reference": "stimuli/original-ru-01.wav",
+      "conditions": {
+        "reference": "stimuli/original-ru-02.wav",
+        "copy": "stimuli/copy-ru-01.wav",
+        "default": "stimuli/default-ru-01.wav",
+        "anchor": "stimuli/original-ru-04.wav"
+      }
+    },
+    {
+      "type": "mushra",
+      "id": "ru-05",
+      "rating": "speaker",
+      "reference": "stimuli/original-ru-05.wav",
+      "conditions": {
+        "reference": "stimuli/original-ru-06.wav",
+        "copy": "stimuli/copy-ru-05.wav",
+        "default": "stimuli/default-ru-05.wav",
+        "anchor": "stimuli/original-ru-04.wav"
+      }
+    }
+  ],
+  "commit": "2089515a42880ea7f6fdc66c2d395bd3dd630e4d",
+  "seed": 1
+}

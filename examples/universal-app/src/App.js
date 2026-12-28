@@ -22,7 +22,12 @@ import {
 } from '../../../src/index.js';
 import { ExportControls } from './components/ExportControls.js';
 import { AcousticsSettings } from './components/AcousticsSettings.js';
-import { CharacterPanel } from './components/CharacterPanel.js';
+import { useLexicons } from './components/Lexicon.js';
+import { Workspace } from './components/Workspace.js';
+import {
+  AnatomyControls,
+  CharacterPanel,
+} from './components/CharacterPanel.js';
 import { HeadEditor } from './components/HeadEditor.js';
 import { DEFAULT_ACOUSTICS, listeningSettings } from './engine/listening.js';
 import { readTierSetting } from './engine/benchmark-cache.js';
@@ -36,15 +41,11 @@ import { SpokenText } from './components/SpokenText.js';
 import { useSimulator } from './engine/use-simulator.js';
 import { detectLocale, strings } from './i18n.js';
 import { download } from './download.js';
-import { versionLinks } from './versions.js';
-import previousVersions from '../previous-versions.json';
 
 const repositoryUrl =
   import.meta.env.VITE_REPOSITORY_URL ??
   'https://github.com/konard/voice-simulator';
 
-// Every release stays published next to the current one (see versions.js).
-const VERSIONS = versionLinks(previousVersions);
 const THEMES = ['system', 'light', 'dark'];
 
 /** `?debug` shows the long tasks of the device benchmark in the HUD. */
@@ -86,9 +87,15 @@ function useTheme() {
   return [theme, next];
 }
 
-function transcribe(text, lang, accent, { accentLevel, weakForms } = {}) {
+function transcribe(
+  text,
+  lang,
+  accent,
+  { accentLevel, weakForms } = {},
+  lexicon
+) {
   try {
-    return textToIpa(text, { lang, accent, accentLevel, weakForms });
+    return textToIpa(text, { lang, accent, accentLevel, weakForms, lexicon });
   } catch (error) {
     return { lang, ipa: '', error: error.message };
   }
@@ -194,34 +201,44 @@ function Hud({ status, visual, mode, debug, t }) {
       ? h(
           'small',
           { className: 'hud-note', role: 'status' },
+          h('progress', {
+            value: status.rendering.progress,
+            max: 1,
+            'aria-label': t.rendering,
+          }),
           renderingNote(status.rendering, t)
         )
       : null
   );
 }
 
-function Stage({ simulator, mode, t }) {
+function Stage({ simulator, mode, t, locale }) {
   return h(
     'div',
-    { className: `stage stage-${mode}` },
-    h('div', { className: 'viewer', ref: simulator.containerRef }),
-    simulator.webglError
-      ? h('p', { className: 'stage-note' }, t.noWebgl)
-      : null,
-    h('span', { className: 'phoneme', ref: simulator.phonemeRef }),
-    h(Hud, {
-      status: simulator.status,
-      visual: simulator.visual,
-      mode,
-      debug: simulator.debug,
-      t,
-    }),
-    h('p', { className: 'stage-hint' }, t.viewerHint),
+    { className: 'stage-column' },
     h(
-      'span',
-      { className: 'progress', 'aria-hidden': true },
-      h('span', { ref: simulator.progressRef })
-    )
+      'div',
+      { className: `stage stage-${mode}` },
+      h('div', { className: 'viewer', ref: simulator.containerRef }),
+      simulator.webglError
+        ? h('p', { className: 'stage-note' }, t.noWebgl)
+        : null,
+      h('span', { className: 'phoneme', ref: simulator.phonemeRef }),
+      h(Hud, {
+        status: simulator.status,
+        visual: simulator.visual,
+        mode,
+        debug: simulator.debug,
+        t,
+      }),
+      h('p', { className: 'stage-hint' }, t.viewerHint),
+      h(
+        'span',
+        { className: 'progress', 'aria-hidden': true },
+        h('span', { ref: simulator.progressRef })
+      )
+    ),
+    h(AnatomyControls, { simulator, locale })
   );
 }
 
@@ -311,6 +328,37 @@ function AudioDownload({ simulator, copyVoiceActive, copyConsent, t }) {
   });
 }
 
+function SpeechActions({
+  speaking,
+  onStop,
+  transcription,
+  simulator,
+  copyVoiceActive,
+  copyConsent,
+  t,
+}) {
+  return h(
+    'div',
+    { className: 'row actions' },
+    speaking
+      ? h(
+          'button',
+          { type: 'button', className: 'primary', onClick: onStop },
+          t.stop
+        )
+      : h(
+          'button',
+          {
+            type: 'submit',
+            className: 'primary',
+            disabled: !transcription.ipa,
+          },
+          t.speak
+        ),
+    h(AudioDownload, { simulator, copyVoiceActive, copyConsent, t })
+  );
+}
+
 function SpeakPanel({
   speech,
   setSpeech,
@@ -321,9 +369,17 @@ function SpeakPanel({
   copyConsent,
   t,
 }) {
+  const lexicon = useLexicons();
   const transcription = useMemo(
-    () => transcribe(speech.text, speech.lang, speech.accent, speech.voice),
-    [speech.text, speech.lang, speech.accent, speech.voice]
+    () =>
+      transcribe(
+        speech.text,
+        speech.lang,
+        speech.accent,
+        speech.voice,
+        lexicon
+      ),
+    [speech.text, speech.lang, speech.accent, speech.voice, lexicon]
   );
   const speaking = simulator.status.phase === 'speaking';
   const update = (patch) => setSpeech({ ...speech, ...patch });
@@ -348,8 +404,18 @@ function SpeakPanel({
         onChange: (event) => update({ text: event.target.value }),
       })
     ),
+    h(SpeechActions, {
+      speaking,
+      onStop,
+      transcription,
+      simulator,
+      copyVoiceActive,
+      copyConsent,
+      t,
+    }),
     h(SamplePicker, {
-      onPick: (language) => update({ text: language.sample, lang: 'auto' }),
+      onPick: (language) =>
+        update({ text: language.sample, lang: language.code }),
     }),
     h(
       'p',
@@ -435,26 +501,6 @@ function SpeakPanel({
         checked: speech.showField,
         onChange: (showField) => update({ showField }),
       })
-    ),
-    h(
-      'div',
-      { className: 'row actions' },
-      speaking
-        ? h(
-            'button',
-            { type: 'button', className: 'primary', onClick: onStop },
-            t.stop
-          )
-        : h(
-            'button',
-            {
-              type: 'submit',
-              className: 'primary',
-              disabled: !transcription.ipa,
-            },
-            t.speak
-          ),
-      h(AudioDownload, { simulator, copyVoiceActive, copyConsent, t })
     ),
     simulator.status.error
       ? h('p', { className: 'error', role: 'alert' }, simulator.status.error)
@@ -554,27 +600,6 @@ function AppHeader({ theme, nextTheme, t }) {
         `${t.theme}: ${t.themes[theme]}`
       ),
       h(
-        'span',
-        { className: 'versions' },
-        `${t.versions}:`,
-        VERSIONS.map((version) =>
-          h(
-            'a',
-            {
-              key: version.path,
-              href: version.href,
-              target: '_blank',
-              rel: 'noreferrer',
-              title: version.current
-                ? t.currentVersion
-                : `${t.version} ${version.number}`,
-              'aria-current': version.current ? 'page' : undefined,
-            },
-            version.path
-          )
-        )
-      ),
-      h(
         'a',
         { href: repositoryUrl, target: '_blank', rel: 'noreferrer' },
         'GitHub'
@@ -596,6 +621,8 @@ function spokenAudio(engine) {
   return (
     recording && {
       ...recording,
+      text: engine.status.text,
+      lang: engine.status.lang,
       requiresCopyConsent: engine.recordingRequiresCopyConsent,
     }
   );
@@ -630,16 +657,8 @@ function recognitionVoice(speech, voice, copiedVoice) {
       };
 }
 
-export function App() {
-  const locale = useMemo(() => detectLocale(), []);
-  const t = strings(locale);
-  const [theme, nextTheme] = useTheme();
-  const [seed, setSeed] = useState(initialSeed);
-  const [preset, setPreset] = useState(initialPreset);
-  const [head, setHead] = useState(() => randomHeadConfig(seed, { preset }));
-  const [copiedVoice, setCopiedVoice] = useState(null);
-  const [copyConsent, setCopyConsent] = useState(false);
-  const [speech, setSpeech] = useState(() => ({
+function initialSpeech(locale) {
+  return {
     text: LANGUAGES[locale].sample,
     lang: 'auto',
     accent: 'en-US',
@@ -651,25 +670,15 @@ export function App() {
     animateMouth: true,
     showField: true,
     voice: { ...DEFAULT_VOICE_SETTINGS },
-  }));
-  const [acoustics, setAcoustics] = useState(() => ({ ...DEFAULT_ACOUSTICS }));
-  const listening = useMemo(() => listeningSettings(acoustics), [acoustics]);
-  const debug = useMemo(debugMode, []);
-  const simulator = useSimulator({
-    listening,
-    head,
-    mode: speech.mode,
-    animateMouth: speech.animateMouth,
-    showField: speech.showField,
-    tier: speech.tier === 'auto' ? null : audioTierIndex(speech.tier),
-    debug,
-  });
+  };
+}
 
-  useEffect(() => {
-    document.documentElement.lang = locale;
-    document.title = t.title;
-  }, [locale, t.title]);
-
+function useEditableHead() {
+  const [seed, setSeed] = useState(initialSeed);
+  const [preset, setPreset] = useState(initialPreset);
+  const [head, setHead] = useState(() => randomHeadConfig(seed, { preset }));
+  const [copiedVoice, setCopiedVoice] = useState(null);
+  const [copyConsent, setCopyConsent] = useState(false);
   const changeSeed = (value, nextPreset = preset) => {
     setCopiedVoice(null);
     setSeed(value);
@@ -699,6 +708,59 @@ export function App() {
     setPreset(preset);
   };
 
+  return {
+    head,
+    seed,
+    preset,
+    setPreset,
+    copiedVoice,
+    copyConsent,
+    setCopyConsent,
+    changeSeed,
+    adjustHead,
+    editHead,
+    showCopiedVoice,
+    restoreHead,
+  };
+}
+
+export function App() {
+  const locale = useMemo(() => detectLocale(), []);
+  const t = strings(locale);
+  const [theme, nextTheme] = useTheme();
+  const {
+    head,
+    seed,
+    preset,
+    setPreset,
+    copiedVoice,
+    copyConsent,
+    setCopyConsent,
+    changeSeed,
+    adjustHead,
+    editHead,
+    showCopiedVoice,
+    restoreHead,
+  } = useEditableHead();
+  const [speech, setSpeech] = useState(() => initialSpeech(locale));
+  const [acoustics, setAcoustics] = useState(() => ({ ...DEFAULT_ACOUSTICS }));
+  const listening = useMemo(() => listeningSettings(acoustics), [acoustics]);
+  const debug = useMemo(debugMode, []);
+  const simulator = useSimulator({
+    listening,
+    head,
+    mode: speech.mode,
+    animateMouth: speech.animateMouth,
+    showField: speech.showField,
+    tier: speech.tier === 'auto' ? null : audioTierIndex(speech.tier),
+    debug,
+  });
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = t.title;
+  }, [locale, t.title]);
+
   const speak = (next, voice = copiedVoice, nextHead = head) =>
     simulator.engineRef.current?.speak({
       ...speechRequest(next, voice),
@@ -716,72 +778,83 @@ export function App() {
     'main',
     { className: 'app-shell' },
     h(AppHeader, { theme, nextTheme, t }),
-    h(
-      'section',
-      { className: 'workspace', 'aria-labelledby': 'app-title' },
-      h(Stage, { simulator, mode: speech.mode, t }),
-      h(SpeakPanel, {
-        speech,
-        setSpeech,
-        simulator,
-        t,
-        copyVoiceActive: Boolean(copiedVoice),
-        copyConsent,
-        onSpeak: () => speak(speech),
-        onStop: () => simulator.engineRef.current?.stop(),
-      })
-    ),
-    h(CharacterPanel, { simulator, head, t }),
-    h(EditorPanel, {
-      head,
-      seed,
-      preset,
+    h(Workspace, {
       locale,
-      t,
-      onHead: editHead,
-      onAdjust: adjustHead,
-      exportDisabled: Boolean(copiedVoice && !copyConsent),
-      onSeed: changeSeed,
-      onPreset: (next) => {
-        setPreset(next);
-        changeSeed(seed || createSeed(), next);
-      },
-    }),
-    h(AcousticsSettings, {
-      acoustics,
-      head,
-      engine: simulator.status.engine,
-      t,
-      onChange: setAcoustics,
-    }),
-    h(VoiceMatch, {
-      text: speech.text,
-      lang: speech.lang,
-      t,
-      onHead: editHead,
-    }),
-    h(Recognition, {
-      t,
-      onSpeakBack: speakBack,
-      spokenAudio: () => spokenAudio(simulator.engineRef.current),
-      synthesisVoice: recognitionVoice(
-        speech,
-        { ...listening, head, seed },
-        copiedVoice
-      ),
-    }),
-    h(VoiceCopy, {
-      t,
-      locale,
-      benchmarkTier: AUDIO_TIERS[simulator.status.benchmark?.level]?.name,
-      tier: AUDIO_TIERS[simulator.status.audioLevel]?.name,
-      consent: copyConsent,
-      setConsent: setCopyConsent,
-      onBegin: restoreHead,
-      onHead: showCopiedVoice,
-      onSpeak: (voice) => {
-        showCopiedVoice(voice);
-        return speak(speech, voice, voice.head);
+      stage: h(Stage, { simulator, mode: speech.mode, t, locale }),
+      panels: {
+        speak: h(SpeakPanel, {
+          speech,
+          setSpeech,
+          simulator,
+          t,
+          copyVoiceActive: Boolean(copiedVoice),
+          copyConsent,
+          onSpeak: () => speak(speech),
+          onStop: () => simulator.engineRef.current?.stop(),
+        }),
+        face: h(CharacterPanel, {
+          simulator,
+          head,
+          t,
+          locale,
+          onHead: adjustHead,
+        }),
+        editor: h(EditorPanel, {
+          head,
+          seed,
+          preset,
+          locale,
+          t,
+          onHead: editHead,
+          onAdjust: adjustHead,
+          exportDisabled: Boolean(copiedVoice && !copyConsent),
+          onSeed: changeSeed,
+          onPreset: (next) => {
+            setPreset(next);
+            changeSeed(seed || createSeed(), next);
+          },
+        }),
+        acoustics: h(AcousticsSettings, {
+          acoustics,
+          head,
+          engine: simulator.status.engine,
+          t,
+          onChange: setAcoustics,
+        }),
+        match: h(VoiceMatch, {
+          text: speech.text,
+          lang: speech.lang,
+          t,
+          head,
+          onHead: adjustHead,
+          spokenAudio: () => spokenAudio(simulator.engineRef.current),
+          copyLocked: Boolean(copiedVoice && !copyConsent),
+        }),
+        listen: h(Recognition, {
+          locale,
+          t,
+          onSpeakBack: speakBack,
+          spokenAudio: () => spokenAudio(simulator.engineRef.current),
+          synthesisVoice: recognitionVoice(
+            speech,
+            { ...listening, head, seed },
+            copiedVoice
+          ),
+        }),
+        copy: h(VoiceCopy, {
+          t,
+          locale,
+          benchmarkTier: AUDIO_TIERS[simulator.status.benchmark?.level]?.name,
+          tier: AUDIO_TIERS[simulator.status.audioLevel]?.name,
+          consent: copyConsent,
+          setConsent: setCopyConsent,
+          onBegin: restoreHead,
+          onHead: showCopiedVoice,
+          onSpeak: (voice) => {
+            showCopiedVoice(voice);
+            return speak(speech, voice, voice.head);
+          },
+        }),
       },
     })
   );

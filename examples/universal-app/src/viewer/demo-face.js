@@ -16,11 +16,14 @@ import {
   BackSide,
 } from 'three';
 
+import { complexion, hairMesh } from './face-detail.js';
+import { applyTexture } from './face-surface.js';
+
 const RADII = [7.4, 10.2, 8.6];
 const MOUTH_Y = -4.6;
 const MOUTH_HALF_WIDTH = 2.5;
 /** Hole in the skin the lips cover, half height. */
-const HOLE_HALF_HEIGHT = 0.75;
+const HOLE_HALF_HEIGHT = 0.59;
 /**
  * Jaw hinge, a little in front of the ear, and its widest rotation: at
  * jawOpen 1 the incisors part by MAX_OPENING (4.5 cm), as in the rig.
@@ -97,14 +100,14 @@ function morphGeometry(build, shapes) {
   return geometry;
 }
 
-function skin(weights, columns = 96, rows = 64) {
+function skin(weights, columns = 144, rows = 96) {
   const positions = [];
   const indices = [];
   const points = [];
   for (let row = 0; row <= rows; row++) {
     for (let column = 0; column <= columns; column++) {
       const point = skinPoint(
-        (column / columns) * Math.PI * 2,
+        (column / columns - 0.5) * Math.PI * 2,
         (row / rows) * Math.PI
       );
       points.push(point);
@@ -181,9 +184,13 @@ function lipSection(upper, s, w) {
     ? side('mouthUpperUpLeft', 'mouthUpperUpRight')
     : -side('mouthLowerDownLeft', 'mouthLowerDownRight');
   const x = MOUTH_HALF_WIDTH * s * cornerScale(w, s);
-  let radius = (upper ? 0.42 : 0.5) * (0.35 + 0.65 * Math.sqrt(1 - s * s));
+  let radius = (upper ? 0.42 : 0.435) * (0.35 + 0.65 * Math.sqrt(1 - s * s));
   radius *= 1 - 0.25 * press - 0.3 * roll - 0.2 * stretch + 0.3 * pucker;
-  let y = MOUTH_Y + sign * radius;
+  const cupid = 0.08 * Math.exp(-(((Math.abs(s) - 0.24) / 0.18) ** 2));
+  if (upper) {
+    radius = radius * 0.88 + cupid;
+  }
+  let y = MOUTH_Y + sign * (radius - 0.012) + 0.08 * s * s;
   y += sign * middle * (0.55 * funnel) + middle * 0.65 * raise;
   y += Math.abs(s) ** 2 * (0.45 * smile - 0.25 * stretch);
   y -= sign * (0.1 * press + 0.12 * roll);
@@ -202,7 +209,7 @@ function lip(upper, weights, segments = 40, sides = 14) {
     if (!upper) {
       // The lower lip rides on the mandible; mouthClose holds it against
       // the upper lip while the jaw opens.
-      const share = 1 - 0.55 * Math.abs(s) ** 4;
+      const share = 1 - Math.abs(s) ** 3;
       const close = weights.mouthClose ?? 0;
       point = openJaw(centre, share * ((weights.jawOpen ?? 0) - close));
     }
@@ -219,7 +226,7 @@ function lip(upper, weights, segments = 40, sides = 14) {
     for (let j = 0; j < sides; j++) {
       const a = i * sides + j;
       const b = i * sides + ((j + 1) % sides);
-      indices.push(a, a + sides, b, b, a + sides, b + sides);
+      indices.push(a, b, a + sides, b, b + sides, a + sides);
     }
   }
   return { positions, indices };
@@ -320,8 +327,9 @@ const LIP_SHAPES = [
  * Build the demo character.
  * @returns {Group} Meshes with ARKit-named morph targets.
  */
-export function demoFace() {
+export function demoFace(portrait) {
   const group = new Group();
+  group.userData.bust = true;
   const skinMaterial = new MeshStandardMaterial({
     color: 0xe9b99a,
     roughness: 0.75,
@@ -385,30 +393,72 @@ export function demoFace() {
   );
   const front = surfaceZ(0, MOUTH_Y);
   group.add(ellipsoid([2.9, 2.4, 3.4], [0, MOUTH_Y - 0.6, front - 3.4], dark));
+  const body = skinMaterial.clone();
+  const attach = (radii, position, material = body, name = 'Skin') => {
+    const mesh = ellipsoid(radii, position, material);
+    mesh.name = name;
+    group.add(mesh);
+    return mesh;
+  };
   const white = new MeshStandardMaterial({ color: 0xf7f7f2, roughness: 0.2 });
   const iris = new MeshStandardMaterial({ color: 0x3d5a73, roughness: 0.3 });
   const brow = new MeshStandardMaterial({ color: 0x4a3426, roughness: 0.9 });
   for (const side of [-1, 1]) {
-    const eyeZ = surfaceZ(2.9, 1.6) - 0.75;
-    group.add(ellipsoid([1.15, 1.15, 1.15], [2.9 * side, 1.6, eyeZ], white));
-    group.add(
-      ellipsoid([0.55, 0.55, 0.3], [2.9 * side, 1.6, eyeZ + 1.0], iris)
+    attach([0.86, 1.92, 1.12], [7.06 * side, -0.48, -0.52]);
+    attach(
+      [0.55, 1.28, 0.87],
+      [7.31 * side, -0.38, -0.32],
+      new MeshStandardMaterial({ color: 0xaf7564 }),
+      'Concha'
     );
-    const browMesh = ellipsoid(
-      [1.5, 0.22, 0.4],
-      [2.9 * side, 3.3, surfaceZ(2.9, 3.3) + 0.1],
-      brow
+    attach([0.47, 0.63, 0.57], [7.26 * side, -1.93, -0.38]);
+    if (portrait) {
+      continue;
+    }
+    const eyeZ = surfaceZ(2.9, 1.6) - 0.42;
+    const eye = attach(
+      [1.39, 0.61, 0.72],
+      [2.9 * side, 1.6, eyeZ],
+      white,
+      'Eye'
     );
-    browMesh.rotation.z = -0.12 * side;
-    group.add(browMesh);
-    group.add(ellipsoid([1, 2.3, 1.4], [7.1 * side, 0.3, -0.6], skinMaterial));
+    eye.rotation.y = side * 0.42;
+    attach([0.47, 0.49, 0.19], [2.96 * side, 1.6, eyeZ + 0.62], iris, 'Iris');
+    attach([0.2, 0.2, 0.085], [2.96 * side, 1.6, eyeZ + 0.75], brow, 'Pupil');
+    attach(
+      [0.065, 0.065, 0.045],
+      [2.96 * side + 0.1, 1.73, eyeZ + 0.82],
+      white,
+      'Highlight'
+    );
+    const arch = attach(
+      [1.53, 0.16, 0.21],
+      [2.9 * side, 3.05, surfaceZ(2.9, 3.05) + 0.32],
+      brow,
+      'Brow'
+    );
+    arch.rotation.y = side * 0.47;
+    arch.rotation.z = 0.035 * side;
+    const browSurface = arch.geometry.attributes.position;
+    for (let i = 0; i < browSurface.count; i++) {
+      const u = browSurface.getX(i);
+      browSurface.setY(
+        i,
+        browSurface.getY(i) + 0.89 - 1.54 * (u - 0.18 * side) ** 2
+      );
+    }
+    arch.geometry.computeVertexNormals();
+    attach([0.31, 0.155, 0.21], [0.73 * side, -2.33, 9.39], brow, 'Nostril');
   }
-  group.add(
-    ellipsoid([1.1, 2.1, 1.6], [0, -1.1, surfaceZ(0, -1.1) - 0.2], skinMaterial)
-  );
-  const hair = new MeshStandardMaterial({ color: 0x3b2a20, roughness: 0.85 });
-  const cap = ellipsoid([7.8, 7.2, 8.9], [0, 4.6, -1.2], hair);
-  group.add(cap);
-  group.add(ellipsoid([3.6, 6, 3.6], [0, -11, -2], skinMaterial));
+  group.add(hairMesh());
+  attach([3.88, 6, 3.88], [0, -10.7, -2.5]);
+  const knit = new MeshStandardMaterial({ color: 0x274953, roughness: 0.91 });
+  attach([4.38, 2.14, 4.43], [0, -13.12, -2.5], knit, 'Collar');
+  attach([10.8, 3.77, 5.66], [0, -16.32, -2.5], knit, 'Shoulders');
+  if (portrait) {
+    applyTexture(group, portrait);
+  } else {
+    complexion(group.getObjectByName('Head'));
+  }
   return group;
 }

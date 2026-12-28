@@ -130,6 +130,10 @@ up to the next 16 384 bytes. A change that makes the file larger than the
 budget raises it to the new measured size rounded up the same way, and the
 commit message states the measured size.
 
+With [oral surface losses](SURFACE-LOSSES.md) in ABI 6, Rust 1.100.0
+produced 739868 scalar bytes and 748355 SIMD bytes. The larger build sets
+the budget at 753664 bytes (736 KiB).
+
 The IPA-to-text numerical core (`recognition.rs`) implements articulatory
 phone distance, bounded trie edits, discounted bigram costs, beam decoding
 and confidence. IPA parsing, language rules and spelling stay shared in
@@ -206,8 +210,8 @@ The module imports nothing; the threads build imports only its memory
 
 - Every export starts with `vs_`. Arguments and results are `u32`, `i32` or
   `f64` only: no strings, no structs.
-- `vs_abi_version() -> u32` returns the interface version, now 5 (issue
-  82 extends the configuration and frame layouts for folds, whisper and 2D). Any
+- `vs_abi_version() -> u32` returns the interface version, now 6 (issue
+  83 adds optional oral boundary factors to the renderer inputs). Any
   breaking change of an export (removed, renamed, a different signature or
   meaning) raises it, together with `ENGINE_ABI_VERSION` in the loader.
 - `vs_alloc(bytes: u32) -> u32` returns an offset aligned to 8, or 0 when
@@ -226,7 +230,7 @@ The module imports nothing; the threads build imports only its memory
 
 | Export                                                             | Result                                                                               |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| `vs_abi_version() -> u32`                                          | 5                                                                                    |
+| `vs_abi_version() -> u32`                                          | 6                                                                                    |
 | `vs_alloc(bytes) -> u32`                                           | Offset of a block aligned to 8, or 0                                                 |
 | `vs_free(ptr, bytes)`                                              | Frees a block of `vs_alloc`                                                          |
 | `vs_hash_seed_utf16(ptr, len) -> u32`                              | `hashSeed` of the `len` UTF-16 code units at `ptr`; traps on a bad range             |
@@ -405,7 +409,8 @@ raise `ENGINE_UNSUPPORTED`; a loaded Rust engine never hands them to JS.
 One `Float64Array` per renderer (`RENDERER_CONFIG` of
 `src/engine/layout.js`, the same constants in `config.rs`): 64 header
 values, then `NOSE_AREA_COUNT` nose areas (`noseShape(head).areas`), then
-`LISTENER_LENGTH` listener values.
+`LISTENER_LENGTH` listener values. For a waveguide with edited oral
+surfaces, `SECTIONS` boundary loss factors follow the listener.
 
 | Index | Name               | Index | Name                  |
 | ----- | ------------------ | ----- | --------------------- |
@@ -710,7 +715,10 @@ the spherical boundary (0 or 1), the receiver target x, y and z (cm),
 Version 2 of the model (issue 40) adds the opening `origin`, `larynxTravel`
 and the pouch openings of every place of the glottis
 (`header::PLACES`, `header::POUCH_LINKS`), which the moving source plane
-of `Fdtd3d` uses.
+of `Fdtd3d` uses. ABI 6 adds the optional `SURFACE_LOSS` flag (4)
+and one f64 per cell after the open masks. Default models omit the table.
+The Rust solver recomputes [wall contact](SURFACE-LOSSES.md) from each
+new shape.
 
 ### Deviations from the plan of issue 23
 
@@ -839,6 +847,8 @@ ABI 5 adds header fields 53–63: `SOURCE` (0 LF, 1 folds), `FOLD_LENGTH`,
 2D. Its model is little-endian f64 values `[dx, rows, columns, noseSections,
 branchCount, widths[columns], branches...]`, with each branch `[column,
 area, sections]`. Frames gain the four channels documented above.
+In ABI 6 a sheet with edited surfaces appends one f64 per column
+after the branches. All three solvers can still read old jobs.
 
 `features::features()` returns the compiled ids. The native command
 `voice-simulator-cli features` prints them as JSON. In wasm,
@@ -853,6 +863,28 @@ for the five new ports are regenerated from JS with `--write-vectors`.
 for at least two seconds per engine, includes construction and frames, and
 fails if any median Rust/JS ratio exceeds 1. The committed table is
 [reports/engine-parity.md](reports/engine-parity.md).
+
+## Native file synthesis
+
+Build `cargo build --release --locked -p voice-simulator-cli` at the same
+revision as the package. The Node CLI's `say` and the server's
+`/api/synthesize` use this release executable for complete files when
+the engine is automatic. Set `VOICE_SIMULATOR_CLI` to the path of a
+matching executable installed elsewhere. The HTTP client cannot choose
+an executable. The native process accepts the existing binary render job
+on standard input with `render-pcm`, and emits little-endian f32 samples
+on standard output. The caller checks the byte count and applies the same
+loudness adjustment and file encoding as a Wasm render.
+
+Inspect `native` in `say --json` or the HTTP `X-Voice-Native` header.
+Use `--threads auto` with `say` or `serve` for native 3D thread selection.
+Without a release executable, automatic mode uses the regular Wasm and
+JavaScript selection below. A failed native process reports its error.
+Explicit `--engine rust` uses Wasm. Explicit `--engine js` and a request
+with `engine=js` use JavaScript. The incremental HTTP stream retains the
+in-process renderer. Test file parity with
+`node --test --test-name-pattern="renders CLI and HTTP" tests/rust-render-job.test.js`
+after building Wasm and the native CLI.
 
 ## Choosing an engine (issue 25)
 
@@ -946,6 +978,9 @@ The loader names the file with the literal
 `new URL('./voice-simulator.wasm', import.meta.url)`, so Vite, webpack and
 Rollup copy it next to the worker bundle and rewrite the URL; the app's
 `npm run example:web:build` emits `assets/voice-simulator-<hash>.wasm`.
+Both Vite builds set `import.meta.voiceSimulatorSimd` to false because
+the app bundles only this scalar binary. This skips the automatic probe
+for the optional SIMD file. The standalone loader still tries it first.
 Where the request fails (blocked, offline, an old browser) the worker
 renders in JavaScript and says why. The app's settings panel shows
 "Engine: Rust", "Engine: Rust (SIMD)" or "Engine: JavaScript (<reason>)"
@@ -1165,13 +1200,17 @@ worker of the app asks for one thread, so it needs none.
   `forbid` cannot be lifted for one module. `fdtd/parallel.rs` allows it
   for the thread team. Issue 82 also allows it only in the private
   `Fdtd3d::step_grid` method and its private `kernel::step_validated` helper:
-  the scalar wasm scatter loop advances pointers
-  through arrays whose lengths and endpoints are validated at construction.
+  the scalar Wasm scatter loop reads paired cell byte offsets computed
+  after validating every endpoint. The table occupies eight bytes per link
+  on wasm32. Its lifetime matches that of the solver. After construction
+  and after each link coefficient update, the solver records the longest
+  run with both damping and conductance exactly one. This omits two
+  coefficient reads and multiplies per free-air link without reordering
+  the scatter or changing the pressure pass.
   The grid stays private, exposes only a shared reference and never changes
   endpoints or array lengths. Divergence updates remain sequential even when
-  both endpoints coincide. Four links per iteration reduce loop bookkeeping;
-  remainder links keep their original order. A small native unit test compares
-  every bit for empty grids, all skipped prefixes, chunk remainders and shared
+  both endpoints coincide. A native unit test compares every bit for
+  empty grids, all skipped prefixes, varying link counts and shared
   endpoints. Native and SIMD steps retain `Grid::step`, and
   the public grid kernel remains checked. `tests/rust-crates.test.js` checks
   these exceptions, the functions' scope and a `// SAFETY:` comment per block;

@@ -1,4 +1,5 @@
 /** Cached trie of the current forward pronunciations, built on first use. */
+import { PACK_CODES } from '../g2p/language-packs.js';
 import { parseIpa } from '../ipa/parse.js';
 import { adaptEnglishWord } from '../g2p/accents.js';
 import {
@@ -17,6 +18,7 @@ import {
   RUSSIAN_PROCLITICS,
   RUSSIAN_ENCLITICS,
 } from '../g2p/russian-clitics.js';
+import { frenchAgreement } from './french-agreement.js';
 import { getCounts } from './data/index.js';
 import { checkLanguage, pronounce } from './languages.js';
 import { buildLexiconTrie } from './lexicon-trie.js';
@@ -206,6 +208,13 @@ export function getLexicon(language = 'en') {
     cached.get(language).revision !== lexiconRevision()
   ) {
     const data = getCounts(language);
+    // Compact packs use uniform priors, including new user spellings.
+    // Include them in the inverse trie as well as the acoustic search,
+    // or the IPA pass can silently replace the chosen word with a guess.
+    const expanded =
+      PACK_CODES.includes(language) && lexiconRevision()
+        ? [...lexiconWords(language)].map((word) => ({ word, count: 1 }))
+        : null;
     let prepared;
     cached.set(language, {
       get prepared() {
@@ -223,10 +232,10 @@ export function getLexicon(language = 'en') {
         return this.prepared.root;
       },
       /** Pronunciations of all words, or of the `limit` most frequent. */
-      pronunciations(limit = data.words.length, selectTokens) {
+      pronunciations(limit = this.words.length, selectTokens) {
         return lexiconPronunciations(
           language,
-          data.words.slice(0, limit),
+          this.words.slice(0, limit),
           selectTokens
         );
       },
@@ -239,7 +248,7 @@ export function getLexicon(language = 'en') {
        * `rank`: a word the user adds is expected to be heard.
        */
       addedPronunciations(
-        limit = data.words.length,
+        limit = this.words.length,
         rank = 1000,
         selectTokens
       ) {
@@ -248,7 +257,7 @@ export function getLexicon(language = 'en') {
           return [];
         }
         const known = new Set(
-          data.words.slice(0, limit).map(({ word }) => word)
+          this.words.slice(0, limit).map(({ word }) => word)
         );
         const count =
           data.words[Math.min(rank, data.words.length - 1)]?.count ?? 1;
@@ -268,9 +277,11 @@ export function getLexicon(language = 'en') {
           selectTokens
         );
       },
+      agreement:
+        language === 'fr' ? frenchAgreement(expanded ?? data.words) : undefined,
       ranked: data.ranked,
       get words() {
-        return data.words;
+        return expanded ?? data.words;
       },
       wordCount: data.wordCount,
       get counts() {
@@ -282,7 +293,7 @@ export function getLexicon(language = 'en') {
       transitionRow: data.transitionRow,
       transitionCost: data.transitionCost,
       transitionCostAt: data.transitionCostAt,
-      total: data.total,
+      total: expanded?.length ?? data.total,
       revision: lexiconRevision(),
     });
   }

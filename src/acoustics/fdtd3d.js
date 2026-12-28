@@ -66,6 +66,7 @@ import {
   LINK_VELUM,
   OPEN_FACE_NORMALS,
   buildVoxelModel,
+  voxelLosses,
   voxelModelOptions,
 } from './voxel-model.js';
 import { microphonePosition, resolveMicrophone } from './microphone.js';
@@ -268,7 +269,7 @@ export class Fdtd3d {
    * A `microphone` or `enclosure` switches the default output to
    * 'microphone'; a prebuilt `model` must then come from
    * buildVoxelModel(head, voxelModelOptions(options)).
-   * @param {{head?: object, dx?: number, model?: object, output?: 'flow'|'microphone', kernel?: 'wasm'|'js', device?: object, microphone?: object, enclosure?: object}} [options]
+   * @param {{head?: object, teeth?: boolean, dx?: number, model?: object, output?: 'flow'|'microphone', kernel?: 'wasm'|'js', device?: object, microphone?: object, enclosure?: object}} [options]
    */
   constructor(options = {}) {
     const model =
@@ -278,6 +279,8 @@ export class Fdtd3d {
         ...voxelModelOptions(options),
       });
     this.model = model;
+    this.surfaceLoss = voxelLosses(model, options.head, options.teeth);
+    this.surfaceContact = this.surfaceLoss?.slice();
     this.dx = model.dx;
     this.dt = (COURANT * model.dx) / SPEED_OF_SOUND;
     this.courant = COURANT;
@@ -1054,7 +1057,42 @@ export class Fdtd3d {
     return this.spans;
   }
 
+  /**
+   * Subtract common air from the six faces of each tract voxel. A full
+   * face of exposed lining gives the full material adjustment, a fully
+   * surrounded voxel keeps the reference damping. Reuse one array as
+   * the opening changes with the tongue, jaw and lips.
+   */
+  #updateSurface() {
+    const { surfaceContact, fill, solid, shut, cellKind } = this;
+    const tract = this.tubeCells[CELL_TRACT];
+    for (const i of tract) {
+      surfaceContact[i] = 6 * fill[i];
+    }
+    for (const link of this.tubeLinks) {
+      const a = this.linkA[link];
+      const b = this.linkB[link];
+      if (solid[a] || solid[b] || shut[link]) {
+        continue;
+      }
+      const shared = Math.min(fill[a], fill[b]);
+      if (cellKind[a] === CELL_TRACT) {
+        surfaceContact[a] -= shared;
+      }
+      if (cellKind[b] === CELL_TRACT) {
+        surfaceContact[b] -= shared;
+      }
+    }
+    for (const i of tract) {
+      const weight = Math.min(1, Math.max(0, surfaceContact[i] / fill[i]));
+      surfaceContact[i] = 1 + weight * (this.surfaceLoss[i] - 1);
+    }
+  }
+
   #updateLinks() {
+    if (this.surfaceLoss) {
+      this.#updateSurface();
+    }
     // boundaryLossFactor (the frequency-independent waveguide loss before
     // issue 36) is the attenuation per crossed waveguide section; a wave
     // crosses one section in (L / 44) / c seconds.
@@ -1098,7 +1136,10 @@ export class Fdtd3d {
           ? Math.max(0, Math.min(fillA, fillB))
           : Math.max(0, (2 * fillA * fillB) / Math.max(fillA + fillB, 1e-12));
       const nasal = cellKind[a] === CELL_NOSE || cellKind[b] === CELL_NOSE;
-      const wallLoss = nasal ? this.wallLoss * this.nasalLoss : this.wallLoss;
+      let wallLoss = nasal ? this.wallLoss * this.nasalLoss : this.wallLoss;
+      if (this.surfaceLoss) {
+        wallLoss *= (this.surfaceContact[a] + this.surfaceContact[b]) / 2;
+      }
       this.damping[link] =
         Math.max(0, boundaryLossFactor(area, wallLoss)) ** exponent;
     }

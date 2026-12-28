@@ -4,8 +4,36 @@ The demo web app for `voice-simulator`. It imports the library from
 `src/index.js` and uses the same build output for GitHub Pages, Electron
 desktop packages, and Capacitor mobile projects.
 
-- Type text in English, Russian, Hindi or Chinese (or raw IPA) and press
-  **Speak**: the transcription is planned on the main thread, the acoustic
+## Workspace
+
+Use the top bar to focus any of the seven tools without stopping a running
+simulation. On small screens swipe the bar to reach **Layout**. Move panels
+up or down, reduce spacing or change which side the 3D view occupies on
+large screens. **Reset layout** restores the default. The layout record in
+local storage contains only the order and two switches. Its order drives
+the React panels and a Links Notation navigation document rendered by
+[`@link-foundation/ui`](https://github.com/link-foundation/ui).
+The app installs version 1.0.0 via npm and uses its React adapter. The
+Chromium check in `scripts/check-app-copy.mjs` opens each panel, changes
+both layout options, moves Portrait to the front and reloads the page.
+It checks the saved layout at 1366, 768 and 320 CSS pixels before
+restoring the defaults.
+
+In **Portrait**, start with a front-facing photograph or a self-contained
+3D model. **Fit an airway scan** accepts a local binary STL or the
+included MRI example. Review the area plot and apply the four proposed
+settings to the moving tract. [Portrait and airway controls](../../docs/PORTRAIT.md) describes
+marker correction, HTTPS downloads and the CPU preview. Search the **Head**
+editor for any parameter, including advanced fields such as
+[oral moisture](../../docs/SURFACE-LOSSES.md). Leave the edited-head
+option checked when fitting recorded speech to preserve proportions
+outside the fit.
+
+## Controls
+
+- Type text in English, Russian, Hindi or Mandarin, use one of the seven
+  [compact language packs](../../docs/language-packs.md) or enter raw IPA.
+  Press **Speak**. The app plans the transcription on the main thread. The acoustic
   simulation runs in a Web Worker (`src/engine/synth-worker.js`) and audio is
   streamed to Web Audio in chunks.
 - English text can be spoken with a General American, British,
@@ -28,8 +56,13 @@ desktop packages, and Capacitor mobile projects.
   `?seed=<value>` reproduces a head. A preset (any, male, female, child)
   limits the random heads to one speaker group.
 - **Copy a voice** (`src/components/VoiceMatch.js`): upload a recording or
-  record yourself and the head is fitted to it in a Web Worker
-  (`src/engine/match-worker.js`).
+  record yourself with the speaker's permission. **Use last generated audio**
+  uses the samples, language and text from playback. Choose a rendering tier
+  and a limit of 1 to 120 candidates. The default fast fit uses a waveguide.
+  High through reference simulate in 3D and can take much longer. A worker
+  reports each render and **Cancel** stops it. A search can finish early.
+  **Use this voice** applies the estimated head. Several geometries may sound
+  similar. The result estimates voice parameters.
 - **Recognise speech**: start the microphone, or choose or drop an audio file.
   The on-device worker shows provisional text and IPA as it processes the
   audio, highlights recognised syllables, and labels language changes and
@@ -49,9 +82,7 @@ desktop packages, and Capacitor mobile projects.
   head on the 3D tiers.
 - **Download** (`src/components/ExportControls.js`): the last utterance as
   WAV, FLAC, AIFF or AU, with a choice of bit depth and float samples.
-- Every version of the app stays online at `/v1/`, `/v2/`, … and the
-  current one also at the next path, linked from the header
-  (`previous-versions.json`, `scripts/build-previous-versions.mjs`).
+- The Pages deployment serves the current build. Check out a historical commit to compare an earlier release.
 - Audio and visual quality tiers are chosen automatically from a benchmark
   and a runtime governor that keeps the load under 80%; the HUD shows both
   loads. A fixed tier can be selected too.

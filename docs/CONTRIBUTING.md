@@ -128,8 +128,16 @@ The full run produces the [round-trip report](reports/roundtrip.md).
 #### Performance tracking
 
 `tests/heavy/performance-tiers.test.js` (issue 31) times every audio tier
-except `reference` on the JavaScript and the Rust engine, on one core, and
-writes `performance-tiers.json`. In CI, or locally with
+including `reference` on JavaScript and Rust on one core. The 3D tiers
+also run with Rust threads. To collect `performance-tiers.json`, the device
+benchmark and app first sound on the same runner, dispatch once per CPU class.
+
+```bash
+gh workflow run heavy.yml --ref my-branch -f suite=performance -f evaluation=true -f performance-runner=ubuntu-24.04
+gh workflow run heavy.yml --ref my-branch -f suite=performance -f evaluation=true -f performance-runner=ubuntu-24.04-arm
+```
+
+In CI, or locally with
 `PERFORMANCE_COMPARE=1`, its test `speed rules hold` compares the run with
 [docs/reports/performance-baseline.json](reports/performance-baseline.json)
 through [scripts/performance.mjs](../scripts/performance.mjs): a row more than
@@ -392,6 +400,15 @@ source and citation) next to the data. The workflow `Heavy checks` keeps
 `.datasets` in the GitHub Actions cache under the key
 `datasets-<hash of datasets/registry.json>`, so a changed registry fetches
 again.
+
+For the first 20 SOVA RuDevices test rows the dataset viewer rejects the
+333,043,097-byte scan (HTTP 422). `scripts/sova-rows.mjs` reads two
+SHA-256-pinned ranges of the original Parquet shard. Their dictionary
+prefixes preserve the original transcript hash and 2,145,104 WAV bytes.
+These offsets and dictionary order are specific to that shard revision.
+Verify a fresh download with `npm run datasets -- fetch sova-rudevices-test`
+and `npm run datasets -- verify sova-rudevices-test`. Keep both compressed
+ranges and extracted files in the ignored cache.
 
 In a test, `datasetSkipReason(id)` of `tests/helpers/datasets.js` returns
 `null` when the dataset is in the cache and verifies, otherwise the reason
@@ -668,3 +685,64 @@ language and the stored theme. Each tile opens the app with `?seed=preview`
 so the random head is the same in every run. Set `PREVIEW_CHROMIUM` to a
 Chromium binary when the locally installed browser build differs from the
 pinned Playwright release.
+
+## Project Structure
+
+```
+.
+├── bin/voice-simulator.js # CLI
+├── crates/                # Rust engine: core (no_std), wasm (vs_* exports), cli
+├── Cargo.toml             # Rust workspace (Cargo.lock, rust-toolchain.toml)
+├── datasets/              # Speech dataset registry (data is fetched, never committed)
+├── Dockerfile             # Server image
+├── docs/case-studies/     # Research, requirements and plans
+├── examples/
+│   ├── basic-usage.js     # Library example
+│   ├── listening-test/    # Blind listening test page (MUSHRA, ABX, intelligibility)
+│   └── universal-app/     # Web app (GitHub Pages, Electron, Capacitor)
+├── experiments/           # Measurement and debugging scripts
+├── scripts/               # Repository tools (listening-test.mjs, golden.mjs, ...)
+├── src/
+│   ├── g2p/               # Text normalisation, accents, text to IPA
+│   ├── accent/            # Accent files, rules, regional and foreign accents
+│   ├── ipa/               # IPA parsing, phone inventory, syllables
+│   ├── articulation/      # Plan, prosody, timeline and tract shapes
+│   ├── geometry/          # Head model, centrelines and meshes
+│   ├── animation/         # ARKit, VRM and Oculus face animation
+│   ├── acoustics/         # Glottis, waveguide, voxel model, 3D FDTD,
+│   │                      # microphone and room
+│   ├── analysis/          # Voice features and voice matching
+│   ├── metrics/           # Objective speech metrics and recording comparison
+│   ├── perf/              # Benchmarks and LOD governor
+│   ├── audio/             # WAV, FLAC, AIFF, AU, raw and resampling
+│   ├── server/            # HTTP API (voice-simulator/server)
+│   ├── engine/            # Rust engine: loader, layouts, RustVoiceRenderer (the .wasm is built, never committed)
+│   ├── index.js           # Library entry point
+│   └── index.d.ts         # TypeScript definitions
+└── tests/                 # test-anywhere tests (Node, Bun, Deno)
+    └── fixtures/golden/   # 24 public-domain sentences with text and IPA
+```
+
+## Scripts Reference
+
+| Script                               | Description                                           |
+| ------------------------------------ | ----------------------------------------------------- |
+| `bun test --timeout 30000`           | Run tests with Bun and a 30s per-test cap             |
+| `npm test`                           | Run tests with Node.js and a 30s per-test cap         |
+| `npm run test:heavy`                 | Run the slow tests of `tests/heavy/` (CONTRIBUTING)   |
+| `npm run datasets -- list`           | List, fetch or verify speech datasets (CONTRIBUTING)  |
+| `node scripts/golden.mjs verify`     | Check the golden set of `tests/fixtures/golden/`      |
+| `node scripts/quality-report.mjs`    | Score the tiers against the golden set (Quality)      |
+| `node scripts/lowest-settings.mjs`   | Measure or publish the lowest-settings matrix         |
+| `bun run lint`                       | Check code with ESLint                                |
+| `bun run lint:fix`                   | Fix ESLint issues automatically                       |
+| `bun run format`                     | Format code with Prettier                             |
+| `bun run format:check`               | Check formatting without changing files               |
+| `bun run check`                      | Run all checks (lint + format)                        |
+| `npm run example:web:dev`            | Start the universal app Vite dev server               |
+| `npm run example:web:build`          | Build the universal app static web bundle             |
+| `npm run example:web:preview-images` | Regenerate preview screenshots via browser-commander  |
+| `npm run example:desktop:package`    | Package the Electron desktop app locally              |
+| `npm run example:mobile:sync`        | Build and sync the app bundle into Capacitor projects |
+| `npm run build:wasm`                 | Build the Rust engine into `src/engine/` (optional)   |
+| `bun run changeset`                  | Create a new changeset                                |

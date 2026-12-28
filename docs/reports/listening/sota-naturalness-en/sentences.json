@@ -1,0 +1,98 @@
+{
+  "id": "sota-naturalness-en",
+  "title": "Sentence naturalness (en)",
+  "commit": "2089515a42880ea7f6fdc66c2d395bd3dd630e4d",
+  "seed": 1,
+  "sentences": [
+    {
+      "id": "en-01",
+      "lang": "en",
+      "text": "Persuasion is better than force.",
+      "reference": "golden/en-01.flac",
+      "tiers": [
+        "studio",
+        "medium",
+        "telephone"
+      ],
+      "extra": {
+        "baseline": "external/en-01/baseline.wav",
+        "espeak-ng": "external/en-01/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "en-02",
+      "lang": "en",
+      "text": "But when they cut it open they found it was just like any other goose.",
+      "reference": "golden/en-02.flac",
+      "tiers": [
+        "studio",
+        "medium",
+        "telephone"
+      ],
+      "extra": {
+        "baseline": "external/en-02/baseline.wav",
+        "espeak-ng": "external/en-02/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "en-03",
+      "lang": "en",
+      "text": "Look and see which way the wind blows before you commit yourself.",
+      "reference": "golden/en-03.flac",
+      "tiers": [
+        "studio",
+        "medium",
+        "telephone"
+      ],
+      "extra": {
+        "baseline": "external/en-03/baseline.wav",
+        "espeak-ng": "external/en-03/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "en-04",
+      "lang": "en",
+      "text": "A Peacock taunted a Crane with the dullness of her plumage.",
+      "reference": "golden/en-04.flac",
+      "tiers": [
+        "studio",
+        "medium",
+        "telephone"
+      ],
+      "extra": {
+        "baseline": "external/en-04/baseline.wav",
+        "espeak-ng": "external/en-04/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "en-05",
+      "lang": "en",
+      "text": "Her beauty is without equal, the hue of her plumage exquisite.",
+      "reference": "golden/en-05.flac",
+      "tiers": [
+        "studio",
+        "medium",
+        "telephone"
+      ],
+      "extra": {
+        "baseline": "external/en-05/baseline.wav",
+        "espeak-ng": "external/en-05/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "en-06",
+      "lang": "en",
+      "text": "Betray a friend, and you'll often find you have ruined yourself.",
+      "reference": "golden/en-06.flac",
+      "tiers": [
+        "studio",
+        "medium",
+        "telephone"
+      ],
+      "extra": {
+        "baseline": "external/en-06/baseline.wav",
+        "espeak-ng": "external/en-06/espeak-ng.wav"
+      }
+    }
+  ]
+}

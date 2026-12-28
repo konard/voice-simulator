@@ -1,0 +1,194 @@
+{
+  "id": "sota-intelligibility-en",
+  "title": "Word intelligibility (English)",
+  "commit": "2089515a42880ea7f6fdc66c2d395bd3dd630e4d",
+  "seed": 1,
+  "sentences": [
+    {
+      "id": "sus-01-studio",
+      "text": "The money built near the young window.",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-02-telephone",
+      "text": "The deep milk pulled the floor.",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-03-espeak-ng",
+      "text": "Watch the garden and the hand.",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-03/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-04-studio",
+      "text": "How does the fish eat the busy hand?",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-05-telephone",
+      "text": "The bed heard the salt that filled.",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-06-espeak-ng",
+      "text": "The cloud called behind the hollow shoe.",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-06/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-07-studio",
+      "text": "The dry coat opened the house.",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-08-telephone",
+      "text": "Push the cloud and the road.",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-09-espeak-ng",
+      "text": "When does the salt watch the dark rope?",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-09/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-10-studio",
+      "text": "The bread found the fish that ate.",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-11-telephone",
+      "text": "The bread pulled over the bright day.",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-12-espeak-ng",
+      "text": "The bitter money showed the corn.",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-12/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-13-studio",
+      "text": "Watch the river and the fish.",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-14-telephone",
+      "text": "When does the paper wash the warm pencil?",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-15-espeak-ng",
+      "text": "The truth showed the wall that closed.",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-15/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-16-studio",
+      "text": "The bag touched against the strong hill.",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-17-telephone",
+      "text": "The warm river counted the paper.",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    },
+    {
+      "id": "sus-18-espeak-ng",
+      "text": "Wash the book and the window.",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [],
+      "extra": {
+        "espeak-ng": "external/sus-18/espeak-ng.wav"
+      }
+    },
+    {
+      "id": "sus-19-studio",
+      "text": "How does the field close the free door?",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [
+        "studio"
+      ]
+    },
+    {
+      "id": "sus-20-telephone",
+      "text": "The moon left the horse that carried.",
+      "lang": "en",
+      "type": "intelligibility",
+      "tiers": [
+        "telephone"
+      ]
+    }
+  ]
+}

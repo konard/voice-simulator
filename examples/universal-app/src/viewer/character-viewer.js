@@ -12,14 +12,16 @@ import {
   DirectionalLight,
   Group,
   HemisphereLight,
+  LoadingManager,
   PerspectiveCamera,
   Scene,
   Vector3,
-  WebGLRenderer,
 } from 'three';
+import { createRenderer } from './renderer.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
+  DEFAULT_HEAD,
   bindRig,
   faceRig,
   rigFrame,
@@ -27,6 +29,31 @@ import {
   vrmVowelBinds,
 } from '../../../../src/index.js';
 import { demoFace } from './demo-face.js';
+
+import { shapeFace } from './face-surface.js';
+
+function release(root) {
+  const resources = new Set();
+  root.traverse((node) => {
+    if (node.geometry) {
+      resources.add(node.geometry);
+    }
+    for (const material of [node.material].flat()) {
+      if (!material) {
+        continue;
+      }
+      resources.add(material);
+      for (const value of Object.values(material)) {
+        if (value?.isTexture) {
+          resources.add(value);
+        }
+      }
+    }
+  });
+  for (const resource of resources) {
+    resource.dispose();
+  }
+}
 
 function morphMeshes(root) {
   const meshes = [];
@@ -80,10 +107,9 @@ async function vrmTargets(gltf) {
 
 export class CharacterViewer {
   /** @param {HTMLElement} container */
-  constructor(container) {
+  constructor(container, head = DEFAULT_HEAD) {
     this.container = container;
-    this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio ?? 1));
+    this.renderer = createRenderer();
     container.appendChild(this.renderer.domElement);
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(30, 1, 0.01, 1000);
@@ -105,7 +131,7 @@ export class CharacterViewer {
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
     this.resize();
-    this.setModel(demoFace(), 'demo');
+    this.showDemo(head);
   }
 
   resize() {
@@ -127,7 +153,9 @@ export class CharacterViewer {
    * @returns {{name: string, format: string|null, bound: number}}
    */
   setModel(root, name, vrm = null) {
+    this.procedural = false;
     this.scene.remove(this.model);
+    release(this.model);
     this.model = root;
     this.scene.add(root);
     this.meshes = morphMeshes(root);
@@ -154,7 +182,11 @@ export class CharacterViewer {
     const size = box.getSize(new Vector3());
     const tall = size.y > size.x * 2.2;
     const centre = box.getCenter(new Vector3());
-    const height = tall ? size.y * 0.16 : size.y;
+    const bust = root.userData.bust;
+    const height = tall ? size.y * 0.16 : bust ? size.y * 0.84 : size.y;
+    if (bust) {
+      centre.y = box.max.y - height * 0.49;
+    }
     if (tall) {
       centre.y = box.max.y - height * 0.55;
     }
@@ -164,9 +196,9 @@ export class CharacterViewer {
     this.camera.far = distance * 100;
     this.camera.updateProjectionMatrix();
     this.camera.position.set(
-      centre.x + distance * 0.35,
+      centre.x + distance * (bust ? 0.16 : 0.35),
       centre.y + distance * 0.05,
-      centre.z + distance * 0.94
+      centre.z + distance * (bust ? 0.985 : 0.94)
     );
     this.controls.target.copy(centre);
     this.controls.update();
@@ -177,18 +209,55 @@ export class CharacterViewer {
    * @param {ArrayBuffer} data
    * @param {string} name
    */
-  async load(data, name) {
-    const gltf = await new GLTFLoader().parseAsync(data, '');
+  async load(data, name, signal) {
+    const generation = ++this.generation;
+    const manager = new LoadingManager();
+    manager.setURLModifier((url) => {
+      if (!/^(data|blob):/iu.test(url)) {
+        throw new Error('Use a self-contained model');
+      }
+      return url;
+    });
+    const gltf = await new GLTFLoader(manager).parseAsync(data, '');
     const root = gltf.scene;
     // VRM 0.x models face -z.
     if (gltf.parser.json.extensions?.VRM) {
       root.rotation.y = Math.PI;
     }
-    return this.setModel(root, name, await vrmTargets(gltf));
+    const targets = await vrmTargets(gltf);
+    if (signal?.aborted || generation !== this.generation) {
+      release(root);
+      return this.info;
+    }
+    return this.setModel(root, name, targets);
   }
 
-  showDemo() {
-    return this.setModel(demoFace(), 'demo');
+  generation = 0;
+
+  showDemo(head = DEFAULT_HEAD, portrait = null) {
+    this.generation++;
+    const face = demoFace(portrait);
+    shapeFace(face, head);
+    const info = this.setModel(face, portrait?.name ?? 'demo');
+    this.procedural = true;
+    this.head = head;
+    return info;
+  }
+
+  setHead(head) {
+    const changed = [
+      'headWidth',
+      'headHeight',
+      'mouthWidth',
+      'lipThickness',
+      'noseLength',
+      'tongueSize',
+    ].some((key) => head[key] !== this.head[key]);
+    if (this.procedural && changed) {
+      this.head = head;
+      shapeFace(this.model, head);
+      this.dirty = true;
+    }
   }
 
   /**
@@ -230,12 +299,17 @@ export class CharacterViewer {
     if (!this.dirty) {
       return false;
     }
+    if (this.renderer.nextFrame > performance.now()) {
+      return false;
+    }
     this.dirty = false;
     this.renderer.render(this.scene, this.camera);
     return true;
   }
 
   dispose() {
+    this.generation++;
+    release(this.model);
     this.resizeObserver.disconnect();
     this.controls.dispose();
     this.renderer.dispose();

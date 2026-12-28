@@ -6,9 +6,7 @@
  * A missing file (or any error) leaves the shipped lexicon in use.
  */
 
-import { addLexicon } from '../../../../src/index.js';
-
-const LANGUAGES = ['en', 'ru', 'hi', 'zh'];
+import { addLexicon, LANGUAGES } from '../../../../src/index.js';
 
 /**
  * Fetch `lexicons/<lang>-full.json` relative to the page.
@@ -49,7 +47,7 @@ export function fullLexiconLoader(load = fetchFullLexicon) {
   };
   return async (langs) => {
     const wanted = [...new Set(langs)].filter((lang) =>
-      LANGUAGES.includes(lang)
+      Object.hasOwn(LANGUAGES, lang)
     );
     // Languages still loading (here or in an earlier call) may add words.
     const pending = wanted.filter((lang) => !settled.has(lang));

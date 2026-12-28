@@ -291,6 +291,9 @@ jobs:
       - name: Check policy (no neural networks, permissive licences)
         run: npm run check:policy
 
+      - name: Check published quality claims
+        run: npm run check:claims
+
   # Run Node.js, Bun, and Deno on Ubuntu. Keep the OS in the matrix to
   # preserve the existing Ubuntu check names.
   # IMPORTANT: Tests must validate the ACTUAL merge result, not a stale merge preview.

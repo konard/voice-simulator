@@ -15,6 +15,8 @@ on:
           - recognition
           - roundtrip
           - copy
+          - voice-evaluation
+          - intelligibility
           - performance
           - recognition-performance
           - gpu
@@ -30,10 +32,21 @@ on:
         description: Largest number of items each test may process (empty = no limit)
         type: string
         default: ''
+      evaluation:
+        description: Collect the public evaluation measurements in addition to the selected suite
+        type: boolean
+        default: false
       lowest-row:
         description: Run one row of the lowest-settings matrix with its full inputs (empty = all rows)
         type: string
         default: ''
+      performance-runner:
+        description: CPU class for tier RTF, device benchmark and app first sound
+        type: choice
+        options:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+        default: ubuntu-24.04
       recognition-runner:
         description: Recognition performance runner (x64 cold CLI reference or four-core ARM64)
         type: choice
@@ -56,14 +69,14 @@ env:
 jobs:
   heavy:
     name: Heavy checks
-    runs-on: ${{ inputs.suite == 'recognition-performance' && inputs.recognition-runner || 'ubuntu-24.04' }}
+    runs-on: ${{ inputs.suite == 'performance' && inputs.performance-runner || inputs.suite == 'recognition-performance' && inputs.recognition-runner || 'ubuntu-24.04' }}
     # The step budgets below own the deadlines. This cap is the backstop
     # behind the longest one (300 minutes), leaving 30 minutes for checkout,
     # install and artifact upload. See docs/CI-TIMEOUT-BUDGETS.md.
     timeout-minutes: 330
     concurrency:
       # Corpus limits and performance runner types can run independently.
-      group: check-${{ github.workflow }}-${{ github.ref }}-${{ inputs.suite == 'lowest' && inputs.lowest-row != '' && format('lowest-{0}', inputs.lowest-row) || inputs.suite == 'recognition' && inputs.limit != '' && format('recognition-{0}', inputs.limit) || inputs.suite == 'recognition-performance' && format('recognition-performance-{0}', inputs.recognition-runner) || inputs.suite }}
+      group: check-${{ github.workflow }}-${{ github.ref }}-${{ inputs.suite == 'lowest' && inputs.lowest-row != '' && format('lowest-{0}', inputs.lowest-row) || inputs.suite == 'recognition' && inputs.limit != '' && format('recognition-{0}', inputs.limit) || inputs.suite == 'recognition-performance' && format('recognition-performance-{0}', inputs.recognition-runner) || inputs.suite == 'performance' && format('performance-{0}', inputs.performance-runner) || inputs.suite }}
       cancel-in-progress: true
     permissions:
       contents: read
@@ -102,7 +115,7 @@ jobs:
 
       # Suites copy and lowest (issue 81) drive the built example app.
       - name: Install the example app and Playwright Chromium
-        if: inputs.suite == 'copy' || (inputs.suite == 'lowest' && (inputs.lowest-row == '' || inputs.lowest-row == 'app')) || inputs.suite == 'all'
+        if: (inputs.evaluation && inputs.suite == 'performance') || inputs.suite == 'copy' || (inputs.suite == 'lowest' && (inputs.lowest-row == '' || inputs.lowest-row == 'app')) || inputs.suite == 'all'
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
         run: |
@@ -131,6 +144,7 @@ jobs:
           THREADS_TOOLCHAIN=$(node --input-type=module -e "import { THREADS_TOOLCHAIN } from './scripts/build-wasm.mjs'; console.log(THREADS_TOOLCHAIN)")
           bash scripts/run-with-budget-warning.sh 150 "nightly toolchain install" rustup toolchain install "$THREADS_TOOLCHAIN" --profile minimal --target wasm32-unknown-unknown --component rust-src
           bash scripts/run-with-budget-warning.sh 360 "wasm build" node scripts/build-wasm.mjs --require --threads
+          node scripts/build-recognition-models.mjs
           bash scripts/run-with-budget-warning.sh 120 "CLI build" cargo build --release --locked -p voice-simulator-cli
 
       # Suite lowest (issue 81) runs the rust-1 column on this scalar build.
@@ -147,6 +161,7 @@ jobs:
           COPY_NATIVE_PROBE="$PWD/target/debug/examples/copy_controls" node --test tests/copy-rust-parity.test.js
 
       - name: Restore the speech dataset cache
+        if: inputs.suite == 'all' || startsWith(inputs.suite, 'recognition') || inputs.suite == 'lexicon' || (inputs.suite == 'lowest' && (inputs.lowest-row == '' || inputs.lowest-row == 'recognition'))
         uses: actions/cache@v6
         with:
           path: .datasets
@@ -172,12 +187,56 @@ jobs:
         if: inputs.suite == 'gpu' || inputs.suite == 'all'
         run: deno run -A scripts/gpu-adapter.mjs
 
+      - name: Check out public evaluation tools
+        if: inputs.evaluation || inputs.suite == 'voice-evaluation' || inputs.suite == 'intelligibility'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .evaluation-tools
+          persist-credentials: false
+
+      - name: Build and check intelligibility forms at the evaluation commit
+        if: inputs.suite == 'intelligibility'
+        working-directory: .evaluation-tools
+        run: |
+          sudo apt-get update -qq &
+          wait "$!"
+          sudo apt-get install -y --no-install-recommends espeak-ng &
+          wait "$!"
+          dpkg-query -W espeak-ng
+          node experiments/issue-83-intelligibility.mjs .. ../reports/heavy
+
+      - name: Fit on one utterance and score the other recordings by each speaker
+        if: inputs.suite == 'voice-evaluation' || (inputs.evaluation && inputs.suite == 'all')
+        run: node .evaluation-tools/experiments/issue-83-evaluation.mjs --mode speakers
+
+      - name: Compare objective quality with the starting baseline
+        if: inputs.evaluation && (inputs.suite == 'quality' || inputs.suite == 'all')
+        run: node .evaluation-tools/experiments/issue-83-evaluation.mjs --mode quality
+
+      - name: Measure device benchmark and first sound on the performance runner
+        if: inputs.evaluation && (inputs.suite == 'performance' || inputs.suite == 'all')
+        run: |
+          core=$(awk '/^Cpus_allowed_list:/ {split($2, allowed, /[-,]/); print allowed[1]}' /proc/self/status)
+          node .evaluation-tools/experiments/issue-83-evaluation.mjs --mode speed-start --runner "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --core "$core"
+
+      - name: Score recordings and mixed-language streams at 8 and 16 kHz
+        if: inputs.evaluation && (inputs.suite == 'recognition' || inputs.suite == 'all')
+        run: node .evaluation-tools/experiments/issue-83-evaluation.mjs --mode recognition-golden
+
+      - name: Measure recognition at 8 kHz
+        if: inputs.evaluation && inputs.suite == 'recognition'
+        run: |
+          core=$(awk '/^Cpus_allowed_list:/ {split($2, allowed, /[-,]/); print allowed[1]}' /proc/self/status)
+          taskset -c "$core" node .evaluation-tools/experiments/issue-83-evaluation.mjs --mode recognition-8khz
+
       - name: Run heavy checks
-        if: inputs.suite != 'recognition-performance' && inputs.suite != 'recognition-memory-trace' && (inputs.suite != 'lowest' || inputs.lowest-row == '')
+        if: inputs.suite != 'intelligibility' && inputs.suite != 'voice-evaluation' && inputs.suite != 'recognition-performance' && inputs.suite != 'recognition-memory-trace' && (inputs.suite != 'lowest' || inputs.lowest-row == '') && !(inputs.evaluation && (inputs.suite == 'quality' || inputs.suite == 'recognition'))
         shell: bash
         env:
           SUITE: ${{ inputs.suite }}
           LIMIT: ${{ inputs.limit }}
+          COPY_DIAGNOSTICS: ${{ inputs.suite == 'copy' && '1' || '' }}
           # The inherited golden inversion gate names a decision for its
           # author. Keep the same branch policy as the regular PR tests.
           BLOCKED_GATES: ${{ inputs.suite == 'recognition' && github.ref_type == 'branch' && github.ref_name != github.event.repository.default_branch && 'warn' || '' }}
@@ -200,6 +259,10 @@ jobs:
           else
             bash scripts/run-with-budget-warning.sh 18000 "Heavy checks" "${command[@]}"
           fi
+
+      - name: Tag timing measurements from the performance runner
+        if: ${{ !cancelled() && inputs.evaluation && (inputs.suite == 'performance' || inputs.suite == 'all') && hashFiles('reports/heavy/performance-tiers.json') != '' }}
+        run: node .evaluation-tools/experiments/issue-83-evaluation.mjs --mode speed-finish --runner "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 
       - name: Certify one lowest-settings row
         if: inputs.suite == 'lowest' && inputs.lowest-row != '' && inputs.lowest-row != 'app'
@@ -278,7 +341,7 @@ jobs:
     timeout-minutes: 5
     concurrency:
       # Match the heavy job so independent runs cannot cancel each other's gate.
-      group: check-${{ github.workflow }}-${{ github.ref }}-${{ inputs.suite == 'lowest' && inputs.lowest-row != '' && format('lowest-{0}', inputs.lowest-row) || inputs.suite == 'recognition' && inputs.limit != '' && format('recognition-{0}', inputs.limit) || inputs.suite == 'recognition-performance' && format('recognition-performance-{0}', inputs.recognition-runner) || inputs.suite }}-pipeline-status
+      group: check-${{ github.workflow }}-${{ github.ref }}-${{ inputs.suite == 'lowest' && inputs.lowest-row != '' && format('lowest-{0}', inputs.lowest-row) || inputs.suite == 'recognition' && inputs.limit != '' && format('recognition-{0}', inputs.limit) || inputs.suite == 'recognition-performance' && format('recognition-performance-{0}', inputs.recognition-runner) || inputs.suite == 'performance' && format('performance-{0}', inputs.performance-runner) || inputs.suite }}-pipeline-status
       cancel-in-progress: true
     # A status function is required: without one the gate inherits the
     # implicit "every dependency succeeded" condition and is skipped in

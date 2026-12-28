@@ -143,3 +143,26 @@ describe('Rust render jobs (issue 22)', () => {
     }
   );
 });
+
+itUnless(noCli)(
+  'renders CLI and HTTP files natively with the same samples as Wasm',
+  () => {
+    const runtime = globalThis.Deno
+      ? ['run', '-A', '--no-config', '--node-modules-dir=manual', '--no-lock']
+      : [];
+    const result = spawnSync(
+      globalThis.process.execPath,
+      [...runtime, 'tests/helpers/native-render.mjs'],
+      {
+        encoding: 'utf8',
+        env: { ...env, VOICE_SIMULATOR_CLI: cli },
+      }
+    );
+    if (result.status !== 0) {
+      throw (
+        result.error ??
+        new Error(result.stderr || `Child exited with status ${result.status}`)
+      );
+    }
+  }
+);

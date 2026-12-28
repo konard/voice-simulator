@@ -2,10 +2,13 @@
 import { createRecognitionTemplatePlanner } from '../articulation/plan.js';
 import { sampleState } from '../articulation/tract-shape.js';
 import { listSymbols } from '../ipa/inventory.js';
-import { formatIpa, parseIpa } from '../ipa/parse.js';
+import { parseIpa } from '../ipa/parse.js';
 import { CODEBOOK_CHANNELS } from './codebook.js';
 import { BROAD_CLASSES } from './landmarks.js';
 import { SOURCE_CHANNELS } from './inversion-source.js';
+import { PACK_CODES, PACKS } from '../g2p/language-packs.js';
+import { packReading } from '../g2p/pack-rules.js';
+import { decoderUnit, wordModel } from './word-model.js';
 import { PHONOTACTICS } from './phonotactics.js';
 
 export const TEMPLATE_POINTS = [0.1, 0.3, 0.5, 0.7, 0.9];
@@ -134,17 +137,7 @@ function template(ipa, planPhone) {
   };
 }
 
-/** The same token identity as formatIpa, with prosody omitted. */
-export function decoderUnit(token) {
-  return formatIpa([
-    {
-      ...token,
-      stress: 0,
-      tone: null,
-      symbol: token.symbol.replace(/[ːˑ]/gu, ''),
-    },
-  ]).normalize('NFC');
-}
+export { decoderUnit };
 
 function languageTable(model) {
   const { units, counts } = model;
@@ -161,6 +154,7 @@ function languageTable(model) {
   }
   const boundary = units.length;
   return {
+    source: model,
     ids: new Map(units.map((unit, i) => [unit, i])),
     boundary,
     probability(a, b) {
@@ -202,6 +196,12 @@ export function decoderLanguage(options) {
     ),
   ].sort();
   for (const language of languages) {
+    if (!models.has(language) && PACK_CODES.includes(language)) {
+      const readings = PACKS[language].words.map((word) =>
+        packReading(language, word)
+      );
+      models.set(language, languageTable(wordModel(readings)));
+    }
     if (!models.has(language)) {
       throw new RangeError(`Unsupported decoder language: ${language}`);
     }
@@ -218,7 +218,7 @@ export function decoderLanguage(options) {
 }
 
 function decoderLanguageTable(languages) {
-  const source = languages.map((language) => PHONOTACTICS[language]);
+  const source = languages.map((language) => models.get(language).source);
   const symbols = source.length
     ? [...new Set(source.flatMap(({ units }) => units))].sort()
     : [

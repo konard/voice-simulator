@@ -1,8 +1,10 @@
 /** Pass generators operating on an immutable audio snapshot. Unlicense. */
-import { fitVoiceSteps } from '../analysis/voice-fit.js';
-import { NoVoicedSpeechError } from '../analysis/voice-fit-statistics.js';
+import { createVoiceFitter, fitVoiceSteps } from '../analysis/voice-fit.js';
+import {
+  NoVoicedSpeechError,
+  statisticsResult,
+} from '../analysis/voice-fit-statistics.js';
 import { lexiconRevision } from '../g2p/lexicon.js';
-import { withFrameStorage } from '../recognition/frame-storage.js';
 import {
   decodeRecognitionAudio,
   recognitionSettings,
@@ -10,8 +12,9 @@ import {
   usesWordDecoder,
 } from '../recognition/recognizer.js';
 import {
-  controlledRefit,
+  measuredRate,
   phoneObservations,
+  refineFromPhones,
   scoreVoice,
   uncertaintyFor,
   usableReading,
@@ -32,6 +35,13 @@ const snapshotDecodes = new WeakMap();
 
 function decodeWindow(samples, settings, options, level) {
   const { sampleRate } = settings;
+  // Refinement also needs the word decoder's complete acoustic frames.
+  // Own them for this snapshot. Borrowed scratch columns may be overwritten
+  // by any later analysis, including a trial rendering in the same pass.
+  const decode = () =>
+    decodeRecognitionAudio(samples, sampleRate, options, level, undefined, {
+      includeModeFrames: true,
+    });
   // The built-in word decoder is independent of the fitted voice. Keep its
   // result for the lifetime of the immutable window, while still measuring
   // each candidate's word prosody. Custom stages and profiling observe every
@@ -42,7 +52,7 @@ function decodeWindow(samples, settings, options, level) {
     options.profile ||
     Array.isArray(options.whisper)
   ) {
-    return decodeRecognitionAudio(samples, sampleRate, options, level);
+    return decode();
   }
   const key = [
     sampleRate,
@@ -61,20 +71,7 @@ function decodeWindow(samples, settings, options, level) {
   ) {
     return last.result;
   }
-  const result = withFrameStorage((frameStorage) => {
-    const { decoded, input, rate } = decodeRecognitionAudio(
-      samples,
-      sampleRate,
-      options,
-      level,
-      undefined,
-      { frameStorage }
-    );
-    // The session uses the HMM timing and pitch. Its frame energies are only
-    // needed by batch recognition's noise check, so the columns can be reused.
-    decoded.frames = undefined;
-    return { decoded, input, rate };
-  });
+  const result = decode();
   snapshotDecodes.set(samples, { key, settings, result });
   return result;
 }
@@ -140,6 +137,16 @@ function* statistics(samples, settings) {
   }
 }
 
+function searchHead(fit, samples, settings) {
+  return createVoiceFitter({ state: fit }).result({
+    ...fitOptions(samples, settings),
+    samples,
+    sampleRate: settings.sampleRate,
+    refine: true,
+    maxRenders: 24,
+  });
+}
+
 export const sessionPasses = {
   *fitting(samples, context, settings) {
     let fit;
@@ -159,15 +166,29 @@ export const sessionPasses = {
     };
   },
 
-  *inverting(samples, { voice, distance }, settings) {
+  *inverting(samples, { voice, distance, searchRecording }, settings) {
     yield;
-    const decoded = read(samples, voice, settings);
+    let decoded = read(samples, voice, settings);
     yield;
     if (!Number.isFinite(distance)) {
       const fit = yield* statistics(samples, settings);
       if (fit) {
         yield;
         distance = scoreVoice(voice, fit, samples, settings);
+      }
+    }
+    // A completed recording cannot supply another second of speech.
+    // Even with too few reliable phones, its global acoustics can
+    // improve the head. Keep the same evidence floor for convergence.
+    if (searchRecording && !usableReading(decoded.decoded)) {
+      const fit = yield* statistics(samples, settings);
+      if (fit) {
+        const result = searchHead(fit, samples, settings);
+        if (result.distance < distance) {
+          distance = result.distance;
+          voice = { ...voice, head: result.head, preset: result.preset };
+          decoded = read(samples, voice, settings);
+        }
       }
     }
     const usable = Number.isFinite(distance) && usableReading(decoded.decoded);
@@ -185,29 +206,45 @@ export const sessionPasses = {
       currentReading = withWords(read(samples, voice, settings));
     }
     const tokens = yield* phoneObservations(currentReading, voice, settings);
-    let candidate = voice;
-    let error = distance;
     const fit = tokens.length ? yield* statistics(samples, settings) : null;
-    if (fit) {
-      yield;
-      const objective = (head) => scoreVoice(head, fit, samples, settings);
-      const limit = Math.min(distance, objective(voice));
-      const proposal = yield* controlledRefit(voice, tokens, objective, limit);
-      if (proposal.candidate !== voice) {
-        ({ candidate, distance: error } = proposal);
+    if (!fit) {
+      return { wait: true };
+    }
+    yield;
+    const objective = (voiceToScore) => {
+      const value = scoreVoice(voiceToScore, fit, samples, settings);
+      settings.profile?.(
+        `Speaker proposal at rate ${voiceToScore.head.speechRate}, distance ${value}`
+      );
+      return value;
+    };
+    const limit = Math.min(distance, objective(voice));
+    let proposal = yield* refineFromPhones(voice, tokens, objective, limit);
+    // A short recording may have very few correctly aligned vowels. Try
+    // an independent fit of the whole take once. Compare both candidates
+    // on the same samples, with the same render-back distance.
+    if (context.searchRecording) {
+      const result = searchHead(fit, samples, settings);
+      if (result.distance < proposal.distance) {
+        proposal = {
+          candidate: { ...voice, head: result.head, preset: result.preset },
+          distance: result.distance,
+        };
       }
     }
+    const { candidate } = proposal;
+    const error = candidate === voice ? distance : proposal.distance;
     yield;
     const next = withWords(read(samples, candidate, settings));
     const changes = parameterChanges(voice.head, candidate.head);
     const unchanged =
-      fit !== null &&
       usableReading(next.decoded) &&
       Object.values(changes).every((change) => change < settings.tolerance) &&
       next.decoded.ipa === currentReading.decoded.ipa;
     const stable = (unchanged ? stableCount + 1 : 0) >= settings.stablePasses;
+    const folds = stable ? [] : null;
     const uncertainty = stable
-      ? yield* uncertaintyFor(candidate, tokens)
+      ? yield* uncertaintyFor(candidate, tokens, folds)
       : null;
     return {
       voice: candidate,
@@ -216,6 +253,9 @@ export const sessionPasses = {
       changes,
       unchanged,
       stable,
+      folds,
+      tokenCount: tokens.length,
+      measuredRate: stable ? measuredRate(voice, tokens) : undefined,
       uncertainty,
     };
   },
@@ -235,13 +275,25 @@ export const sessionPasses = {
     }
     yield;
     const distance = scoreVoice(voice, fit, samples, settings);
-    return { tokens, distance, samples, fit };
+    const estimate =
+      fit.voicedSeconds >= 3
+        ? statisticsResult(fit, { parts: ['tract'] }).parameters
+            .vocalTractLength
+        : null;
+    const tractLength = estimate?.frames ? estimate.value : undefined;
+    return { tokens, distance, samples, fit, tractLength };
   },
 
   *updating(samples, context, settings) {
     const { voice, candidate: seed, tokens, fit, distance } = context;
-    const objective = (head) => scoreVoice(head, fit, samples, settings);
-    const { candidate, distance: error } = yield* controlledRefit(
+    const objective = (candidateVoice) => {
+      const value = scoreVoice(candidateVoice, fit, samples, settings);
+      settings.profile?.(
+        `Speaker update from ${voice.head.speechRate} to ${candidateVoice.head.speechRate}, distance ${distance} to ${value}`
+      );
+      return value;
+    };
+    const { candidate, distance: error } = yield* refineFromPhones(
       voice,
       tokens,
       objective,
@@ -249,7 +301,9 @@ export const sessionPasses = {
       seed
     );
     const uncertainty =
-      candidate === voice ? null : yield* uncertaintyFor(candidate, tokens);
+      candidate === voice
+        ? null
+        : (context.uncertainty ?? (yield* uncertaintyFor(candidate, tokens)));
     return { voice: candidate, distance: error, uncertainty };
   },
 };

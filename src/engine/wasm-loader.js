@@ -41,7 +41,7 @@ export const THREAD_MEMORY = Object.freeze({
 });
 
 /** The `vs_abi_version()` this loader speaks; see docs/RUST-ENGINE.md. */
-export const ENGINE_ABI_VERSION = 5;
+export const ENGINE_ABI_VERSION = 6;
 
 /**
  * Where the engine lives next to this file. Written as the literal
@@ -243,7 +243,12 @@ export async function loadEngineModule(source, options = {}) {
     }
     engine?.close();
   }
-  if (simd !== false) {
+  // A scalar-only bundle can opt out of the automatic network probe.
+  // Explicit SIMD requests and unbundled clients keep the normal lookup.
+  if (
+    simd === true ||
+    (simd === 'auto' && import.meta.voiceSimulatorSimd !== false)
+  ) {
     const engine = matching(await loadOne(defaultSimdEngineUrl()), true);
     if (engine || simd === true) {
       return engine;

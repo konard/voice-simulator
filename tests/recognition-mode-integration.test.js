@@ -142,6 +142,38 @@ describe('speech-mode integration', () => {
       [0.75, 1],
     ]);
   });
+  it('recognizes gradual softening even when pitch reaches its floor', () => {
+    for (const [text, expected] of [
+      ['[diminuendo]one two three four five six[/diminuendo]', ['diminuendo']],
+      ['one two three [soft]four five six[/soft]', []],
+      ['one two three four five six', []],
+    ]) {
+      const { samples, sampleRate, timeline } = synthesize(text, {
+        tier: 'minimal',
+        head: HEAD,
+        seed: 1,
+        headroom: 12,
+        markup: true,
+        engine: 'js',
+      });
+      const words = timeline.words.map(({ ipa, start, end }) => ({
+        ipa,
+        start,
+        end,
+      }));
+      const result = recognizeModes(
+        samples,
+        sampleRate,
+        { words },
+        { voice: { head: HEAD } }
+      );
+      expect(
+        result.modes
+          .filter((m) => m.effortEnd !== undefined)
+          .map((m) => m.notation)
+      ).toEqual(expected);
+    }
+  });
   it('does not fit effort ramps in phrases that abstain', () => {
     const words = Array.from({ length: 4 }, (_, i) => ({
       start: i,
@@ -155,7 +187,20 @@ describe('speech-mode integration', () => {
     }));
     expect(effortRamps(words, labels, [])).toEqual([]);
   });
-  for (const sound of ['inhale', 'laugh', 'filler']) {
+});
+
+describe('pause sounds', () => {
+  for (const sound of [
+    'inhale',
+    'exhale',
+    'sigh',
+    'laugh',
+    'filler',
+    'um',
+    'throat',
+    'click',
+    'cough',
+  ]) {
     it(`recognizes ${sound} from pause audio and writes its IPA token`, () => {
       const audio = synthesize(`⸨${sound}⸩`, {
         ipa: true,
@@ -175,6 +220,23 @@ describe('speech-mode integration', () => {
       );
     });
   }
+  it('distinguishes breath direction and sighs at telephone quality', () => {
+    for (const sound of ['inhale', 'exhale', 'sigh']) {
+      const { samples, sampleRate } = synthesize(`⸨${sound}⸩`, {
+        ipa: true,
+        head: HEAD,
+        tier: 'telephone',
+        seed: 1,
+        engine: 'js',
+      });
+      const result = recognizeModes(samples, sampleRate, { words: [] });
+      expect(result.modes.map((s) => s.sound)).toEqual([sound]);
+      expect(result.modes[0].start < 0.2).toBe(true);
+    }
+  });
+});
+
+describe('mode replay', () => {
   it('combines simultaneous partial fields before the planner selects spans', () => {
     const modes = toPlanModes([
       { from: 0, to: 3, effort: 0.75 },

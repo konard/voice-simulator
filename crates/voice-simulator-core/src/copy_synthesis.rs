@@ -46,6 +46,32 @@ pub fn warp_track(
         .collect()
 }
 
+/// Hold a boundary control inside a warp gap only during sustained voicing.
+/// On replay, apply to pressure and voicing, keeping the edited gain track.
+pub fn sustain_gap(
+    channel: &mut [f32],
+    gain: &[f32],
+    [start, end]: [f64; 2],
+    frame_rate: f64,
+    held: f32,
+) {
+    let minimum = ceil(0.1 * frame_rate) as usize;
+    let last = (ceil(end * frame_rate) as usize)
+        .min(gain.len())
+        .min(channel.len());
+    let begin = ceil(start * frame_rate) as usize;
+    let mut first = begin;
+    for i in begin..=last {
+        if i < last && gain[i] > 0.5 {
+            continue;
+        }
+        if i - first >= minimum {
+            channel[first..i].fill(held);
+        }
+        first = i + 1;
+    }
+}
+
 /// Bound the stretch while allowing room for the unchanged release.
 pub fn phone_duration(planned: f64, release: f64, requested: f64, clamp: bool) -> f64 {
     if !clamp && requested > release {
@@ -123,6 +149,15 @@ fn smooth_pass<'a>(mut items: impl Iterator<Item = &'a mut f32>, alpha: f64) {
     }
 }
 
+/// Preserve noise drive through full whispers. Elsewhere use measured voicing.
+pub fn source_gain(hz: f32, full_whisper: bool, whisper_mix: f32) -> f32 {
+    if full_whisper {
+        whisper_mix
+    } else {
+        f32::from(hz > 0.0)
+    }
+}
+
 /// Median filter, interpolate, and smooth pitch in both directions.
 pub fn pitch_contour(measured: &[f32], frame_rate: f64, fallback: f32) -> Vec<f32> {
     let repaired = repair_octaves(measured, frame_rate);
@@ -184,6 +219,39 @@ pub fn match_levels(
         if from > draft_gate && to > reference_gate {
             *level = (f64::from(*level) * loudness_gain(to, from)) as f32;
         }
+    }
+}
+
+/// Taper sustained pauses on the reference RMS track after both gain passes.
+pub fn preserve_pauses(
+    loudness: &mut [f32],
+    (reference, threshold): (&[f64], f64),
+    frame_rate: f64,
+) {
+    if !threshold.is_finite() || !frame_rate.is_finite() || frame_rate <= 0.0 {
+        return;
+    }
+    let minimum = ceil(0.04 * frame_rate) as usize;
+    let fade = ceil(0.01 * frame_rate) as usize;
+    let mut start = 0;
+    let count = loudness.len();
+    for end in 0..=count {
+        if end < count && reference.get(end).is_some_and(|v| *v <= threshold - 20.0) {
+            continue;
+        }
+        if end - start >= minimum {
+            for (offset, gain) in loudness[start..end].iter_mut().enumerate() {
+                let left = if start == 0 { fade } else { offset + 1 };
+                let right = if end == count {
+                    fade
+                } else {
+                    end - start - offset
+                };
+                let scale = (1.0 - left.min(right) as f64 / fade as f64).max(0.0);
+                *gain = (f64::from(*gain) * scale) as f32;
+            }
+        }
+        start = end + 1;
     }
 }
 

@@ -149,8 +149,12 @@ function deleteAksharaSchwas(aksharas) {
 /** Aksharas grouped by pronounced vowel, one group per syllable. */
 function aksharaSpans(word, count) {
   const spans = [];
-  for (const akshara of hindiAksharas(word)) {
-    if (akshara.voiced || !spans.length) {
+  const units = hindiAksharas(word);
+  // A recognized pronunciation can retain a normally deleted schwa.
+  // Only restore it if each vowel-bearing unit has its own syllable.
+  const retained = units.filter((unit) => !unit.virama).length === count;
+  for (const akshara of units) {
+    if (akshara.voiced || (retained && !akshara.virama) || !spans.length) {
       spans.push({ start: akshara.start, end: akshara.end });
     } else {
       spans.at(-1).end = akshara.end;

@@ -82,7 +82,9 @@ import { THREAD_MEMORY } from '../src/engine/layout.js';
 // Recognition kernels measure 704578 scalar bytes (Rust 1.100.0).
 // The HMM word decoder kernels of issue 75, with the tone stream, measure
 // 724126 scalar and 733268 SIMD bytes (Rust 1.100.0), rounded up to 737280.
-export const WASM_SIZE_BUDGET = 737280;
+// Oral surface losses for issue 83 measure 739868 scalar and 748355 SIMD
+// bytes with Rust 1.100.0. Round the larger build up to the next 16 KiB.
+export const WASM_SIZE_BUDGET = 753664;
 
 /**
  * Whether src/engine/voice-simulator-simd.wasm is shipped: only when it

@@ -1,7 +1,7 @@
 /** Public audio recognition and shared batch/stream composition. Unlicense. */
 import { resample } from '../audio/resample.js';
 import { samplesAreFinite } from '../audio/sample-validation.js';
-import { LANGUAGES } from '../g2p/index.js';
+import { AUTO_LANGUAGES, RECOGNITION_LANGUAGES } from './languages.js';
 import { registeredLexicons } from '../g2p/lexicon.js';
 import { decoderWhisperSpans } from './decode-pipeline.js';
 import { audioToIpa, audioToIpaParallel } from './decode.js';
@@ -59,12 +59,12 @@ export class RecognitionError extends Error {
   }
 }
 
-export function recognitionLanguages(languages = Object.keys(LANGUAGES)) {
+export function recognitionLanguages(languages = AUTO_LANGUAGES) {
   if (
     !Array.isArray(languages) ||
     !languages.length ||
     new Set(languages).size !== languages.length ||
-    languages.some((language) => !Object.hasOwn(LANGUAGES, language))
+    languages.some((language) => !RECOGNITION_LANGUAGES.includes(language))
   ) {
     throw new RangeError('languages must contain distinct supported codes');
   }
@@ -142,13 +142,13 @@ export function recognitionSettings(options) {
     // Seconds of voiced (pitched) audio an input or phrase needs before it
     // can produce words; undefined takes the caller's default (issue 170).
     minVoiced: checkMinVoiced(options.minVoiced),
-    // Test-only: diagnostic events of the mode stage.
+    // Opt-in diagnostics for language verification and speech modes.
     trace: options.trace,
   };
 }
 
 /**
- * The word decoder (Gaussian HMM over the lexicon) reads whole inputs;
+ * The word decoder (Gaussian HMM over the lexicon) reads whole phrases;
  * rescoring needs the phone decoder's lattice.
  */
 export function usesWordDecoder(settings) {
@@ -226,6 +226,8 @@ export function decodeRecognitionAudio(
     const decoded = measure(settings.profile, 'Audio to IPA', () =>
       hmmAudioToIpa(input, rate, {
         languages: settings.languages,
+        sourceRate: sampleRate,
+        trace: settings.trace,
         whisper: options.whisper,
         oov: settings.oov,
         profile: settings.profile,
@@ -594,9 +596,13 @@ function checkAudio(samples, sampleRate) {
   }
 }
 
+// Distinguish the built-in energy check from errors raised by a caller's
+// profiling callback, even if it also throws a RecognitionError.
+class LowContrastError extends RecognitionError {}
+
 function checkNoise(decoded, duration) {
   if (noisyFrames(decoded.frames?.energy, decoded.frames?.count, duration)) {
-    throw new RecognitionError(
+    throw new LowContrastError(
       'too-noisy',
       'Audio has less than 5 dB of energy contrast'
     );
@@ -649,16 +655,20 @@ function decodeBatch(samples, sampleRate, settings, level, wordOptions) {
 }
 
 function pieces(samples, sampleRate, options, settings) {
-  // User-provided callbacks observe the entire original input; the word
-  // decoder normalises its features over the whole utterance.
+  // Custom stages observe the complete input. The single-language
+  // telephone frontend already segments its own word stream.
+  const words = usesWordDecoder(settings);
   if (
     Object.keys(settings.stages).length ||
-    settings.profile ||
-    usesWordDecoder(settings)
+    (settings.profile && !words) ||
+    usesWordPhrases(sampleRate, settings)
   ) {
     return [];
   }
-  const cuts = pauseCuts(samples, sampleRate);
+  // Allow a language change even on short clips. For a single language
+  // keep utterance-wide normalization below the usual ten-second limit.
+  const multilingual = words && settings.languages.length > 1;
+  const cuts = pauseCuts(samples, sampleRate, multilingual ? 0 : undefined);
   const input =
     cuts.length > 1 && !samples.subarray ? Array.from(samples) : samples;
   return cuts.slice(1).map((end, i) => {
@@ -697,6 +707,28 @@ function runPiece(job, kernels) {
   return serial(job.samples, job.sampleRate, settings, level);
 }
 
+function decodePieces(jobs, settings, samples, sampleRate, level) {
+  try {
+    return merge(
+      jobs.map((job) => runPiece(job, settings.kernels)),
+      jobs,
+      settings
+    );
+  } catch (error) {
+    return retryLowContrast(error, samples, sampleRate, settings, level);
+  }
+}
+
+function retryLowContrast(error, samples, sampleRate, settings, level) {
+  if (!(error instanceof LowContrastError) || !usesWordDecoder(settings)) {
+    throw error;
+  }
+  // A pause may isolate steady background sound. Apply the same noise
+  // gate to the intact utterance before rejecting the recording.
+  settings.profile?.('Retry unsplit after low contrast', 0);
+  return serial(samples, sampleRate, settings, level, true);
+}
+
 export function recognize(samples, sampleRate, options = {}) {
   if (options.threads === 'auto' || options.threads > 1) {
     return recognizeAsync(samples, sampleRate, options);
@@ -708,11 +740,7 @@ export function recognize(samples, sampleRate, options = {}) {
     ? []
     : pieces(samples, sampleRate, options, settings);
   return jobs.length
-    ? merge(
-        jobs.map((job) => runPiece(job, settings.kernels)),
-        jobs,
-        settings
-      )
+    ? decodePieces(jobs, settings, samples, sampleRate, level)
     : serial(samples, sampleRate, settings, level, options.unsplit);
 }
 
@@ -741,6 +769,17 @@ async function parallelDecode(samples, sampleRate, settings, level, pool) {
   return recognizeDecoded(decoded, input, rate, settings, level, 'parallel');
 }
 
+function localPieces(pool, settings) {
+  // Share one multilingual dictionary on the calling thread to bound
+  // memory. Profiler and trace callbacks cannot cross the worker boundary.
+  return (
+    pool.size === 1 ||
+    settings.profile ||
+    settings.trace ||
+    (usesWordDecoder(settings) && settings.languages.length > 1)
+  );
+}
+
 export async function recognizeAsync(samples, sampleRate, options = {}) {
   checkAudio(samples, sampleRate);
   const kernels = options.kernels ?? (await createRecognitionEngine(options));
@@ -753,16 +792,25 @@ export async function recognizeAsync(samples, sampleRate, options = {}) {
   try {
     const workerOptions = { ...options, unsplit: true };
     delete workerOptions.kernels;
-    const jobs = pieces(samples, sampleRate, workerOptions, settings);
+    const jobs = options.unsplit
+      ? []
+      : pieces(samples, sampleRate, workerOptions, settings);
     if (jobs.length) {
-      const lexicons = pool.size > 1 ? registeredLexicons() : [];
-      const results = await pool.run(
-        'audio',
-        jobs,
-        (job) => runPiece(job, kernels),
-        lexicons.length ? { lexicons } : undefined
-      );
-      return merge(results, jobs, settings);
+      if (localPieces(pool, settings)) {
+        return decodePieces(jobs, settings, samples, sampleRate, level);
+      }
+      const lexicons = registeredLexicons();
+      try {
+        const results = await pool.run(
+          'audio',
+          jobs,
+          (job) => runPiece(job, kernels),
+          lexicons.length ? { lexicons } : undefined
+        );
+        return merge(results, jobs, settings);
+      } catch (error) {
+        return retryLowContrast(error, samples, sampleRate, settings, level);
+      }
     }
     if (
       pool.size === 1 ||

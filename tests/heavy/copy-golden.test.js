@@ -14,6 +14,7 @@ import {
   copyRecording,
   compareRecordings,
   renderScore,
+  resample,
 } from '../../src/index.js';
 import { loadGolden } from '../helpers/golden.js';
 import { heavyLimit, writeReport } from './helpers/report.js';
@@ -63,6 +64,36 @@ it('copies the golden set', async () => {
     []
   );
 });
+
+const whispery = golden.find((row) => row.id === 'en-02');
+if (whispery) {
+  it('compares syllable timing before accepting lower aspiration on en-02', () => {
+    const events = [];
+    const copy = copyRecording(
+      resample(whispery.samples, whispery.sampleRate, 8000),
+      8000,
+      {
+        tier: 'telephone',
+        engine: 'js',
+        trace: (event) => events.push(event),
+      }
+    );
+    const timing = events.find(({ stage }) => stage === 'copy-timing');
+    assert.ok(timing);
+    assert.ok(Number.isFinite(timing.quieterMs));
+    assert.ok(Number.isFinite(timing.standardMs));
+    assert.equal(
+      copy.metrics.timingError,
+      Math.min(timing.quieterMs, timing.standardMs)
+    );
+    assert.deepEqual(copy.score.voice, copy.voice);
+    assert.deepEqual(copy.recognition.voice, copy.voice);
+    assert.deepEqual(
+      renderScore(copy.score, { engine: 'js' }).samples,
+      copy.samples
+    );
+  });
+}
 
 it('refinement helps', async () => {
   const engine = await createEngine({ threads: 1 });

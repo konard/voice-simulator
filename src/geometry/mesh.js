@@ -77,9 +77,12 @@ export function headField(head = DEFAULT_HEAD) {
 function surfaceRadius(field, origin, direction) {
   let low = 0;
   let high = 40;
+  const point = [0, 0, 0];
   for (let iteration = 0; iteration < 22; iteration++) {
     const middle = (low + high) / 2;
-    const point = origin.map((value, axis) => value + direction[axis] * middle);
+    for (let axis = 0; axis < 3; axis++) {
+      point[axis] = origin[axis] + direction[axis] * middle;
+    }
     if (field(point) < 0) {
       low = middle;
     } else {
@@ -96,6 +99,17 @@ function surfaceRadius(field, origin, direction) {
  * @returns {{positions: Float32Array, indices: Uint32Array, rings: number, segments: number}}
  */
 export function headMesh(head = DEFAULT_HEAD, options = {}) {
+  const steps = headMeshSteps(head, options);
+  let step = steps.next();
+  while (!step.done) {
+    step = steps.next();
+  }
+  return step.value;
+}
+
+// Let the live viewer suspend the surface search between latitude rings.
+// Keep partial positions private until the two poles and indices are ready.
+export function* headMeshSteps(head = DEFAULT_HEAD, options = {}) {
   const config = normalizeHeadConfig(head);
   const { rings, segments } = MESH_LODS[options.lod ?? 1];
   const field = headField(config);
@@ -121,6 +135,7 @@ export function headMesh(head = DEFAULT_HEAD, options = {}) {
         positions[offset++] = origin[axis] + direction[axis] * radius;
       }
     }
+    yield;
   }
   positions.set(poles[0], offset);
   return {

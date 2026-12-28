@@ -1,0 +1,70 @@
+{
+  "id": "copy-abx",
+  "title": "Original and simulated speech",
+  "instructions": "Use headphones in a quiet room. Listen to A and B, then decide whether X matches A or B.",
+  "volume": "stimuli/volume.wav",
+  "trials": [
+    {
+      "type": "abx",
+      "id": "en-01",
+      "a": "stimuli/original-en-01.wav",
+      "b": "stimuli/copy-en-01.wav"
+    },
+    {
+      "type": "abx",
+      "id": "en-03",
+      "a": "stimuli/original-en-03.wav",
+      "b": "stimuli/copy-en-03.wav"
+    },
+    {
+      "type": "abx",
+      "id": "en-04",
+      "a": "stimuli/original-en-04.wav",
+      "b": "stimuli/copy-en-04.wav"
+    },
+    {
+      "type": "abx",
+      "id": "ru-01",
+      "a": "stimuli/original-ru-01.wav",
+      "b": "stimuli/copy-ru-01.wav"
+    },
+    {
+      "type": "abx",
+      "id": "ru-02",
+      "a": "stimuli/original-ru-02.wav",
+      "b": "stimuli/copy-ru-02.wav"
+    },
+    {
+      "type": "abx",
+      "id": "ru-05",
+      "a": "stimuli/original-ru-05.wav",
+      "b": "stimuli/copy-ru-05.wav"
+    },
+    {
+      "type": "abx",
+      "id": "hi-01",
+      "a": "stimuli/original-hi-01.wav",
+      "b": "stimuli/copy-hi-01.wav"
+    },
+    {
+      "type": "abx",
+      "id": "hi-02",
+      "a": "stimuli/original-hi-02.wav",
+      "b": "stimuli/copy-hi-02.wav"
+    },
+    {
+      "type": "abx",
+      "id": "zh-01",
+      "a": "stimuli/original-zh-01.wav",
+      "b": "stimuli/copy-zh-01.wav"
+    },
+    {
+      "type": "abx",
+      "id": "zh-02",
+      "a": "stimuli/original-zh-02.wav",
+      "b": "stimuli/copy-zh-02.wav"
+    }
+  ],
+  "commit": "2089515a42880ea7f6fdc66c2d395bd3dd630e4d",
+  "seed": 1
+}

@@ -111,16 +111,29 @@ export async function downloadArtifactsWithRetry(
     return matches;
   }, retryOptions);
   for (const artifact of selected) {
-    await retryArtifact(
-      () =>
-        client.downloadArtifact(artifact.id, {
+    await retryArtifact(async () => {
+      try {
+        await client.downloadArtifact(artifact.id, {
           path: directory,
           // The SDK verifies the downloaded archive only when given the
           // digest recorded at upload time.
           ...(artifact.digest ? { expectedHash: artifact.digest } : {}),
-        }),
-      retryOptions
-    );
+        });
+      } catch (error) {
+        // The SDK lists again by ID before downloading. That second index
+        // can lag the name listing. Keep the original ID and expected hash.
+        if (
+          error.name === 'ArtifactNotFoundError' &&
+          error.message.split('\n')[0] ===
+            `No artifacts found for ID: ${artifact.id}`
+        ) {
+          throw new ArtifactListingPendingError(error.message, {
+            cause: error,
+          });
+        }
+        throw error;
+      }
+    }, retryOptions);
   }
   return directory;
 }

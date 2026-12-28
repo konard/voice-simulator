@@ -7,7 +7,8 @@ import { DEFAULT_AUDIO_TIER } from '../perf/lod.js';
 import { toPlanModes } from '../recognition/modes.js';
 import { getAudioTier } from '../synthesize.js';
 import { loadVoice } from '../voice-file.js';
-import { groupPhones, sampleTrack, warpPlan } from './warp.js';
+import { applyMeasuredVoicing, sustainGaps } from './copy-prosody.js';
+import { groupPhones, sampleTrack, silenceZeroGain, warpPlan } from './warp.js';
 
 const FORMAT = 'voice-simulator/score';
 export const REFINED_CHANNELS = ['height', 'backness', 'rounding'];
@@ -95,8 +96,15 @@ function scorePhone(ipa) {
   return tokens[0];
 }
 
-function setTrack(plan, key, track) {
+function checkTrack(key, track) {
   const max = key === 'voicing' ? 1 : Infinity;
+  if (
+    key === 'voicing' &&
+    track?.floor !== undefined &&
+    !(Number.isFinite(track.floor) && track.floor >= 0 && track.floor <= 1)
+  ) {
+    throw new TypeError('Invalid score channel voicing floor');
+  }
   if (
     !track ||
     !Number.isFinite(track.rate) ||
@@ -109,6 +117,10 @@ function setTrack(plan, key, track) {
   ) {
     throw new TypeError(`Invalid score channel ${key}`);
   }
+}
+
+function setTrack(plan, key, track) {
+  checkTrack(key, track);
   const values =
     key === 'f0'
       ? interpolateGaps(
@@ -117,6 +129,16 @@ function setTrack(plan, key, track) {
         )
       : track.values;
   const { channels, frameRate } = plan;
+  if (key === 'voicing') {
+    const gain = Float32Array.from(channels.voicing, (_, i) =>
+      sampleTrack(values, (i * track.rate) / frameRate)
+    );
+    if (track.floor > 0) {
+      sustainGaps(plan, gain, true);
+    }
+    applyMeasuredVoicing(plan, gain, track.floor);
+    return;
+  }
   const channel = channels[key];
   for (let i = 0; i < channel.length; i++) {
     if (key === 'f0' && channels.whisper[i] >= 1) {
@@ -129,8 +151,6 @@ function setTrack(plan, key, track) {
         channels.creak[i],
         channels.falsetto[i]
       );
-    } else if (key === 'voicing') {
-      channel[i] *= value;
     } else {
       channel[i] = value;
     }
@@ -184,6 +204,7 @@ export function scorePlan(score) {
   if (score.voicing !== undefined) {
     setTrack(plan, 'voicing', score.voicing);
   }
+  silenceZeroGain(plan);
   for (const key of REFINED_CHANNELS) {
     if (score.articulation?.[key]) {
       setTrack(plan, key, score.articulation[key]);

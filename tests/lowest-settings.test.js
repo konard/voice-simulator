@@ -19,15 +19,16 @@ import { after, describe, it } from 'node:test';
 import { fileURLToPath, URL } from 'node:url';
 import { promisify } from 'node:util';
 import { recognize, synthesize } from '../src/index.js';
+import { peakRssMb } from '../scripts/lowest-settings.mjs';
 import {
   passes,
   README_END,
   README_START,
   REPORT_PATH,
+  ROW_HEAP_FLAGS,
   judge,
   replaceReadmeTable,
 } from '../scripts/lowest-report.mjs';
-import { checkBlockedGate } from './helpers/blocked-gate.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const SCRIPT = path.join(ROOT, 'scripts/lowest-settings.mjs');
@@ -37,13 +38,50 @@ let spoken;
 const speak = () =>
   (spoken ??= synthesize(text, { lang: 'en', tier: 'telephone', seed: 1 }));
 
-// The row runs in its own process, alongside the recognition below.
+// The matrix measures a Node subprocess even when Bun or Deno hosts
+// the test. The speech and recognition tests below use the host runtime.
 const oneRow = run(
-  process.execPath,
-  [SCRIPT, '--row', 'synthesis', '--engine', 'js', '--limit', '1'],
+  'node',
+  [
+    ...ROW_HEAP_FLAGS,
+    SCRIPT,
+    '--row',
+    'synthesis',
+    '--engine',
+    'js',
+    '--limit',
+    '1',
+  ],
   { cwd: ROOT, env: { ...process.env, UV_THREADPOOL_SIZE: '1' } }
 );
 oneRow.catch(() => {});
+
+it('measures the row address space even when a large test runner launched it', () => {
+  const status = 'VmHWM:\t  229376 kB\nVmRSS:\t  131072 kB\n';
+  assert.equal(
+    peakRssMb(
+      () => status,
+      () => 908256
+    ),
+    224
+  );
+  assert.equal(
+    peakRssMb(
+      () => 'VmRSS: 512 kB',
+      () => 262144
+    ),
+    256
+  );
+  assert.equal(
+    peakRssMb(
+      () => {
+        throw new Error('no procfs');
+      },
+      () => 131072
+    ),
+    128
+  );
+});
 
 it('certifies memory only when both engines complete at or below the limit', () => {
   const conditions = { pinned: true, limit: null, node: 'v24.22.3' };
@@ -135,13 +173,7 @@ describe('lowest settings', () => {
     assert.ok(Number.isFinite(result.metrics.rtf), stdout);
     assert.ok(result.seconds > 0 && result.audioSeconds > 0, stdout);
     assert.ok(Number.isFinite(result.peakRssMb), stdout);
-    checkBlockedGate({
-      criterion: 'one synthesis row runs in under 256 MB (issue 81)',
-      passed: result.peakRssMb < 256,
-      measured: `peak resident memory ${result.peakRssMb} MB, most of it the recognition network that scores the speech`,
-      action:
-        'shrink the recognition network (https://github.com/konard/voice-simulator/issues/173) or raise the memory limit in issue 81',
-    });
+    assert.ok(result.peakRssMb < 256, stdout);
   });
 });
 

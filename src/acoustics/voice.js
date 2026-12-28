@@ -426,6 +426,7 @@ export class VoiceRenderer {
       sections: this.sections,
       noseSections: noseSections(this.head, this.sections),
       head: this.head,
+      teeth: this.teeth,
       seed,
       dx: options.dx,
       model: options.model,

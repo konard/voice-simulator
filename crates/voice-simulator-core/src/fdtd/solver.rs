@@ -9,6 +9,9 @@
 //! here [`FdtdOptions`] carries what it derives from them, which
 //! `fdtdListening` of `src/engine/pack-model.js` computes.
 
+mod envelope;
+mod surface;
+
 use alloc::collections::BTreeMap;
 use alloc::sync::Arc;
 use alloc::vec;
@@ -91,7 +94,7 @@ pub struct FdtdOptions {
 
 /// Section span of every tube link for the area counts `counts` and the
 /// place `rise` of the glottis.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 struct Spans {
     counts: [usize; 2],
     rise: i64,
@@ -195,56 +198,6 @@ fn resample(values: &[f64], position: f64) -> f64 {
     low + (values[upper as usize] - low) * (source - lower)
 }
 
-/// Cells of every tube (tract, nose, pouches) sorted by arc
-/// (`tubeMembers`; the sort is stable, as `Array.prototype.sort`).
-fn tube_members(grid: &GridModel) -> Vec<Vec<usize>> {
-    let mut tubes: BTreeMap<i32, Vec<usize>> = BTreeMap::new();
-    for (index, &kind) in grid.kind.iter().enumerate() {
-        if kind != CELL_AIR {
-            tubes.entry(grid.tube[index]).or_default().push(index);
-        }
-    }
-    tubes
-        .into_values()
-        .map(|mut members| {
-            // `(a, b) => arc[a] - arc[b]`: -0 and 0 are equal there.
-            members.sort_by(|&a, &b| {
-                grid.arc[a]
-                    .partial_cmp(&grid.arc[b])
-                    .unwrap_or(core::cmp::Ordering::Equal)
-            });
-            members
-        })
-        .collect()
-}
-
-/// `envelopeAreas`: cross-section of the envelope at each tube cell.
-fn envelope_areas(grid: &GridModel, dx: f64) -> Vec<f64> {
-    let arc = &grid.arc;
-    let mut areas = vec![dx * dx; grid.kind.len()];
-    let reach = 2.0 * dx;
-    for sorted in tube_members(grid) {
-        for &index in &sorted {
-            areas[index] = 0.0;
-        }
-        let mut low = 0;
-        for &index in &sorted {
-            let here = arc[index];
-            while arc[sorted[low]] < here - reach {
-                low += 1;
-            }
-            for &other in &sorted[low..] {
-                if arc[other] > here + reach {
-                    break;
-                }
-                let weight = 1.0 - abs(arc[other] - here) / reach;
-                areas[index] += (weight * dx * dx) / 2.0;
-            }
-        }
-    }
-    areas
-}
-
 /// Index of the free-air cell of `model` closest to `point`
 /// (`nearestAirCell`); the first one on a tie.
 pub fn nearest_air_cell(model: &Model, point: [f64; 3]) -> Option<usize> {
@@ -286,7 +239,12 @@ fn bin_thresholds(opening: Option<&Opening>) -> Vec<f64> {
 #[derive(Clone, Debug)]
 pub struct Fdtd3d {
     model: Model,
+    surface_contact: Vec<f64>,
     grid: Grid,
+    #[cfg(all(target_arch = "wasm32", not(target_feature = "simd128")))]
+    offsets: Vec<[usize; 2]>,
+    #[cfg(all(target_arch = "wasm32", not(target_feature = "simd128")))]
+    free_air: core::ops::Range<usize>,
     dx: f64,
     dt: f64,
     output: Output,
@@ -405,10 +363,10 @@ impl Fdtd3d {
         let mut grid = Grid::new(link_count, cell_count);
         grid.link_a.clone_from(&grid_model.link_a);
         grid.link_b.clone_from(&grid_model.link_b);
-        if grid.link_b.len() != link_count || !grid.index() {
+        if !model.valid_surface() || grid.link_b.len() != link_count || !grid.index() {
             return None;
         }
-        let envelope = envelope_areas(&grid_model, dx);
+        let envelope = envelope::envelope_areas(&grid_model, dx);
         let mut teeth_cell = vec![false; cell_count];
         if let Some(teeth) = &model.teeth {
             for &cell in &teeth.cells {
@@ -479,7 +437,12 @@ impl Fdtd3d {
             team: None,
             cell_kind: grid_model.kind.clone(),
             cell_arc: grid_model.arc.clone(),
+            #[cfg(all(target_arch = "wasm32", not(target_feature = "simd128")))]
+            offsets: super::kernel::endpoint_offsets(&grid),
+            #[cfg(all(target_arch = "wasm32", not(target_feature = "simd128")))]
+            free_air: 0..0,
             grid,
+            surface_contact: model.surface_loss.clone().unwrap_or_default(),
             model,
         };
         solver.bin_filled = bin_thresholds(solver.model.opening.as_ref());
@@ -493,6 +456,7 @@ impl Fdtd3d {
         } else if solver.model.enclosure {
             solver.microphone_gain = SPHERICAL_MICROPHONE_GAIN;
         }
+        solver.refresh_free_air();
         Some(solver)
     }
 
@@ -556,7 +520,12 @@ impl Fdtd3d {
         // arrays have equal lengths, all cell arrays have equal lengths,
         // and skip_closed keeps active_from at or below the link count.
         unsafe {
-            super::kernel::step_validated(&mut self.grid, self.active_from);
+            super::kernel::step_validated(
+                &mut self.grid,
+                &self.offsets,
+                self.active_from,
+                self.free_air.clone(),
+            );
         }
     }
 
@@ -1115,13 +1084,9 @@ impl Fdtd3d {
             self.damping_exponent = exponent;
             self.damping_cache.fill((f64::NAN, f64::NAN));
         }
+        self.update_surface();
         self.link_spans();
-        let spans = self.spans.take().unwrap_or(Spans {
-            counts: [0, 0],
-            rise: 0,
-            from: Vec::new(),
-            to: Vec::new(),
-        });
+        let spans = self.spans.take().unwrap_or_default();
         for position in 0..self.tube_links.len() {
             let link = self.tube_links[position];
             let a = self.grid.link_a[link] as usize;
@@ -1159,11 +1124,13 @@ impl Fdtd3d {
                 max(0.0, (2.0 * fill_a * fill_b) / max(fill_a + fill_b, 1e-12))
             };
             let nasal = self.cell_kind[a] == CELL_NOSE || self.cell_kind[b] == CELL_NOSE;
-            let wall_loss = if nasal {
-                self.wall_loss * self.nasal_loss
-            } else {
-                self.wall_loss
-            };
+            let mut wall_loss = self.wall_loss;
+            if nasal {
+                wall_loss *= self.nasal_loss;
+            }
+            if !self.surface_contact.is_empty() {
+                wall_loss *= (self.surface_contact[a] + self.surface_contact[b]) / 2.0;
+            }
             let base = max(0.0, boundary_loss_factor(area, wall_loss));
             let cached = &mut self.damping_cache[link];
             if cached.0.to_bits() != base.to_bits() {
@@ -1182,6 +1149,15 @@ impl Fdtd3d {
                 self.grid.conductance[link] = 0.0;
                 self.grid.velocity[link] = 0.0;
             }
+        }
+        self.refresh_free_air();
+    }
+
+    // Refresh after construction and every change of link coefficients.
+    fn refresh_free_air(&mut self) {
+        #[cfg(all(target_arch = "wasm32", not(target_feature = "simd128")))]
+        {
+            self.free_air = super::kernel::free_air(&self.grid);
         }
     }
 
@@ -1312,7 +1288,7 @@ impl Fdtd3d {
             let arc_b = self.cell_arc[b];
             if min(arc_a, arc_b) < arc && max(arc_a, arc_b) >= arc {
                 self.noise_links.push(link);
-                self.noise_signs.push(js_sign(arc_b - arc_a));
+                self.noise_signs.push(math::js_sign(arc_b - arc_a));
             }
         }
     }
@@ -1399,17 +1375,6 @@ impl Fdtd3d {
         self.glottis_pressure = 0.0;
         self.previous_glottis_pressure = 0.0;
         self.last_glottal_flow = 0.0;
-    }
-}
-
-/// `Math.sign`.
-fn js_sign(value: f64) -> f64 {
-    if value > 0.0 {
-        1.0
-    } else if value < 0.0 {
-        -1.0
-    } else {
-        value
     }
 }
 

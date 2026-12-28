@@ -1,4 +1,7 @@
 import { createElement as h, useEffect, useRef, useState } from 'react';
+import { AirwayEditor } from './AirwayEditor.js';
+import { PortraitEditor } from './PortraitEditor.js';
+import { downloadModel } from '../viewer/model-download.js';
 import { CharacterViewer } from '../viewer/character-viewer.js';
 
 const FORMAT_NAMES = {
@@ -18,12 +21,78 @@ function describe(info, t) {
   return `${name} · ${FORMAT_NAMES[info.format]} · ${info.bound} ${t.morphTargets}`;
 }
 
+function DownloadModel({ locale, onLoad, disabled, request }) {
+  const ru = locale === 'ru';
+  const [url, setUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => () => request.current?.abort(), []);
+  const download = async () => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(true);
+    setError('');
+    try {
+      const { name, data } = await downloadModel(url, controller.signal);
+      if (!controller.signal.aborted) {
+        await onLoad(name, data, controller.signal);
+      }
+    } catch {
+      if (!controller.signal.aborted) {
+        setError(
+          ru
+            ? 'Проверьте адрес HTTPS, доступ CORS и размер до 64 МБ.'
+            : 'Check the HTTPS address, CORS access and 64 MB limit.'
+        );
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+  return h(
+    'details',
+    null,
+    h('summary', null, ru ? 'Модель по ссылке' : 'Model from URL'),
+    h(
+      'p',
+      { className: 'hint' },
+      ru
+        ? 'Запрос отправляется на указанный сервер. Используйте автономную модель с разрешением автора.'
+        : 'Contacts the specified server. Use a self-contained model you have permission to load.'
+    ),
+    h(
+      'div',
+      { className: 'portrait-tools' },
+      h('input', {
+        type: 'url',
+        placeholder: 'https://…/model.glb',
+        'aria-label': ru ? 'Адрес модели' : 'Model URL',
+        value: url,
+        onChange: (e) => setUrl(e.target.value),
+        disabled: busy,
+      }),
+      h(
+        'button',
+        {
+          type: 'button',
+          disabled: disabled || !url,
+          onClick: busy ? () => request.current.abort() : download,
+        },
+        busy ? (ru ? 'Отмена' : 'Cancel') : ru ? 'Загрузить' : 'Load URL'
+      )
+    ),
+    error && h('p', { className: 'error', role: 'alert' }, error)
+  );
+}
+
 /**
  * The utterance on a head-only character: the demo face, or a glTF, GLB
  * or VRM model the user loads. Its mouth follows the simulated
  * articulators through the face rig bridge.
  */
-export function CharacterPanel({ simulator, head, t }) {
+export function CharacterPanel({ simulator, head, t, onHead, locale }) {
+  const request = useRef(null);
   const containerRef = useRef(null);
   const viewerRef = useRef(null);
   const headRef = useRef(head);
@@ -35,17 +104,32 @@ export function CharacterPanel({ simulator, head, t }) {
   useEffect(() => {
     let viewer = null;
     try {
-      viewer = new CharacterViewer(containerRef.current);
+      viewer = new CharacterViewer(containerRef.current, headRef.current);
     } catch {
       setFailed(true);
       return undefined;
     }
     viewerRef.current = viewer;
     setInfo(viewer.info);
+    let visible = true;
+    const observer = globalThis.IntersectionObserver
+      ? new globalThis.IntersectionObserver(([entry]) => {
+          visible = entry.isIntersecting;
+        })
+      : null;
+    observer?.observe(containerRef.current);
     let handle = 0;
     let wasSpeaking = true;
+    let current = headRef.current;
     const loop = () => {
       handle = requestAnimationFrame(loop);
+      if (!visible) {
+        return;
+      }
+      if (current !== headRef.current) {
+        current = headRef.current;
+        viewer.setHead(current);
+      }
       const frame = simulator.frameRef.current;
       const speaking = Boolean(frame?.speaking);
       if (speaking || wasSpeaking) {
@@ -56,24 +140,41 @@ export function CharacterPanel({ simulator, head, t }) {
     };
     handle = requestAnimationFrame(loop);
     return () => {
+      observer?.disconnect();
       cancelAnimationFrame(handle);
       viewer.dispose();
       viewerRef.current = null;
     };
   }, [simulator.frameRef]);
 
-  const load = async (file) => {
-    if (!file || !viewerRef.current) {
-      return;
-    }
+  const onFace = (next, portrait) => {
+    request.current?.abort();
+    setError('');
+    setInfo(viewerRef.current?.showDemo(next, portrait) ?? null);
+  };
+  const load = async (name, data, signal) => {
     setError('');
     try {
-      setInfo(
-        await viewerRef.current.load(await file.arrayBuffer(), file.name)
-      );
+      const buffer = await data;
+      if (!signal.aborted && viewerRef.current) {
+        const next = await viewerRef.current.load(buffer, name, signal);
+        if (!signal.aborted) {
+          setInfo(next);
+        }
+      }
     } catch (problem) {
-      setError(`${t.loadFailed}: ${problem.message}`);
+      if (!signal.aborted) {
+        setError(`${t.loadFailed}: ${problem.message}`);
+      }
     }
+  };
+  const local = (file) => {
+    if (!file) {
+      return;
+    }
+    request.current?.abort();
+    request.current = new AbortController();
+    load(file.name, file.arrayBuffer(), request.current.signal);
   };
 
   return h(
@@ -93,17 +194,18 @@ export function CharacterPanel({ simulator, head, t }) {
         h('input', {
           type: 'file',
           accept: '.vrm,.glb,.gltf',
-          onChange: (event) => load(event.target.files?.[0]),
+          disabled: failed,
+          onChange: (event) => {
+            local(event.target.files?.[0]);
+            event.target.value = '';
+          },
         })
       ),
       h(
         'button',
         {
           type: 'button',
-          onClick: () => {
-            setError('');
-            setInfo(viewerRef.current?.showDemo() ?? null);
-          },
+          onClick: () => onFace(head, null),
         },
         t.demoCharacter
       )
@@ -120,6 +222,43 @@ export function CharacterPanel({ simulator, head, t }) {
       { className: 'character-status', role: 'status' },
       describe(info, t)
     ),
+    h(PortraitEditor, { head, onHead, locale, onFace }),
+    h(AirwayEditor, { head, onHead, locale }),
+    h(DownloadModel, { locale, onLoad: load, disabled: failed, request }),
     error ? h('p', { className: 'error', role: 'alert' }, error) : null
+  );
+}
+
+export function AnatomyControls({ simulator, locale }) {
+  const ru = locale === 'ru';
+  const modes = ru
+    ? ['Голова', 'Разрез', 'Дыхательные пути', 'Артикуляторы']
+    : ['Head', 'Cross section', 'Airways', 'Articulators'];
+  const [section, setSection] = useState('full');
+  if (simulator.webglError) {
+    return null;
+  }
+  return h(
+    'div',
+    {
+      className: 'portrait-tools',
+      role: 'group',
+      'aria-label': ru ? 'Вид модели' : 'Anatomy view',
+    },
+    ['full', 'section', 'air', 'organs'].map((value, i) =>
+      h(
+        'button',
+        {
+          key: value,
+          type: 'button',
+          'aria-pressed': section === value,
+          onClick: () => {
+            setSection(value);
+            simulator.viewerRef.current?.focus(value);
+          },
+        },
+        modes[i]
+      )
+    )
   );
 }

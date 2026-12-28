@@ -1,0 +1,77 @@
+{
+  "id": "sota-sounds",
+  "title": "Vowels and short sequences",
+  "commit": "2089515a42880ea7f6fdc66c2d395bd3dd630e4d",
+  "seed": 1,
+  "sentences": [
+    {
+      "id": "a",
+      "text": "a",
+      "lang": "en",
+      "clip": {
+        "dataset": "freesound-antoinevg-vowels",
+        "file": "freesound-antoinevg-vowels/a-110.mp3",
+        "start": 1,
+        "end": 2
+      },
+      "reference": "recordings/a.wav",
+      "tiers": [],
+      "ipa": true,
+      "seconds": 1,
+      "extra": {
+        "studio": "fitted/a-studio.wav",
+        "minimal": "fitted/a-minimal.wav",
+        "espeak-ng": "external/a/espeak-ng.wav",
+        "klatt": "external/a/klatt.wav",
+        "pink-trombone": "external/a/pink-trombone.wav",
+        "vocaltractlab": "external/a/vocaltractlab.wav"
+      }
+    },
+    {
+      "id": "i",
+      "text": "i",
+      "lang": "en",
+      "clip": {
+        "dataset": "freesound-antoinevg-vowels",
+        "file": "freesound-antoinevg-vowels/e-110.mp3",
+        "start": 1,
+        "end": 2
+      },
+      "reference": "recordings/i.wav",
+      "tiers": [],
+      "ipa": true,
+      "seconds": 1,
+      "extra": {
+        "studio": "fitted/i-studio.wav",
+        "minimal": "fitted/i-minimal.wav",
+        "espeak-ng": "external/i/espeak-ng.wav",
+        "klatt": "external/i/klatt.wav",
+        "pink-trombone": "external/i/pink-trombone.wav",
+        "vocaltractlab": "external/i/vocaltractlab.wav"
+      }
+    },
+    {
+      "id": "u",
+      "text": "u",
+      "lang": "en",
+      "clip": {
+        "dataset": "freesound-antoinevg-vowels",
+        "file": "freesound-antoinevg-vowels/u-110.mp3",
+        "start": 1,
+        "end": 2
+      },
+      "reference": "recordings/u.wav",
+      "tiers": [],
+      "ipa": true,
+      "seconds": 1,
+      "extra": {
+        "studio": "fitted/u-studio.wav",
+        "minimal": "fitted/u-minimal.wav",
+        "espeak-ng": "external/u/espeak-ng.wav",
+        "klatt": "external/u/klatt.wav",
+        "pink-trombone": "external/u/pink-trombone.wav",
+        "vocaltractlab": "external/u/vocaltractlab.wav"
+      }
+    }
+  ]
+}

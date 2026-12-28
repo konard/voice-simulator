@@ -231,6 +231,8 @@ struct WallGroup {
 /// The waveguide (`Waveguide` of `waveguide.js`).
 #[derive(Clone, Debug)]
 pub struct Waveguide {
+    /// Boundary loss factor of each oral section.
+    pub(crate) surface_loss: Vec<f64>,
     /// Scale of the boundary losses.
     pub wall_loss: f64,
     /// Boundary-layer loss relative to a smooth round tube.
@@ -308,6 +310,7 @@ impl Waveguide {
         let branch = options.piriform;
         let loss_exponent = LOSS_REFERENCE_SECTIONS / n as f64;
         let mut waveguide = Self {
+            surface_loss: vec![1.0; n],
             wall_loss,
             loss_shape: options.loss_shape,
             baffle: options.baffle,
@@ -464,9 +467,9 @@ impl Waveguide {
             let end = stage.end;
             let mut inverse = 0.0;
             let mut radii = 0.0;
-            for &area in &self.areas[start..=end] {
-                let radius = math::sqrt(area / PI);
-                inverse += 1.0 / radius;
+            for index in start..=end {
+                let radius = math::sqrt(self.areas[index] / PI);
+                inverse += self.surface_loss[index] / radius;
                 radii += radius;
             }
             stage.set_filter(&mut self.shelves, per_radius * inverse, self.rate);

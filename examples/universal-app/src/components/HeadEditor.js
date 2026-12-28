@@ -42,10 +42,22 @@ function Slider({ parameter, value, locale, onChange }) {
 }
 
 /** One collapsible section per HEAD_GROUPS entry. */
-function GroupSection({ group, head, locale, t, showAll, onChange }) {
+function GroupSection({ group, head, locale, t, showAll, onChange, filter }) {
   const all = HEAD_PARAMETERS.filter((parameter) => parameter.group === group);
-  const shown = showAll ? all : all.filter((parameter) => !parameter.advanced);
-  const count = showAll ? `${all.length}` : `${shown.length} / ${all.length}`;
+  const shown = all.filter((parameter) =>
+    filter
+      ? [
+          parameter.key,
+          parameterLabel(parameter, locale),
+          t.groups[group],
+        ].some((label) => label.toLowerCase().includes(filter))
+      : showAll || !parameter.advanced
+  );
+  if (!shown.length && filter) {
+    return null;
+  }
+  const count =
+    showAll && !filter ? `${all.length}` : `${shown.length} / ${all.length}`;
   return h(
     'details',
     { className: 'editor-group', open: true, 'data-group': group },
@@ -159,6 +171,7 @@ export function HeadEditor({
   onHead,
   exportDisabled,
 }) {
+  const [search, setSearch] = useState('');
   const [showAll, setShowAll] = useState(false);
   return h(
     'div',
@@ -173,11 +186,23 @@ export function HeadEditor({
       exportDisabled,
     }),
     h(
+      'label',
+      { className: 'field' },
+      t.searchHead,
+      h('input', {
+        type: 'search',
+        id: 'head-search',
+        value: search,
+        onChange: (e) => setSearch(e.target.value),
+      })
+    ),
+    h(
       'div',
       { className: 'editor-grid' },
       HEAD_GROUPS.map((group) =>
         h(GroupSection, {
           key: group,
+          filter: search.trim().toLowerCase(),
           group,
           head,
           locale,

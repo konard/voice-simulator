@@ -29,17 +29,25 @@ it('the matching worker emits progress and a fitted voice', async () => {
       sampleRate: 16000,
       solver: 'waveguide',
     });
-    handle({
+    await handle({
       data: {
         samples: audio.samples,
         sampleRate: audio.sampleRate,
         transcript: 'Hello.',
-        iterations: 1,
+        maxRenders: 3,
+        initialHead: { headWidth: 1.1 },
+        renderTier: 'wideband',
       },
     });
     expect(messages.some((m) => m.type === 'step')).toBe(true);
     const done = messages.at(-1);
     expect(done.type).toBe('done');
+    expect(done.head.headWidth).toBe(1.1);
+    expect(done.renders).toBe(messages.length - 1);
+    for (const [index, message] of messages.slice(0, -1).entries()) {
+      expect(message.step).toBe(index + 1);
+      expect(message.total).toBe(3);
+    }
     expect(done.head.pitch > 150).toBe(true);
     expect(Number.isFinite(done.distance)).toBe(true);
     expect(done.features.voicedDuration > 0).toBe(true);

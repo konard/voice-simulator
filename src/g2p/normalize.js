@@ -15,6 +15,7 @@
  * and `"` quotation.
  */
 
+import { PACKS, PACK_CODES } from './language-packs.js';
 import { CHINESE } from './verbalize-zh.js';
 import { ENGLISH } from './verbalize-en.js';
 import { HINDI } from './verbalize-hi.js';
@@ -74,11 +75,11 @@ const SCALE_WORDS = {
 
 const PUNCTUATION = [
   [/\.{3,}|…/y, '…'],
-  [/[?？][!！?？]*|[!！]+[?？][!！?？]*/y, '?'],
+  [/[?？؟][!！?？]*|[!！]+[?？؟][!！?？]*/y, '?'],
   [/[!！]+/y, '!'],
-  [/[.。।॥]/y, '.'],
-  [/[,，、]/y, ','],
-  [/[;:；：]/y, ';'],
+  [/[.。।॥۔]/y, '.'],
+  [/[,，、،]/y, ','],
+  [/[;:；：؛]/y, ';'],
   [/[—–]+|-{2,}|-(?=\s)/y, '|'],
   [/[([{（]/y, '('],
   [/[)\]}）]/y, ')'],
@@ -411,6 +412,9 @@ class Normalizer {
   }
 
   run() {
+    // A compact pack has digit names but no date, currency or acronym
+    // verbalizer. Keep English expansions out of its words and symbols.
+    const compact = [this.space, this.packDigits, this.word, this.punctuation];
     const rules = [
       this.space,
       this.minus,
@@ -426,7 +430,8 @@ class Normalizer {
     ];
     while (this.index < this.text.length) {
       let next = null;
-      for (const rule of rules) {
+      const active = PACK_CODES.includes(this.current) ? compact : rules;
+      for (const rule of active) {
         next = rule.call(this);
         if (next !== null) {
           break;
@@ -437,6 +442,23 @@ class Normalizer {
       this.index = next ?? this.index + skip;
     }
     return this.items;
+  }
+
+  /** Read digits separately, preserving each glyph's original offset. */
+  packDigits() {
+    const char = this.text[this.index];
+    if (!PACK_CODES.includes(this.current) || !/[0-9٠-٩۰-۹০-৯]/u.test(char)) {
+      return null;
+    }
+    const zero = ['0', '٠', '۰', '০'].findLast((z) => char >= z);
+    const digit = char.charCodeAt(0) - zero.charCodeAt(0);
+    this.emitWords(
+      [PACKS[this.current].digits[digit]],
+      this.index,
+      this.index + 1,
+      this.current
+    );
+    return this.index + 1;
   }
 
   /** Whitespace and in-word hyphens separate words without a pause. */
@@ -670,6 +692,9 @@ class Normalizer {
       return null;
     }
     const lang = this.wordLanguage(found[0]);
+    if (PACK_CODES.includes(lang)) {
+      return null;
+    }
     const verbalizer = VERBALIZERS[lang] ?? this.verbalizer;
     const dots = [...found[0].matchAll(/\./g)].map((dot) => dot.index + 1);
     for (const length of dots.reverse()) {
@@ -730,8 +755,14 @@ class Normalizer {
       return null;
     }
     const word = han ? han[0].slice(0, hanSoundCut(han[0])) : found[0];
-    const end = this.index + word.length;
     this.current = this.wordLanguage(word);
+    if (PACK_CODES.includes(this.current)) {
+      const spelling = word.replace(/\d.*$/u, '');
+      const finish = this.index + spelling.length;
+      this.emitWords([spelling], this.index, finish, this.current);
+      return finish;
+    }
+    const end = this.index + word.length;
     const verbalizer = this.verbalizer;
     const expanded =
       verbalizer.abbreviation(word, this.context(end)) ??

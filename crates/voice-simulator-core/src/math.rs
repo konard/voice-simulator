@@ -193,6 +193,17 @@ pub fn asin(x: f64) -> f64 {
     libm::asin(x)
 }
 
+/// `Math.sign`.
+pub(crate) fn js_sign(value: f64) -> f64 {
+    if value > 0.0 {
+        1.0
+    } else if value < 0.0 {
+        -1.0
+    } else {
+        value
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

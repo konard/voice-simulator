@@ -67,7 +67,7 @@ and sources are in
 
 Clean up, policy checks, manually triggered heavy checks, public datasets, objective metrics and listening tests. Everything later is measured with these.
 
-The first measurement of [#19](https://github.com/konard/voice-simulator/issues/19) is [reports/baseline-quality.md](reports/baseline-quality.md) (`scripts/quality-report.mjs`, suite `quality` of the heavy checks). An issue that claims an improvement runs the script with `--baseline docs/reports/baseline-quality.json` and puts the table into its pull request; the baseline files stay unchanged until [#83](https://github.com/konard/voice-simulator/issues/83).
+The first measurement of [#19](https://github.com/konard/voice-simulator/issues/19) is [reports/baseline-quality.md](reports/baseline-quality.md) (`scripts/quality-report.mjs`, suite `quality` of the heavy checks). An issue that claims an improvement runs the script with `--baseline docs/reports/baseline-quality.json` and puts the table into its pull request; the baseline files remain the starting snapshot for [#83](https://github.com/konard/voice-simulator/issues/83).
 
 | Issue                                                      | Type    | Title                                                                 | Blocked by                                                                                                                                                                         | Requirements |
 | ---------------------------------------------------------- | ------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
@@ -290,13 +290,15 @@ committed recognition text is kept as new hypotheses arrive.
 
 ### Roadmap 5: Voice copy and state-of-the-art validation
 
-Multi-pass voice copy with continuous recognition, copy synthesis of real recordings, lowest-settings certification and the final evaluation.
+The [public evaluation](reports/state-of-the-art.md) records the measured goals, the blind listening studies and their prerequisites, and the linked gaps. The [study guide](reports/listening/README.md) explains how to prepare trials and contribute anonymous answers.
+
+The report freezes one revision of the four-language engine. The [portrait and scan tools](PORTRAIT.md), [material model](SURFACE-LOSSES.md), [additional language packs](language-packs.md) and configurable reverse fit are separate experiments on the pull request branch. French [spelling from context](language-packs.md#spelling-from-context) improves plural recognition, but some distinct sentences yield identical audio. These development checks cannot replace measurement on recordings or a blind study.
 
 The [app's live copy panel](../examples/universal-app/README.md) runs fitting
 and recognition in a worker and shows the pass, timed syllables and parameter
 stability. Voice and audio export require speaker permission. End-to-end
 convergence depends on the [voice session's inversion gate](reports/issue-78-validation.md).
-Offline copy can recover short English recordings from stock simulator voices by verifying a new waveguide render against the input. See the [copy synthesis guide](COPY-SYNTHESIS.md).
+Offline copy can recover short English recordings from stock simulator voices by verifying a new waveguide render against the input. Level matching preserves sustained pauses in measured audio and informs the choice of aspiration level for whispery speech. A second waveguide pass checks the effect on syllable timing. See the [copy synthesis guide](COPY-SYNTHESIS.md).
 The [lowest-settings report](reports/lowest-settings.md) of [#81](https://github.com/konard/voice-simulator/issues/81) certifies every feature at 8 kHz on one core and a 192 MB heap, cell by cell, and links an issue for every cell that is failed or unavailable. `createVoiceSession` and `copyRecording` take an `engine` option for it.
 
 For 8 kHz input without a transcript, [#176](https://github.com/konard/voice-simulator/issues/176) keeps the measured tract length and a baseline pitch estimated from the recording's central pitch range. It refines the remaining parameters with up to eight telephone-tier renders by default in both engines.

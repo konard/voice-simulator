@@ -12,6 +12,18 @@ const SILENT_CHANNELS = new Set([
   'lungPressure',
 ]);
 
+// Lung pressure, frication and aspiration can drive the acoustic model
+// independently of the voiced amplitude. A zero gain silences all sources.
+export function silenceZeroGain({ channels }) {
+  for (let i = 0; i < channels.loudness.length; i++) {
+    if (channels.loudness[i] === 0) {
+      for (const name of SILENT_CHANNELS) {
+        channels[name][i] = 0;
+      }
+    }
+  }
+}
+
 export function sampleTrack(values, frame) {
   const t = Math.min(Math.max(frame, 0), values.length - 1);
   const i = Math.floor(t);
@@ -95,9 +107,21 @@ function addGap(spans, segments, plan, gap) {
       );
     }
   } else {
-    segments.push(
-      place({ kind: 'pause', target: { voicing: 0, loudness: 0 } }, start, end)
-    );
+    const pause = { kind: 'pause', target: { voicing: 0, loudness: 0 } };
+    // At a boundary with no source pause, the articulators already hold
+    // this position. Keep its source controls for a measured continuation.
+    if (silent && end - start >= 0.1 && plan.channels.voicing) {
+      const frame = sourceStart * plan.frameRate;
+      const read = (key) => sampleTrack(plan.channels[key], frame);
+      if (read('voicing') > 0.5 && !read('whisper')) {
+        pause.hold = {
+          voicing: read('voicing'),
+          loudness: read('loudness'),
+          lungPressure: read('lungPressure'),
+        };
+      }
+    }
+    segments.push(place(pause, start, end));
   }
 }
 
