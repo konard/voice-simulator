@@ -1,0 +1,188 @@
+# Heavy checks: suite performance
+
+Limit: none. Exit code: 0.
+
+| Test file | Result | Wall time (s) |
+| --- | --- | --- |
+| performance-parity.test.js | pass | 345.4 |
+| performance-recognition.test.js | pass | 57.6 |
+| performance-rust-fdtd.test.js | pass | 239.0 |
+| performance-rust-waveguide.test.js | pass | 2.5 |
+| performance-threads.test.js | pass | 248.7 |
+| performance-tiers.test.js | pass | 430.0 |
+| performance-transitions.test.js | pass | 506.4 |
+
+# Engine parity: single-thread render times
+
+Node v24.22.3, linux x64; seed 82; scalar wasm, one thread. Includes renderer construction, frame preparation and samples. Each engine warms once, then renders for at least 2 seconds and at least 3 runs; times are medians. Every feature and every tier.
+
+| Kind | Feature or tier | Audio (s) | JS (s) | Rust (s) | Rust / JS | Runs JS / Rust |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| feature | solver.waveguide | 0.723 | 0.014390 | 0.008891 | 0.6179 | 134 / 222 |
+| feature | solver.fdtd3d | 0.592 | 0.130323 | 0.121150 | 0.9296 | 16 / 17 |
+| feature | solver.fdtd2d | 0.734 | 0.061983 | 0.041411 | 0.6681 | 32 / 48 |
+| feature | source.lf | 0.723 | 0.016360 | 0.008827 | 0.5395 | 121 / 226 |
+| feature | source.folds | 0.723 | 0.017024 | 0.008443 | 0.4959 | 117 / 237 |
+| feature | source.tract-interaction | 0.723 | 0.019613 | 0.009232 | 0.4707 | 101 / 216 |
+| feature | source.subglottal | 0.723 | 0.021400 | 0.010252 | 0.4791 | 93 / 194 |
+| feature | noise.turbulence | 0.863 | 0.020901 | 0.010715 | 0.5127 | 93 / 186 |
+| feature | losses.frequency | 0.723 | 0.017399 | 0.008849 | 0.5086 | 114 / 226 |
+| feature | losses.surfaces | 0.592 | 0.013233 | 0.006288 | 0.4751 | 150 / 317 |
+| feature | filters.output | 0.723 | 0.017352 | 0.008833 | 0.5091 | 115 / 226 |
+| feature | radiation | 0.723 | 0.017385 | 0.008835 | 0.5082 | 115 / 226 |
+| feature | listener.microphone | 0.723 | 0.017764 | 0.008859 | 0.4987 | 113 / 226 |
+| feature | listener.room | 0.592 | 0.022705 | 0.009946 | 0.4381 | 88 / 201 |
+| feature | mode.whisper | 0.862 | 0.020991 | 0.014479 | 0.6898 | 94 / 138 |
+| feature | mode.phonation | 0.669 | 0.015365 | 0.009561 | 0.6223 | 129 / 208 |
+| feature | mode.effort | 0.625 | 0.014707 | 0.006877 | 0.4676 | 134 / 289 |
+| feature | articulators | 0.723 | 0.018353 | 0.009134 | 0.4977 | 105 / 218 |
+| feature | tier.narrowband | 0.723 | 0.010676 | 0.006012 | 0.5632 | 184 / 331 |
+| tier | tier.telephone | 1.622 | 0.024636 | 0.014808 | 0.6011 | 81 / 135 |
+| tier | tier.narrowband | 1.622 | 0.031198 | 0.017929 | 0.5747 | 64 / 111 |
+| tier | tier.wideband | 1.622 | 0.040135 | 0.021212 | 0.5285 | 50 / 94 |
+| tier | tier.minimal | 1.622 | 0.039279 | 0.020793 | 0.5294 | 51 / 96 |
+| tier | tier.low | 1.622 | 0.060726 | 0.033852 | 0.5574 | 33 / 59 |
+| tier | tier.medium | 1.622 | 0.089728 | 0.048149 | 0.5366 | 23 / 42 |
+| tier | tier.high | 1.622 | 0.786577 | 0.763842 | 0.9711 | 3 / 3 |
+| tier | tier.ultra | 1.622 | 4.066071 | 4.020441 | 0.9888 | 3 / 3 |
+| tier | tier.studio | 1.622 | 7.883821 | 7.557146 | 0.9586 | 3 / 3 |
+| tier | tier.reference | 1.622 | 18.098735 | 17.188873 | 0.9497 | 3 / 3 |
+
+Command: `npm run test:heavy -- --suite performance` (built wasm required).
+
+# One-core recognition at 8000 Hz
+
+Cold runs of `taskset -c <core> node bin/voice-simulator.js recognize fox.wav --level low --engine <rust|js> --threads 1`.
+
+| Engine | Audio seconds | Elapsed seconds | Real-time factor |
+| --- | ---: | ---: | ---: |
+| rust | 3.723 | 0.817 | 0.219 |
+| js | 3.723 | 0.789 | 0.212 |
+
+# Recognition performance
+
+Voice simulator recognition of 60 s of synthetic speech at 16000 Hz on 4 logical cores.
+The CPU affinity mask covers 2 physical cores.
+
+Run `npm run test:heavy -- --suite performance` after building WebAssembly.
+
+| Engine | Level | Threads | Seconds | Real-time factor | CPU seconds |
+| --- | --- | ---: | ---: | ---: | ---: |
+| js | low | 1 | 2.937 | 0.049 | 3.361 |
+| js | medium | 1 | 4.919 | 0.082 | 5.053 |
+| js | high | 1 | 4.880 | 0.081 | 4.945 |
+| js | low | 2 | 2.032 | 0.034 | 4.754 |
+| js | medium | 2 | 3.095 | 0.052 | 7.049 |
+| js | high | 2 | 3.172 | 0.053 | 7.188 |
+| js | low | 4 | 2.183 | 0.036 | 7.974 |
+| js | medium | 4 | 3.264 | 0.054 | 12.139 |
+| js | high | 4 | 3.228 | 0.054 | 11.911 |
+| rust | low | 1 | 2.432 | 0.041 | 2.774 |
+| rust | medium | 1 | 4.163 | 0.069 | 4.259 |
+| rust | high | 1 | 4.111 | 0.069 | 4.145 |
+| rust | low | 2 | 1.805 | 0.030 | 4.244 |
+| rust | medium | 2 | 2.709 | 0.045 | 6.174 |
+| rust | high | 2 | 2.757 | 0.046 | 6.325 |
+| rust | low | 4 | 1.949 | 0.032 | 7.048 |
+| rust | medium | 4 | 2.807 | 0.047 | 10.406 |
+| rust | high | 4 | 2.804 | 0.047 | 10.522 |
+
+## Rust 3D FDTD renderer: render time
+
+Text: "The quick brown fox jumps over the dog.", seed 1, median of 3 runs, Node.js v24.22.3, linux x64. Real-time factor (RTF) = render seconds / audio seconds. JavaScript = VoiceRenderer with `kernel: 'wasm'`; speed-up = JavaScript RTF / Rust scalar RTF; SIMD ratio = Rust scalar RTF / Rust SIMD RTF.
+
+| Tier | dx (cm) | Duration (s) | JavaScript RTF | Rust scalar RTF | Rust SIMD RTF | Speed-up | SIMD ratio | Max abs diff (scalar, SIMD) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| high | 1 | 3.32 | 0.4856 | 0.4495 | 0.4284 | 1.08× | 1.049× | 0, 0 |
+| ultra | 0.6 | 3.32 | 2.6010 | 2.5151 | 2.5578 | 1.03× | 0.983× | 0, 0 |
+| studio | 0.5 | 3.32 | 4.8635 | 4.8005 | 4.9975 | 1.01× | 0.961× | 0, 0 |
+
+SIMD / scalar on `high`: 1.049×, below 1.15: do not ship src/engine/voice-simulator-simd.wasm
+
+## Rust waveguide renderer: render time
+
+Text: "The quick brown fox jumps over the dog.", seed 1, median of 3 runs, Node.js v24.22.3, linux x64. Real-time factor (RTF) = render seconds / audio seconds; speed-up = JavaScript RTF / Rust RTF; frame preparation = share of the Rust render spent preparing frames in JavaScript.
+
+| Tier | Sample rate (Hz) | Duration (s) | JavaScript RTF | Rust RTF | Speed-up | Frame preparation | Max abs diff |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| telephone | 8000 | 3.32 | 0.0106 | 0.0111 | 0.95× | 51.4% | 0 |
+| narrowband | 11025 | 3.32 | 0.0122 | 0.0122 | 1.00× | 40.9% | 0 |
+| wideband | 16000 | 3.32 | 0.0136 | 0.0139 | 0.98× | 35.0% | 0 |
+| minimal | 22050 | 3.32 | 0.0134 | 0.0136 | 0.99× | 36.2% | 0 |
+| low | 32000 | 3.32 | 0.0221 | 0.0222 | 0.99× | 32.0% | 0 |
+| medium | 48000 | 3.32 | 0.0330 | 0.0334 | 0.99× | 33.2% | 0 |
+
+## 3D solver on several threads: kernel steps
+
+2000 bare kernel steps after the first 480 samples of "Hello." (seed 1), median of 3 runs, Node.js v24.22.3, linux x64, 4 logical cores. Speed-up = steps per second on n threads / on 1 thread. Native = `voice-simulator-cli kernel-steps`; WebAssembly = src/engine/voice-simulator-threads.wasm (1 thread: the same file without helpers). Rule: THREAD_MIN_LINKS = links of the smallest grid where 2 threads are at least 1.3× faster than 1, on both platforms; else `usize::MAX`.
+
+### Native
+
+| Grid | Links | Steps/s 1 | 2 | 3 | 4 | Speed-up 2 | 3 | 4 | Same field |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dx 1 | 1,634 | 392233.8 | 271296.8 | 247494.1 | 237699.1 | 0.69× | 0.63× | 0.61× | yes |
+| dx 0.5 | 12,270 | 51342.6 | 49041.2 | 43920.3 | 45483.5 | 0.96× | 0.86× | 0.89× | yes |
+| dx 0.4 | 23,964 | 26084.8 | 25610.5 | 23914.9 | 25884.6 | 0.98× | 0.92× | 0.99× | yes |
+| dx 1, 40 cm box | 173,501 | 3079.1 | 5024.4 | 3933.0 | 5131.7 | 1.63× | 1.28× | 1.67× | yes |
+| dx 0.5, 40 cm box | 1,409,887 | 322.6 | 397.0 | 378.8 | 433.5 | 1.23× | 1.17× | 1.34× | yes |
+
+### WebAssembly
+
+| Grid | Links | Steps/s 1 | 2 | 3 | 4 | Speed-up 2 | 3 | 4 | Same field |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dx 1 | 1,634 | 304583.2 | 201030.3 | 218451.0 | 235081.0 | 0.66× | 0.72× | 0.77× | yes |
+| dx 0.5 | 12,270 | 45658.0 | 41469.7 | 42709.7 | 41879.3 | 0.91× | 0.94× | 0.92× | yes |
+| dx 0.4 | 23,964 | 24192.7 | 21791.5 | 22183.5 | 22454.8 | 0.90× | 0.92× | 0.93× | yes |
+| dx 1, 40 cm box | 173,501 | 3351.9 | 3747.2 | 3096.8 | 3827.3 | 1.12× | 0.92× | 1.14× | yes |
+| dx 0.5, 40 cm box | 1,409,887 | 363.8 | 368.6 | 348.2 | 416.4 | 1.01× | 0.96× | 1.14× | yes |
+
+The rule gives THREAD_MIN_LINKS = `usize::MAX` (native 173,501, WebAssembly `usize::MAX`); parallel.rs has `usize::MAX`, the same.
+
+## Audio tiers: real-time factor (issue 31)
+
+Text: "The quick brown fox jumps over the dog.", seed 1, one core (`threads: 1`; `rust-mt`: 3 threads), fastest of 5 runs (waveguide) or 2 (3D). RTF = render seconds / audio seconds.
+
+Machine: AMD EPYC 9V74 80-Core Processor, 4 cores, linux x64, node 24.22.3; calibration 8.2 ms; commit fe60928, version 0.11.31.
+
+Scale (calibration / baseline calibration): 0.999.
+
+| Tier | Engine | RTF | Baseline RTF × scale | Ratio | Status | Measured cost | Tier cost |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| telephone | js | 0.015 | 0.0175 | 0.86 | ok | 0.662 | 0.56 |
+| telephone | rust | 0.0107 | 0.0123 | 0.866 | ok | - | - |
+| narrowband | js | 0.0186 | 0.0209 | 0.887 | ok | 0.819 | 0.76 |
+| narrowband | rust | 0.0125 | 0.0145 | 0.866 | ok | - | - |
+| wideband | js | 0.0229 | 0.0263 | 0.873 | ok | 1.01 | 0.95 |
+| wideband | rust | 0.0143 | 0.0176 | 0.815 | ok | - | - |
+| minimal | js | 0.0227 | 0.0262 | 0.865 | ok | 1 | 1 |
+| minimal | rust | 0.0139 | 0.0172 | 0.811 | ok | - | - |
+| low | js | 0.0354 | 0.0403 | 0.878 | ok | 1.56 | 1.6 |
+| low | rust | 0.0226 | 0.0284 | 0.795 | ok | - | - |
+| medium | js | 0.0532 | 0.0604 | 0.88 | ok | 2.34 | 2.6 |
+| medium | rust | 0.0322 | 0.0418 | 0.772 | ok | - | - |
+| high | js | 0.501 | 0.496 | 1.01 | ok | 22.1 | 10 |
+| high | rust | 0.475 | 0.481 | 0.987 | ok | - | - |
+| high | rust-mt | 0.48 | 0.484 | 0.993 | ok | - | - |
+| ultra | js | 2.62 | 2.6 | 1.01 | ok | 115 | 65 |
+| ultra | rust | 2.52 | 2.67 | 0.941 | ok | - | - |
+| ultra | rust-mt | 2.54 | 2.65 | 0.959 | ok | - | - |
+| studio | js | 4.95 | 4.98 | 0.994 | ok | 218 | 105 |
+| studio | rust | 4.82 | 5.06 | 0.951 | ok | - | - |
+| studio | rust-mt | 4.9 | 5.03 | 0.974 | ok | - | - |
+| reference | js | 11.5 | - | - | new | 505 | 220 |
+| reference | rust | 11 | - | - | new | - | - |
+| reference | rust-mt | 11 | - | - | new | - | - |
+
+- cost of high is off by more than 1.5x
+- cost of ultra is off by more than 1.5x
+- cost of studio is off by more than 1.5x
+- cost of reference is off by more than 1.5x
+
+Every speed rule holds.
+
+# Tier changes
+
+npm run test:heavy -- --suite performance
+fe609289d932e8da7ecff6b0e39e97376029962f
+
+360 joins. 0 invalid or missing audio. 0 sample steps above 1.5 times both controls.
