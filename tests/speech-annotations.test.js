@@ -83,6 +83,25 @@ it('indexes every spoken word with the corresponding render, syllables and acous
   assert.equal(fable.measured.length, 8188);
 });
 
+it('uses independent narration times for every word and phrase of the ninth passage', () => {
+  const clip = index['LJ001-0009'];
+  const wav = decodeWav(read(clip.narration));
+  let end = 0;
+  for (const phrase of clip.phrases) {
+    assert.equal(phrase.narrated.start, phrase.words[0].narrated.start);
+    for (const word of phrase.words) {
+      assert.ok(word.narrated.start >= end);
+      assert.ok(word.narrated.start < word.narrated.end);
+      end = word.narrated.end;
+    }
+    assert.equal(phrase.narrated.end, end);
+  }
+  assert.ok(end <= (1000 * wav.samples.length) / wav.sampleRate);
+  const purpose = clip.phrases[0].words.at(-1);
+  assert.ok(purpose.narrated.end < purpose.reference.end);
+  assert.ok(purpose.narrated.end < purpose.model.end);
+});
+
 it('reduces residual spectral error on both readings of book without replacing a silent source', () => {
   for (const id of ['LJ001-0004', 'LJ001-0007']) {
     const clip = index[id];

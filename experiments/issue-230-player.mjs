@@ -122,6 +122,27 @@ try {
       .locator('#tube')
       .evaluate((audio) => audio.currentTime > 2 && audio.currentTime < 2.25)
   );
+  await page.selectOption('#variant', { index: 4 });
+  assert.equal(await page.locator('#bTime').textContent(), '554 ms');
+  assert.match(
+    await page.locator('#narrationLink').getAttribute('href'),
+    /LJ001-0009-narrated\.wav$/
+  );
+  await playPair('narrated');
+  assert.ok(
+    await page
+      .locator('#narrated')
+      .evaluate((audio) => audio.currentTime >= 1.808 && audio.currentTime < 2)
+  );
+  await page.getByRole('button', { name: 'Whole phrase', exact: true }).click();
+  assert.equal(await page.locator('#bTime').textContent(), '1748 ms');
+  await page.selectOption('#clip', 'LJ001-0008');
+  assert.equal(
+    await page.locator('#variant').evaluate((menu) => menu.selectedIndex),
+    0
+  );
+  assert.ok(await page.locator('#narration').isHidden());
+  await page.locator('#compare:enabled').waitFor();
   await compare.click();
   await compare.click();
   assert.ok(

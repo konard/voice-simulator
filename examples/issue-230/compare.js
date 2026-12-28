@@ -61,9 +61,22 @@ const tubes = new Map([
   ['LJ001-0009', 'LJ001-0009-tube.wav'],
 ]);
 const sideB = () =>
-  ['model', get('offline').hidden ? 'fullFit' : 'paths', 'articulated', 'tube'][
-    variant.selectedIndex
-  ];
+  [
+    'model',
+    get('offline').hidden ? 'fullFit' : 'paths',
+    'articulated',
+    'tube',
+    'narrated',
+  ][variant.selectedIndex];
+function rangeFor(player) {
+  if (player === 'narrated') {
+    return selection.narrated;
+  }
+  if (player === 'model' || player === 'articulated') {
+    return selection.model;
+  }
+  return selection.reference;
+}
 const idle = status.textContent;
 function updateButtons() {
   get('hear').disabled = !get('reference').src;
@@ -71,20 +84,28 @@ function updateButtons() {
   compare.disabled = !active && (get('hear').disabled || get('test').disabled);
 }
 function updateVariant() {
-  get('baseline').hidden = ['fullFit', 'articulated', 'tube'].includes(sideB());
+  get('baseline').hidden = [
+    'fullFit',
+    'articulated',
+    'tube',
+    'narrated',
+  ].includes(sideB());
+  get('narration').hidden = sideB() !== 'narrated';
   get('alternative').hidden = sideB() !== 'articulated';
   get('lattice').hidden = sideB() !== 'tube';
   get('guided').hidden = sideB() !== 'fullFit';
-  get('bName').textContent = ['Text only', 'Fitted', 'Articulated', 'Tube'][
-    variant.selectedIndex
-  ];
+  get('bName').textContent = [
+    'Text only',
+    'Fitted',
+    'Articulated',
+    'Tube',
+    'Narrated',
+  ][variant.selectedIndex];
   get('test').setAttribute(
     'aria-label',
     `B ${variant.options[variant.selectedIndex].text} · Play selection`
   );
-  const range = [1, 3].includes(variant.selectedIndex)
-    ? selection.reference
-    : selection.model;
+  const range = rangeFor(sideB());
   get('bTime').textContent = `${range.end - range.start} ms`;
   stop();
 }
@@ -103,6 +124,7 @@ function reset() {
     'B fits the recording. The measurements below use the text-only baseline.',
     'B uses text only with revised articulation. The measurements below use the baseline.',
     'B uses a tube driven by pulses fitted to this recording. The table shows the text-only baseline.',
+    'B uses text only with new pauses and pitch. The table shows the baseline.',
   ][variant.selectedIndex];
   compare.textContent = '▶ Play A then B';
 }
@@ -138,9 +160,7 @@ async function play(id, both = false) {
   const { start, end } =
     id === 'paths' || (id === 'tube' && !get('offline').hidden)
       ? { start: 0, end: Infinity }
-      : selection[
-          ['reference', 'fullFit', 'tube'].includes(id) ? 'reference' : 'model'
-        ];
+      : rangeFor(id);
   const first = id === 'reference';
   const button = get(first ? 'hear' : 'test');
   button.classList.add('active');
@@ -246,12 +266,14 @@ function select(w) {
   const offline = key === 'book' && ['LJ001-0004', 'LJ001-0007'].includes(id);
   get('offline').hidden = !offline;
   const guided = offline || fitted.has(id);
-  get('choice').hidden = !guided && !articulated.has(id);
+  get('choice').hidden =
+    !guided && !articulated.has(id) && !clips[id].narration;
   variant.options[1].hidden = variant.options[1].disabled = !guided;
   variant.options[2].hidden = variant.options[2].disabled =
     !articulated.has(id);
   variant.options[3].hidden = variant.options[3].disabled =
     !offline && id !== 'LJ001-0009';
+  variant.options[4].hidden = variant.options[4].disabled = !selection.narrated;
   if (variant.selectedOptions[0].disabled) {
     variant.selectedIndex = 0;
   }
@@ -339,6 +361,11 @@ function load(id, p = 0, w = -1) {
     get('extraLink').href = extra;
   }
   source(get('articulated'), extra, pending.signal);
+  const narration = clips[id].narration;
+  if (narration) {
+    get('narrationLink').href = data + narration;
+  }
+  source(get('narrated'), narration ? data + narration : '', pending.signal);
   const tube = tubes.get(id);
   if (tube) {
     get('tubeLink').href = data + tube;

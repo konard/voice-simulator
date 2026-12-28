@@ -573,3 +573,152 @@ running 1 test from ./tests/speech-annotations.test.js
 reconstructs “our” through the tube when the wind changes after calibration ... ok (164ms)
 
 ok | 1 passed | 0 failed | 6 filtered out (171ms)
+
+=== Browser narration · file ===
+book. /ˈbʊk/ model [ [ 'reference', 5.060543 ], [ 'model', 4.895497 ] ]
+book. /ˈbʊk/ paths [ [ 'reference', 5.060874 ], [ 'model', 4.895497 ], [ 'paths', 0.46 ] ]
+book. /ˈbʊk/ tube [
+  [ 'reference', 5.075988 ],
+  [ 'model', 4.895497 ],
+  [ 'tube', 0.46 ],
+  [ 'paths', 0.46 ]
+]
+book /ˈbʊk/ tube [ [ 'reference', 1.108131 ], [ 'tube', 0.38 ] ]
+book /ˈbʊk/ paths [ [ 'reference', 1.108169 ], [ 'tube', 0.38 ], [ 'paths', 0.38 ] ]
+fish /ˈfɪʃ/ model [ [ 'reference', 1.550551 ], [ 'model', 0.866938 ], [ 'paths', 0.38 ] ]
+fish /ˈfɪʃ/ articulated [
+  [ 'reference', 1.54722 ],
+  [ 'model', 0.866938 ],
+  [ 'articulated', 0.888968 ],
+  [ 'paths', 0.38 ]
+]
+fish /ˈfɪʃ/ fullFit [
+  [ 'reference', 1.559457 ],
+  [ 'model', 0.866938 ],
+  [ 'articulated', 0.888968 ],
+  [ 'fullFit', 1.541437 ],
+  [ 'paths', 0.38 ]
+]
+purpose, /ˈpɝpəs/ fullFit [
+  [ 'reference', 2.054385 ],
+  [ 'fullFit', 2.055963 ],
+  [ 'paths', 0.38 ]
+]
+purpose, /ˈpɝpəs/ articulated [
+  [ 'reference', 2.054033 ],
+  [ 'articulated', 2.155465 ],
+  [ 'fullFit', 2.055963 ],
+  [ 'paths', 0.38 ]
+]
+purpose, /ˈpɝpəs/ tube [
+  [ 'reference', 2.055922 ],
+  [ 'articulated', 2.155465 ],
+  [ 'tube', 2.061379 ],
+  [ 'fullFit', 2.055963 ],
+  [ 'paths', 0.38 ]
+]
+purpose, /ˈpɝpəs/ narrated [
+  [ 'reference', 2.050418 ],
+  [ 'articulated', 2.155465 ],
+  [ 'narrated', 1.813785 ],
+  [ 'tube', 2.061379 ],
+  [ 'fullFit', 2.055963 ],
+  [ 'paths', 0.38 ]
+]
+
+=== Browser narration · HTTP ===
+book. /ˈbʊk/ model [ [ 'reference', 5.06877 ], [ 'model', 4.893319 ] ]
+book. /ˈbʊk/ paths [ [ 'reference', 5.069069 ], [ 'model', 4.893319 ], [ 'paths', 0.46 ] ]
+book. /ˈbʊk/ tube [
+  [ 'reference', 5.065022 ],
+  [ 'model', 4.893319 ],
+  [ 'tube', 0.46 ],
+  [ 'paths', 0.46 ]
+]
+book /ˈbʊk/ tube [ [ 'reference', 1.100094 ], [ 'tube', 0.38 ] ]
+book /ˈbʊk/ paths [ [ 'reference', 1.135255 ], [ 'tube', 0.38 ], [ 'paths', 0.38 ] ]
+fish /ˈfɪʃ/ model [ [ 'reference', 1.556876 ], [ 'model', 0.874699 ], [ 'paths', 0.38 ] ]
+fish /ˈfɪʃ/ articulated [
+  [ 'reference', 1.558621 ],
+  [ 'model', 0.874699 ],
+  [ 'articulated', 0.873092 ],
+  [ 'paths', 0.38 ]
+]
+fish /ˈfɪʃ/ fullFit [
+  [ 'reference', 1.542232 ],
+  [ 'model', 0.874699 ],
+  [ 'articulated', 0.873092 ],
+  [ 'fullFit', 1.545409 ],
+  [ 'paths', 0.38 ]
+]
+purpose, /ˈpɝpəs/ fullFit [
+  [ 'reference', 2.062197 ],
+  [ 'fullFit', 2.054505 ],
+  [ 'paths', 0.38 ]
+]
+purpose, /ˈpɝpəs/ articulated [
+  [ 'reference', 2.052598 ],
+  [ 'articulated', 2.15648 ],
+  [ 'fullFit', 2.054505 ],
+  [ 'paths', 0.38 ]
+]
+purpose, /ˈpɝpəs/ tube [
+  [ 'reference', 2.066428 ],
+  [ 'articulated', 2.15648 ],
+  [ 'tube', 2.059369 ],
+  [ 'fullFit', 2.054505 ],
+  [ 'paths', 0.38 ]
+]
+purpose, /ˈpɝpəs/ narrated [
+  [ 'reference', 2.064254 ],
+  [ 'articulated', 2.15648 ],
+  [ 'narrated', 1.814511 ],
+  [ 'tube', 2.059369 ],
+  [ 'fullFit', 2.054505 ],
+  [ 'paths', 0.38 ]
+]
+
+=== Narration controls and policy ===
+Checking formatting...
+All matched files use Prettier code style!
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+policy: ok (755 packages, 2377 files)
+bun test v1.5.0 (9749a871a)
+
+tests/speech-annotations.test.js:
+(pass) indexes every spoken word with the corresponding render, syllables and acoustic frames [23.46ms]
+(pass) uses independent narration times for every word and phrase of the ninth passage [0.42ms]
+(pass) reduces residual spectral error on both readings of book without replacing a silent source [293.91ms]
+(pass) aligns a short simulated source with bounded clock changes and preserves silence [40.25ms]
+(pass) bounds the error of a single isolated word against two takes [175.53ms]
+(pass) scatters a single pulse and leaves the unexcited lattice silent [3.24ms]
+(pass) reconstructs “our” through the tube when the wind changes after calibration [121.78ms]
+(pass) reproduces both tube clips from pulses and reflections and checks a straight tube refit [70.62ms]
+
+tests/articulated-reader.test.js:
+(pass) articulated text reader > uses the planned closure and frication boundaries and covers missing profiles [21.23ms]
+(pass) articulated text reader > keeps the control timeline and produces bounded repeatable audio from new text [162.38ms]
+(pass) text-only narration > keeps a short aside together and splits a long clause without changing the control [19.26ms]
+(pass) text-only narration > keeps pressure and amplitude consistent across sentence boundaries [1.95ms]
+(pass) text-only narration > brings pitch movement closer to a reading with independent timing [821.50ms]
+
+ 13 pass
+ 0 fail
+Ran 13 tests across 2 files. [1.81s]
+running 5 tests from ./tests/articulated-reader.test.js
+uses the planned closure and frication boundaries and covers missing profiles ... ok (38ms)
+keeps the control timeline and produces bounded repeatable audio from new text ... ok (217ms)
+keeps a short aside together and splits a long clause without changing the control ... ok (20ms)
+keeps pressure and amplitude consistent across sentence boundaries ... ok (2ms)
+brings pitch movement closer to a reading with independent timing ... ok (962ms)
+running 8 tests from ./tests/speech-annotations.test.js
+indexes every spoken word with the corresponding render, syllables and acoustic frames ... ok (30ms)
+uses independent narration times for every word and phrase of the ninth passage ... ok (457µs)
+reduces residual spectral error on both readings of book without replacing a silent source ... ok (308ms)
+aligns a short simulated source with bounded clock changes and preserves silence ... ok (74ms)
+bounds the error of a single isolated word against two takes ... ok (201ms)
+scatters a single pulse and leaves the unexcited lattice silent ... ok (4ms)
+reconstructs “our” through the tube when the wind changes after calibration ... ok (142ms)
+reproduces both tube clips from pulses and reflections and checks a straight tube refit ... ok (78ms)
+
+ok | 13 passed | 0 failed (2s)

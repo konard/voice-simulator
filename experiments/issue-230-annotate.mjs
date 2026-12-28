@@ -10,6 +10,7 @@ import { pitchTrack } from '../src/metrics/pitch.js';
 import { formantTrack } from '../src/metrics/formants.js';
 import { compareRecordings } from '../src/metrics/compare.js';
 import { loadVoice } from '../src/voice-file.js';
+import { readArticulated } from '../examples/issue-230/articulation.mjs';
 import { readInStudio } from '../examples/issue-230/resonances.mjs';
 import { boundaries } from './issue-230-boundaries.mjs';
 
@@ -33,7 +34,7 @@ const norm = (s) => s.toLowerCase().replace(/[.,!]/g, '');
 
 // Keep the long chapter in separate chunks. Preserve all spoken words,
 // including credits. The input has manually expanded numbers.
-function speak(lines) {
+function speak(lines, reader = readInStudio) {
   const chunks = [];
   let group = [];
   for (const line of lines) {
@@ -49,7 +50,7 @@ function speak(lines) {
   const buffers = [];
   for (const chunk of chunks) {
     const text = chunk.map((w) => w.text).join(' ');
-    const audio = readInStudio(text, head, envelopes);
+    const audio = reader(text, head, envelopes);
     const offset = count / rate;
     assert.equal(audio.timeline.words.length, chunk.length, text);
     for (const [i, w] of audio.timeline.words.entries()) {
@@ -147,6 +148,27 @@ function stats(samples, frames, range) {
   };
 }
 
+// Narration moves breath boundaries. Store a separate playback range for
+// each word and phrase without changing the two measured tracks.
+function addNarration(clip, lines, id) {
+  const { samples, words } = speak(lines, (text, voice, table) =>
+    readArticulated(text, voice, table, { narration: true })
+  );
+  clip.narration = `${id}-narrated.wav`;
+  writeFileSync(`${dir}/${clip.narration}`, encodeWav(samples, rate));
+  let cursor = 0;
+  for (const phrase of clip.phrases) {
+    for (const word of phrase.words) {
+      const { start, end } = words[cursor++];
+      word.narrated = { start, end };
+    }
+    phrase.narrated = {
+      start: phrase.words[0].narrated.start,
+      end: phrase.words.at(-1).narrated.end,
+    };
+  }
+}
+
 // Supply a single recording ID to update only that entry in the bundled
 // index, without resynthesising the rest of the archive.
 const only = process.argv[2];
@@ -206,6 +228,9 @@ for (const [id, lines] of Object.entries(labels)) {
     };
   });
   index[id] = { original, simulation, phrases };
+  if (id === 'LJ001-0009') {
+    addNarration(index[id], lines, id);
+  }
   writeFileSync(
     `${dir}/${id}.json.gz`,
     gzipSync(

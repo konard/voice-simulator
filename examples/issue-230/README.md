@@ -13,7 +13,10 @@ root on loopback and open `/examples/issue-230/compare.html`. Start quietly.
   comparison. The players below keep the earlier 3D controls available.
   The same menu offers full guided renders for Apollo, yellow fish,
   LJ001-0002 and LJ001-0009. Choose **Articulated** where available to
-  hear an alternative from text alone. The measurement table always
+  hear an alternative from text alone. For LJ001-0009, choose **Narrated**
+  to hear different breath groups and accents. Select “purpose” to compare
+  the timing. The B button shows the duration in the selected version.
+  The measurement table always
   compares the original with the text-only baseline.
 - Pick another recording, choose a phrase, then select a word or **Whole
   phrase**. Use the native audio controls to continue in context. Download
@@ -91,6 +94,7 @@ node examples/issue-230/say.mjs --narrated "$out/check.wav" "$text"
 cmp "$out/check.wav" "$data/LJ001-0009-narrated.wav"
 node experiments/issue-230-annotate.mjs LJ001-0009
 cmp "$out/annotated/LJ001-0009-fitted.wav" "$data/LJ001-0009-fitted.wav"
+cmp "$out/annotated/LJ001-0009-narrated.wav" "$data/LJ001-0009-narrated.wav"
 ```
 
 ### Drive a tube with pulses
