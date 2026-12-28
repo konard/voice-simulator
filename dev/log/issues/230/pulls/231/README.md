@@ -99,3 +99,12 @@ from the checkout to compare the two clocks and select repeated words.
 | `transfer.log`, `book-*.wav`                                                                                    | Three timing and pitch targets, with a comparison of repeated gestures between two readings                                                                       |
 | [Browser checks](data/layers-listen.log), [desktop](data/compare-desktop.png), [mobile](data/compare-small.png) | Seek failure and successful retest, all 411 buttons and 32 full files checked, five blinded trials with 29 files. The listening test requested a missing favicon. |
 | [Focused checks](data/layers-tests.log), [static checks](data/layers-static.log)                                | 42 local tests and project checks                                                                                                                                 |
+
+### CodeQL review
+
+The [security run](https://github.com/konard/voice-simulator/actions/runs/52326319023/job/161833674902)
+on e1cdf7a0 rejected three paths from the recording selector to the two
+offline WAV URLs and the track download. See [lines 6526–6530 and 7475–7481](data/security-52326319023.log)
+and the individual comments in `pulls-231-comments.json`. The selector now
+only supplies an index into the bundled identifiers. The final browser
+check changes an option value and verifies all three filenames stay fixed.

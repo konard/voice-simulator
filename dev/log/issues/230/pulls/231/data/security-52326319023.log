@@ -1,0 +1,25 @@
+https://github.com/konard/voice-simulator/actions/runs/52326319023/job/161833674902
+6526
+CodeQL (javascript-typescript)	Require clean CodeQL results	2026-12-28T15:31:48.7982122Z "codeql-results/javascript.sarif run 0: js/xss-through-dom [unspecified severity] [DOM text](1) is reinterpreted as HTML without escaping meta-characters.\n[DOM text](2) is reinterpreted as HTML without escaping meta-characters."
+6527
+CodeQL (javascript-typescript)	Require clean CodeQL results	2026-12-28T15:31:48.7985277Z "codeql-results/javascript.sarif run 0: js/xss-through-dom [unspecified severity] [DOM text](1) is reinterpreted as HTML without escaping meta-characters.\n[DOM text](2) is reinterpreted as HTML without escaping meta-characters."
+6528
+CodeQL (javascript-typescript)	Require clean CodeQL results	2026-12-28T15:31:48.7986923Z "codeql-results/javascript.sarif run 0: js/xss-through-dom [unspecified severity] [DOM text](1) is reinterpreted as HTML without escaping meta-characters."
+6529
+CodeQL (javascript-typescript)	Require clean CodeQL results	2026-12-28T15:31:48.7987716Z "CodeQL result gate rejected 3 finding(s) or report error(s)"
+6530
+CodeQL (javascript-typescript)	Require clean CodeQL results	2026-12-28T15:31:48.8050773Z ##[error]Process completed with exit code 1.
+7475
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:13.7071193Z   RUN_SHA: e1cdf7a0d95e56f5272c57219dc28204101ce5a6
+7476
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:13.7071431Z   HEAD_REF: refs/pull/231/head
+7477
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:13.7071622Z ##[endgroup]
+7478
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:13.7584349Z Failed jobs:    codeql
+7479
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:13.7584718Z Cancelled jobs: <none>
+7480
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:13.7595792Z ##[error]Failing jobs: codeql
+7481
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:14.4154099Z ##[error]Process completed with exit code 1.

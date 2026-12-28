@@ -5,6 +5,10 @@ const data = '../../dev/log/issues/230/pulls/231/data/';
 const clips = globalThis.voiceAnnotations;
 const get = (id) => document.getElementById(id);
 const clip = get('clip');
+// Always take file identifiers from the bundled catalogue. The selector
+// only chooses an index, even when a browser changes the option text.
+const clipIds = Object.keys(clips);
+const selectedId = () => clipIds[clip.selectedIndex];
 const phrase = get('phrase');
 const repeat = get('repeat');
 const players = [...document.querySelectorAll('audio')];
@@ -108,7 +112,7 @@ function showStats({ text, ipa, reference, model, lsd, mcd }) {
 
 function select(w) {
   stop();
-  const id = clip.value;
+  const id = selectedId();
   const p = phrase.selectedIndex;
   const line = clips[id].phrases[p];
   selection = line.words[w] ?? line;
@@ -141,7 +145,7 @@ function select(w) {
   showStats(selection);
 }
 function loadPhrase(w = -1) {
-  const { words } = clips[clip.value].phrases[phrase.selectedIndex];
+  const { words } = clips[selectedId()].phrases[phrase.selectedIndex];
   const controls = get('words');
   controls.replaceChildren();
   ['Whole phrase', ...words.map((word) => word.text)].forEach((text, i) => {
@@ -187,7 +191,7 @@ async function source(player, button, url, signal) {
 function load(id, p = 0, w = -1) {
   stop();
   get('error').textContent = '';
-  clip.value = id;
+  clip.selectedIndex = clipIds.indexOf(id);
   const { original, simulation, phrases } = clips[id];
   phrase.replaceChildren();
   phrases.forEach((line, i) =>
@@ -205,6 +209,6 @@ function load(id, p = 0, w = -1) {
   get('tracks').href = `${data}annotations/${id}.json.gz`;
   loadPhrase(w);
 }
-clip.onchange = () => load(clip.value);
+clip.onchange = () => load(selectedId());
 phrase.onchange = () => loadPhrase();
 load('LJ001-0004', 1, clips['LJ001-0004'].phrases[1].words.length - 1);
