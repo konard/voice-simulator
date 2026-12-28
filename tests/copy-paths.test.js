@@ -102,3 +102,38 @@ it('accepts partial knots, preserves silence and rejects malformed path controls
     assert.throws(() => applyPaths(samples, 8000, paths), /path gain/);
   }
 });
+
+it('uses a noise-only prefix to suppress added wind under speech on both takes', () => {
+  for (const id of ['LJ001-0004', 'LJ001-0007']) {
+    const original = read(`${id}-book-0.19-reference`);
+    const wind = read(`${id}-wind`);
+    const trace = [];
+    const result = copyRecording(wind.samples, wind.sampleRate, {
+      transcript: 'book',
+      languages: ['en'],
+      engine: 'js',
+      tier: 'wideband',
+      voice: readFileSync('examples/issue-230/reader.json', 'utf8'),
+      matchPaths: true,
+      noisePrefixMs: 400,
+      trace: (event) => trace.push(event.stage),
+    });
+    const speech = (audio) => ({
+      samples: audio.samples.slice(6400),
+      sampleRate: 16000,
+    });
+    assert.deepEqual(trace, ['copy-background', 'copy-paths']);
+    assert.ok(relativeError(original, speech(wind)) > 0.05);
+    assert.ok(relativeError(original, speech(roundTrip(result))) < 0.05);
+    assert.ok(relativeError(original, speech(read(`${id}-reduced`))) < 0.05);
+  }
+});
+it('rejects invalid noise-only intervals before fitting a voice', () => {
+  const samples = new Float32Array(800);
+  for (const noisePrefixMs of [NaN, 0, 63, 100, Infinity]) {
+    assert.throws(
+      () => copyRecording(samples, 8000, { noisePrefixMs }),
+      /Noise prefix/
+    );
+  }
+});

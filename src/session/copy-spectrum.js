@@ -165,3 +165,50 @@ export function applySpectrum(samples, sampleRate, spectrum) {
   }
   return output;
 }
+
+// Estimate the ambient spectrum only where the caller has identified a
+// stretch without speech. A soft spectral mask attenuates individual
+// bands and retains the recording clock.
+export function reduceBackground(samples, sampleRate, prefixMs) {
+  validateRate(sampleRate);
+  const rate = Math.min(sampleRate, 16000);
+  if (
+    !Number.isFinite(prefixMs) ||
+    prefixMs < 64 ||
+    prefixMs * sampleRate >= 1000 * samples.length
+  ) {
+    throw new RangeError(
+      'Noise prefix must be at least 64 ms and shorter than the recording'
+    );
+  }
+  const input = resample(samples, sampleRate, rate);
+  const power = energies({ samples: input, sampleRate: rate }, rate);
+  const end = Math.floor(prefixMs / (HOP * 1000)) - 2;
+  const noise = new Float64Array(bands(rate));
+  // Exclude boundary windows that could include speech or zero padding.
+  for (let t = 2; t <= end; t++) {
+    for (let i = 0; i < noise.length; i++) {
+      noise[i] += power[t][i] / (end - 1);
+    }
+  }
+  const gains = power.map((row, t) =>
+    Array.from(row, (value, i) => {
+      const local =
+        ((power[t - 1]?.[i] ?? value) +
+          2 * value +
+          (power[t + 1]?.[i] ?? value)) /
+        4;
+      const mask = (local + 1e-12) / (local + 4 * noise[i] + 1e-12);
+      return Math.max(-LIMIT, Math.round(40 * Math.log10(mask)));
+    })
+  );
+  const result = applySpectrum(samples, sampleRate, { rate, gains });
+  // The prefix is explicitly marked as speech-free. Fade in over its
+  // last 16 ms to avoid a click while retaining the recording's clock.
+  const edge = (prefixMs * sampleRate) / 1000;
+  for (let i = 0; i < edge; i++) {
+    const x = Math.min(1, (edge - i) / (2 * HOP * sampleRate));
+    result[i] *= 0.5 + 0.5 * Math.cos(x * Math.PI);
+  }
+  return result;
+}

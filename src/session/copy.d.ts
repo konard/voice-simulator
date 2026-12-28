@@ -34,11 +34,15 @@ export interface CopyOptions extends ScoreRenderOptions {
   matchSpectrum?: boolean;
   /** Offline fit to a particular recording. Includes and supersedes matchSpectrum. */
   matchPaths?: boolean;
+  /** Estimate background from this many initial milliseconds without speech.
+   * Analysis and metrics then use the noise-reduced recording. */
+  noisePrefixMs?: number;
   refine?: boolean;
   refineBudget?: number;
   /** Optional source distances, timing errors and spectral fit dimensions. */
   trace?: (
     event:
+      | { stage: 'copy-background'; prefixMs: number }
       | { stage: 'copy-paths'; rate: number; knots: number; taps: number }
       | { stage: 'copy-spectrum'; rate: number; frames: number; bands: number }
       | {

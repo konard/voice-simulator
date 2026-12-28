@@ -67,6 +67,22 @@ coarser grids. This changes how much of each cell is open. The spacing
 `dx` controls the pressure grid itself. See the [measurements and audio](case-studies/issue-230/README.md)
 and the [reproduction commands](../examples/issue-230/README.md).
 
+## Reduce background before analysis
+
+If the recording starts with background alone, supply the length of that
+interval with `noisePrefixMs` or `--noise-prefix-ms`. For example, use
+`--noise-prefix-ms 400` for a 400 ms lead-in. The interval must last at
+least 64 ms and end before the recording does. Leave the option off
+when speech begins immediately. The interval is muted with a 16 ms
+fade-in at its end. A soft spectral mask uses its mean band powers
+to attenuate stationary background up to 8 kHz. Sound above that
+band passes through. This can also attenuate soft consonants.
+
+All analysis and the reported copy metrics then use the cleaned estimate.
+Use a separate clean reference to test noise reduction. The optional
+`copy-background` trace reports the prefix length. No noise sample or
+prefix setting is needed to replay the score.
+
 ## Offline fitting including phase
 
 For an offline reconstruction of **one take**, supply `matchPaths: true`

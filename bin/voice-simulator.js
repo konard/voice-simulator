@@ -63,6 +63,7 @@ const OPTIONS = {
   refine: { type: 'boolean' },
   'match-spectrum': { type: 'boolean' },
   'match-paths': { type: 'boolean' },
+  'noise-prefix-ms': { type: 'string' },
   verbose: { type: 'boolean' },
   'voice-file': { type: 'boolean' },
   full: { type: 'boolean' },
@@ -137,6 +138,7 @@ const COPY_USAGE = [
   '  copy <in> -o out    Simulate a recording and optionally write --score <file>',
   '                      --voice <file> --refine --match-spectrum --tier <name> --json',
   '                      --match-paths for an offline fit including phase',
+  '                      --noise-prefix-ms <ms> for a known noise-only lead-in',
   '                      --transcript <text> --languages <code> for known words',
   '                      --verbose writes copy diagnostics to stderr',
   '                      Whispery voice fitting checks noise and waveguide replay timing',
@@ -714,6 +716,10 @@ const COMMANDS = {
           : undefined,
         matchSpectrum: values['match-spectrum'],
         matchPaths: values['match-paths'],
+        noisePrefixMs: optionalNumber(
+          values['noise-prefix-ms'],
+          'noise-prefix-ms'
+        ),
         transcript: values.transcript,
       });
       reportCopyDiagnostics(result, values, io);

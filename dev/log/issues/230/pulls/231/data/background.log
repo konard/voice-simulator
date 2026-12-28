@@ -1,0 +1,11 @@
+{"name":"wind 10 dB","errorIn":0.316227765709586,"errorOut":0.06374767750149216,"prefixReductionDb":42.39101641043397}
+{"name":"wind 20 dB","errorIn":0.1000000001734624,"errorOut":0.025716260822282875,"prefixReductionDb":28.96106437236474}
+{"name":"wind 30 dB","errorIn":0.031622776567145364,"errorOut":0.010457099808399985,"prefixReductionDb":21.847095787107754}
+{"name":"yellow estimate against mixture","errorIn":0,"errorOut":0.2695264964313363,"prefixReductionDb":60.87462116680363}
+{"name":"yellow render against estimate","errorIn":0.2928691831523445,"errorOut":0.007675769782912996,"prefixReductionDb":null}
+{"name":"LJ001-0004 full copy","errorIn":0.09999946152887168,"errorOut":0.025827448725467744,"prefixReductionDb":35.16437830509807}
+{"name":"LJ001-0004 speech interval","errorIn":0.07252577407404405,"errorOut":0.025799493992729166,"prefixReductionDb":null}
+{"id":"LJ001-0004","warnings":[]}
+{"name":"LJ001-0007 full copy","errorIn":0.10000080213623312,"errorOut":0.025389331067384193,"prefixReductionDb":45.30941652384642}
+{"name":"LJ001-0007 speech interval","errorIn":0.07049849384373408,"errorOut":0.02538641377047565,"prefixReductionDb":null}
+{"id":"LJ001-0007","warnings":[]}

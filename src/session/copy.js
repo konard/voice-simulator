@@ -13,7 +13,11 @@ import { loadVoice, saveVoice } from '../voice-file.js';
 import { applyPitch, matchLoudness } from './copy-prosody.js';
 import { refineCopy, selectRefinement } from './copy-refinement.js';
 import { applyPaths, fitPaths } from './copy-paths.js';
-import { applySpectrum, fitSpectrum } from './copy-spectrum.js';
+import {
+  applySpectrum,
+  fitSpectrum,
+  reduceBackground,
+} from './copy-spectrum.js';
 import { recoverCopySimulation } from './copy-simulation.js';
 import {
   planRecording,
@@ -179,6 +183,13 @@ export function copyRecording(samples, sampleRate, options = {}) {
     throw new RangeError('copyRecording needs a nonempty recording');
   }
   validateSamples(samples);
+  if (options.noisePrefixMs !== undefined) {
+    samples = reduceBackground(samples, sampleRate, options.noisePrefixMs);
+    options.trace?.({
+      stage: 'copy-background',
+      prefixMs: options.noisePrefixMs,
+    });
+  }
   const { refineBudget = 200 } = options;
   if (!Number.isSafeInteger(refineBudget) || refineBudget < 0) {
     throw new RangeError('refineBudget must be a nonnegative integer');
