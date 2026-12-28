@@ -1,7 +1,7 @@
 {
   "id": "issue-230-reader",
   "title": "English speech comparison",
-  "instructions": "Please use headphones in a quiet room. In the two rating trials, listen to the reference, then rate how closely each version sounds like the reference. In the matching trial, decide whether X is A or B.",
+  "instructions": "Please use headphones in a quiet room. In the three rating trials, listen to the reference, then rate how closely each version sounds like the reference. In the matching trial, decide whether X is A or B.",
   "sentences": [
     {
       "id": "passage-1",
@@ -12,7 +12,8 @@
       "extra": {
         "stock": "../../dev/log/issues/230/pulls/231/data/LJ001-0002-stock.wav",
         "reader": "../../dev/log/issues/230/pulls/231/data/LJ001-0002-reader.wav",
-        "resonances": "../../dev/log/issues/230/pulls/231/data/LJ001-0002-resonances.wav"
+        "resonances": "../../dev/log/issues/230/pulls/231/data/LJ001-0002-resonances.wav",
+        "phrasing": "../../dev/log/issues/230/pulls/231/data/LJ001-0002-refit.wav"
       }
     },
     {
@@ -24,7 +25,21 @@
       "extra": {
         "stock": "../../dev/log/issues/230/pulls/231/data/LJ025-0076-base.wav",
         "reader": "../../dev/log/issues/230/pulls/231/data/LJ025-0076-phones.wav",
-        "resonances": "../../dev/log/issues/230/pulls/231/data/LJ025-0076-resonances.wav"
+        "resonances": "../../dev/log/issues/230/pulls/231/data/LJ025-0076-resonances.wav",
+        "phrasing": "../../dev/log/issues/230/pulls/231/data/LJ025-0076-refit.wav"
+      }
+    },
+    {
+      "id": "passage-3",
+      "type": "mushra",
+      "lang": "en",
+      "text": "has never been surpassed.",
+      "reference": "../../dev/log/issues/230/pulls/231/data/LJ001-0008.wav",
+      "extra": {
+        "stock": "../../dev/log/issues/230/pulls/231/data/LJ001-0008-stock.wav",
+        "reader": "../../dev/log/issues/230/pulls/231/data/LJ001-0008-reader.wav",
+        "resonances": "../../dev/log/issues/230/pulls/231/data/LJ001-0008-resonances.wav",
+        "phrasing": "../../dev/log/issues/230/pulls/231/data/LJ001-0008-refit.wav"
       }
     },
     {

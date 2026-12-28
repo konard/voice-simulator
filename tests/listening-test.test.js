@@ -59,18 +59,21 @@ const CONFIG = {
 const near = (actual, expected, tolerance) =>
   expect(Math.abs(actual - expected) <= tolerance).toBe(true);
 
-it('pairs both reader trials with the same text-only conditions', () => {
+it('pairs all reader trials with the same text-only conditions', () => {
   const { dir, sentences } = readSentences(
     path.join(TEST_DIR, '..', 'issue-230', 'listening.json')
   );
   expect(sentences.map(({ type }) => type)).toEqual([
     'mushra',
     'mushra',
+    'mushra',
     'abx',
   ]);
   for (const { type, reference, extra } of sentences) {
     const conditions =
-      type === 'abx' ? ['guided'] : ['stock', 'reader', 'resonances'];
+      type === 'abx'
+        ? ['guided']
+        : ['stock', 'reader', 'resonances', 'phrasing'];
     expect(Object.keys(extra)).toEqual(conditions);
     for (const file of [reference, ...Object.values(extra)]) {
       const audio = decodeAudio(readFileSync(path.join(dir, file)));

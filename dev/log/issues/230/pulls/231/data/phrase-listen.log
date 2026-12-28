@@ -1,0 +1,14 @@
+passage-1: done
+passage-2: done
+passage-3: done
+matching: done
+wrote 4 trials to experiments/out/230/listen/config.js
+
+Playwright, Chromium with a loopback-only static server. The only console error was a missing favicon. No ratings were submitted.
+### Result
+{
+  "screen": "English speech comparison\n\nPlease use headphones in a quiet room. In the three rating trials, listen to the reference, then rate how closely each version sounds like the reference. In the matching trial, decide whether X is A or B.\n\nYour answers are saved in a file on this computer only. It holds ",
+  "trialCount": 4,
+  "audioFiles": 24,
+  "loaded": true
+}
