@@ -2,4 +2,4 @@
 'voice-simulator': minor
 ---
 
-Add reproducible speech comparisons with a single LJ Speech reader and the Common Voice yellow fish recording.
+Add optional transcript alignment and spectral matching to copy synthesis, refine 3D tract openings on fine grids and include a reproducible single-reader example with public-domain speech.

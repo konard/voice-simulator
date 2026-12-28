@@ -624,6 +624,45 @@ it('replays measured stretches without vocal fold vibration', () => {
   assert.ok(track.slice(50, 75).some((hz) => hz > 0));
 });
 
+async function checkVerboseCopy({
+  input,
+  output,
+  voice,
+  args,
+  io,
+  errors,
+  logs,
+}) {
+  const status = await runCli(
+    [
+      'copy',
+      input,
+      '-o',
+      output,
+      '--voice',
+      voice,
+      '--languages',
+      'en',
+      '--transcript',
+      'ah',
+      '--match-spectrum',
+      '--verbose',
+      '--json',
+      ...args,
+    ],
+    io
+  );
+  assert.equal(status, 0, errors.join('\n'));
+  assert.equal(JSON.parse(logs.at(-1)).text, 'ah');
+  const events = errors.map((line) => JSON.parse(line));
+  assert.deepEqual(
+    events.map(({ stage }) => stage),
+    ['copy-spectrum', 'copy-result']
+  );
+  assert.equal(events[1].transcript, 'supplied');
+  assert.equal(events[1].sampleRate, 16000);
+}
+
 describe('copy synthesis', () => {
   it('reports copy metrics for each requested tier', () => {
     const item = {
@@ -745,6 +784,8 @@ describe('copy synthesis', () => {
         errors.join('\n')
       );
       assert.deepEqual(readFileSync(output), readFileSync(replay));
+      assert.deepEqual(errors, []);
+      await checkVerboseCopy({ input, output, voice, args, io, errors, logs });
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }

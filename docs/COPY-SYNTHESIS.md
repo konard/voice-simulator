@@ -18,6 +18,52 @@ With the default copy controls, short English recordings at 16 kHz can recover t
 
 Use `renderScore(score, options)` or `--from-score` after editing the score's `segments` (IPA and times in seconds), `f0` (Hz, with zero marking unvoiced frames), or `loudness` (linear gain). `toScore(plan, recognition, voice)` also exports an existing synthesis plan. Copy quality depends on recognition and voice fitting. The CLI prints recognized text and measured differences, with `--json` for structured output.
 
+## Known words and frequency response
+
+For a short clip, you can give the copier the words and ask it to match
+the changing spectrum. Both options default to off and work independently.
+
+```sh
+voice-simulator copy speech.wav --transcript "Hello there" --languages en \
+  --match-spectrum --tier wideband --score score.json -o copy.wav
+voice-simulator copy --from-score score.json -o replay.wav
+```
+
+- `transcript` (CLI `--transcript`) uses the first requested language for
+  pronunciation. It plans the IPA, aligns a waveguide draft with the recording
+  by dynamic time warping on mean-centred mel cepstral coefficients, then
+  mixes 75% measured and 25% planned time. This preserves some duration even
+  when several sounds align to one frame. With `impose.durations` disabled it
+  keeps planned timing. The returned text is supplied text, word and segment
+  confidence is zero and there are no decoded speech modes. Use the ordinary
+  recognizer to evaluate transcription or to infer modes.
+- `matchSpectrum` (CLI `--match-spectrum`) fits magnitude gains after rendering.
+  A verified simulator recovery skips this step. The first pass measures
+  ratios of band energies. The second pass compensates for smoothing during
+  replay. Each row of `score.spectrum.gains` holds integer dB changes from
+  −36 to +36 for bands 62.5 Hz apart, starting at DC, every 8 ms. The analysis
+  rate `score.spectrum.rate` is the lower audio rate capped at 16 kHz.
+  A 32 ms Hann window and weighted overlap-add preserve the simulated phase
+  within each transform. On a higher-rate replay the extra frequencies have
+  unity gain above the transition. Samples are scaled down together if needed
+  to avoid clipping. The track cannot excite a silent solver.
+- This is a recording-specific filter. It can convey speech content even if
+  the decoder missed words. Treat scores as sensitive, allow space for 129
+  numbers per frame at 16 kHz and remove `score.spectrum` after changing the
+  words or timing. To inspect the fit, pass `trace(event)` and look for the
+  `copy-spectrum` stage with the rate, frame and band counts. On the CLI,
+  add `--verbose` to write diagnostic JSON lines to standard error. The final
+  line gives the label source, phone and warning counts, sample rate, sample
+  count and spectral errors. It omits the words and the audio.
+
+For 3D renders, `openingDetail` (CLI `--opening-detail`) sets the number of
+subdivisions per axis within each original tract opening sample. Choose
+1 for the original sampling, 5 for 125 times as many points or 10 for 1,000
+times as many. The default is 5 at a spacing of 0.5 cm or finer and 1 on
+coarser grids. This changes how much of each cell is open. The spacing
+`dx` controls the pressure grid itself. See the [measurements and audio](case-studies/issue-230/README.md)
+and the [reproduction commands](../examples/issue-230/README.md).
+
 ## Pitch and voicing
 
 The pitch tracker measures both the vibration frequency and the stretches

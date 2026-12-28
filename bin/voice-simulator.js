@@ -62,6 +62,7 @@ const OPTIONS = {
   'from-score': { type: 'string' },
   refine: { type: 'boolean' },
   'match-spectrum': { type: 'boolean' },
+  verbose: { type: 'boolean' },
   'voice-file': { type: 'boolean' },
   full: { type: 'boolean' },
   preset: { type: 'string' },
@@ -135,6 +136,7 @@ const COPY_USAGE = [
   '  copy <in> -o out    Simulate a recording and optionally write --score <file>',
   '                      --voice <file> --refine --match-spectrum --tier <name> --json',
   '                      --transcript <text> --languages <code> for known words',
+  '                      --verbose writes copy diagnostics to stderr',
   '                      Whispery voice fitting checks noise and waveguide replay timing',
   '                      Can recover short 16 kHz English recordings of stock voices',
   '  copy --from-score <file> -o out  Replay an edited score (zero gain mutes)',
@@ -658,6 +660,23 @@ async function quickBenchmark(values, io, engine) {
   io.stdout(`cpu: ${result.cpuSeconds.toFixed(2)} s`);
 }
 
+function reportCopyDiagnostics(result, values, io) {
+  if (values.verbose) {
+    io.stderr(
+      JSON.stringify({
+        stage: 'copy-result',
+        transcript: values.transcript === undefined ? 'decoded' : 'supplied',
+        phones: result.score.segments.length,
+        warnings: result.metrics.warnings.length,
+        sampleRate: result.sampleRate,
+        samples: result.samples.length,
+        lsd: result.metrics.lsd,
+        mcd: result.metrics.mcd,
+      })
+    );
+  }
+}
+
 const COMMANDS = {
   recognize: recognizeCommand,
   async copy(values, positionals, io, engine) {
@@ -688,9 +707,13 @@ const COMMANDS = {
         languages: values.languages?.split(','),
         voice: values.voice && readFileSync(values.voice, 'utf8'),
         refine: values.refine,
+        trace: values.verbose
+          ? (event) => io.stderr(JSON.stringify(event))
+          : undefined,
         matchSpectrum: values['match-spectrum'],
         transcript: values.transcript,
       });
+      reportCopyDiagnostics(result, values, io);
       if (values.score) {
         writeFileSync(
           values.score,
