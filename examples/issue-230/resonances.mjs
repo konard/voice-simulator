@@ -11,7 +11,12 @@ import { prepareUtterance, finishSynthesis } from '../../src/synthesize.js';
 import { renderPlan } from '../../src/acoustics/voice.js';
 import { shapeGesture } from './envelope.mjs';
 import { retime, drive, inStudio } from './layers.mjs';
-import { phrasePitch, readerPhrase } from './phrasing.mjs';
+import {
+  phrasePitch,
+  readerPhrase,
+  narrativePlan,
+  narrativePitch,
+} from './phrasing.mjs';
 // The measured female means anchor the English vowels. Other centre
 // frequencies (Hz), widths and levels (dB of windowed FFT power) are
 // approximate design parameters for this voice. See issue 230 case study.
@@ -148,6 +153,7 @@ export function readWithResonances(
     correction = 1,
     oversample = true,
     phrasing,
+    narration,
     source,
     interaction,
     subglottal,
@@ -168,6 +174,9 @@ export function readWithResonances(
     blockSize,
     ...(oversample ? { sampleRate: 24000, bandLimit: 10000 } : {}),
   });
+  if (narration) {
+    prepared.plan = narrativePlan(prepared);
+  }
   if (timing) {
     prepared.plan = retime(prepared.plan);
   }
@@ -176,6 +185,9 @@ export function readWithResonances(
   }
   if (breathing) {
     drive(prepared.plan);
+  }
+  if (narration) {
+    narrativePitch(prepared.plan);
   }
   const draft = finishSynthesis(
     prepared,

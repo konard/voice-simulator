@@ -1,3 +1,8 @@
+import {
+  analyzeLegacyVoice,
+  percentile,
+  voiceAnalysisInput,
+} from '../src/analysis/voice-features.js';
 import { resample } from '../src/audio/resample.js';
 import { pitchTrack } from '../src/metrics/pitch.js';
 import { powerFrames } from '../src/metrics/spectrum.js';
@@ -58,4 +63,45 @@ export function relativeError(reference, test) {
     error += ((a[i] ?? 0) - (b[i] ?? 0)) ** 2;
   }
   return Math.sqrt(error / power);
+}
+
+// Pitch change over four nominal 10 ms hops. Only use pairs where both
+// endpoints are voiced. This measures movement without any time alignment.
+export function dynamics({ samples, sampleRate }, trace = false) {
+  const signal = resample(samples, sampleRate, 16000);
+  const { hnr, h1h2 } = analyzeLegacyVoice(signal, 16000);
+  const track = pitchTrack(signal, 16000);
+  const analysis = voiceAnalysisInput(signal, 16000);
+  const hop = Math.round(0.01 * analysis.sampleRate);
+  const window = Math.round(0.04 * analysis.sampleRate);
+  const voiced = [];
+  const moving = [];
+  for (let i = 0; i < track.length; i++) {
+    if (track[i] > 0 || trace) {
+      const s = analysis.samples.subarray(i * hop, i * hop + window);
+      const db =
+        10 * Math.log10(1e-12 + s.reduce((sum, x) => sum + x * x, 0) / window);
+      if (trace && i % 5 === 0) {
+        console.error(
+          ((i * hop) / analysis.sampleRate).toFixed(3),
+          Math.round(track[i]),
+          db.toFixed(1)
+        );
+      }
+      if (track[i] > 0) {
+        voiced.push(db);
+      }
+    }
+    if (i >= 4 && track[i] > 0 && track[i - 4] > 0) {
+      moving.push(1200 * Math.abs(Math.log2(track[i] / track[i - 4])));
+    }
+  }
+  return {
+    hnr,
+    h1h2,
+    range: percentile(voiced, 0.95) - percentile(voiced, 0.05),
+    speed: percentile(moving, 0.5),
+    high: percentile(moving, 0.9),
+    level: percentile(voiced, 0.95),
+  };
 }

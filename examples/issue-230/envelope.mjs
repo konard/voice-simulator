@@ -64,7 +64,7 @@ export function shapeGesture(
             Math.max(0, Math.round((t - window / 2) / hop))
           )
         ];
-      const changes = centres.map((_, j) => {
+      let changes = centres.map((_, j) => {
         const target = envelope(local, table, t, j, articulation?.adjust);
         return target === undefined
           ? 0
@@ -77,6 +77,12 @@ export function shapeGesture(
               )
             );
       });
+      if (articulation?.smooth) {
+        changes = changes.map(
+          (x, j) =>
+            0.5 * x + 0.25 * ((changes[j - 1] ?? x) + (changes[j + 1] ?? x))
+        );
+      }
       return Array.from({ length: 129 }, (_, k) =>
         Math.round(
           0.5 * (changes[Math.floor(k / 2)] + changes[Math.ceil(k / 2)])

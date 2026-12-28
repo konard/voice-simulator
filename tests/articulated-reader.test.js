@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'test-anywhere';
+import { decodeWav } from '../src/audio/wav.js';
+import { dynamics } from '../experiments/issue-230-levels.mjs';
+import {
+  narrativePlan,
+  narrativePitch,
+} from '../examples/issue-230/phrasing.mjs';
 import { prepareUtterance } from '../src/synthesize.js';
 import { groupPhones } from '../src/session/warp.js';
 import { loadVoice } from '../src/voice-file.js';
@@ -60,6 +66,75 @@ describe('articulated text reader', () => {
     assert.deepEqual(
       audio.samples,
       readArticulated(text, head, envelopes).samples
+    );
+  });
+});
+
+describe('text-only narration', () => {
+  const printing =
+    'Printing, then, for our purpose, may be considered as the art of making books by means of movable types.';
+  const prepare = (text) =>
+    prepareUtterance(text, {
+      lang: 'en',
+      head,
+      engine: 'js',
+      tier: 'wideband',
+    });
+  function pauses({ tokens }, words) {
+    return tokens.flatMap((token, i) =>
+      token.boundary === 'comma' ? [words[tokens[i + 1]?.word]?.text] : []
+    );
+  }
+  it('keeps a short aside together and splits a long clause without changing the control', () => {
+    const prepared = prepare(printing);
+    assert.deepEqual(pauses(narrativePlan(prepared), prepared.words), [
+      'may',
+      'by',
+    ]);
+    assert.deepEqual(pauses(prepared.plan, prepared.words), [
+      'then',
+      'for',
+      'may',
+    ]);
+    const long = prepare(
+      'The invention of movable metal letters in the middle of the fifteenth century may justly be considered as the invention of the art of printing.'
+    );
+    assert.deepEqual(pauses(narrativePlan(long), long.words), ['may']);
+    const list = prepare('Tea, coffee, or cake?');
+    assert.deepEqual(pauses(narrativePlan(list), list.words), ['coffee', 'or']);
+    assert.equal(narrativePlan({ ...list, words: [] }), list.plan);
+  });
+  it('keeps pressure and amplitude consistent across sentence boundaries', () => {
+    const plan = narrativePlan(prepare('We read. We sang.'));
+    const { lungPressure, loudness, f0 } = plan.channels;
+    const pressure = lungPressure.slice();
+    const amplitude = loudness.slice();
+    narrativePitch(plan);
+    // Smoothed articulators can approach zero without reaching it.
+    assert.ok(lungPressure.some((v, i) => v > pressure[i]));
+    assert.ok(
+      lungPressure.every(
+        (v, i) =>
+          Math.abs(v - pressure[i] * (loudness[i] / amplitude[i]) ** (2 / 3)) <
+          0.001
+      )
+    );
+    assert.ok(f0.every((v) => Number.isFinite(v) && v > 0));
+  });
+  it('brings pitch movement closer to a reading with independent timing', () => {
+    const data = 'dev/log/issues/230/pulls/231/data';
+    const speed = (suffix) =>
+      dynamics(decodeWav(readFileSync(`${data}/LJ001-0009${suffix}.wav`)))
+        .speed;
+    const target = speed('');
+    const control = speed('-articulated');
+    const narrated = readArticulated(printing, head, envelopes, {
+      narration: true,
+    });
+    assert.ok(narrated.samples.every((x) => Math.abs(x) <= 1));
+    assert.ok(
+      Math.abs(dynamics(narrated).speed - target) <
+        Math.abs(control - target) / 2
     );
   });
 });
