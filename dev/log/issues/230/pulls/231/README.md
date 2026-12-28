@@ -259,3 +259,22 @@ gzip -dc data/review-593f12fe.json.gz | jq '."draft-log"'
   The first log instead gives group size, stride and the two errors
   after clip and tilt. These exploratory runs used output de-emphasis.
   The published renderer puts the fixed pole at the source.
+- The [wind follow-up](../../../../../../docs/case-studies/issue-230/paths.md#different-wind-during-speech)
+  separates noise calibration from the wind added to each word.
+  [252 trials](data/background.log#L12-L263) give clip, start and end in
+  ms, word, speech SNR in dB and relative waveform errors. `tube` and
+  `tube5` use four and five pulses per six samples at most. The [checks](data/replay-checks.log#L406)
+  include 80 Node tests, the three regressions in Bun and Deno and local
+  playback of the revised yellow fish file on a phone-sized viewport.
+- In the [development archive](data/paths-development.tar.gz), `wind-before.log`
+  repeats the word comparisons using the previous mask with four pulses.
+  `noise-regression.log` shows the failing 10 dB test and `wind-old-mask.log`
+  shows the 20 dB failure on “our” using the old mask. `noise-align.log`
+  checks the six alignments again and `wind-cli.log` records the new copy.
+  `noise-stats.log` gives RMS and band energy fractions in percent for
+  the wind prefix, remaining wind, all wind and eight words. The two
+  `noise-sweep` logs compare hop, band spacing, noise multiplier, mean
+  and maximum percent error at 20 dB, count below 5% and mean and maximum
+  at 10 dB. `noise-short.log` compares multiplier and exponent for the
+  two “book” clips and all eligible words. These exploratory comparisons
+  precede the extra headroom and tube simulation in the published trials.

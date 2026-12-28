@@ -77,9 +77,11 @@ interval with `noisePrefixMs` or `--noise-prefix-ms`. For example, use
 `--noise-prefix-ms 400` for a 400 ms lead-in. The interval must last at
 least 64 ms and end before the recording does. Leave the option off
 when speech begins immediately. The interval is muted with a 16 ms
-fade-in at its end. A soft spectral mask uses its mean band powers
-to attenuate stationary background up to 8 kHz. Sound above that
-band passes through. This can also attenuate soft consonants.
+fade-in at its end. A soft spectral mask estimates mean background power
+in bands spaced 31.25 Hz apart, using 64 ms windows every 16 ms. This
+helps distinguish low-frequency rumble from the first harmonic. The mask
+acts up to 8 kHz and can attenuate soft consonants. The [wind experiments](case-studies/issue-230/paths.md#a-separate-voice-and-background-test)
+include stronger, changing noise that the filter could only partly remove.
 
 All analysis and the reported copy metrics then use the cleaned estimate.
 Use a separate clean reference to test noise reduction. The optional

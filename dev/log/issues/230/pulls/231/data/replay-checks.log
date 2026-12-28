@@ -402,3 +402,174 @@ purpose, /ˈpɝpəs/ tube [
   [ 'fullFit', 2.068615 ],
   [ 'paths', 0.38 ]
 ]
+
+Wind reduction, focused Node checks
+▶ articulated text reader
+  ✔ uses the planned closure and frication boundaries and covers missing profiles (34.596834ms)
+  ✔ keeps the control timeline and produces bounded repeatable audio from new text (226.074084ms)
+✔ articulated text reader (261.220792ms)
+▶ docs/case-studies folders
+  ✔ keeps issue-N folders for issues of this repository (4.650792ms)
+  ✔ allows only known folder name patterns (0.127791ms)
+  ✔ lists every folder in the index (0.771875ms)
+✔ docs/case-studies folders (6.014125ms)
+✔ fits the first 1.5 s including block boundaries and replays from the score alone (2321.183459ms)
+✔ reconstructs both 3D word renders at 16 kHz and depends on the dry pressure (317.116917ms)
+✔ attenuates quiet pauses while retaining normal speech and silence (0.391041ms)
+✔ accepts partial knots, preserves silence and rejects malformed path controls (5.344458ms)
+✔ uses the final knot at a rounded endpoint and rejects truncated responses (3.55125ms)
+✔ uses a noise-only prefix to suppress added wind under speech on both takes (736.535875ms)
+✔ retains the vowel under stronger wind on both readings of book (16.889709ms)
+✔ keeps speech after a minimum silent prefix at different sample rates (11.742792ms)
+✔ rejects invalid noise-only intervals before fitting a voice (0.161875ms)
+✔ reserves space for stop releases and retains warnings for infeasible timing (0.169542ms)
+▶ recording-guided copy
+  ✔ replays a calibrated score and improves the first 1.5 s of LJ Speech (1651.733334ms)
+  ✔ preserves identity through partial frames and rate changes (10.417166ms)
+  ✔ rejects invalid controls and empty transcripts (0.291917ms)
+  ✔ rejects holes in edited gains and rates outside the audio range (0.114ms)
+✔ recording-guided copy (1663.098334ms)
+▶ speech dataset registry
+  ✔ registry is valid (3.699667ms)
+  ▶ rejects bad entries
+    ✔ rejects a missing field (0.162875ms)
+    ✔ rejects a bad id (0.050625ms)
+    ✔ rejects an unknown language (0.076167ms)
+    ✔ rejects a URL that is not https:// (0.032917ms)
+    ✔ rejects a refused licence (0.031792ms)
+    ✔ rejects redistribution with a licence other than Public-Domain or CC0-1.0 (0.032459ms)
+    ✔ rejects a duplicate id (0.052541ms)
+    ✔ rejects a null checksum (0.089416ms)
+    ✔ rejects a URL of datasets/refused.json (0.116833ms)
+  ✔ rejects bad entries (0.906708ms)
+  ✔ licence gate (0.063208ms)
+✔ speech dataset registry (5.209625ms)
+▶ speech dataset downloads
+  ✔ downloads and verifies (21.438625ms)
+  ✔ resumes (5.044458ms)
+  ✔ downloads and resumes a fixed byte range (4.704ms)
+  ✔ detects a wrong checksum (3.305083ms)
+  ✔ retries (9.870791ms)
+  ✔ refuses a download larger than maxBytes (2.226625ms)
+✔ speech dataset downloads (46.846709ms)
+▶ speech dataset rows
+  ✔ fetches rows (8.971459ms)
+✔ speech dataset rows (9.064167ms)
+▶ SOVA test shard
+  ✔ fetches verified ranges without asking the viewer to scan 333 MB (3.223083ms)
+✔ SOVA test shard (3.34175ms)
+▶ SOVA dictionary prefixes
+  ✔ stops inside a literal and reads length-prefixed records (0.306583ms)
+  ✔ handles overlapping copies of each width and stops within a run (0.145166ms)
+✔ SOVA dictionary prefixes (0.539625ms)
+✔ pairs all reader trials with the same text-only conditions (14.38525ms)
+✔ pairs each fitted take with its original and a dry control (4304.504585ms)
+✔ screens the ten text-only reader trials separately from guided copy tests (76.302625ms)
+✔ loads the recording copy studies in the harness (0.729625ms)
+▶ listening test page: plan
+  ✔ validates a configuration (0.229708ms)
+  ✔ plans a session deterministically (1.342916ms)
+  ✔ carries the same mulberry32 as src/random.js (0.050208ms)
+✔ listening test page: plan (1.813125ms)
+▶ listening test page: result
+  ✔ builds an anonymous result (0.21025ms)
+  ✔ enables Next only when the trial is complete (0.093334ms)
+  ✔ makes no network calls (0.295958ms)
+✔ listening test page: result (0.714542ms)
+▶ listening test statistics
+  ✔ computes the Wilson interval (0.06575ms)
+  ✔ computes the binomial tail (1.445084ms)
+  ✔ bootstraps with a seed (6.750625ms)
+  ✔ screens a careless listener (0.842541ms)
+  ✔ analyses a synthetic study (5.120875ms)
+  ✔ scores ABX and intelligibility answers (1.38875ms)
+  ✔ generates the same twenty distinct native-script prompts on each run (1.316375ms)
+  ✔ writes semantically unpredictable sentences (0.363333ms)
+✔ listening test statistics (17.417917ms)
+▶ listening test stimuli
+  ✔ builds stimuli (435.71075ms)
+✔ listening test stimuli (435.771125ms)
+▶ listening test: choice trials
+  ✔ validates and plans a choice trial (0.951833ms)
+  ✔ keeps only the keys of a choice record (0.094583ms)
+  ✔ computes the binomial tail with a chance level (0.048208ms)
+  ✔ analyses choice answers into a confusion matrix (0.574791ms)
+✔ listening test: choice trials (1.780708ms)
+▶ listening test: emotion study
+  ✔ describes 48 emotion trials in four languages (0.253083ms)
+✔ listening test: emotion study (0.288166ms)
+▶ listening test: choice stimuli
+  ✔ builds choice stimuli with one shared gain (229.22575ms)
+✔ listening test: choice stimuli (229.290541ms)
+▶ public speech controls
+  ✔ matches every pinned audio clip byte for byte (4.507667ms)
+  ✔ matches the Bookbot transcripts and recordings in row order (4.947875ms)
+  ✔ keeps a silent source silent through pressure, filtering and room decay (49.206208ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (1205.890834ms)
+  ✔ reduces mel cepstral distance on a short Bookbot passage (560.059917ms)
+  ✔ renders a passage outside both calibration sets (634.726542ms)
+✔ public speech controls (2460.127209ms)
+▶ 3D opening integration
+  ✔ converges at the tract ends without adding pressure states (554.617625ms)
+  ✔ rejects unbounded subdivision counts (0.128875ms)
+✔ 3D opening integration (555.248917ms)
+✔ indexes every spoken word with the corresponding render, syllables and acoustic frames (56.807166ms)
+✔ reduces residual spectral error on both readings of book without replacing a silent source (418.944334ms)
+✔ aligns a short simulated source with bounded clock changes and preserves silence (63.092208ms)
+✔ bounds the error of a single isolated word against two takes (233.643334ms)
+✔ scatters a single pulse and leaves the unexcited lattice silent (4.283708ms)
+✔ reproduces both tube clips from pulses and reflections and checks a straight tube refit (107.305833ms)
+ℹ tests 79
+ℹ suites 18
+ℹ pass 79
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15300.122049
+
+Wind reduction, Bun and Deno (local dependencies, runtime only)
+bun test v1.5.0 (9749a871a)
+
+tests/copy-paths.test.js:
+(pass) retains the vowel under stronger wind on both readings of book [18.68ms]
+(pass) keeps speech after a minimum silent prefix at different sample rates [10.77ms]
+
+ 2 pass
+ 8 filtered out
+ 0 fail
+Ran 2 tests across 1 file. [101.00ms]
+running 2 tests from ./tests/copy-paths.test.js
+retains the vowel under stronger wind on both readings of book ... ok (29ms)
+keeps speech after a minimum silent prefix at different sample rates ... ok (13ms)
+
+ok | 2 passed | 0 failed | 8 filtered out (49ms)
+
+
+Chromium, 320 px, keyboard Play A then B on yellow fish
+Download, word, position after playback, page width, error text and request or page errors
+[["../../dev/log/issues/230/pulls/231/data/yellow-cleaner.wav","fish /ˈfɪʃ/",1.544748,320,""],[]]
+
+Additional disjoint wind regression, Node, Bun and Deno (runtime only)
+✔ reconstructs “our” through the tube when the wind changes after calibration (167.886292ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 271.132125
+bun test v1.5.0 (9749a871a)
+
+tests/speech-annotations.test.js:
+(pass) reconstructs “our” through the tube when the wind changes after calibration [143.15ms]
+
+ 1 pass
+ 6 filtered out
+ 0 fail
+Ran 1 test across 1 file. [199.00ms]
+running 1 test from ./tests/speech-annotations.test.js
+reconstructs “our” through the tube when the wind changes after calibration ... ok (164ms)
+
+ok | 1 passed | 0 failed | 6 filtered out (171ms)

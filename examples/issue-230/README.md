@@ -44,7 +44,11 @@ these commands rebuild the guided comparisons. The archived pressure
 inputs for “book”, “examination”, “modern” and Apollo hold the original
 simulations fixed. The script runs the CLI afresh on yellow fish and the
 ninth Bookbot passage, including score-only replay. It also regenerates
-the controlled wind mixtures and copies.
+the controlled wind mixtures and copies. The last 252 rows in
+`background.log` cover all 84 LJ words up to 272 ms at three wind levels.
+They give relative error during speech before filtering, after filtering
+and after driving the tube with at most four or five pulses per six samples.
+The noise estimate uses a separate 128 ms prefix for these rows.
 
 ```sh
 data=dev/log/issues/230/pulls/231/data

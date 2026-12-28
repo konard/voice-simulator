@@ -7,15 +7,18 @@ import { nextPowerOfTwo } from '../metrics/spectrum.js';
 import { createFft } from '../recognition/fft.js';
 import { validateRate } from '../recognition/recognizer.js';
 
-const HOP = 0.008;
-const WIDTH = 62.5; // Hz between triangular energy bands
+// Hop in seconds, width in Hz between triangular energy bands. The
+// slower noise estimate can resolve rumble below the first harmonic
+// without changing the grid of a serialized speech score.
+const SPECTRUM = { hop: 0.008, width: 62.5 };
+const BACKGROUND = { hop: 0.016, width: 31.25 };
 const LIMIT = 36; // dB, keep deep solver nulls from dominating
-const bands = (rate) => Math.ceil(rate / (2 * WIDTH)) + 1;
+const bands = (rate, grid) => Math.ceil(rate / (2 * grid.width)) + 1;
 
 // Centre a Hann window on each control point. Include both ends even
 // when the clip is shorter than a hop or the output rate is fractional.
-function frames(samples, rate, visit) {
-  const radius = Math.round(2 * HOP * rate);
+function frames(samples, rate, { hop }, visit) {
+  const radius = Math.round(2 * hop * rate);
   const size = nextPowerOfTwo(2 * radius);
   const fft = createFft(size);
   const re = new Float64Array(size);
@@ -24,8 +27,8 @@ function frames(samples, rate, visit) {
     { length: 2 * radius },
     (_, i) => 0.5 - 0.5 * Math.cos((Math.PI * i) / radius)
   );
-  for (let frame = 0; frame * HOP * rate < samples.length; frame++) {
-    const start = Math.round(frame * HOP * rate) - radius;
+  for (let frame = 0; frame * hop * rate < samples.length; frame++) {
+    const start = Math.round(frame * hop * rate) - radius;
     const from = Math.max(0, -start);
     const to = Math.min(window.length, samples.length - start);
     re.fill(0);
@@ -38,16 +41,16 @@ function frames(samples, rate, visit) {
   }
 }
 
-function energies(audio, rate) {
+function energies(audio, rate, grid = SPECTRUM) {
   const values = [];
   const samples =
     audio.sampleRate === rate
       ? audio.samples
       : resample(audio.samples, audio.sampleRate, rate);
-  frames(samples, rate, ({ fft, re, im }) => {
-    const row = new Float64Array(bands(rate));
+  frames(samples, rate, grid, ({ fft, re, im }) => {
+    const row = new Float64Array(bands(rate, grid));
     for (let k = 0; k <= fft.size / 2; k++) {
-      const x = (k * rate) / (fft.size * WIDTH);
+      const x = (k * rate) / (fft.size * grid.width);
       const left = Math.floor(x);
       const energy = re[k] ** 2 + im[k] ** 2;
       row[left] += (1 - (x - left)) * energy;
@@ -107,7 +110,7 @@ function checkSpectrum({ rate, gains }) {
   }
   // Unlike Array.every, iteration visits holes in a hand-edited JS score.
   for (const row of gains) {
-    if (!Array.isArray(row) || row.length !== bands(rate)) {
+    if (!Array.isArray(row) || row.length !== bands(rate, SPECTRUM)) {
       throw new TypeError('Invalid score spectrum row');
     }
     for (const db of row) {
@@ -121,16 +124,20 @@ function checkSpectrum({ rate, gains }) {
 export function applySpectrum(samples, sampleRate, spectrum) {
   validateRate(sampleRate);
   checkSpectrum(spectrum);
-  const { gains } = spectrum;
+  return applyBands(samples, sampleRate, spectrum.gains, SPECTRUM);
+}
+
+function applyBands(samples, sampleRate, gains, grid) {
   const output = new Float32Array(samples.length);
   const weights = new Float64Array(samples.length);
   frames(
     samples,
     sampleRate,
+    grid,
     ({ frame, fft, re, im, start, from, to, window }) => {
       const row = gains[Math.min(frame, gains.length - 1)];
       for (let k = 0; k <= fft.size / 2; k++) {
-        const x = (k * sampleRate) / (fft.size * WIDTH);
+        const x = (k * sampleRate) / (fft.size * grid.width);
         const left = Math.floor(x);
         if (left >= row.length) {
           break;
@@ -181,10 +188,9 @@ export function reduceBackground(samples, sampleRate, prefixMs) {
       'Noise prefix must be at least 64 ms and shorter than the recording'
     );
   }
-  const input = resample(samples, sampleRate, rate);
-  const power = energies({ samples: input, sampleRate: rate }, rate);
-  const end = Math.floor(prefixMs / (HOP * 1000)) - 2;
-  const noise = new Float64Array(bands(rate));
+  const power = energies({ samples, sampleRate }, rate, BACKGROUND);
+  const end = Math.floor(prefixMs / (BACKGROUND.hop * 1000)) - 2;
+  const noise = new Float64Array(bands(rate, BACKGROUND));
   // Exclude boundary windows that could include speech or zero padding.
   for (let t = 2; t <= end; t++) {
     for (let i = 0; i < noise.length; i++) {
@@ -198,16 +204,18 @@ export function reduceBackground(samples, sampleRate, prefixMs) {
           2 * value +
           (power[t + 1]?.[i] ?? value)) /
         4;
-      const mask = (local + 1e-12) / (local + 4 * noise[i] + 1e-12);
-      return Math.max(-LIMIT, Math.round(40 * Math.log10(mask)));
+      // A steeper transition preserves strong harmonics while attenuating
+      // wind that fluctuates around the measured noise floor.
+      const mask = 1 / (1 + ((6 * noise[i]) / (local + 1e-12)) ** 3);
+      return Math.max(-LIMIT, Math.round(20 * Math.log10(mask)));
     })
   );
-  const result = applySpectrum(samples, sampleRate, { rate, gains });
+  const result = applyBands(samples, sampleRate, gains, BACKGROUND);
   // The prefix is explicitly marked as speech-free. Fade in over its
   // last 16 ms to avoid a click while retaining the recording's clock.
   const edge = (prefixMs * sampleRate) / 1000;
   for (let i = 0; i < edge; i++) {
-    const x = Math.min(1, (edge - i) / (2 * HOP * sampleRate));
+    const x = Math.min(1, (edge - i) / (0.016 * sampleRate));
     result[i] *= 0.5 + 0.5 * Math.cos(x * Math.PI);
   }
   return result;

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { it } from 'test-anywhere';
 import { decodeWav, encodeWav } from '../src/audio/wav.js';
 import { applyPaths, fitPaths, gatePauses } from '../src/session/copy-paths.js';
+import { reduceBackground } from '../src/session/copy-spectrum.js';
 import { transcriptSpans } from '../src/session/copy-transcript.js';
 import { copyRecording } from '../src/session/copy.js';
 import { renderScore } from '../src/session/score.js';
@@ -146,6 +147,31 @@ it('uses a noise-only prefix to suppress added wind under speech on both takes',
     assert.ok(relativeError(original, speech(read(`${id}-reduced`))) < 0.05);
   }
 });
+it('retains the vowel under stronger wind on both readings of book', () => {
+  for (const id of ['LJ001-0004', 'LJ001-0007']) {
+    const original = read(`${id}-book-0.19-reference`);
+    const { samples, sampleRate } = read(`${id}-wind`);
+    // Increase only the wind in the 20 dB fixture by 10 dB.
+    const prefix = (sampleRate * 400) / 1000;
+    const mixture = samples.map((value, i) => {
+      const word = original.samples[i - prefix] ?? 0;
+      return word + Math.sqrt(10) * (value - word);
+    });
+    const speech = reduceBackground(mixture, sampleRate, 400).slice(prefix);
+    const error = relativeError(original, { samples: speech, sampleRate });
+    assert.ok(error < 0.05, `${id} relative error ${error}`);
+  }
+});
+
+it('keeps speech after a minimum silent prefix at different sample rates', () => {
+  for (const rate of [8000, 11025, 16000, 44100]) {
+    const samples = new Float32Array(Math.ceil(rate * 0.12));
+    samples.fill(0.2, Math.ceil(rate * 0.09));
+    const output = reduceBackground(samples, rate, 64);
+    assert.ok(output.every((x, i) => Math.abs(x - samples[i]) < 1e-6));
+  }
+});
+
 it('rejects invalid noise-only intervals before fitting a voice', () => {
   const samples = new Float32Array(800);
   for (const noisePrefixMs of [NaN, 0, 63, 100, Infinity]) {

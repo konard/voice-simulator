@@ -1,6 +1,27 @@
 import { resample } from '../src/audio/resample.js';
 import { pitchTrack } from '../src/metrics/pitch.js';
 import { powerFrames } from '../src/metrics/spectrum.js';
+
+// Keep the noise-only prefix out of the SNR and never reuse its samples
+// under speech. Callers supply headroom and a reference at the same rate.
+export function mixAtSnr(reference, noise, offset, snr) {
+  if (noise.length < offset + reference.length) {
+    throw new RangeError('Not enough noise to cover the speech interval');
+  }
+  const power = (samples) => samples.reduce((s, x) => s + x * x, 0);
+  const wind = noise.slice(0, offset + reference.length);
+  const gain =
+    Math.sqrt(power(reference) / power(wind.subarray(offset))) *
+    10 ** (-snr / 20);
+  const mixture = wind.map((v, i) => gain * v + (reference[i - offset] ?? 0));
+  if (
+    mixture.some((sample) => !Number.isFinite(sample) || Math.abs(sample) >= 1)
+  ) {
+    throw new Error('Invalid or clipped wind mixture');
+  }
+  return mixture;
+}
+
 export function report(audio) {
   const { samples, sampleRate } = audio;
   const signal = resample(samples, sampleRate, 16000);

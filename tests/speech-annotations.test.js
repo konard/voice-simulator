@@ -6,7 +6,8 @@ import { decodeWav, encodeWav } from '../src/audio/wav.js';
 import { resample } from '../src/audio/resample.js';
 import { compareRecordings } from '../src/metrics/compare.js';
 import { correctDelay, matchWord } from '../examples/issue-230/delay.mjs';
-import { relativeError } from '../experiments/issue-230-levels.mjs';
+import { mixAtSnr, relativeError } from '../experiments/issue-230-levels.mjs';
+import { reduceBackground } from '../src/session/copy-spectrum.js';
 import { fitTube, renderTube } from '../examples/issue-230/tube.mjs';
 import { refine } from '../examples/issue-230/refine.mjs';
 import { bestCommonError } from '../experiments/issue-230-repetitions.mjs';
@@ -193,6 +194,35 @@ it('scatters a single pulse and leaves the unexcited lattice silent', () => {
     []
   );
   assert.throws(() => fitTube(result, { limit: 6 }), /pulse/);
+});
+
+it('reconstructs “our” through the tube when the wind changes after calibration', () => {
+  const id = 'LJ001-0009';
+  const { start, end } = boundaries()
+    [id].flat()
+    .find((x) => x.text === 'our');
+  const audio = decodeWav(read(`${id}.wav`));
+  const reference = resample(audio.samples, audio.sampleRate, 16000)
+    .slice(start * 16, end * 16)
+    .map((x) => x * 0.5);
+  // The first 400 ms of the WAV fixture contain wind alone.
+  const { samples, sampleRate } = decodeWav(read('LJ001-0004-wind.wav'));
+  assert.equal(sampleRate, 16000);
+  const offset = 128 * 16;
+  const mix = mixAtSnr(reference, samples.slice(0, 6400), offset, 20);
+  const score = fitTube({
+    samples: reduceBackground(mix, sampleRate, 128),
+    sampleRate,
+  });
+  const rendered = renderTube(score);
+  const output = decodeWav(encodeWav(rendered.samples, sampleRate));
+  const error = (input) =>
+    relativeError(
+      { samples: reference, sampleRate },
+      { samples: input.slice(offset), sampleRate }
+    );
+  assert.ok(Math.abs(error(mix) - 0.1) < 1e-6);
+  assert.ok(error(output.samples) < 0.05);
 });
 
 it('reproduces both tube clips from pulses and reflections and checks a straight tube refit', () => {

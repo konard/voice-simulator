@@ -3,7 +3,9 @@ import { decodeWav, encodeWav } from '../src/audio/wav.js';
 import { resample } from '../src/audio/resample.js';
 import { reduceBackground } from '../src/session/copy-spectrum.js';
 import { copyRecording } from '../src/session/copy.js';
-import { relativeError } from './issue-230-levels.mjs';
+import { mixAtSnr, relativeError } from './issue-230-levels.mjs';
+import { boundaries } from './issue-230-boundaries.mjs';
+import { fitTube, renderTube } from '../examples/issue-230/tube.mjs';
 const out = 'experiments/out/230';
 const data = 'dev/log/issues/230/pulls/231/data';
 const rate = 16000;
@@ -88,4 +90,46 @@ for (const id of ['LJ001-0004', 'LJ001-0007']) {
     output.slice(count)
   );
   console.log(JSON.stringify({ id, warnings: result.metrics.warnings }));
+}
+
+// Estimate the wind on the first 128 ms only. Use the following samples
+// once under speech, without repeating any part of the estimation interval.
+const lead = 128;
+const offset = (lead * rate) / 1000;
+const pcm = (x) => decodeWav(encodeWav(x, rate)).samples;
+for (const [id, lines] of Object.entries(boundaries())) {
+  if (!id.startsWith('LJ')) {
+    continue;
+  }
+  const recording = mono(`${data}/${id}.wav`);
+  for (const { start, end, text } of lines.flat()) {
+    if (end - start > prefix - lead) {
+      continue;
+    }
+    // Reserve headroom for the loudest mixtures before quantizing to PCM.
+    const reference = recording
+      .slice((start * rate) / 1000, (end * rate) / 1000)
+      .map((v) => 0.5 * v);
+    const error = (samples) =>
+      relativeError(clip(reference), clip(samples.slice(offset)));
+    for (const snr of [10, 20, 30]) {
+      const input = pcm(mixAtSnr(reference, wind, offset, snr));
+      const estimate = reduceBackground(input, rate, lead);
+      const tube = (limit) =>
+        error(pcm(renderTube(fitTube(clip(estimate), { limit })).samples));
+      console.log(
+        JSON.stringify({
+          id,
+          start,
+          end,
+          text,
+          snr,
+          mixture: error(input),
+          filtered: error(estimate),
+          tube: tube(4),
+          tube5: tube(5),
+        })
+      );
+    }
+  }
 }

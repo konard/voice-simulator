@@ -80,7 +80,7 @@ pulses after seeing the four-pulse results.
 
 The [60 renders][tubelog] include the two 20 dB mixtures described below.
 Using the same background reduction before fitting the four-pulse tube,
-error **during speech** was 2.604% and 2.588% against the pre-mix recordings.
+error **during speech** was 2.265% and 2.112% against the pre-mix recordings.
 Each score reproduced the same PCM after JSON serialization. See the
 [reproduction steps](../../../examples/issue-230/README.md#drive-a-tube-with-pulses).
 
@@ -129,18 +129,52 @@ alignment, simulation and fitting. The measurements below exclude the
 
 | Reference             | Mixture    | Simulated output | Error before | Error after |
 | --------------------- | ---------- | ---------------- | -----------: | ----------: |
-| [Final word][a]       | [Wind][w4] | [Listen][r4]     |       7.253% |      2.580% |
-| [Other occurrence][d] | [Wind][w7] | [Listen][r7]     |       7.050% |      2.539% |
+| [Final word][a]       | [Wind][w4] | [Listen][r4]     |       7.253% |      2.268% |
+| [Other occurrence][d] | [Wind][w7] | [Listen][r7]     |       7.050% |      2.056% |
 
 [The noise experiment][noise] also evaluates the spectral mask alone
 on the first word. At 10, 20 and 30 dB the full-file errors after
-filtering were 6.37%, 2.57% and 1.05%. The stronger wind misses 5%.
+filtering were 4.85%, 2.24% and 0.91%. The first version had errors
+of 6.37%, 2.57% and 1.05%.
 In the [cleaner yellow-fish copy][clean] I heard much less rumble, with
 some background still audible. The error against the [filtered estimate][estimate]
-is 0.768%. There is no isolated microphone channel to verify the actual
+is 0.826%. There is no isolated microphone channel to verify the actual
 speaker alone in this Common Voice take. The controlled mixtures measure
 removal of the added wind. Environmental sound already present in the LJ
 recordings remains part of the reference.
+
+### Different wind during speech
+
+The first experiment repeats the wind after the noise-only interval.
+I split the same 400 ms into 128 ms for calibration and 272 ms for
+mixing. The [experiment](../../../experiments/issue-230-background.mjs)
+uses every annotated LJ word that fits in the remaining time, 84 spans
+from the eleven passages. Each clip uses the start of that second
+stretch of wind. I halved the word level for headroom and set the SNR
+on the speech interval alone. The filter and tube received the mixture
+as 16-bit PCM. I scored the output after PCM encoding, excluding the
+128 ms prefix. Both pulse limits use the same filtered estimate.
+
+| SNR during speech | Mean error, original mask and four pulses | Mean error, revised mask and four pulses | Below 5%, original → revised | Mean error, revised with five pulses | Below 5% with five pulses |
+| ----------------- | ----------------------------------------: | ---------------------------------------: | ---------------------------: | -----------------------------------: | ------------------------: |
+| 10 dB             |                                   12.500% |                                  10.873% |                        0 → 0 |                              10.836% |                         0 |
+| 20 dB             |                                    4.996% |                                   4.411% |                      46 → 69 |                               4.284% |                        72 |
+| 30 dB             |                                    2.209% |                                   2.133% |                      83 → 83 |                               1.860% |                        84 |
+
+I first heard rumble under the start of “The”. Much of the wind energy
+is below 150 Hz, close to voiced harmonics. The first mask used 62.5 Hz
+spacing. With 31.25 Hz spacing and 64 ms windows, the narrower bands
+distinguish more of that energy. I also steepened the transition around
+six times the noise power to preserve stronger harmonics. I tried these
+settings on the same material, so these are development results. The
+[archive][archive] includes the original runs and parameter comparisons.
+
+With the four-pulse cap, six of the eight short words in “Printing, then…”
+passed at 20 dB, up from four. “May” and the first “of” still missed.
+At 30 dB the short “to” in LJ037-0171 had 2.55% error after filtering
+but 6.35% after the four-pulse fit. Allowing a fifth pulse helped.
+No short word reached 1% under these conditions. Word boundaries can
+cut through a sound and all clips use the same wind recording.
 
 ## What made the difference
 
