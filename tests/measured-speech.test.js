@@ -19,6 +19,7 @@ import { readerPhrase } from '../examples/issue-230/phrasing.mjs';
 
 const path = 'dev/log/issues/230/pulls/231/data';
 const rows = JSON.parse(readFileSync(`${path}/speech.json`));
+const envelopes = JSON.parse(readFileSync('examples/issue-230/envelopes.json'));
 describe('public speech controls', () => {
   it('matches every pinned audio clip byte for byte', () => {
     const { datasets } = JSON.parse(readFileSync('datasets/registry.json'));
@@ -65,9 +66,6 @@ describe('public speech controls', () => {
       );
     }
   });
-  const envelopes = JSON.parse(
-    readFileSync('examples/issue-230/envelopes.json')
-  );
   it('keeps a silent source silent through pressure, filtering and room decay', () => {
     const { plan } = prepareUtterance('Now.', { lang: 'en' });
     const { lungPressure, loudness } = plan.channels;

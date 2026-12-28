@@ -1,61 +1,61 @@
 ▶ docs/case-studies folders
-  ✔ keeps issue-N folders for issues of this repository (4.167834ms)
-  ✔ allows only known folder name patterns (0.135333ms)
-  ✔ lists every folder in the index (0.839542ms)
-✔ docs/case-studies folders (5.633666ms)
+  ✔ keeps issue-N folders for issues of this repository (2.559917ms)
+  ✔ allows only known folder name patterns (0.180541ms)
+  ✔ lists every folder in the index (0.988667ms)
+✔ docs/case-studies folders (4.275209ms)
 ▶ recording-guided copy
-  ✔ replays a calibrated score and improves the first 1.5 s of LJ Speech (2215.502709ms)
-  ✔ preserves identity through partial frames and rate changes (8.955875ms)
-  ✔ rejects invalid controls and empty transcripts (0.419208ms)
-  ✔ rejects holes in edited gains and rates outside the audio range (0.160708ms)
-✔ recording-guided copy (2225.705793ms)
+  ✔ replays a calibrated score and improves the first 1.5 s of LJ Speech (2122.555293ms)
+  ✔ preserves identity through partial frames and rate changes (6.668917ms)
+  ✔ rejects invalid controls and empty transcripts (0.511ms)
+  ✔ rejects holes in edited gains and rates outside the audio range (0.160334ms)
+✔ recording-guided copy (2130.601917ms)
 ▶ speech dataset registry
-  ✔ registry is valid (3.137292ms)
+  ✔ registry is valid (2.708666ms)
   ▶ rejects bad entries
-    ✔ rejects a missing field (0.153875ms)
-    ✔ rejects a bad id (0.048458ms)
-    ✔ rejects an unknown language (0.0765ms)
-    ✔ rejects a URL that is not https:// (0.039292ms)
-    ✔ rejects a refused licence (0.031833ms)
-    ✔ rejects redistribution with a licence other than Public-Domain or CC0-1.0 (0.032958ms)
-    ✔ rejects a duplicate id (0.052292ms)
-    ✔ rejects a null checksum (0.119ms)
-    ✔ rejects a URL of datasets/refused.json (0.118125ms)
-  ✔ rejects bad entries (0.943917ms)
-  ✔ licence gate (0.060375ms)
-✔ speech dataset registry (4.606791ms)
+    ✔ rejects a missing field (0.194083ms)
+    ✔ rejects a bad id (0.054583ms)
+    ✔ rejects an unknown language (0.06675ms)
+    ✔ rejects a URL that is not https:// (0.034542ms)
+    ✔ rejects a refused licence (0.0305ms)
+    ✔ rejects redistribution with a licence other than Public-Domain or CC0-1.0 (0.035417ms)
+    ✔ rejects a duplicate id (0.064708ms)
+    ✔ rejects a null checksum (0.108666ms)
+    ✔ rejects a URL of datasets/refused.json (0.1505ms)
+  ✔ rejects bad entries (1.029625ms)
+  ✔ licence gate (0.058042ms)
+✔ speech dataset registry (4.285ms)
 ▶ speech dataset downloads
-  ✔ downloads and verifies (18.7745ms)
-  ✔ resumes (6.341167ms)
-  ✔ downloads and resumes a fixed byte range (7.14175ms)
-  ✔ detects a wrong checksum (5.299375ms)
-  ✔ retries (16.356916ms)
-  ✔ refuses a download larger than maxBytes (4.748166ms)
-✔ speech dataset downloads (59.328916ms)
+  ✔ downloads and verifies (23.073584ms)
+  ✔ resumes (6.229459ms)
+  ✔ downloads and resumes a fixed byte range (5.227709ms)
+  ✔ detects a wrong checksum (3.347417ms)
+  ✔ retries (9.812125ms)
+  ✔ refuses a download larger than maxBytes (3.880375ms)
+✔ speech dataset downloads (51.97125ms)
 ▶ speech dataset rows
-  ✔ fetches rows (16.754791ms)
-✔ speech dataset rows (16.938917ms)
+  ✔ fetches rows (10.613041ms)
+✔ speech dataset rows (10.721417ms)
 ▶ SOVA test shard
-  ✔ fetches verified ranges without asking the viewer to scan 333 MB (5.354334ms)
-✔ SOVA test shard (5.535375ms)
+  ✔ fetches verified ranges without asking the viewer to scan 333 MB (3.543375ms)
+✔ SOVA test shard (3.635041ms)
 ▶ SOVA dictionary prefixes
-  ✔ stops inside a literal and reads length-prefixed records (0.361459ms)
-  ✔ handles overlapping copies of each width and stops within a run (0.178083ms)
-✔ SOVA dictionary prefixes (0.744792ms)
+  ✔ stops inside a literal and reads length-prefixed records (0.176042ms)
+  ✔ handles overlapping copies of each width and stops within a run (0.070333ms)
+✔ SOVA dictionary prefixes (0.290583ms)
 ▶ public speech controls
-  ✔ matches every pinned audio clip byte for byte (2.832333ms)
-  ✔ matches the Bookbot transcripts and recordings in row order (3.292417ms)
-  ✔ keeps a silent source silent through pressure, filtering and room decay (52.525291ms)
-  ✔ reduces mel cepstral distance on the unseen LJ sentence (1306.562875ms)
-  ✔ reduces mel cepstral distance on a short Bookbot passage (593.974417ms)
-  ✔ renders a passage outside both calibration sets (840.360708ms)
-✔ public speech controls (2800.621543ms)
+  ✔ matches every pinned audio clip byte for byte (4.097458ms)
+  ✔ matches the Bookbot transcripts and recordings in row order (5.979834ms)
+  ✔ keeps a silent source silent through pressure, filtering and room decay (60.859375ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (1601.894668ms)
+  ✔ reduces mel cepstral distance on a short Bookbot passage (645.531501ms)
+  ✔ renders a passage outside both calibration sets (699.719334ms)
+✔ public speech controls (3019.163001ms)
 ▶ 3D opening integration
-  ✔ converges at the tract ends without adding pressure states (622.831542ms)
-  ✔ rejects unbounded subdivision counts (0.137541ms)
-✔ 3D opening integration (623.603333ms)
-✔ indexes every spoken word with the corresponding render, syllables and acoustic frames (30.993833ms)
-✔ reduces residual spectral error on both readings of book without replacing a silent source (376.267292ms)
+  ✔ converges at the tract ends without adding pressure states (733.870959ms)
+  ✔ rejects unbounded subdivision counts (0.154166ms)
+✔ 3D opening integration (734.55625ms)
+✔ indexes every spoken word with the corresponding render, syllables and acoustic frames (166.250625ms)
+✔ reduces residual spectral error on both readings of book without replacing a silent source (445.268ms)
 ℹ tests 38
 ℹ suites 10
 ℹ pass 38
@@ -63,10 +63,10 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 6792.161336
+ℹ duration_ms 7277.470337
 ▶ engine numerical parity
-  ✔ shares the refined tract openings with Wasm (717.462084ms)
-✔ engine numerical parity (718.560417ms)
+  ✔ shares the refined tract openings with Wasm (740.008792ms)
+✔ engine numerical parity (741.206834ms)
 ℹ tests 1
 ℹ suites 1
 ℹ pass 1
@@ -74,10 +74,10 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 816.600667
+ℹ duration_ms 891.638043
 ▶ copy synthesis
-  ✔ CLI copy writes audio and a score (2102.137834ms)
-✔ copy synthesis (2102.710376ms)
+  ✔ CLI copy writes audio and a score (1811.045709ms)
+✔ copy synthesis (1811.775626ms)
 ℹ tests 1
 ℹ suites 1
 ℹ pass 1
@@ -85,11 +85,11 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 2304.601959
-✔ pairs all reader trials with the same text-only conditions (32.494667ms)
+ℹ duration_ms 1978.440334
+✔ pairs all reader trials with the same text-only conditions (68.586542ms)
 ▶ listening test page: result
-  ✔ makes no network calls (1.05225ms)
-✔ listening test page: result (1.402167ms)
+  ✔ makes no network calls (2.180166ms)
+✔ listening test page: result (4.088083ms)
 ℹ tests 2
 ℹ suites 1
 ℹ pass 2
@@ -97,4 +97,4 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 155.425917
+ℹ duration_ms 232.371417

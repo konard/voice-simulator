@@ -1,0 +1,27 @@
+Checking formatting...
+All matched files use Prettier code style!
+policy: ok (755 packages, 2357 files)
+┌─────────┬────────────────────────────┬──────┬──────┐
+│ (index) │ feature                    │ js   │ rust │
+├─────────┼────────────────────────────┼──────┼──────┤
+│ 0       │ 'solver.waveguide'         │ true │ true │
+│ 1       │ 'solver.fdtd3d'            │ true │ true │
+│ 2       │ 'solver.fdtd2d'            │ true │ true │
+│ 3       │ 'source.lf'                │ true │ true │
+│ 4       │ 'source.folds'             │ true │ true │
+│ 5       │ 'source.tract-interaction' │ true │ true │
+│ 6       │ 'source.subglottal'        │ true │ true │
+│ 7       │ 'noise.turbulence'         │ true │ true │
+│ 8       │ 'losses.frequency'         │ true │ true │
+│ 9       │ 'losses.surfaces'          │ true │ true │
+│ 10      │ 'filters.output'           │ true │ true │
+│ 11      │ 'radiation'                │ true │ true │
+│ 12      │ 'listener.microphone'      │ true │ true │
+│ 13      │ 'listener.room'            │ true │ true │
+│ 14      │ 'mode.whisper'             │ true │ true │
+│ 15      │ 'mode.phonation'           │ true │ true │
+│ 16      │ 'mode.effort'              │ true │ true │
+│ 17      │ 'articulators'             │ true │ true │
+│ 18      │ 'tier.narrowband'          │ true │ true │
+└─────────┴────────────────────────────┴──────┴──────┘
+All documentation requirements satisfied (4 documents checked).
