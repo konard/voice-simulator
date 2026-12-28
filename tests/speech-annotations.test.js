@@ -1,0 +1,111 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { it } from 'test-anywhere';
+import { decodeWav } from '../src/audio/wav.js';
+import { resample } from '../src/audio/resample.js';
+import { compareRecordings } from '../src/metrics/compare.js';
+import { refine } from '../examples/issue-230/refine.mjs';
+import { boundaries } from '../experiments/issue-230-boundaries.mjs';
+
+const data = 'dev/log/issues/230/pulls/231/data';
+const read = (name) => readFileSync(`${data}/${name}`);
+const index = JSON.parse(
+  read('annotations/annotations.js')
+    .toString()
+    .trim()
+    .slice('globalThis.voiceAnnotations = '.length, -1)
+);
+
+function checkWord(word, planned, label) {
+  assert.equal(word.ipa, planned.ipa);
+  assert.ok(planned.syllables.length > 0);
+  assert.equal(word.text, label.text);
+  for (const field of ['start', 'end']) {
+    assert.equal(word.reference[field], label[field]);
+    assert.equal(word.model[field], planned[field]);
+  }
+  for (const s of [word.reference, word.model]) {
+    assert.ok(s.start < s.end);
+    assert.ok(s.rms <= s.peak && s.peak <= 0);
+    assert.ok(s.voiced >= 0 && s.voiced <= 100);
+  }
+  assert.ok(word.lsd >= 0 && word.mcd >= 0);
+}
+
+it('indexes every spoken word with the corresponding render, syllables and acoustic frames', () => {
+  const labels = boundaries();
+  assert.deepEqual(Object.keys(index), Object.keys(labels));
+  const counts = [0, 0, 0];
+  for (const [id, clip] of Object.entries(index)) {
+    assert.ok(read(clip.original).length);
+    const wav = decodeWav(read(clip.simulation));
+    const tracks = JSON.parse(gunzipSync(read(`annotations/${id}.json.gz`)));
+    assert.equal(tracks.hopMs, 10);
+    assert.equal(
+      tracks.simulated.length,
+      Math.ceil((wav.samples.length * 100) / wav.sampleRate)
+    );
+    for (const track of [tracks.measured, tracks.simulated]) {
+      assert.ok(track.every((frame) => frame.length === tracks.columns.length));
+    }
+    const words = clip.phrases.flatMap((p) => p.words);
+    const marked = labels[id].flat();
+    assert.equal(words.length, marked.length);
+    assert.equal(words.length, tracks.planned.length);
+    words.forEach((word, i) => checkWord(word, tracks.planned[i], marked[i]));
+    for (const [side, track] of [
+      ['reference', tracks.measured],
+      ['model', tracks.simulated],
+    ]) {
+      let last = 0;
+      for (const { words, ...phrase } of clip.phrases) {
+        assert.equal(phrase[side].start, words[0][side].start);
+        assert.equal(phrase[side].end, words.at(-1)[side].end);
+        for (const word of words) {
+          assert.ok(word[side].start >= last);
+          last = word[side].end;
+        }
+      }
+      assert.ok(last <= track.length * tracks.hopMs);
+    }
+    counts[0]++;
+    counts[1] += clip.phrases.length;
+    counts[2] += words.length;
+  }
+  assert.deepEqual(counts, [16, 81, 411]);
+  const fable = JSON.parse(gunzipSync(read('annotations/librivox.json.gz')));
+  assert.equal(fable.measured.length, 8188);
+});
+
+it('reduces residual spectral error on both readings of book without replacing a silent source', () => {
+  for (const id of ['LJ001-0004', 'LJ001-0007']) {
+    const clip = index[id];
+    const { start, end } = clip.phrases
+      .flatMap((p) => p.words)
+      .find((w) => /^book\b/.test(w.text)).reference;
+    const ref = decodeWav(read(clip.original));
+    const source = decodeWav(read(`${id}-book-0.19-0.wav`));
+    const reference = {
+      sampleRate: 16000,
+      samples: resample(ref.samples, ref.sampleRate, 16000).slice(
+        start * 16,
+        end * 16
+      ),
+    };
+    const measured = (audio) =>
+      compareRecordings(reference, audio, { formants: false });
+    const first = measured(refine(reference, source, 1).next().value.audio);
+    const final = measured(
+      Array.from(refine(reference, source, 8)).at(-1).audio
+    );
+    assert.ok(final.lsd < first.lsd - 1.5);
+    assert.ok(final.mcd < first.mcd - 10);
+    const saved = measured(decodeWav(read(`${id}-book-0.19-refine-64.wav`)));
+    assert.ok(saved.lsd < final.lsd && saved.mcd < final.mcd);
+    source.samples.fill(0);
+    for (const { audio } of refine(reference, source, 2)) {
+      assert.ok(audio.samples.every((v) => v === 0));
+    }
+  }
+});

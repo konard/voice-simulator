@@ -1,0 +1,100 @@
+▶ docs/case-studies folders
+  ✔ keeps issue-N folders for issues of this repository (4.167834ms)
+  ✔ allows only known folder name patterns (0.135333ms)
+  ✔ lists every folder in the index (0.839542ms)
+✔ docs/case-studies folders (5.633666ms)
+▶ recording-guided copy
+  ✔ replays a calibrated score and improves the first 1.5 s of LJ Speech (2215.502709ms)
+  ✔ preserves identity through partial frames and rate changes (8.955875ms)
+  ✔ rejects invalid controls and empty transcripts (0.419208ms)
+  ✔ rejects holes in edited gains and rates outside the audio range (0.160708ms)
+✔ recording-guided copy (2225.705793ms)
+▶ speech dataset registry
+  ✔ registry is valid (3.137292ms)
+  ▶ rejects bad entries
+    ✔ rejects a missing field (0.153875ms)
+    ✔ rejects a bad id (0.048458ms)
+    ✔ rejects an unknown language (0.0765ms)
+    ✔ rejects a URL that is not https:// (0.039292ms)
+    ✔ rejects a refused licence (0.031833ms)
+    ✔ rejects redistribution with a licence other than Public-Domain or CC0-1.0 (0.032958ms)
+    ✔ rejects a duplicate id (0.052292ms)
+    ✔ rejects a null checksum (0.119ms)
+    ✔ rejects a URL of datasets/refused.json (0.118125ms)
+  ✔ rejects bad entries (0.943917ms)
+  ✔ licence gate (0.060375ms)
+✔ speech dataset registry (4.606791ms)
+▶ speech dataset downloads
+  ✔ downloads and verifies (18.7745ms)
+  ✔ resumes (6.341167ms)
+  ✔ downloads and resumes a fixed byte range (7.14175ms)
+  ✔ detects a wrong checksum (5.299375ms)
+  ✔ retries (16.356916ms)
+  ✔ refuses a download larger than maxBytes (4.748166ms)
+✔ speech dataset downloads (59.328916ms)
+▶ speech dataset rows
+  ✔ fetches rows (16.754791ms)
+✔ speech dataset rows (16.938917ms)
+▶ SOVA test shard
+  ✔ fetches verified ranges without asking the viewer to scan 333 MB (5.354334ms)
+✔ SOVA test shard (5.535375ms)
+▶ SOVA dictionary prefixes
+  ✔ stops inside a literal and reads length-prefixed records (0.361459ms)
+  ✔ handles overlapping copies of each width and stops within a run (0.178083ms)
+✔ SOVA dictionary prefixes (0.744792ms)
+▶ public speech controls
+  ✔ matches every pinned audio clip byte for byte (2.832333ms)
+  ✔ matches the Bookbot transcripts and recordings in row order (3.292417ms)
+  ✔ keeps a silent source silent through pressure, filtering and room decay (52.525291ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (1306.562875ms)
+  ✔ reduces mel cepstral distance on a short Bookbot passage (593.974417ms)
+  ✔ renders a passage outside both calibration sets (840.360708ms)
+✔ public speech controls (2800.621543ms)
+▶ 3D opening integration
+  ✔ converges at the tract ends without adding pressure states (622.831542ms)
+  ✔ rejects unbounded subdivision counts (0.137541ms)
+✔ 3D opening integration (623.603333ms)
+✔ indexes every spoken word with the corresponding render, syllables and acoustic frames (30.993833ms)
+✔ reduces residual spectral error on both readings of book without replacing a silent source (376.267292ms)
+ℹ tests 38
+ℹ suites 10
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6792.161336
+▶ engine numerical parity
+  ✔ shares the refined tract openings with Wasm (717.462084ms)
+✔ engine numerical parity (718.560417ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 816.600667
+▶ copy synthesis
+  ✔ CLI copy writes audio and a score (2102.137834ms)
+✔ copy synthesis (2102.710376ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2304.601959
+✔ pairs all reader trials with the same text-only conditions (32.494667ms)
+▶ listening test page: result
+  ✔ makes no network calls (1.05225ms)
+✔ listening test page: result (1.402167ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 155.425917
