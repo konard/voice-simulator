@@ -376,7 +376,13 @@ mean pitch RMSE was 3.85 semitones against a ceiling of 1.5, timing error
 This is the default copy path without supplied words or gain matching.
 The [CPU performance suite](https://github.com/konard/voice-simulator/actions/runs/52295459586)
 passed its seven checks. The studio Rust renderer took 4.82 seconds per
-second of speech in the tier benchmark.
+second of speech in the tier benchmark. After splitting at the incisor
+edges, [all seven checks passed again](https://github.com/konard/voice-simulator/actions/runs/52303554890)
+and the same tier took 4.85 seconds per second. Both runs flagged differences
+of more than 1.5× between estimated and measured JS costs for high, ultra,
+studio and reference. The [timings](../../reports/engine-parity.md) and
+[trend](../../reports/performance.md) use the measured values. We kept
+the speed limits and the baseline unchanged.
 
 ### Listening study prepared for this comparison
 

@@ -47,6 +47,12 @@ these experiments. No human ratings are included.
   produced `lowest-fe60928.log` and `lowest-0fc39d6.log`. The latter also
   supplies the [published matrix](../../../../../../docs/reports/lowest-settings.md).
   All three passed their regression gates.
+- [The second performance run](https://github.com/konard/voice-simulator/actions/runs/52303554890)
+  passed all seven test files after the incisor change. See [the log](data/performance-final.log)
+  and [the tier results](data/performance-final-tiers.json). The [complete benchmark
+  artifacts](data/benchmarks.tar.gz) contain the two sets of CPU results
+  (`performance` and `performance-final`) and both sets of 8 kHz results
+  (`lowest` and `lowest-final`), including each underlying JSON report.
 - `example-52297482456.log` preserves the failing summary at lines 224–228
   of the [packaging log](https://github.com/konard/voice-simulator/actions/runs/52297482456/job/161744243662).
   GitHub could not supply a macOS runner. No package code ran in that job.
@@ -59,7 +65,8 @@ these experiments. No human ratings are included.
   cancellation of Bun and Deno after the revision changed (lines 32643–32648).
 - `example-52303563907.log` records the same macOS capacity failure on
   f84278bb at lines 224–228 of the [first attempt](https://github.com/konard/voice-simulator/actions/runs/52303563907/job/161765181490).
-  GitHub scheduled a retry automatically.
+  The [automatic retry](https://github.com/konard/voice-simulator/actions/runs/52303563907/job/161774051254)
+  failed for the same reason on line 227. See [the second log](data/example-52303563907-attempt2.log).
 - [Listening test build and browser check](data/listening.log) records
   the three trials, successful audio metadata loads and two focused tests.
   No ratings were entered.
