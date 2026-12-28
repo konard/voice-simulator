@@ -147,3 +147,42 @@ for the page files and stimuli. The [guide](../../../../../../examples/issue-230
 covers reproduction and screening. The [45 focused checks](data/evaluation-tests.log)
 include the error bound and synthetic test fixtures for response
 validation. No test fixtures enter the listening results.
+
+## Review at 593f12fe
+
+The [requirements and evidence matrix](../../../../../../docs/case-studies/issue-230/requirements.md)
+covers the initial draft and the [request to continue](https://github.com/konard/voice-simulator/pull/231#issuecomment-8158213132).
+The [compressed snapshot](data/review-593f12fe.json.gz) supplements the earlier
+API files. It includes the request as edited at 20:33 UTC on 28 December
+2026 and the return to draft at 20:36.
+
+From this directory, inspect the requests, CI results and draft log summary
+with the following commands.
+
+```sh
+gzip -dc data/review-593f12fe.json.gz | jq -r '."issues-230".body, (."issues-231-comments"[] | .body)'
+gzip -dc data/review-593f12fe.json.gz | jq '.runs[] | {name, conclusion, jobs: [.jobs[] | {name, conclusion}]}'
+gzip -dc data/review-593f12fe.json.gz | jq '."draft-log"'
+```
+
+- The `issues-*` and `pulls-*` keys identify paginated GitHub REST
+  endpoints. The snapshot keeps public titles, bodies, identifiers, times,
+  review locations, event details and commit messages. It omits account
+  profiles, email addresses, signatures and repository metadata. There
+  were 10 issue events, 50 PR events, five PR conversation entries, three
+  inline comments and one review. Issue comments and sub-issues were empty.
+- `runs` records the [checks and release](https://github.com/konard/voice-simulator/actions/runs/52334291572),
+  [link](https://github.com/konard/voice-simulator/actions/runs/52334291508),
+  [security](https://github.com/konard/voice-simulator/actions/runs/52334291445),
+  [workflow](https://github.com/konard/voice-simulator/actions/runs/52334291443)
+  and [example](https://github.com/konard/voice-simulator/actions/runs/52334291538)
+  runs on `593f12fe`. The job and step summaries distinguish 38 successful
+  jobs from 11 skipped ones. All five workflows succeeded by 16:23 UTC.
+  These conclusions apply only to that head.
+- `draft-log` identifies the file linked from the [previous session](https://github.com/konard/voice-simulator/pull/231#issuecomment-8157056930)
+  by byte count and SHA-256. The trace mixes execution records with private
+  session content. Only aggregate metadata is retained. Minute and severity
+  counts cover timestamped log prefixes. Command counts include parseable
+  JSON records up to 1 MiB with an integer exit code. A nonzero exit can
+  describe a negative test or an interrupted command. Use the individual
+  experiment logs above to interpret outcomes.
