@@ -8,6 +8,7 @@ import { compareRecordings } from '../src/metrics/compare.js';
 import { loadVoice } from '../src/voice-file.js';
 import { presetHeadConfig } from '../src/head-config.js';
 import { applyReaderResponse } from '../examples/issue-230/response.mjs';
+import { readWithResonances } from '../examples/issue-230/resonances.mjs';
 import { synthesize } from '../src/synthesize.js';
 
 const path = 'dev/log/issues/230/pulls/231/data';
@@ -74,7 +75,13 @@ describe('public speech controls', () => {
     );
     assert.equal(table.source, rows[0].id);
     const calibrated = distance(applyReaderResponse(draft, table));
-    return { baseline, head: distance(draft), calibrated };
+    return {
+      baseline,
+      head: distance(draft),
+      calibrated,
+      withResonances: () =>
+        distance(readWithResonances(text, reader.head, table)),
+    };
   }
   it('reduces mel cepstral distance on the unseen LJ sentence', () => {
     const { baseline, head, calibrated } = compareReader(
@@ -85,7 +92,8 @@ describe('public speech controls', () => {
     assert.ok(calibrated.lsd < baseline.lsd);
   });
   it('reduces mel cepstral distance on a short Bookbot passage', () => {
-    const { baseline, calibrated } = compareReader(excerpts[1]);
+    const { baseline, calibrated, withResonances } = compareReader(excerpts[1]);
     assert.ok(calibrated.mcd < baseline.mcd - 7);
+    assert.ok(withResonances().mcd < calibrated.mcd - 5);
   });
 });

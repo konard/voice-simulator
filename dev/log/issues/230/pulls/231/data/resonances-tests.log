@@ -1,0 +1,14 @@
+▶ public speech controls
+  ✔ matches every pinned audio clip byte for byte (1.95225ms)
+  ✔ matches the Bookbot transcripts and recordings in row order (1.735792ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (1364.435542ms)
+  ✔ reduces mel cepstral distance on a short Bookbot passage (424.454959ms)
+✔ public speech controls (1793.268167ms)
+ℹ tests 4
+ℹ suites 1
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1915.400626

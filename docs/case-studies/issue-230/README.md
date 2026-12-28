@@ -44,6 +44,8 @@ and [PR timeline][history] preserve the original description and events.
   We repeated the same pressure and listening controls.
 - At 13:24 we tried changing the pitch and expression parameters. By 13:28
   we had also tested the unchanged reader on the first four Bookbot clips.
+- From 13:30 to 13:35 we tried enforcing vowel resonances during the
+  simulation, then varied the source, filter strength and sampling rate.
 
 | Request                                                         | Cause or constraint                                                                                                                 | Evidence and disposition                                                                                                                                                        |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -172,6 +174,41 @@ MCD on every clip, yet pitch error rose on all four. On the shortest clip
 its LSD even went up by 0.002 dB. With the recording, gain matching lowered
 MCD again but increased the waveform error. None of the spectral improvements
 alone establish intelligibility or faithful reconstruction.
+
+### Can measured vowel resonances help?
+
+The pitch and consonant errors prompted a second text-only experiment.
+The [resonance example][rescode] uses the first three [Hillenbrand female
+vowel formants][norms] as centres of broad peaks. For nasals and glides we
+set approximate centres by hand. A separate noise peak represents the place
+of articulation of each consonant. Its target level falls during a stop
+closure. These widths, levels and transition times are hypotheses. The
+filters act only on the waveguide output, including its turbulence.
+
+Every 8 ms we compare power within 125 Hz either side of each band centre
+against this envelope. We blend targets within 28 ms of a phone boundary.
+This keeps more of each simulated harmonic than matching every Fourier bin.
+A [sweep][ressweep] on LJ037-0171 tried five source settings and two
+strengths with three amounts of the IPA correction. The selected settings
+move 55% of the way towards the target in dB and apply the phone table at
+unit strength. Running the waveguide at 24 kHz before resampling to 16 kHz
+moves the output low-pass transition above the analysis band. This reduced
+calibration MCD from 46.19 to 44.44. [Both rates][reslog] are recorded.
+
+| Text only, with resonances                     | LSD, dB ↓ | MCD ↓ | F0 RMSE, cents ↓ | Relative waveform error ↓ |
+| ---------------------------------------------- | --------: | ----: | ---------------: | ------------------------: |
+| [LJ037-0171][restrain]                         |      9.83 | 44.44 |              417 |                     1.246 |
+| [LJ025-0076][resheld]                          |     11.24 | 52.56 |              551 |                     1.288 |
+| Four Bookbot clips, [short example][resmodern] |     10.38 | 48.82 |              576 |                     1.121 |
+| [Apollo][resapollo]                            |     10.44 | 49.01 |              355 |                     1.192 |
+
+I could follow more of the Apollo sentence and the opening of the book.
+Some consonants still disappeared and the voice sounded mechanical.
+On the four passages the new example reduced mean MCD from 56.37 to 48.82
+and pitch error from 588 to 576 cents. LSD rose from 9.75 to 10.38 dB.
+This is an option in the example. The default comparison remains available.
+We had already heard some of these clips while designing the filter. They
+can illustrate tradeoffs but cannot serve as a fresh blind evaluation.
 
 ## What the recording contributes
 
@@ -439,3 +476,11 @@ useful comparisons were as follows.
 [mreader]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0002-reader.wav
 [mplain]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0002-plain.wav
 [mmatch]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0002-matched.wav
+[rescode]: ../../../examples/issue-230/resonances.mjs
+[norms]: ../../../src/articulation/vowel-norms.js
+[ressweep]: ../../../dev/log/issues/230/pulls/231/data/resonances-sweep.log
+[reslog]: ../../../dev/log/issues/230/pulls/231/data/resonances.log
+[restrain]: ../../../dev/log/issues/230/pulls/231/data/LJ037-0171-resonances.wav
+[resheld]: ../../../dev/log/issues/230/pulls/231/data/LJ025-0076-resonances.wav
+[resmodern]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0002-resonances.wav
+[resapollo]: ../../../dev/log/issues/230/pulls/231/data/Apollo-resonances.wav
