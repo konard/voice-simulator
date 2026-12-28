@@ -1,5 +1,6 @@
 // Experiment with a smooth formant envelope for the English reader (#230).
 // Frequency and level assumptions below are controls, not listener results.
+import { utteranceTimeline } from '../../src/articulation/timeline.js';
 import { resample } from '../../src/audio/resample.js';
 import { applyReaderResponse } from './response.mjs';
 import { HILLENBRAND } from '../../src/articulation/vowel-norms.js';
@@ -189,7 +190,11 @@ export function readWithResonances(
         sampleRate: 16000,
       }
     : draft;
-  const shaped = { ...shape(audio, strength), plan: draft.plan };
+  const shaped = {
+    ...shape(audio, strength),
+    plan: draft.plan,
+    words: draft.words,
+  };
   const filtered = correction
     ? applyReaderResponse(shaped, { ...table, strength: correction })
     : shaped;
@@ -206,5 +211,11 @@ export function readInStudio(text, head, envelopes, phrasing = readerPhrase) {
     phrasing,
     breathing: true,
   });
-  return inStudio(shapeGesture(draft, envelopes, 0.8, 3), 20);
+  return {
+    ...inStudio(shapeGesture(draft, envelopes, 0.8, 3), 20),
+    timeline: utteranceTimeline(draft.plan, {
+      words: draft.words,
+      language: 'en',
+    }),
+  };
 }
