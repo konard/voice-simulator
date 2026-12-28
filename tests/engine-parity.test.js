@@ -35,6 +35,16 @@ async function compare(prepared, tolerance = 1e-4) {
 }
 
 describe('engine numerical parity', () => {
+  it('shares the refined tract openings with Wasm', () =>
+    compare(
+      prepareUtterance('a', {
+        ipa: true,
+        solver: 'fdtd3d',
+        dx: 1,
+        openingDetail: 5,
+        sampleRate: 8000,
+      })
+    ));
   for (const feature of ENGINE_FEATURES) {
     it(`parity: ${feature.id}`, () =>
       compare(prepareProbe(feature), feature.tolerance.maxError));

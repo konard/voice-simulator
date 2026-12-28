@@ -252,6 +252,7 @@ function prepareTier(state, message, level, device) {
     tier.solver === 'fdtd3d'
       ? voxelModel(state, message.head, {
           dx: tier.dx,
+          openingDetail: message.openingDetail,
           microphone: message.microphone,
           enclosure: message.enclosure,
         })

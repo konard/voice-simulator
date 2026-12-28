@@ -487,6 +487,8 @@ export interface RenderOptions {
   bandLimit?: number;
   head?: HeadConfig;
   dx?: number;
+  /** Subdivisions per axis for 3D tract openings (5 at dx ≤ 0.5 cm, else 1). */
+  openingDetail?: 1 | 5 | 10;
   model?: object;
   output?: OutputMode;
   kernel?: 'wasm' | 'js';
@@ -558,6 +560,8 @@ export interface SynthesizeOptions {
   subglottal?: boolean;
   sections?: number;
   dx?: number;
+  /** Subdivisions per axis for 3D tract openings (5 at dx ≤ 0.5 cm, else 1). */
+  openingDetail?: 1 | 5 | 10;
   sampleRate?: number;
   /** Control interval in output samples (default: the tier's, else 32). */
   blockSize?: number;

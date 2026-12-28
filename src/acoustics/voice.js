@@ -382,7 +382,7 @@ export class VoiceRenderer {
    * and `enclosure` ({width, height, depth, absorption, center} in cm, a
    * box around the head) choose where and in what space the voice is
    * heard. The output grows by the reverberation tail.
-   * @param {{sampleRate?: number, sections?: number, solver?: string, source?: 'lf' | 'folds', interaction?: boolean, subglottal?: boolean, seed?: string|number, blockSize?: number, bandLimit?: number, head?: object, dx?: number, model?: object, output?: string, kernel?: string, device?: object, microphone?: object, room?: string|object, enclosure?: object, teeth?: boolean, piriform?: boolean, vallecula?: boolean, startTime?: number}} [options]
+   * @param {{sampleRate?: number, sections?: number, solver?: string, source?: 'lf' | 'folds', interaction?: boolean, subglottal?: boolean, seed?: string|number, blockSize?: number, bandLimit?: number, head?: object, dx?: number, openingDetail?: 1|5|10, model?: object, output?: string, kernel?: string, device?: object, microphone?: object, room?: string|object, enclosure?: object, teeth?: boolean, piriform?: boolean, vallecula?: boolean, startTime?: number}} [options]
    *   `teeth: false` leaves out the incisors, `piriform: false` the
    *   piriform fossae (both solvers) and `vallecula: false` the vallecula
    *   (3D only). `source` is the voice source: 'lf' (default, LF pulses
@@ -428,6 +428,7 @@ export class VoiceRenderer {
       head: this.head,
       teeth: this.teeth,
       seed,
+      openingDetail: options.openingDetail,
       dx: options.dx,
       model: options.model,
       output: options.output,
