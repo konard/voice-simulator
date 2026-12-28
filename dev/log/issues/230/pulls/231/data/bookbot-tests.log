@@ -1,0 +1,92 @@
+▶ docs/case-studies folders
+  ✔ keeps issue-N folders for issues of this repository (5.01675ms)
+  ✔ allows only known folder name patterns (0.146916ms)
+  ✔ lists every folder in the index (0.6305ms)
+✔ docs/case-studies folders (6.261791ms)
+▶ recording-guided copy
+  ✔ replays a calibrated score and improves the first 1.5 s of LJ Speech (1625.319751ms)
+  ✔ preserves identity through partial frames and rate changes (7.8155ms)
+  ✔ rejects invalid controls and empty transcripts (0.294834ms)
+✔ recording-guided copy (1633.971334ms)
+▶ public speech controls
+  ✔ matches every pinned audio clip byte for byte (2.221042ms)
+  ✔ matches the Bookbot transcripts and recordings in row order (2.097833ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (1226.642709ms)
+  ✔ reduces mel cepstral distance on a short Bookbot passage (268.080376ms)
+✔ public speech controls (1499.693959ms)
+▶ 3D opening integration
+  ✔ converges at the tract ends without adding pressure states (521.190209ms)
+  ✔ rejects unbounded subdivision counts (0.14475ms)
+✔ 3D opening integration (521.821417ms)
+ℹ tests 12
+ℹ suites 4
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4005.168294
+▶ engine numerical parity
+  ✔ shares the refined tract openings with Wasm (595.970626ms)
+✔ engine numerical parity (596.884084ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 678.741209
+▶ copy synthesis
+  ✔ CLI copy writes audio and a score (1411.039043ms)
+✔ copy synthesis (1411.4785ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1538.198584
+▶ speech dataset registry
+  ✔ registry is valid (2.46275ms)
+  ▶ rejects bad entries
+    ✔ rejects a missing field (0.15675ms)
+    ✔ rejects a bad id (0.044708ms)
+    ✔ rejects an unknown language (0.048084ms)
+    ✔ rejects a URL that is not https:// (0.028708ms)
+    ✔ rejects a refused licence (0.027208ms)
+    ✔ rejects redistribution with a licence other than Public-Domain or CC0-1.0 (0.032042ms)
+    ✔ rejects a duplicate id (0.045167ms)
+    ✔ rejects a null checksum (0.112416ms)
+    ✔ rejects a URL of datasets/refused.json (0.106375ms)
+  ✔ rejects bad entries (0.877208ms)
+  ✔ licence gate (0.063125ms)
+✔ speech dataset registry (3.851291ms)
+▶ speech dataset downloads
+  ✔ downloads and verifies (21.749667ms)
+  ✔ resumes (4.948458ms)
+  ✔ downloads and resumes a fixed byte range (3.558834ms)
+  ✔ detects a wrong checksum (2.525875ms)
+  ✔ retries (7.754833ms)
+  ✔ refuses a download larger than maxBytes (2.834625ms)
+✔ speech dataset downloads (43.6555ms)
+▶ speech dataset rows
+  ✔ fetches rows (9.743208ms)
+✔ speech dataset rows (9.846041ms)
+▶ SOVA test shard
+  ✔ fetches verified ranges without asking the viewer to scan 333 MB (2.956ms)
+✔ SOVA test shard (3.0495ms)
+▶ SOVA dictionary prefixes
+  ✔ stops inside a literal and reads length-prefixed records (0.1775ms)
+  ✔ handles overlapping copies of each width and stops within a run (0.059666ms)
+✔ SOVA dictionary prefixes (0.280333ms)
+ℹ tests 21
+ℹ suites 6
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 103.421583
+policy: ok (755 packages, 2326 files)

@@ -927,6 +927,26 @@
           }
         ]
       }
+    },
+    {
+      "id": "ljspeech-bookbot",
+      "title": "LJ Speech, first four public-domain recordings and original transcripts via Bookbot",
+      "languages": ["en"],
+      "licence": "Public-Domain",
+      "licenceUrl": "https://keithito.com/LJ-Speech-Dataset/",
+      "licenceQuote": "All text, audio, and annotations are in the public domain.",
+      "licenceChecked": "2026-12-28",
+      "redistribution": true,
+      "citation": "Keith Ito and Linda Johnson. The LJ Speech Dataset (2017). https://keithito.com/LJ-Speech-Dataset/ Mirror of audio and text only. https://huggingface.co/datasets/bookbot/ljspeech_phonemes",
+      "source": {
+        "kind": "rows",
+        "dataset": "bookbot/ljspeech_phonemes",
+        "config": "default",
+        "split": "train",
+        "length": 4,
+        "textColumn": "text",
+        "textSha256": "2a307bbc5f2c586a7a472c815c52f90240a47389b1c4d31c564c0e205e67ea2b"
+      }
     }
   ]
 }

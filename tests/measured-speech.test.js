@@ -1,4 +1,4 @@
-/** Public-domain speech used for #230. The second transcript stays out of fitting. */
+/** Public-domain speech used for #230. Only LJ037-0171 is used for fitting. */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -31,8 +31,28 @@ describe('public speech controls', () => {
       }
     }
   });
-  it('reduces mel cepstral distance on the unseen LJ sentence', () => {
-    const { id, text } = rows.find((row) => row.role === 'held out');
+  const excerpts = JSON.parse(readFileSync(`${path}/bookbot.json`));
+  it('matches the Bookbot transcripts and recordings in row order', () => {
+    const { datasets } = JSON.parse(readFileSync('datasets/registry.json'));
+    const { source } = datasets.find(
+      (entry) => entry.id === 'ljspeech-bookbot'
+    );
+    assert.equal(excerpts.length, source.length);
+    const texts = excerpts.map((row) => row.text).join('\n');
+    assert.equal(
+      createHash('sha256').update(texts).digest('hex'),
+      source.textSha256
+    );
+    for (const [index, row] of excerpts.entries()) {
+      assert.equal(row.index, index);
+      const bytes = readFileSync(`${path}/${row.id}.wav`);
+      assert.equal(
+        createHash('sha256').update(bytes).digest('hex'),
+        row.sha256
+      );
+    }
+  });
+  function compareReader({ id, text }) {
     const input = decodeWav(readFileSync(`${path}/${id}.wav`));
     const reader = loadVoice(
       readFileSync('examples/issue-230/reader.json', 'utf8')
@@ -49,13 +69,23 @@ describe('public speech controls', () => {
       compareRecordings(input, audio, { formants: false });
     const baseline = distance(render(presetHeadConfig('female')));
     const draft = render(reader.head);
-    assert.ok(distance(draft).mcd < baseline.mcd - 3);
     const table = JSON.parse(
       readFileSync('examples/issue-230/phones.json', 'utf8')
     );
     assert.equal(table.source, rows[0].id);
     const calibrated = distance(applyReaderResponse(draft, table));
+    return { baseline, head: distance(draft), calibrated };
+  }
+  it('reduces mel cepstral distance on the unseen LJ sentence', () => {
+    const { baseline, head, calibrated } = compareReader(
+      rows.find((row) => row.role === 'held out')
+    );
+    assert.ok(head.mcd < baseline.mcd - 3);
     assert.ok(calibrated.mcd < baseline.mcd - 9);
     assert.ok(calibrated.lsd < baseline.lsd);
+  });
+  it('reduces mel cepstral distance on a short Bookbot passage', () => {
+    const { baseline, calibrated } = compareReader(excerpts[1]);
+    assert.ok(calibrated.mcd < baseline.mcd - 7);
   });
 });

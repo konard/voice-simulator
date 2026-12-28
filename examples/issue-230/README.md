@@ -18,7 +18,7 @@ The 28 rows each contain 13 whole-dB gains fitted on LJ037-0171.
 The renderer looks up the planned IPA base, smooths over five frames and
 interpolates between frequency centres in Hz. Unseen sounds have zero
 correction. The [case study](../../docs/case-studies/issue-230/README.md)
-reports the results on a second sentence and explains the limitations.
+reports the results on five more passages and explains the limitations.
 
 ## Reproduce from the recordings
 
@@ -37,6 +37,8 @@ node experiments/issue-230-speech.mjs
 node experiments/issue-230-response.mjs
 node experiments/issue-230-phones.mjs --short
 node experiments/issue-230-phones.mjs
+node experiments/issue-230-expression.mjs
+node experiments/issue-230-bookbot.mjs
 node experiments/issue-230-copy.mjs
 node experiments/issue-230-copy.mjs --known
 node experiments/issue-230-copy.mjs --apollo

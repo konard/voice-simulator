@@ -42,11 +42,13 @@ and [PR timeline][history] preserve the original description and events.
 - At 13:16 an independent integral exposed errors where a voxel crosses
   the incisor edge. By 13:20 the geometry code split those intervals.
   We repeated the same pressure and listening controls.
+- At 13:24 we tried changing the pitch and expression parameters. By 13:28
+  we had also tested the unchanged reader on the first four Bookbot clips.
 
 | Request                                                         | Cause or constraint                                                                                                                 | Evidence and disposition                                                                                                                                                        |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Find redistributable examples and explain Mozilla access        | The listening page presents a task. A sentence can have many recordings.                                                            | Both sentences, matching public takes and retrieval instructions are below. The exact listening events cannot be identified from the words.                                     |
-| Investigate Bookbot and focus on one speaker first              | Aggregate scores mix vocal anatomy, recording conditions and words.                                                                 | Two original LJ samples. Only LJ037-0171 calibrates the head and table. No second person was fitted. The yellow-fish comparison uses the existing male preset.                  |
+| Investigate Bookbot and focus on one speaker first              | Aggregate scores mix vocal anatomy, recording conditions and words.                                                                 | Six LJ excerpts. Only LJ037-0171 calibrates the head and table. No second person was fitted. The yellow-fish comparison uses the existing male preset.                          |
 | Isolate a small example, iterate and listen                     | A complete rendering changes excitation, timing and filtering together.                                                             | Short score ablation, separate vowel onset and six fixed-gesture renders. Audio, scripts, gains and measurements are archived.                                                  |
 | Increase 3D detail by roughly 100 to 1,000 times and run on CPU | The old opening model sampled a curved boundary sparsely. A finer propagation grid is also more expensive per second.               | 125× and 1,000× opening quadrature and a separate 113× pressure-cell probe ran on CPU. Mean weight error near the teeth fell over 1,000×. Overall physical accuracy is unknown. |
 | Approach real speech on any text and reconstruct it perfectly   | A transcript omits the performance and recording conditions. Phase and detailed excitation remain different even for a guided copy. | New-text and guided measurements below miss a 1% waveform-error goal. Perception needs blind listeners. Both goals are open.                                                    |
@@ -75,8 +77,8 @@ the validated index identified a female-labelled recording. The MP3 is in
 No contributor identifier is needed.
 
 ```sh
-node scripts/datasets.mjs fetch common-voice-22-apollo common-voice-22-yellow ljspeech-excerpts
-node scripts/datasets.mjs verify common-voice-22-apollo common-voice-22-yellow ljspeech-excerpts
+node scripts/datasets.mjs fetch common-voice-22-apollo common-voice-22-yellow ljspeech-excerpts ljspeech-bookbot
+node scripts/datasets.mjs verify common-voice-22-apollo common-voice-22-yellow ljspeech-excerpts ljspeech-bookbot
 ```
 
 The [registry](../../../datasets/registry.json) fixes offsets, byte counts,
@@ -96,8 +98,11 @@ node experiments/issue-230-clip.mjs
 The [Bookbot version](https://huggingface.co/datasets/bookbot/ljspeech_phonemes)
 includes phoneme labels for 13,100 examples. The original [LJ Speech release][lj]
 states the public-domain status and hosts individual examples. We took
-those directly, keeping the repository's own text-to-IPA path and avoiding
-a multi-gigabyte download. The split is recorded in [speech.json][split].
+two of those directly. The split is recorded in [speech.json][split]. We
+also downloaded [four audio and text rows][rows] from Bookbot after
+choosing the voice settings. We used the project's own text-to-IPA path
+throughout. The registry pins the text digest for the four rows and the
+row manifest records the digest of each WAV.
 
 ## What changes on new text
 
@@ -138,6 +143,35 @@ parameter fitting. It is a regression example, too small for a population
 claim. The extra high-frequency energy addresses one measured difference.
 Pitch and emphasis across words still need a model of the speaker's prosody.
 The two Common Voice speakers have different heads and recording conditions.
+
+A [24-trial search][expression] then varied the pitch, accent, declination,
+jitter, shimmer, larynx response and speaking rate with the IPA table
+fixed. The best calibration score reduced pitch error from 550 to 485 cents
+on LJ037-0171. On [LJ025-0076][rejected] pitch error rose from 557 to 630
+cents and LSD from 10.92 to 11.05 dB. We kept the earlier settings.
+
+### Four further passages from Bookbot
+
+The first four rows are a consecutive passage, split into clips from 1.9 to
+9.7 seconds long. Each row has equal weight in the [averages][bookbot].
+The first two runs take only the text. The next two use the recording to
+derive the score. Only the last adds the measured spectral response.
+
+| Input for LJ001-0001 through LJ001-0004 | LSD, dB ↓ | MCD ↓ | F0 RMSE, cents ↓ | Voicing disagreement ↓ | Relative waveform error ↓ |
+| --------------------------------------- | --------: | ----: | ---------------: | ---------------------: | ------------------------: |
+| Stock female                            |     10.77 | 65.58 |              530 |                  17.8% |                     2.056 |
+| Fixed reader                            |      9.75 | 56.37 |              588 |                  20.1% |                     1.308 |
+| Plain score                             |      9.35 | 61.76 |              286 |                  16.6% |                     1.447 |
+| Matched score                           |      4.27 | 14.71 |              179 |                   6.3% |                     1.462 |
+
+Listen to “in being comparatively modern” in [the recording][modern],
+[stock][mstock], [the reader][mreader], [the plain score][mplain] and
+[the matched score][mmatch]. I could follow the words in the last one.
+They were hard to make out in both text-only versions. The reader reduced
+MCD on every clip, yet pitch error rose on all four. On the shortest clip
+its LSD even went up by 0.002 dB. With the recording, gain matching lowered
+MCD again but increased the waveform error. None of the spectral improvements
+alone establish intelligibility or faithful reconstruction.
 
 ## What the recording contributes
 
@@ -396,3 +430,12 @@ useful comparisons were as follows.
 [oldsolvers]: ../../../dev/log/issues/230/pulls/231/data/solvers-midpoint.log
 [red]: ../../../dev/log/issues/230/pulls/231/data/precision-before.log
 [green]: ../../../dev/log/issues/230/pulls/231/data/precision-tests.log
+[rows]: ../../../dev/log/issues/230/pulls/231/data/bookbot.json
+[expression]: ../../../dev/log/issues/230/pulls/231/data/expression.log
+[rejected]: ../../../dev/log/issues/230/pulls/231/data/LJ025-0076-expression.wav
+[bookbot]: ../../../dev/log/issues/230/pulls/231/data/bookbot-comparison.log
+[modern]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0002.wav
+[mstock]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0002-stock.wav
+[mreader]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0002-reader.wav
+[mplain]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0002-plain.wav
+[mmatch]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0002-matched.wav
