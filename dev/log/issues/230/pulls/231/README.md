@@ -29,6 +29,12 @@ these experiments. No human ratings are included.
 
 ## Verification
 
+- `precision-midpoint.log` and `precision-before.log` compare uniform subdivision
+  at 9ea0d3b3 with the reference integral. `precision.log` and `precision-tests.log`
+  cover the split quadrature at f84278bb. The earlier geometry, pressure, dense
+  grid and solver readings have the suffix `-midpoint.log`. The unsuffixed
+  files and corresponding WAVs use the split quadrature.
+
 - `final-tests.log` contains the ten focused checks and one scalar Wasm
   parity check. `copy-verbose.log` tests CLI output separation. `verbose.log`
   records the diagnostics from the 8 kHz example with the flag enabled.
@@ -43,3 +49,8 @@ these experiments. No human ratings are included.
   GitHub could not supply a macOS runner. No package code ran in that job.
   The [next run](https://github.com/konard/voice-simulator/actions/runs/52300037745)
   acquired a runner and passed with the same workflow.
+- [Superseded checks](data/superseded.log) on 9ea0d3b3 include a checkout
+  cancelled during Git fetch (lines 355–357 of the [links job](https://github.com/konard/voice-simulator/actions/runs/52302368942/job/161752245078)).
+  Link validation itself passed, and the [next gate](https://github.com/konard/voice-simulator/actions/runs/52303563804) succeeded.
+  The queued macOS package job had no steps. The checks gate identified
+  cancellation of Bun and Deno after the revision changed (lines 32643–32648).

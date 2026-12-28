@@ -58,8 +58,9 @@ voice-simulator copy --from-score score.json -o replay.wav
 
 For 3D renders, `openingDetail` (CLI `--opening-detail`) sets the number of
 subdivisions per axis within each original tract opening sample. Choose
-1 for the original sampling, 5 for 125 times as many points or 10 for 1,000
-times as many. The default is 5 at a spacing of 0.5 cm or finer and 1 on
+1 for the original sampling, 5 for a 125-fold denser integration grid or 10
+for a 1,000-fold denser grid. The solver shares centreline projections across
+the width and splits the tooth weight integral at the edges of the gap. The default is 5 at a spacing of 0.5 cm or finer and 1 on
 coarser grids. This changes how much of each cell is open. The spacing
 `dx` controls the pressure grid itself. See the [measurements and audio](case-studies/issue-230/README.md)
 and the [reproduction commands](../examples/issue-230/README.md).

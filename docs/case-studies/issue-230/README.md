@@ -39,17 +39,20 @@ and [PR timeline][history] preserve the original description and events.
   sentence. The Common Voice search found the Apollo clip in training
   archive 9. At 13:01 a clean fetch verified both MP3s and their exact text
   ranges. Listening and measurement used the decoded, untrimmed clips.
+- At 13:16 an independent integral exposed errors where a voxel crosses
+  the incisor edge. By 13:20 the geometry code split those intervals.
+  We repeated the same pressure and listening controls.
 
-| Request                                                         | Cause or constraint                                                                                                                 | Evidence and disposition                                                                                                                                                |
-| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Find redistributable examples and explain Mozilla access        | The listening page presents a task. A sentence can have many recordings.                                                            | Both sentences, matching public takes and retrieval instructions are below. The exact listening events cannot be identified from the words.                             |
-| Investigate Bookbot and focus on one speaker first              | Aggregate scores mix vocal anatomy, recording conditions and words.                                                                 | Two original LJ samples. Only LJ037-0171 calibrates the head and table. No second person was fitted. The yellow-fish comparison uses the existing male preset.          |
-| Isolate a small example, iterate and listen                     | A complete rendering changes excitation, timing and filtering together.                                                             | Short score ablation, separate vowel onset and six fixed-gesture renders. Audio, scripts, gains and measurements are archived.                                          |
-| Increase 3D detail by roughly 100 to 1,000 times and run on CPU | The old opening model sampled a curved boundary sparsely. A finer propagation grid is also more expensive per second.               | 125× and 1,000× opening quadrature and a separate 113× pressure-cell probe ran on CPU. The improvement in physical precision is unknown.                                |
-| Approach real speech on any text and reconstruct it perfectly   | A transcript omits the performance and recording conditions. Phase and detailed excitation remain different even for a guided copy. | New-text and guided measurements below miss a 1% waveform-error goal. Perception needs blind listeners. Both goals are open.                                            |
-| Add presets for different people only after one is solved       | The first reader still misses the goal.                                                                                             | One portable example voice and no expansion of the speaker list. Require independent sentences and listening evidence before adding people.                             |
-| Check current research, reusable libraries and related projects | Many inverse models depend on unavailable geometry or a neural estimator.                                                           | The research review below separates usable signal processing from incompatible methods. No reproducible defect in another project was found.                            |
-| Capture logs, diagnostics and cover affected paths              | A final waveform alone cannot distinguish timing, excitation, filtering and solver errors.                                          | Public data and run records are [indexed here][index]. The CLI, score, JS renderer, worker cache and Rust model builder share the controls. A trace callback is opt-in. |
+| Request                                                         | Cause or constraint                                                                                                                 | Evidence and disposition                                                                                                                                                        |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Find redistributable examples and explain Mozilla access        | The listening page presents a task. A sentence can have many recordings.                                                            | Both sentences, matching public takes and retrieval instructions are below. The exact listening events cannot be identified from the words.                                     |
+| Investigate Bookbot and focus on one speaker first              | Aggregate scores mix vocal anatomy, recording conditions and words.                                                                 | Two original LJ samples. Only LJ037-0171 calibrates the head and table. No second person was fitted. The yellow-fish comparison uses the existing male preset.                  |
+| Isolate a small example, iterate and listen                     | A complete rendering changes excitation, timing and filtering together.                                                             | Short score ablation, separate vowel onset and six fixed-gesture renders. Audio, scripts, gains and measurements are archived.                                                  |
+| Increase 3D detail by roughly 100 to 1,000 times and run on CPU | The old opening model sampled a curved boundary sparsely. A finer propagation grid is also more expensive per second.               | 125× and 1,000× opening quadrature and a separate 113× pressure-cell probe ran on CPU. Mean weight error near the teeth fell over 1,000×. Overall physical accuracy is unknown. |
+| Approach real speech on any text and reconstruct it perfectly   | A transcript omits the performance and recording conditions. Phase and detailed excitation remain different even for a guided copy. | New-text and guided measurements below miss a 1% waveform-error goal. Perception needs blind listeners. Both goals are open.                                                    |
+| Add presets for different people only after one is solved       | The first reader still misses the goal.                                                                                             | One portable example voice and no expansion of the speaker list. Require independent sentences and listening evidence before adding people.                                     |
+| Check current research, reusable libraries and related projects | Many inverse models depend on unavailable geometry or a neural estimator.                                                           | The research review below separates usable signal processing from incompatible methods. No reproducible defect in another project was found.                                    |
+| Capture logs, diagnostics and cover affected paths              | A final waveform alone cannot distinguish timing, excitation, filtering and solver errors.                                          | Public data and run records are [indexed here][index]. The CLI, score, JS renderer, worker cache and Rust model builder share the controls. A trace callback is opt-in.         |
 
 ## Find the two recordings
 
@@ -198,16 +201,52 @@ caches sagittal projections and integrates the constant lateral factor
 analytically outside the teeth. Nonlinear saturation still uses a mean
 weight within each original sample. The packed solver layout is unchanged.
 
-| Grid, stock female | Samples per tract cell at 1 / 5 / 10 | Integrated opening volume, cm³ at 1 / 5 / 10 |
-| ------------------ | ------------------------------------ | -------------------------------------------- |
-| 0.5 cm             | 27 / 3,375 / 27,000                  | 192.1944 / 192.5533 / 192.5497               |
-| 0.4 cm             | 8 / 1,000 / 8,000                    | 176.1600 / 176.6874 / 176.6774               |
+| Grid, stock female | Equivalent grid points per tract cell at 1 / 5 / 10 | Integrated opening volume, cm³ at 1 / 5 / 10 |
+| ------------------ | --------------------------------------------------- | -------------------------------------------- |
+| 0.5 cm             | 27 / 3,375 / 27,000                                 | 192.1944 / 192.5533 / 192.5497               |
+| 0.4 cm             | 8 / 1,000 / 8,000                                   | 176.1600 / 176.6874 / 176.6774               |
 
-[Geometry log][geometry]. These are quadrature counts. Volume approaches
+[Geometry log][geometry]. These counts describe the uniform sampling grid
+for centreline projection, including analytically integrated copies along x. Volume approaches
 a stable value for a given grid, but the grids still disagree. The finest
 integration is a numerical comparison, with no anatomical ground truth.
 At 0.5 cm the fitted reader's 100 ms /a/ [pressure onset][pressure] changed
-by 7.33% and 7.35% relative to the original sampling.
+by 7.45% and 7.47% relative to the original sampling.
+
+#### Precision at the teeth
+
+Uniform midpoints [missed changes in slope][midpoint]. On the fitted reader
+at 0.5 cm, going from five to ten samples per axis actually raised the mean
+absolute error in the incisor weights from 0.000205 to 0.000303. Now each
+interval is split at the slot edges and the ends of the taper. The weight
+at a fixed depth is a product of two Gaussians outside the slot and is
+constant inside it. This allows separate integration across the width and
+height. Each smooth interval gets one five-point Gauss–Legendre rule at
+detail 5, two half-interval rules at 10. The packing still stores one mean
+per original sample.
+
+The [reference calculation][oracle] uses a separate eight-point rule over
+eight subdivisions of each smooth interval of the **whole voxel**. Repeating
+it with four subdivisions changed the mean absolute value by less than
+3 × 10⁻¹² for each grid. We compare the average of the packed weights
+with this reference for every tract cell within reach of the taper.
+
+| Head          |   Grid | Cells | Mean absolute error, original |    Detail 5 |    Detail 10 |
+| ------------- | -----: | ----: | ----------------------------: | ----------: | -----------: |
+| Stock female  | 0.5 cm |   336 |                      0.004765 | 4.23 × 10⁻⁷ |  3.97 × 10⁻⁹ |
+| Stock female  | 0.4 cm |   586 |                      0.020722 | 6.46 × 10⁻⁸ | 2.22 × 10⁻¹⁰ |
+| Fitted reader | 0.5 cm |   366 |                      0.014636 | 3.68 × 10⁻⁸ | 1.31 × 10⁻¹⁰ |
+| Fitted reader | 0.4 cm |   574 |                      0.013136 | 4.72 × 10⁻⁶ |  5.09 × 10⁻⁸ |
+
+[Results][precision]. Even the smallest reduction at detail 5 was over
+2,785-fold. This measures integration error for one function in the model.
+It cannot establish anatomical precision or speech quality. The short 3D
+draft's spectral distance changed by less than 0.001 dB compared with
+[the midpoint version][oldsolvers]. The [failing regression test][red]
+and [passing test and Wasm replay][green] separate this numerical fix
+from the perceptual question.
+
+#### Pressure grid
 
 The independent [dense probe][dense] actually increases pressure states.
 Each run stops at 1,600 samples, rejects a silent output or JS fallback and
@@ -216,13 +255,13 @@ high water. Times are specific to this run.
 
 | Cell width |  Cells |   Links | Elapsed for 0.1 s | Peak MiB |
 | ---------- | -----: | ------: | ----------------: | -------: |
-| 1 cm       |    598 |   1,376 |           0.116 s |      125 |
-| 0.4 cm     |  7,658 |  20,495 |           0.784 s |      139 |
-| 0.19 cm    | 67,371 | 191,046 |          14.320 s |      294 |
+| 1 cm       |    598 |   1,376 |           0.106 s |      124 |
+| 0.4 cm     |  7,658 |  20,495 |           0.750 s |      140 |
+| 0.19 cm    | 67,371 | 191,046 |          13.411 s |      286 |
 
 This is 112.7 times the pressure cells of the 1 cm case. The finer grid
 also needs smaller time steps for stability. It works for offline probes.
-Real-time operation at that density and 100-fold greater accuracy have
+Real-time operation at that density and 100-fold greater acoustic accuracy have
 not been demonstrated. A useful physical check would use the measured
 transfer functions of one known tract and assess convergence of resonances,
 loss and directivity separately from text and excitation.
@@ -351,3 +390,9 @@ useful comparisons were as follows.
 [lj]: https://keithito.com/LJ-Speech-Dataset/
 [guide]: ../../COPY-SYNTHESIS.md
 [table]: ../../../examples/issue-230/phones.json
+[midpoint]: ../../../dev/log/issues/230/pulls/231/data/precision-midpoint.log
+[oracle]: ../../../experiments/issue-230-precision.mjs
+[precision]: ../../../dev/log/issues/230/pulls/231/data/precision.log
+[oldsolvers]: ../../../dev/log/issues/230/pulls/231/data/solvers-midpoint.log
+[red]: ../../../dev/log/issues/230/pulls/231/data/precision-before.log
+[green]: ../../../dev/log/issues/230/pulls/231/data/precision-tests.log

@@ -41,6 +41,7 @@ node experiments/issue-230-copy.mjs
 node experiments/issue-230-copy.mjs --known
 node experiments/issue-230-copy.mjs --apollo
 node experiments/issue-230-geometry.mjs
+node experiments/issue-230-precision.mjs
 ```
 
 The calibration scripts write candidates under `experiments/out/230`.
