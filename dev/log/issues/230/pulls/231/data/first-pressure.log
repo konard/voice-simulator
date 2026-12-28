@@ -1,0 +1,3 @@
+{"engine":"rust","dx":1,"cells":598,"links":1376,"peakMiB":117.1640625,"openingDetail":1,"sampleRate":16000,"frames":320,"ms":92.98379200000001,"relativeError":0}
+{"engine":"rust","dx":0.4,"cells":7658,"links":20495,"peakMiB":143.91015625,"openingDetail":5,"sampleRate":16000,"frames":320,"ms":296.719083,"relativeError":0.5575834846529796}
+{"engine":"rust","dx":0.2,"cells":57746,"links":163130,"peakMiB":268.875,"openingDetail":5,"sampleRate":16000,"frames":320,"ms":2846.038167,"relativeError":0.597637729642802}
