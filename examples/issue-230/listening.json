@@ -13,7 +13,8 @@
         "stock": "../../dev/log/issues/230/pulls/231/data/LJ001-0002-stock.wav",
         "reader": "../../dev/log/issues/230/pulls/231/data/LJ001-0002-reader.wav",
         "resonances": "../../dev/log/issues/230/pulls/231/data/LJ001-0002-resonances.wav",
-        "phrasing": "../../dev/log/issues/230/pulls/231/data/LJ001-0002-refit.wav"
+        "phrasing": "../../dev/log/issues/230/pulls/231/data/LJ001-0002-refit.wav",
+        "layers": "../../dev/log/issues/230/pulls/231/data/LJ001-0002-fitted.wav"
       }
     },
     {
@@ -26,7 +27,8 @@
         "stock": "../../dev/log/issues/230/pulls/231/data/LJ025-0076-base.wav",
         "reader": "../../dev/log/issues/230/pulls/231/data/LJ025-0076-phones.wav",
         "resonances": "../../dev/log/issues/230/pulls/231/data/LJ025-0076-resonances.wav",
-        "phrasing": "../../dev/log/issues/230/pulls/231/data/LJ025-0076-refit.wav"
+        "phrasing": "../../dev/log/issues/230/pulls/231/data/LJ025-0076-refit.wav",
+        "layers": "../../dev/log/issues/230/pulls/231/data/LJ025-0076-fitted.wav"
       }
     },
     {
@@ -39,7 +41,8 @@
         "stock": "../../dev/log/issues/230/pulls/231/data/LJ001-0008-stock.wav",
         "reader": "../../dev/log/issues/230/pulls/231/data/LJ001-0008-reader.wav",
         "resonances": "../../dev/log/issues/230/pulls/231/data/LJ001-0008-resonances.wav",
-        "phrasing": "../../dev/log/issues/230/pulls/231/data/LJ001-0008-refit.wav"
+        "phrasing": "../../dev/log/issues/230/pulls/231/data/LJ001-0008-refit.wav",
+        "layers": "../../dev/log/issues/230/pulls/231/data/LJ001-0008-fitted.wav"
       }
     },
     {

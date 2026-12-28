@@ -73,7 +73,7 @@ it('pairs all reader trials with the same text-only conditions', () => {
     const conditions =
       type === 'abx'
         ? ['guided']
-        : ['stock', 'reader', 'resonances', 'phrasing'];
+        : ['stock', 'reader', 'resonances', 'phrasing', 'layers'];
     expect(Object.keys(extra)).toEqual(conditions);
     for (const file of [reference, ...Object.values(extra)]) {
       const audio = decodeAudio(readFileSync(path.join(dir, file)));

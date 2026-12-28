@@ -8,9 +8,14 @@ import { compareRecordings } from '../src/metrics/compare.js';
 import { loadVoice } from '../src/voice-file.js';
 import { presetHeadConfig } from '../src/head-config.js';
 import { applyReaderResponse } from '../examples/issue-230/response.mjs';
-import { readWithResonances } from '../examples/issue-230/resonances.mjs';
+import { shapeGesture } from '../examples/issue-230/envelope.mjs';
+import { drive, inStudio } from '../examples/issue-230/layers.mjs';
+import { prepareUtterance, synthesize } from '../src/synthesize.js';
+import {
+  readInStudio,
+  readWithResonances,
+} from '../examples/issue-230/resonances.mjs';
 import { readerPhrase } from '../examples/issue-230/phrasing.mjs';
-import { synthesize } from '../src/synthesize.js';
 
 const path = 'dev/log/issues/230/pulls/231/data';
 const rows = JSON.parse(readFileSync(`${path}/speech.json`));
@@ -60,6 +65,28 @@ describe('public speech controls', () => {
       );
     }
   });
+  const envelopes = JSON.parse(
+    readFileSync('examples/issue-230/envelopes.json')
+  );
+  it('keeps a silent source silent through pressure, filtering and room decay', () => {
+    const { plan } = prepareUtterance('Now.', { lang: 'en' });
+    const { lungPressure, loudness } = plan.channels;
+    lungPressure.fill(0);
+    loudness.fill(0);
+    drive(plan);
+    assert.ok(lungPressure.every((v) => v === 0));
+    assert.ok(loudness.every((v) => v === 0));
+    const samples = new Float32Array(Math.ceil(plan.duration * 16000));
+    const filtered = shapeGesture(
+      { plan, samples, sampleRate: 16000 },
+      envelopes,
+      0.8,
+      3
+    );
+    const room = inStudio(filtered, 20);
+    assert.equal(room.samples.length, samples.length + 4000);
+    assert.ok(room.samples.every((v) => v === 0));
+  });
   function compareReader({ id, text }) {
     const input = decodeWav(readFileSync(`${path}/${id}.wav`));
     const reader = loadVoice(
@@ -73,8 +100,11 @@ describe('public speech controls', () => {
         engine: 'js',
       });
     }
-    const distance = (audio) =>
-      compareRecordings(input, audio, { formants: false });
+    // compareRecordings trims silence, including part of the room decay.
+    const distance = (audio) => ({
+      ...compareRecordings(input, audio, { formants: false }),
+      renderedSeconds: audio.samples.length / audio.sampleRate,
+    });
     const baseline = distance(render(presetHeadConfig('female')));
     const draft = render(reader.head);
     const table = JSON.parse(
@@ -86,6 +116,7 @@ describe('public speech controls', () => {
       baseline,
       head: distance(draft),
       calibrated,
+      layers: () => distance(readInStudio(text, reader.head, envelopes)),
       withResonances: (phrasing, response = table, correction = 1) =>
         distance(
           readWithResonances(text, reader.head, response, {
@@ -115,7 +146,7 @@ describe('public speech controls', () => {
     assert.equal(phrased.duration.test, resonance.duration.test);
   });
   it('renders a passage outside both calibration sets', () => {
-    const { baseline, withResonances } = compareReader(held.at(-1));
+    const { baseline, withResonances, layers } = compareReader(held.at(-1));
     const phrased = withResonances(readerPhrase);
     assert.ok(phrased.mcd < baseline.mcd - 10);
     assert.ok(phrased.f0.rmseCents < baseline.f0.rmseCents);
@@ -131,5 +162,13 @@ describe('public speech controls', () => {
     assert.ok(corrected.mcd < phrased.mcd - 3);
     assert.ok(corrected.lsd < phrased.lsd - 0.5);
     assert.equal(corrected.duration.test, phrased.duration.test);
+    assert.deepEqual(envelopes.source, refit.source);
+    const studio = layers();
+    assert.ok(studio.mcd < corrected.mcd - 2);
+    assert.ok(studio.lsd < corrected.lsd - 0.2);
+    assert.ok(
+      Math.abs(studio.renderedSeconds - corrected.renderedSeconds - 0.25) <
+        0.001
+    );
   });
 });

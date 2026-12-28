@@ -119,7 +119,21 @@ for (const { id, text } of rows) {
     const envelopes = JSON.parse(
       readFileSync('examples/issue-230/envelopes.json')
     );
-    measure(id, 'layers', ref, readInStudio(text, head, envelopes));
+    if (process.argv.includes('--fitted')) {
+      measure(
+        id,
+        'fitted',
+        ref,
+        readInStudio(text, head, envelopes, readerPhrase)
+      );
+    } else {
+      measure(
+        id,
+        'layers',
+        ref,
+        readInStudio(text, head, envelopes, widePhrase)
+      );
+    }
     continue;
   }
   if (process.argv.includes('--dynamics')) {

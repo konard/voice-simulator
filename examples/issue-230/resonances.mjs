@@ -10,7 +10,7 @@ import { prepareUtterance, finishSynthesis } from '../../src/synthesize.js';
 import { renderPlan } from '../../src/acoustics/voice.js';
 import { shapeGesture } from './envelope.mjs';
 import { retime, drive, inStudio } from './layers.mjs';
-import { phrasePitch } from './phrasing.mjs';
+import { phrasePitch, readerPhrase } from './phrasing.mjs';
 // The measured female means anchor the English vowels. Other centre
 // frequencies (Hz), widths and levels (dB of windowed FFT power) are
 // approximate design parameters for this voice. See issue 230 case study.
@@ -199,11 +199,11 @@ export function readWithResonances(
 // Chosen on LJ001-0002 and LJ037-0171. The room and pitch range are
 // design choices for this example, not an estimate of the narrator's room.
 export const widePhrase = { base: 192, onset: 5.4, fall: 1.6, accent: 0.55 };
-export function readInStudio(text, head, envelopes) {
+export function readInStudio(text, head, envelopes, phrasing = readerPhrase) {
   const draft = readWithResonances(text, head, undefined, {
     correction: 0,
     strength: 0.25,
-    phrasing: widePhrase,
+    phrasing,
     breathing: true,
   });
   return inStudio(shapeGesture(draft, envelopes, 0.8, 3), 20);
