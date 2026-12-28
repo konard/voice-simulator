@@ -55,8 +55,13 @@ const fitted = new Map([
   ['LJ001-0002', 'LJ001-0002-paths.wav'],
   ['LJ001-0009', 'LJ001-0009-paths.wav'],
 ]);
+const tubes = new Map([
+  ['LJ001-0004', 'LJ001-0004-book-0.19-tube.wav'],
+  ['LJ001-0007', 'LJ001-0007-book-0.19-tube.wav'],
+  ['LJ001-0009', 'LJ001-0009-tube.wav'],
+]);
 const sideB = () =>
-  ['model', get('offline').hidden ? 'fullFit' : 'paths', 'articulated'][
+  ['model', get('offline').hidden ? 'fullFit' : 'paths', 'articulated', 'tube'][
     variant.selectedIndex
   ];
 const idle = status.textContent;
@@ -66,18 +71,20 @@ function updateButtons() {
   compare.disabled = !active && (get('hear').disabled || get('test').disabled);
 }
 function updateVariant() {
-  get('baseline').hidden = ['fullFit', 'articulated'].includes(sideB());
+  get('baseline').hidden = ['fullFit', 'articulated', 'tube'].includes(sideB());
   get('alternative').hidden = sideB() !== 'articulated';
+  get('lattice').hidden = sideB() !== 'tube';
   get('guided').hidden = sideB() !== 'fullFit';
-  get('bName').textContent = ['Text only', 'Fitted', 'Articulated'][
+  get('bName').textContent = ['Text only', 'Fitted', 'Articulated', 'Tube'][
     variant.selectedIndex
   ];
   get('test').setAttribute(
     'aria-label',
     `B ${variant.options[variant.selectedIndex].text} · Play selection`
   );
-  const range =
-    variant.selectedIndex === 1 ? selection.reference : selection.model;
+  const range = [1, 3].includes(variant.selectedIndex)
+    ? selection.reference
+    : selection.model;
   get('bTime').textContent = `${range.end - range.start} ms`;
   stop();
 }
@@ -95,6 +102,7 @@ function reset() {
     idle,
     'B fits the recording. The measurements below use the text-only baseline.',
     'B uses text only with revised articulation. The measurements below use the baseline.',
+    'B uses a tube driven by pulses fitted to this recording. The table shows the text-only baseline.',
   ][variant.selectedIndex];
   compare.textContent = '▶ Play A then B';
 }
@@ -128,10 +136,10 @@ async function play(id, both = false) {
   active = run;
   updateButtons();
   const { start, end } =
-    id === 'paths'
+    id === 'paths' || (id === 'tube' && !get('offline').hidden)
       ? { start: 0, end: Infinity }
       : selection[
-          ['reference', 'fullFit'].includes(id) ? 'reference' : 'model'
+          ['reference', 'fullFit', 'tube'].includes(id) ? 'reference' : 'model'
         ];
   const first = id === 'reference';
   const button = get(first ? 'hear' : 'test');
@@ -242,6 +250,8 @@ function select(w) {
   variant.options[1].hidden = variant.options[1].disabled = !guided;
   variant.options[2].hidden = variant.options[2].disabled =
     !articulated.has(id);
+  variant.options[3].hidden = variant.options[3].disabled =
+    !offline && id !== 'LJ001-0009';
   if (variant.selectedOptions[0].disabled) {
     variant.selectedIndex = 0;
   }
@@ -329,6 +339,11 @@ function load(id, p = 0, w = -1) {
     get('extraLink').href = extra;
   }
   source(get('articulated'), extra, pending.signal);
+  const tube = tubes.get(id);
+  if (tube) {
+    get('tubeLink').href = data + tube;
+  }
+  source(get('tube'), tube ? data + tube : '', pending.signal);
   const fit = fitted.get(id);
   if (fit) {
     get('guidedLink').href = data + fit;

@@ -38,6 +38,60 @@ already have cues from the recording. They differ from the text-only
 reader. The two 3D runs use [67,371 pressure cells on CPU](README.md#pressure-grid).
 The word crops include the natural edges of adjacent sounds.
 
+## Can a tube reproduce a word without a fitted output response?
+
+The reversed-source result below led me to remove the output response
+entirely in a second experiment. Listen to the two readings of “book”
+([first][tube4], [second][tube7]) and [“Printing, then…”][tube9].
+I heard the small sound from the preceding word at the cuts and a clear
+release. In the long take I heard the pause after “purpose” and the
+emphasis on “art” in both versions.
+
+The [tube example](../../../examples/issue-230/tube.mjs) uses the project's
+linear prediction analysis to estimate 15 reflection coefficients every
+10 ms from 30 ms of pre-emphasized speech. It interpolates them over time.
+At 16 kHz, a pulse drives a source with a fixed pole at 0.95. A lattice
+scatters the forward and returning waves at each junction. The wave
+leaving the last stage goes straight to the output. This is a reduced
+one-dimensional model. The pressure-grid experiment above is separate.
+
+The inverse of that renderer gives one linear constraint for each pulse
+that we omit. Within groups of six samples, a banded Cholesky factor
+lets us try omitting each pulse and keep the omission with the lowest
+incremental squared error. We enforce a maximum pulse count, then omit
+more while the incremental error norm is at most 0.016 times the clip
+RMS. Back substitution gives the closest waveform for the chosen
+positions. The stored controls contain pulse positions, signed strengths
+and reflections. The renderer has no access to that waveform.
+
+I chose four pulses per six samples as the cap for the downloads. The
+two words used 2,271 pulses for 7,360 samples and 2,199 for 6,080.
+For a control I set all reflections to zero and **refitted** the pulses
+under the same cap, keeping the source pole. The straight tube used
+more pulses yet missed 5% on every passage. I also tried allowing five
+pulses after seeing the four-pulse results.
+
+| Maximum pulses per six samples | Final “book” | Mid-phrase “book” | Mean over 11 full passages | Worst passage | Under 1% |
+| ------------------------------ | -----------: | ----------------: | -------------------------: | ------------: | -------: |
+| Four, estimated reflections    |       0.626% |            0.677% |                     1.102% |        1.461% |     4/11 |
+| Four, straight tube            |       6.546% |            6.373% |                     9.607% |       11.876% |     0/11 |
+| Five, estimated reflections    |       0.511% |            0.518% |                     0.627% |        0.742% |    11/11 |
+| Five, straight tube            |       3.396% |            3.114% |                     5.024% |        6.661% |     0/11 |
+
+The [60 renders][tubelog] include the two 20 dB mixtures described below.
+Using the same background reduction before fitting the four-pulse tube,
+error **during speech** was 2.604% and 2.588% against the pre-mix recordings.
+Each score reproduced the same PCM after JSON serialization. See the
+[reproduction steps](../../../examples/issue-230/README.md#drive-a-tube-with-pulses).
+
+The reflections matter under a fixed pulse budget. Even with this limit
+the pulse stream conveys considerable information from the microphone.
+The four-pulse fits drove an average of 43.9% of samples across the
+eleven passages, and the five-pulse fits drove 47.1%. Neither the pulses
+nor the reflections are measurements inside the reader's vocal tract.
+The method requires the take, including any residual noise. It cannot
+predict these controls from text or establish a perceptual percentage.
+
 ## Does the fit work on the full set?
 
 I then ran [all eleven complete LJ excerpts](../../../dev/log/issues/230/pulls/231/data/cohort.log)
@@ -208,3 +262,7 @@ in a third-party library or service during this work.
 [log]: ../../../dev/log/issues/230/pulls/231/data/paths.log
 [noise]: ../../../dev/log/issues/230/pulls/231/data/background.log
 [archive]: ../../../dev/log/issues/230/pulls/231/data/paths-development.tar.gz
+[tube4]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0004-book-0.19-tube.wav
+[tube7]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0007-book-0.19-tube.wav
+[tube9]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0009-tube.wav
+[tubelog]: ../../../dev/log/issues/230/pulls/231/data/tube.log

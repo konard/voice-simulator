@@ -293,6 +293,7 @@
               <option>Text only · baseline</option>
               <option>Fitted response · recording-guided</option>
               <option>Articulated · text only</option>
+              <option>Pulse-driven tube · recording-guided</option>
             </select></label
           >
         </div>
@@ -344,6 +345,17 @@
             id="articulated"
             aria-label="Full articulated simulation"
           ></audio>
+        </article>
+        <article id="lattice" hidden>
+          <a download id="tubeLink" aria-label="Download tube simulation"
+            >Download</a
+          >
+          <h2>Pulse-driven tube</h2>
+          <audio controls id="tube" aria-label="Tube simulation"></audio>
+          <p>
+            Pulse timing, strength and reflections estimated from this take. No
+            output filter.
+          </p>
         </article>
         <article id="guided" hidden>
           <a download id="guidedLink" aria-label="Download fitted recording"

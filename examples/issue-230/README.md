@@ -87,6 +87,38 @@ node experiments/issue-230-annotate.mjs LJ001-0009
 cmp "$out/annotated/LJ001-0009-fitted.wav" "$data/LJ001-0009-fitted.wav"
 ```
 
+### Drive a tube with pulses
+
+To hear the recording-guided tube, choose **Pulse-driven tube** under
+**Simulation for B** for either “book” or any interval in LJ001-0009.
+The [experiment](../../docs/case-studies/issue-230/paths.md#can-a-tube-reproduce-a-word-without-a-fitted-output-response)
+removes the fitted output response. A score uses the recording to set
+the junction reflections and source pulses. Keep it private.
+
+Run these commands from the repository root. They use the committed
+inputs, including the two wind mixtures. The script fits the tube and a
+straight tube separately at both pulse limits, replays all 60 scores
+from JSON and measures the WAVs. Files ending in `-tube.wav` use at most
+four pulses per six samples. The `-tube-5.wav` files allow a fifth.
+
+```sh
+data=dev/log/issues/230/pulls/231/data
+out=experiments/out/230
+mkdir -p "$out"
+node --max-old-space-size=145 experiments/issue-230-tube.mjs > "$out/tube.log"
+for name in LJ001-0004-book-0.19 LJ001-0007-book-0.19 LJ001-0009; do
+  cmp "$out/$name-tube.wav" "$data/$name-tube.wav" || exit 1
+done
+node --test --test-name-pattern='pulse|tube' tests/speech-annotations.test.js
+```
+
+For another short mono clip, pass the result of `decodeWav` to
+[`fitTube`](tube.mjs), then pass its score to `renderTube`. The example
+limits each fit to 12 seconds to bound the size of the banded matrices.
+It returns 16 kHz audio. Use the default four-pulse cap, or pass
+`{ limit: 5 }` as the second argument to `fitTube`. Set `straight: true`
+to refit with the reflections disabled.
+
 ### Check every complete narrator recording
 
 Run `node --max-old-space-size=180 experiments/issue-230-cohort.mjs` for

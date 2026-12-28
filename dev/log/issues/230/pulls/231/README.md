@@ -242,3 +242,20 @@ gzip -dc data/review-593f12fe.json.gz | jq '."draft-log"'
   the last-sample regression, 75 focused tests, and a browser check of
   all 36 listening files. The shared listening page uses an inline icon
   to avoid the earlier request for a missing favicon.
+- [Tube runs](data/tube.log) record the follow-up after the reversed
+  pressure control. The [tube study](../../../../../../docs/case-studies/issue-230/paths.md#can-a-tube-reproduce-a-word-without-a-fitted-output-response)
+  compares the two words, their wind mixtures and all eleven passages.
+  Each row reports two pulse limits and a separate straight tube fit at
+  each limit. The `*-tube.wav` downloads and [mobile player](data/player-mobile.png)
+  use the lower limit. [Playback and regression checks](data/replay-checks.log)
+  include the single-pulse recurrence, silence, word comparisons, mobile
+  layout, keyboard selection, local and HTTP playback and passage seeking.
+- In the [development archive](data/paths-development.tar.gz),
+  `lattice.log` compares pulse strides and grouping before pivoting,
+  `sparse.log` and `pivot.log` record threshold sweeps before and after
+  choosing omissions by incremental cost, and `groups.log` tests larger
+  groups. The sweep columns are clip, tilt, maximum pulses per group,
+  threshold, fitted density and error, straight density and error.
+  The first log instead gives group size, stride and the two errors
+  after clip and tilt. These exploratory runs used output de-emphasis.
+  The published renderer puts the fixed pole at the source.

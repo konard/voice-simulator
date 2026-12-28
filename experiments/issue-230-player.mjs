@@ -56,7 +56,15 @@ try {
   await playPair('model');
   await page.selectOption('#variant', { index: 1 });
   await playPair('paths');
+  await page.selectOption('#variant', { index: 3 });
+  await playPair('tube');
   await page.selectOption('#repeat', 'LJ001-0007');
+  await playPair('tube');
+  assert.match(
+    await page.locator('#tubeLink').getAttribute('href'),
+    /LJ001-0007-book-0\.19-tube\.wav$/
+  );
+  await page.selectOption('#variant', { index: 1 });
   assert.match(
     await page.locator('#pathsLink').getAttribute('href'),
     /LJ001-0007-book-0\.19-paths\.wav$/
@@ -107,6 +115,13 @@ try {
   );
   await page.selectOption('#variant', { index: 2 });
   await playPair('articulated');
+  await page.selectOption('#variant', { index: 3 });
+  await playPair('tube');
+  assert.ok(
+    await page
+      .locator('#tube')
+      .evaluate((audio) => audio.currentTime > 2 && audio.currentTime < 2.25)
+  );
   await compare.click();
   await compare.click();
   assert.ok(
