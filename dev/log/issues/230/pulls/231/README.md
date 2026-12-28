@@ -63,3 +63,7 @@ these experiments. No human ratings are included.
 - [Listening test build and browser check](data/listening.log) records
   the three trials, successful audio metadata loads and two focused tests.
   No ratings were entered.
+- [Missing gain before validation](data/edited-before.log) shows how a hole in
+  a JavaScript array went undetected. [After validation](data/edited-after.log)
+  both missing rows and missing bands raise an error and all eight copy
+  and reader tests pass.

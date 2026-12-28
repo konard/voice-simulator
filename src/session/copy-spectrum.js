@@ -5,6 +5,7 @@
 import { resample } from '../audio/resample.js';
 import { nextPowerOfTwo } from '../metrics/spectrum.js';
 import { createFft } from '../recognition/fft.js';
+import { validateRate } from '../recognition/recognizer.js';
 
 const HOP = 0.008;
 const WIDTH = 62.5; // Hz between triangular energy bands
@@ -60,10 +61,9 @@ function energies(audio, rate) {
 }
 
 export function fitSpectrum(reference, draft) {
+  validateRate(reference.sampleRate);
+  validateRate(draft.sampleRate);
   const rate = Math.min(reference.sampleRate, draft.sampleRate, 16000);
-  if (rate < 8000 || draft.sampleRate > 192000) {
-    throw new RangeError('Spectrum matching requires 8000 to 192000 Hz');
-  }
   const target = energies(reference, rate);
   let source = energies(draft, rate);
   if (!target.length || !source.length) {
@@ -95,23 +95,33 @@ export function fitSpectrum(reference, draft) {
   return { rate, gains };
 }
 
-export function applySpectrum(samples, sampleRate, spectrum) {
-  const { rate, gains } = spectrum;
+function checkSpectrum({ rate, gains }) {
   if (
     !Number.isFinite(rate) ||
     rate < 8000 ||
     rate > 16000 ||
     !Array.isArray(gains) ||
-    !gains.length ||
-    !gains.every(
-      (row) =>
-        Array.isArray(row) &&
-        row.length === bands(rate) &&
-        row.every((db) => Number.isInteger(db) && Math.abs(db) <= LIMIT)
-    )
+    !gains.length
   ) {
     throw new TypeError('Invalid score spectrum');
   }
+  // Unlike Array.every, iteration visits holes in a hand-edited JS score.
+  for (const row of gains) {
+    if (!Array.isArray(row) || row.length !== bands(rate)) {
+      throw new TypeError('Invalid score spectrum row');
+    }
+    for (const db of row) {
+      if (!Number.isInteger(db) || Math.abs(db) > LIMIT) {
+        throw new TypeError('Invalid score spectrum gain');
+      }
+    }
+  }
+}
+
+export function applySpectrum(samples, sampleRate, spectrum) {
+  validateRate(sampleRate);
+  checkSpectrum(spectrum);
+  const { gains } = spectrum;
   const output = new Float32Array(samples.length);
   const weights = new Float64Array(samples.length);
   frames(

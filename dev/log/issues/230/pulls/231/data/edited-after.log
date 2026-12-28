@@ -1,0 +1,20 @@
+▶ recording-guided copy
+  ✔ replays a calibrated score and improves the first 1.5 s of LJ Speech (1757.381834ms)
+  ✔ preserves identity through partial frames and rate changes (8.453334ms)
+  ✔ rejects invalid controls and empty transcripts (0.3985ms)
+  ✔ rejects holes in edited gains and rates outside the audio range (0.139958ms)
+✔ recording-guided copy (1767.017417ms)
+▶ public speech controls
+  ✔ matches every pinned audio clip byte for byte (1.738709ms)
+  ✔ matches the Bookbot transcripts and recordings in row order (1.715791ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (1279.583375ms)
+  ✔ reduces mel cepstral distance on a short Bookbot passage (418.514417ms)
+✔ public speech controls (1702.240418ms)
+ℹ tests 8
+ℹ suites 2
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3738.424377

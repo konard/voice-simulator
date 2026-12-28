@@ -77,4 +77,18 @@ describe('recording-guided copy', () => {
       /transcript/
     );
   });
+  it('rejects holes in edited gains and rates outside the audio range', () => {
+    const samples = new Float32Array(80);
+    const row = Array(65).fill(0);
+    const spectrum = { rate: 8000, gains: [row] };
+    const missingBand = row.slice();
+    delete missingBand[4];
+    for (const gains of [[missingBand], Array(1)]) {
+      assert.throws(
+        () => applySpectrum(samples, 8000, { ...spectrum, gains }),
+        /Invalid score spectrum/
+      );
+    }
+    assert.throws(() => applySpectrum(samples, 1, spectrum), /8000/);
+  });
 });

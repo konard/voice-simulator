@@ -43,6 +43,8 @@ voice-simulator copy --from-score score.json -o replay.wav
   replay. Each row of `score.spectrum.gains` holds integer dB changes from
   −36 to +36 for bands 62.5 Hz apart, starting at DC, every 8 ms. The analysis
   rate `score.spectrum.rate` is the lower audio rate capped at 16 kHz.
+  Fitting and replay accept audio rates from 8 to 192 kHz. An edited row
+  must have a gain for each band, including both endpoints.
   A 32 ms Hann window and weighted overlap-add preserve the simulated phase
   within each transform. On a higher-rate replay the extra frequencies have
   unity gain above the transition. Samples are scaled down together if needed
