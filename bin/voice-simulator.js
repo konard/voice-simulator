@@ -61,6 +61,7 @@ const OPTIONS = {
   score: { type: 'string' },
   'from-score': { type: 'string' },
   refine: { type: 'boolean' },
+  'match-spectrum': { type: 'boolean' },
   'voice-file': { type: 'boolean' },
   full: { type: 'boolean' },
   preset: { type: 'string' },
@@ -132,7 +133,8 @@ const LIBRARY_USAGE = [
 const COPY_USAGE = [
   '  match <file>        Find the head that sounds like a recording',
   '  copy <in> -o out    Simulate a recording and optionally write --score <file>',
-  '                      --voice <file> --refine --tier <name> --json',
+  '                      --voice <file> --refine --match-spectrum --tier <name> --json',
+  '                      --transcript <text> --languages <code> for known words',
   '                      Whispery voice fitting checks noise and waveguide replay timing',
   '                      Can recover short 16 kHz English recordings of stock voices',
   '  copy --from-score <file> -o out  Replay an edited score (zero gain mutes)',
@@ -667,6 +669,7 @@ const COMMANDS = {
     }
     const options = {
       tier: values.tier,
+      openingDetail: optionalNumber(values['opening-detail'], 'opening-detail'),
       sampleRate: optionalNumber(values['sample-rate'], 'sample-rate'),
       seed: values.seed,
       engine,
@@ -685,6 +688,8 @@ const COMMANDS = {
         languages: values.languages?.split(','),
         voice: values.voice && readFileSync(values.voice, 'utf8'),
         refine: values.refine,
+        matchSpectrum: values['match-spectrum'],
+        transcript: values.transcript,
       });
       if (values.score) {
         writeFileSync(

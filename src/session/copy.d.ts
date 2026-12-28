@@ -16,7 +16,7 @@ import type { VoiceSessionRecognition } from './voice-session.js';
 
 export type ScoreRenderOptions = Pick<
   SynthesizeOptions,
-  'tier' | 'sampleRate' | 'seed' | 'engine'
+  'tier' | 'sampleRate' | 'seed' | 'engine' | 'openingDetail'
 >;
 /**
  * `engine` renders the copy and, by its name, also selects the recogniser
@@ -24,15 +24,20 @@ export type ScoreRenderOptions = Pick<
  */
 export interface CopyOptions extends ScoreRenderOptions {
   languages?: readonly LanguageCode[];
+  /** Known text to align instead of decoding. The first language selects pronunciation. */
+  transcript?: string;
   voice?: VoiceFile | HeadConfig | string;
   impose?: Partial<
     Record<'durations' | 'pitch' | 'voicing' | 'loudness' | 'modes', boolean>
   >;
+  /** Fit a time-varying magnitude response to the simulated audio. */
+  matchSpectrum?: boolean;
   refine?: boolean;
   refineBudget?: number;
-  /** Whispery source distances in dB and, for waveguide replays, syllable timing errors in ms. */
+  /** Optional source distances, timing errors and spectral fit dimensions. */
   trace?: (
     event:
+      | { stage: 'copy-spectrum'; rate: number; frames: number; bands: number }
       | {
           stage: 'copy-source';
           fittedError: number;
@@ -72,6 +77,8 @@ export interface CopyScore {
   /** Linear gain. Zero silences airflow and vibration during replay. */
   loudness: ScoreTrack;
   modes: ModeSpan[];
+  /** Analysis rate in Hz and whole-dB gains every 62.5 Hz, one row per 8 ms. */
+  spectrum?: { rate: number; gains: number[][] };
   planDuration?: number;
   render?: Omit<ScoreRenderOptions, 'engine'>;
   articulation?: Partial<

@@ -1,0 +1,13 @@
+▶ recording-guided copy
+  ✔ replays a calibrated score and improves the first 1.5 s of LJ Speech (3054.971168ms)
+  ✔ preserves identity through partial frames and rate changes (8.956166ms)
+  ✔ rejects invalid controls and empty transcripts (0.402042ms)
+✔ recording-guided copy (3065.00821ms)
+ℹ tests 3
+ℹ suites 1
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3289.374126

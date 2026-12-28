@@ -1,0 +1,157 @@
+/** Fit a slowly varying magnitude response to a physical simulation (#230).
+ * The score contains gain controls only. Excitation, phase and fine structure
+ * always come from the solver, including on edited scores and at other rates.
+ */
+import { resample } from '../audio/resample.js';
+import { nextPowerOfTwo } from '../metrics/spectrum.js';
+import { createFft } from '../recognition/fft.js';
+
+const HOP = 0.008;
+const WIDTH = 62.5; // Hz between triangular energy bands
+const LIMIT = 36; // dB, keep deep solver nulls from dominating
+const bands = (rate) => Math.ceil(rate / (2 * WIDTH)) + 1;
+
+// Centre a Hann window on each control point. Include both ends even
+// when the clip is shorter than a hop or the output rate is fractional.
+function frames(samples, rate, visit) {
+  const radius = Math.round(2 * HOP * rate);
+  const size = nextPowerOfTwo(2 * radius);
+  const fft = createFft(size);
+  const re = new Float64Array(size);
+  const im = new Float64Array(size);
+  const window = Float64Array.from(
+    { length: 2 * radius },
+    (_, i) => 0.5 - 0.5 * Math.cos((Math.PI * i) / radius)
+  );
+  for (let frame = 0; frame * HOP * rate < samples.length; frame++) {
+    const start = Math.round(frame * HOP * rate) - radius;
+    const from = Math.max(0, -start);
+    const to = Math.min(window.length, samples.length - start);
+    re.fill(0);
+    im.fill(0);
+    for (let i = from; i < to; i++) {
+      re[i] = samples[start + i] * window[i];
+    }
+    fft.forward(re, im);
+    visit({ frame, fft, re, im, window, start, from, to });
+  }
+}
+
+function energies(audio, rate) {
+  const values = [];
+  const samples =
+    audio.sampleRate === rate
+      ? audio.samples
+      : resample(audio.samples, audio.sampleRate, rate);
+  frames(samples, rate, ({ fft, re, im }) => {
+    const row = new Float64Array(bands(rate));
+    for (let k = 0; k <= fft.size / 2; k++) {
+      const x = (k * rate) / (fft.size * WIDTH);
+      const left = Math.floor(x);
+      const energy = re[k] ** 2 + im[k] ** 2;
+      row[left] += (1 - (x - left)) * energy;
+      if (x !== left) {
+        row[left + 1] += (x - left) * energy;
+      }
+    }
+    values.push(row);
+  });
+  return values;
+}
+
+export function fitSpectrum(reference, draft) {
+  const rate = Math.min(reference.sampleRate, draft.sampleRate, 16000);
+  if (rate < 8000 || draft.sampleRate > 192000) {
+    throw new RangeError('Spectrum matching requires 8000 to 192000 Hz');
+  }
+  const target = energies(reference, rate);
+  let source = energies(draft, rate);
+  if (!target.length || !source.length) {
+    throw new RangeError('Spectrum matching requires nonempty signals');
+  }
+  let gains;
+  // Overlap-add and interpolation smooth the requested response. Measure
+  // the first replay, then compensate the remaining error once.
+  for (let pass = 0; pass < 2; pass++) {
+    gains = source.map((row, frame) => {
+      const goal = target[Math.min(frame, target.length - 1)];
+      // Quantise to whole decibels. Regularise both sides equally so a
+      // silent pair has unity gain, as does an exactly reproduced score.
+      return Array.from(row, (value, i) => {
+        const db =
+          (gains?.[frame][i] ?? 0) +
+          10 * Math.log10((goal[i] + 1e-9) / (value + 1e-9));
+        return Math.round(Math.max(-LIMIT, Math.min(LIMIT, db)));
+      });
+    });
+    if (pass === 0) {
+      const samples = applySpectrum(draft.samples, draft.sampleRate, {
+        rate,
+        gains,
+      });
+      source = energies({ samples, sampleRate: draft.sampleRate }, rate);
+    }
+  }
+  return { rate, gains };
+}
+
+export function applySpectrum(samples, sampleRate, spectrum) {
+  const { rate, gains } = spectrum;
+  if (
+    !Number.isFinite(rate) ||
+    rate < 8000 ||
+    rate > 16000 ||
+    !Array.isArray(gains) ||
+    !gains.length ||
+    !gains.every(
+      (row) =>
+        Array.isArray(row) &&
+        row.length === bands(rate) &&
+        row.every((db) => Number.isInteger(db) && Math.abs(db) <= LIMIT)
+    )
+  ) {
+    throw new TypeError('Invalid score spectrum');
+  }
+  const output = new Float32Array(samples.length);
+  const weights = new Float64Array(samples.length);
+  frames(
+    samples,
+    sampleRate,
+    ({ frame, fft, re, im, start, from, to, window }) => {
+      const row = gains[Math.min(frame, gains.length - 1)];
+      for (let k = 0; k <= fft.size / 2; k++) {
+        const x = (k * sampleRate) / (fft.size * WIDTH);
+        const left = Math.floor(x);
+        if (left >= row.length) {
+          break;
+        }
+        // Interpolate log gain between bands, fading to unity above the
+        // analysed band on a higher-rate replay.
+        const db = row[left] + (x - left) * ((row[left + 1] ?? 0) - row[left]);
+        const gain = 10 ** (db / 20);
+        re[k] *= gain;
+        im[k] *= gain;
+        if (k > 0 && k < fft.size / 2) {
+          re[fft.size - k] = re[k];
+          im[fft.size - k] = -im[k];
+        }
+      }
+      fft.inverse(re, im);
+      for (let i = from; i < to; i++) {
+        output[start + i] += re[i] * window[i];
+        weights[start + i] += window[i] ** 2;
+      }
+    }
+  );
+  let peak = 1;
+  for (let i = 0; i < output.length; i++) {
+    output[i] /= weights[i];
+    peak = Math.max(peak, Math.abs(output[i]));
+  }
+  if (peak > 1) {
+    for (let i = 0; i < output.length; i++) {
+      output[i] /= peak;
+    }
+  }
+  return output;
+}

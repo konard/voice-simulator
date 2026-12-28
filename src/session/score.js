@@ -8,6 +8,7 @@ import { toPlanModes } from '../recognition/modes.js';
 import { getAudioTier } from '../synthesize.js';
 import { loadVoice } from '../voice-file.js';
 import { applyMeasuredVoicing, sustainGaps } from './copy-prosody.js';
+import { applySpectrum } from './copy-spectrum.js';
 import { groupPhones, sampleTrack, silenceZeroGain, warpPlan } from './warp.js';
 
 const FORMAT = 'voice-simulator/score';
@@ -222,6 +223,7 @@ export function scoreRenderSettings(defaults, options) {
     sampleRate: options.sampleRate ?? defaults?.sampleRate ?? tier.sampleRate,
     seed: options.seed ?? defaults?.seed ?? 1,
     engine: options.engine,
+    openingDetail: options.openingDetail ?? defaults?.openingDetail,
   };
 }
 
@@ -235,6 +237,9 @@ export function renderScore(score, options = {}) {
   if (draft.length !== length) {
     samples = new Float32Array(length);
     samples.set(draft.subarray(0, length));
+  }
+  if (score.spectrum !== undefined) {
+    samples = applySpectrum(samples, sampleRate, score.spectrum);
   }
   return { samples, sampleRate, duration: samples.length / sampleRate };
 }
