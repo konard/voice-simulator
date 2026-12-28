@@ -137,7 +137,7 @@ error against the whole take at the corresponding rate. Only the transcript
 is taken from the annotations. The experiment renders the score with
 and without the fitted response, verifies byte-identical PCM replay
 after JSON serialization, and reports any alignment warnings. See the
-[measurements](../../dev/log/issues/230/pulls/231/data/cohort.log).
+[measurements](../../dev/log/issues/230/pulls/231/data/copy-trials.log#L144-L166).
 
 ### Listen blind to the five fitted takes
 
@@ -342,7 +342,7 @@ and seven sets of delays in samples, each specified every 10 ms. These
 use the reference during rendering. The word player retains the earlier
 gain-only version as a control. Compare the new [final word](../../dev/log/issues/230/pulls/231/data/LJ001-0004-book-0.19-timed.wav)
 and [word inside a phrase](../../dev/log/issues/230/pulls/231/data/LJ001-0007-book-0.19-timed.wav)
-with [the measurements](../../dev/log/issues/230/pulls/231/data/delay.log).
+with [the measurements](../../dev/log/issues/230/pulls/231/data/copy-trials.log#L117-L143).
 
 ## Prepare a blind comparison
 

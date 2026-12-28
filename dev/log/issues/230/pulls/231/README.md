@@ -8,9 +8,9 @@ machine-readable measurements and initial GitHub snapshots. The scripts live
 in `experiments/issue-230-*`. Raw timing and memory readings depend on hardware.
 
 To keep the pull request within GitHub's 300-file diff limit, six logs
-collect 75 earlier runs without changing their contents. Each section
+collect earlier runs without changing their contents. Each section
 starts with the original filename and byte count. The tables use these
-original names. Follow the case study links to the relevant line ranges.
+original names. Search the six logs by filename or follow the case study links to the relevant line ranges.
 
 - [Geometry and pressure](data/tract-trials.log) and [voice calibration](data/voice-trials.log)
 - [Phrase calibration](data/phrase-trials.log) and [physical layers](data/layer-trials.log)
@@ -67,7 +67,7 @@ these experiments. No human ratings are included.
   supplies the [published matrix](../../../../../../docs/reports/lowest-settings.md).
   All three passed their regression gates.
 - [The second performance run](https://github.com/konard/voice-simulator/actions/runs/52303554890)
-  passed all seven test files after the incisor change. See [the log](data/performance-final.log)
+  passed all seven test files after the incisor change. See [the log](data/tract-trials.log#L338-L526)
   and [the tier results](data/performance-final-tiers.json). The [complete benchmark
   artifacts](data/benchmarks.tar.gz) contain the two sets of CPU results
   (`performance` and `performance-final`) and both sets of 8 kHz results
@@ -135,7 +135,7 @@ with no steps on the previous commit.
 
 ## Timing adjustments
 
-[The arrival-time log](data/delay.log) records both readings of “book”.
+[The arrival-time log](data/copy-trials.log#L117-L143) records both readings of “book”.
 `fixed` and `variable` adjust time after the gain fits, `at-N` adjusts
 it once after N rounds and `stride-N` adjusts it between groups of N.
 The latter rows include every delay in samples, grouped by pass. The
@@ -144,13 +144,13 @@ include the new bounded-delay test and both comparison files.
 
 ## Repeated words and blind listening
 
-[Repeated words](data/repetitions.log) lists all 264 pairs and the
+[Repeated words](data/copy-trials.log#L197-L473) lists all 264 pairs and the
 repeated three-word sequence in one reader's ten passages. The common
 error is the best possible worst-case relative error for one fixed
 prediction across two takes. The remaining columns use separate
 text-only predictions in context.
 
-[Listening checks](data/evaluation.log) records two ten-trial study
+[Listening checks](data/study-checks.log#L1296-L1426) records two ten-trial study
 builds, empty result counts, browser metadata checks and SHA-256 hashes
 for the page files and stimuli. The [guide](../../../../../../examples/issue-230/README.md#compare-the-text-only-reader-with-ten-recordings)
 covers reproduction and screening. The [45 focused checks](data/study-checks.log#L534-L637)
@@ -200,11 +200,11 @@ gzip -dc data/review-593f12fe.json.gz | jq '."draft-log"'
 
 [Listen and compare](../../../../../../docs/case-studies/issue-230/paths.md) · [Commands](../../../../../../examples/issue-230/README.md#reconstruct-a-recording)
 
-- [Articulation](data/articulation.log) records text-only trials and the
+- [Articulation](data/voice-trials.log#L210-L232) records text-only trials and the
   question in `new-control.wav` and `new-articulated.wav`. The [ninth row](data/bookbot-fresh.json)
   adds a separate comparison, 19 words, three intervals and 756 original
   frames. The index now covers 17 clips, 84 intervals and 430 words.
-- [Path measurements](data/paths.log) compare dry pressure, the gated
+- [Path measurements](data/copy-trials.log#L167-L196) compare dry pressure, the gated
   reference and each `*-paths.wav` at 16 kHz. The two `*-reference.wav`
   word crops are cut from the marked LJ recordings. `wrong` and `refit`
   use reversed pressure with the original and newly fitted controls.
@@ -229,14 +229,14 @@ gzip -dc data/review-593f12fe.json.gz | jq '."draft-log"'
   line 286 on `7ba414c5` found that the linked case study page had not
   been included in that push. The page is included above.
 - [Bun run 52384439710](https://github.com/konard/voice-simulator/actions/runs/52384439710)
-  lines 16365–16372 and [the local regression](data/lexicon-reuse.log)
+  lines 16365–16372 and [the local regression](data/study-checks.log#L1207-L1295)
   show matching values with different object identities. After adding
   and clearing a custom pronunciation, a nonzero lexicon revision kept
   the recognizer from using its prepared telephone references. Revision
   zero now identifies the shipped lexicon again after a clear. Distinct
   overrides still get distinct keys. The identity check passes on Bun
   and Node, including when the same test first changes a pronunciation.
-- [Complete narrator runs](data/cohort.log) cover all eleven LJ files
+- [Complete narrator runs](data/copy-trials.log#L144-L166) cover all eleven LJ files
   at 8 and 16 kHz with one voice, identical fitting settings per tier
   and score-only replay. [Replay checks](data/replay-checks.log) contain
   the last-sample regression, 75 focused tests, and a browser check of

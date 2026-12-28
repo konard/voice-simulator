@@ -79,7 +79,7 @@ browser playback check establish perceived similarity.
 [codeql]: https://github.com/konard/voice-simulator/pull/231#pullrequestreview-6532576394
 [index]: ../../../dev/log/issues/230/pulls/231/README.md
 [snapshot]: ../../../dev/log/issues/230/pulls/231/README.md#review-at-593f12fe
-[pairs]: ../../../dev/log/issues/230/pulls/231/data/repetitions.log
-[listening]: ../../../dev/log/issues/230/pulls/231/data/evaluation.log
+[pairs]: ../../../dev/log/issues/230/pulls/231/data/copy-trials.log#L197-L473
+[listening]: ../../../dev/log/issues/230/pulls/231/data/study-checks.log#L1296-L1426
 [browser]: ../../../dev/log/issues/230/pulls/231/data/study-checks.log#L29-L268
 [security]: ../../../dev/log/issues/230/pulls/231/README.md#codeql-review

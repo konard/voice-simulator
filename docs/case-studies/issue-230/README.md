@@ -688,7 +688,7 @@ possible e is exactly `‖x − y‖ / (‖x‖ + ‖y‖)`. A point on the line
 them dividing the distance in proportion to the two norms attains it.
 
 The [repetitions experiment](../../../experiments/issue-230-repetitions.mjs)
-found 20 repeated words across the ten LJ recordings. Among [264 pairs](../../../dev/log/issues/230/pulls/231/data/repetitions.log)
+found 20 repeated words across the ten LJ recordings. Among [264 pairs](../../../dev/log/issues/230/pulls/231/data/copy-trials.log#L197-L473)
 the minimum of this error was 0.586, the median 0.738 and the maximum
 0.921. These pairs share takes and 171 involve “the”. They are descriptive
 examples. The bound for “book” was 0.715. The isolated reader actually
@@ -745,7 +745,7 @@ player. The ABX study tests discrimination. The rating study tests
 naturalness with a hidden reference and two filtered anchors. Both apply
 the [public evaluation criteria](../../reports/state-of-the-art.md#part-b-listening-tests)
 to the layered reader. These are separate from the published studio tests.
-The [build and browser log](../../../dev/log/issues/230/pulls/231/data/evaluation.log)
+The [build and browser log](../../../dev/log/issues/230/pulls/231/data/study-checks.log#L1296-L1426)
 records 62 WAV files across the two folders including volume checks.
 There are zero screened pilot or main listeners. Neither test has a verdict.
 Six passages helped calibrate the voice and the other four were heard
@@ -887,7 +887,7 @@ useful comparisons were as follows.
 [countdown]: ../../../dev/log/issues/230/pulls/231/data/freesound-855590.mp3
 [numbers]: ../../../dev/log/issues/230/pulls/231/data/freesound-573225.mp3
 [gone]: ../../../dev/log/issues/230/pulls/231/data/freesound-564396.mp3
-[catalog]: ../../../dev/log/issues/230/pulls/231/data/catalog.log
+[catalog]: ../../../dev/log/issues/230/pulls/231/data/voice-trials.log#L177-L192
 [ann]: ../../../dev/log/issues/230/pulls/231/data/annotations/annotations.js
 [tracks]: ../../../dev/log/issues/230/pulls/231/data/annotations
 [sources]: ../../../dev/log/issues/230/pulls/231/data/layer-trials.log#L1-L15
@@ -913,6 +913,6 @@ useful comparisons were as follows.
 [wordstages]: ../../../dev/log/issues/230/pulls/231/data/book-stages8.wav
 [browser]: ../../../dev/log/issues/230/pulls/231/data/study-checks.log#L29-L268
 [filter]: ../../../examples/issue-230/refine.mjs
-[delay]: ../../../dev/log/issues/230/pulls/231/data/delay.log
+[delay]: ../../../dev/log/issues/230/pulls/231/data/copy-trials.log#L117-L143
 [timed4]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0004-book-0.19-timed.wav
 [timed7]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0007-book-0.19-timed.wav

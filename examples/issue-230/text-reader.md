@@ -76,7 +76,7 @@ The same voice also read both Common Voice sentences. On
 spectral distance fell from 11.98 to 11.85 dB. On
 [Apollo](../../dev/log/issues/230/pulls/231/data/Apollo-articulated.wav)
 it rose from 9.34 to 9.62 dB. The speakers differ from the narrator used
-for calibration. See [all measurements](../../dev/log/issues/230/pulls/231/data/articulation.log).
+for calibration. See [all measurements](../../dev/log/issues/230/pulls/231/data/voice-trials.log#L210-L232).
 
 ## Reproduce
 

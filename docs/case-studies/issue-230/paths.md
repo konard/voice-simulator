@@ -94,7 +94,7 @@ predict these controls from text or establish a perceptual percentage.
 
 ## Does the fit work on the full set?
 
-I then ran [all eleven complete LJ excerpts](../../../dev/log/issues/230/pulls/231/data/cohort.log)
+I then ran [all eleven complete LJ excerpts](../../../dev/log/issues/230/pulls/231/data/copy-trials.log#L144-L166)
 at both output rates with fixed settings. I supplied the text without
 the marked times. For each take the program serialized the score, rendered
 it again, verified identical PCM bytes and removed the response for a
@@ -262,7 +262,7 @@ pitch changes did not solve the problem of predicting a performance.
 
 The fresh text-only example misses both thresholds. A fixed output for
 “book” cannot coincide with both performances under the sample metric.
-The [two-take bound](../../../dev/log/issues/230/pulls/231/data/repetitions.log)
+The [two-take bound](../../../dev/log/issues/230/pulls/231/data/copy-trials.log#L197-L473)
 gives a minimum worst-case error of about 0.715. That result concerns
 identical inputs and exact performance timing. It leaves room to improve
 voice identity and pronunciation with context. One next physical test
@@ -308,7 +308,7 @@ in a third-party library or service during this work.
 [layer]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0009-fitted.wav
 [newtext]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0009-articulated.wav
 [question]: ../../../dev/log/issues/230/pulls/231/data/new-articulated.wav
-[log]: ../../../dev/log/issues/230/pulls/231/data/paths.log
+[log]: ../../../dev/log/issues/230/pulls/231/data/copy-trials.log#L167-L196
 [noise]: ../../../dev/log/issues/230/pulls/231/data/background.log
 [archive]: ../../../dev/log/issues/230/pulls/231/data/paths-development.tar.gz
 [tube4]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0004-book-0.19-tube.wav
