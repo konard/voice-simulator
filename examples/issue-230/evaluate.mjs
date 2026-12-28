@@ -11,6 +11,7 @@ import {
   screenedStudy,
 } from '../../scripts/sota/listening.mjs';
 import { boundaries } from '../../experiments/issue-230-boundaries.mjs';
+import { identityStudy } from './audition.mjs';
 
 export function readerStudy(type) {
   const sentences = Object.entries(boundaries())
@@ -64,15 +65,27 @@ export function assess(study, pilot, results) {
     }
   }
   const report = analyzeStudy(id, [study], results.filter(eligible), minimum);
-  const delta = pair(report, 'reference', 'layers');
-  const statistic = report.abx?.all ?? delta;
-  return {
+  const counts = {
     id,
     pilot: kept.length,
     received: results.length,
     eligible: report.eligible,
     listeners: report.listeners,
     minimum,
+  };
+  if (study.trials?.[0].rating === 'speaker') {
+    // A rating in points cannot certify a percentage of waveform agreement.
+    return {
+      ...counts,
+      ratings: report.mushra.conditions,
+      statistic: pair(report, 'reference', 'narrated') ?? null,
+      meetsCriterion: null,
+    };
+  }
+  const delta = pair(report, 'reference', 'layers');
+  const statistic = report.abx?.all ?? delta;
+  return {
+    ...counts,
     statistic,
     listenerInterval: report.abx?.listeners,
     meetsCriterion:
@@ -112,17 +125,24 @@ function run(folder) {
       }
       console.log(dir, config.trials.length, 'trials');
     }
-    const load = (phase) =>
-      folder ? responses(join(folder, type, phase)) : [];
-    console.log(
-      JSON.stringify(assess(study, load('pilot'), load('results')), null, 2)
-    );
+    printReport(study, type, folder);
   }
+}
+
+function printReport(study, type, folder) {
+  const load = (phase) => (folder ? responses(join(folder, type, phase)) : []);
+  console.log(
+    JSON.stringify(assess(study, load('pilot'), load('results')), null, 2)
+  );
 }
 
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  run(process.argv[2]);
+  if (process.argv[2] === '--identity') {
+    printReport(identityStudy(), 'identity', process.argv[3]);
+  } else {
+    run(process.argv[2]);
+  }
 }

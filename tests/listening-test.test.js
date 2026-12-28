@@ -31,7 +31,11 @@ import { decodeAudio } from '../src/audio/formats.js';
 import { powerFrames } from '../src/metrics/spectrum.js';
 import { createRandom } from '../src/random.js';
 import { readerStudy, assess } from '../examples/issue-230/evaluate.mjs';
-import { audition } from '../examples/issue-230/audition.mjs';
+import {
+  audition,
+  identityStudy,
+  identityTrial,
+} from '../examples/issue-230/audition.mjs';
 import { itUnless, sandboxed } from './helpers/skip.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -112,6 +116,80 @@ itUnless(sandboxed)(
     }
   }
 );
+
+itUnless(sandboxed)(
+  'matches bandwidth and level across different sentences for speaker ratings',
+  () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'listening-speaker-'));
+    try {
+      const study = identityStudy();
+      expect(ListeningTest.validateConfig(study)).toEqual([]);
+      const { trials } = ListeningTest.planSession(study, 7);
+      expect(trials.length).toBe(3);
+      for (const trial of trials) {
+        expect(trial.rating).toBe('speaker');
+        expect(trial.conditions.map((c) => c.name).sort()).toEqual([
+          'articulated',
+          'narrated',
+          'reference',
+          'stock',
+        ]);
+      }
+      identityTrial(dir, 0, {
+        id: 'LJ001-0101',
+        text: 'It is discouraging to note that the improvement of the last fifty years is almost wholly confined to Great Britain.',
+      });
+      const { reference, conditions } = study.trials[0];
+      const files = [reference, ...Object.values(conditions)].map((file) =>
+        readFileSync(path.join(dir, file))
+      );
+      for (const [i, bytes] of files.entries()) {
+        expect(files.slice(0, i).some((other) => bytes.equals(other))).toBe(
+          false
+        );
+        const audio = decodeAudio(bytes);
+        expect(audio.sampleRate).toBe(48000);
+        near(rmsDbfs(audio.samples), -26, 0.01);
+      }
+      expect(() =>
+        identityTrial(dir, 0, { id: 'LJ001-0102', text: 'Wrong take.' })
+      ).toThrow();
+      const empty = assess(study, [], []);
+      expect(empty.ratings).toEqual([]);
+      expect(empty.statistic).toBe(null);
+      expect(empty.meetsCriterion).toBe(null);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+);
+
+it('reports speaker ratings in points with no automatic waveform verdict', () => {
+  const study = identityStudy();
+  const ratings = { reference: 95, stock: 10, articulated: 20, narrated: 30 };
+  const response = ListeningTest.buildResult({
+    test: study.id,
+    listener: 'abcd1234',
+    seed: 1,
+    headphones: true,
+    nativeLanguage: 'en',
+    trials: study.trials.map(({ id, type }) => ({
+      id,
+      type,
+      ratings,
+      order: Object.keys(ratings),
+      plays: { reference: 1, stock: 1, articulated: 1, narrated: 1 },
+      seconds: 60,
+    })),
+  });
+  const results = [['mock.json', response]];
+  const report = assess(study, [], results);
+  expect(report.ratings.length).toBe(4);
+  expect(report.statistic.mean).toBe(65);
+  expect(report.meetsCriterion).toBe(null);
+  response.trials[0].plays.narrated = 0;
+  expect(assess(study, [], results).listeners).toBe(0);
+});
 
 it('screens the ten text-only reader trials separately from guided copy tests', () => {
   for (const type of ['abx', 'mushra']) {

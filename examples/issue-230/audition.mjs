@@ -5,11 +5,103 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { decodeWav, encodeWav } from '../../src/audio/wav.js';
 import { resample } from '../../src/audio/resample.js';
-import { buildStimuli, TEST_DIR } from '../../scripts/listening-test.mjs';
+import { presetHeadConfig } from '../../src/head-config.js';
+import { synthesize } from '../../src/synthesize.js';
+import {
+  buildStimuli,
+  configSource,
+  pinkNoise,
+  scaleToRms,
+  STIMULUS,
+  TEST_DIR,
+  VOLUME_SECONDS,
+} from '../../scripts/listening-test.mjs';
 import { boundaries } from '../../experiments/issue-230-boundaries.mjs';
 
 const data = 'dev/log/issues/230/pulls/231/data';
 const rate = 16000;
+const transfer = 'experiments/out/230/narration/transfer';
+const prompts = ['LJ001-0005', 'LJ001-0006', 'LJ001-0007'];
+
+function copyPage(out, config) {
+  for (const file of ['index.html', 'app.js', 'styles.css']) {
+    copyFileSync(join(TEST_DIR, file), join(out, file));
+  }
+  return config;
+}
+
+export function identityStudy() {
+  return {
+    id: 'issue-230-identity-en',
+    title: 'English speaker comparison',
+    instructions:
+      'Use headphones in a quiet room and enter your native language. Listen to the reference before rating the four clips. The words will be different. Rate how much each voice sounds like the reference speaker, regardless of audio quality.',
+    volume: 'volume.wav',
+    trials: prompts.map((_, i) => ({
+      id: `take-${i}`,
+      type: 'mushra',
+      rating: 'speaker',
+      reference: `prompt-${i}.wav`,
+      conditions: {
+        reference: `take-${i}-0.wav`,
+        stock: `take-${i}-1.wav`,
+        articulated: `take-${i}-2.wav`,
+        narrated: `take-${i}-3.wav`,
+      },
+    })),
+  };
+}
+
+// Limit all versions to the bandwidth of the archived reader WAVs.
+function save(out, file, { samples, sampleRate }) {
+  const limited = resample(samples, sampleRate, rate);
+  const scaled = scaleToRms(resample(limited, rate, STIMULUS.sampleRate));
+  if (scaled.some((v) => !Number.isFinite(v) || Math.abs(v) >= 1)) {
+    throw new Error(`Invalid stimulus level: ${file}`);
+  }
+  writeFileSync(join(out, file), encodeWav(scaled, STIMULUS.sampleRate));
+}
+
+export function identityTrial(out, i, row) {
+  const id = `LJ001-010${i + 1}`;
+  if (row?.id !== id || !row.text) {
+    throw new Error(`Expected the transfer transcript for ${id}`);
+  }
+  const trial = identityStudy().trials[i];
+  const folder = i === 0 ? data : transfer;
+  const read = (dir, name) => decodeWav(readFileSync(join(dir, `${name}.wav`)));
+  save(out, trial.reference, read(data, prompts[i]));
+  const { reference, stock, articulated, narrated } = trial.conditions;
+  save(out, reference, read(folder, id));
+  save(
+    out,
+    stock,
+    synthesize(row.text, {
+      head: presetHeadConfig('female'),
+      lang: 'en',
+      tier: 'wideband',
+      engine: 'js',
+      seed: 1,
+    })
+  );
+  save(out, articulated, read(folder, `${id}-articulated`));
+  save(out, narrated, read(folder, `${id}-narrated`));
+}
+
+function identity(out) {
+  const rows = JSON.parse(
+    readFileSync(join(transfer, 'bookbot-transfer.json'))
+  );
+  const config = identityStudy();
+  mkdirSync(out, { recursive: true });
+  config.trials.forEach((_, i) => identityTrial(out, i, rows[i]));
+  save(out, config.volume, {
+    samples: pinkNoise(VOLUME_SECONDS, rate),
+    sampleRate: rate,
+  });
+  writeFileSync(join(out, 'config.js'), configSource(config));
+  return copyPage(out, config);
+}
 
 export function audition(out) {
   const clips = boundaries();
@@ -60,16 +152,15 @@ export function audition(out) {
       }
     }
   );
-  for (const file of ['index.html', 'app.js', 'styles.css']) {
-    copyFileSync(join(TEST_DIR, file), join(out, file));
-  }
-  return config;
+  return copyPage(out, config);
 }
 
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  const dir = 'experiments/out/230/guided';
-  console.log(dir, audition(dir).trials.length, 'trials');
+  const speaker = process.argv[2] === '--identity';
+  const dir = join('experiments/out/230', speaker ? 'identity' : 'guided');
+  const config = speaker ? identity(dir) : audition(dir);
+  console.log(dir, config.trials.length, 'trials');
 }

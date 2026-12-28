@@ -269,6 +269,10 @@ voice identity and pronunciation with context. One next physical test
 would measure closure timing and vocal-fold motion simultaneously with
 an isolated microphone channel. The public mono files lack those signals.
 
+The [speaker comparison](../../../examples/issue-230/README.md#compare-speaker-identity-across-sentences)
+uses the three new passages and prompts with different words. It isolates
+the question of speaker identity from the instruction to judge naturalness.
+
 No screened human listeners submitted results for the [blind studies](../../../examples/issue-230/README.md#compare-the-text-only-reader-with-ten-recordings).
 Agreement with a waveform cannot supply those judgments. The condition
 for adding speaker presets remains unmet. I found no reproducible defect

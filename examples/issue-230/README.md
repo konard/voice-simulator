@@ -413,3 +413,41 @@ enough responses. For this comparison both tests must pass. The ABX
 interval for recording minus simulated naturalness must include zero.
 These thresholds come from the [public evaluation](../../docs/reports/state-of-the-art.md#part-b-listening-tests).
 They cannot establish 99% waveform agreement.
+
+## Compare speaker identity across sentences
+
+Use the three new passages from the [narration experiment](text-reader.md#narration-on-unseen-passages).
+From the repository root, extract the other two comparisons and build
+a standalone listening page.
+
+```sh
+mkdir -p experiments/out/230/narration
+tar -xzf dev/log/issues/230/pulls/231/data/narration.tar.gz -C experiments/out/230/narration
+node examples/issue-230/audition.mjs --identity
+```
+
+Open `experiments/out/230/identity/index.html`. Listen to the reference
+on every trial. Rate whether the same speaker reads each clip, from
+0 (different) to 100 (same), regardless of the words or recording quality.
+The reference button plays LJ001-0005, 0006 or 0007. The four randomized
+clips all use the same new text from LJ001-0101, 0102 or 0103. They include
+the actual narrator, the stock female preset and the articulated and
+narrated readers. All pass through 16 kHz before conversion to 48 kHz
+at −26 dBFS RMS. Keep the key and file names hidden from listeners.
+
+Use the same consent, recruitment and screening process as above, with
+separate `identity/pilot` and `identity/results` folders. The harness
+counts plays of the four rated clips. The host must check that listeners
+also play the reference. With only three trials, one rating below 90 for
+the hidden narrator excludes a listener. Report the exclusion count
+because this rule can favor listeners who recognize the narrator readily.
+
+```sh
+node examples/issue-230/evaluate.mjs --identity "$HOME/reader-results"
+```
+
+The report gives listener means and 95% bootstrap intervals in rating
+points. The paired difference compares the narrator with the narrated
+reader. This study is descriptive. `meetsCriterion` stays `null` since
+a listener rating does not measure percent waveform agreement. Without
+responses the list of ratings is empty.

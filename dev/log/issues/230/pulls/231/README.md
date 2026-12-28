@@ -298,3 +298,11 @@ gzip -dc data/review-593f12fe.json.gz | jq '."draft-log"'
   starts. The first pressure test assumed exact zero during pauses. Smoothing
   leaves small positive values, so the test now checks the pressure law.
   The complexity warning was removed by extracting the rule for short asides.
+
+## Blind speaker comparison
+
+[Instructions](../../../../../../examples/issue-230/README.md#compare-speaker-identity-across-sentences)
+and [checks](data/replay-checks.log#L726) cover the three new passages.
+Chromium reached `canplay` on all 16 files over loopback HTTP. The checks
+include the five distinct files for the first trial, their levels and
+rates, and a mock submission for analysis. No human responses were supplied.
