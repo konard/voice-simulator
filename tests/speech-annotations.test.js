@@ -5,6 +5,8 @@ import { it } from 'test-anywhere';
 import { decodeWav } from '../src/audio/wav.js';
 import { resample } from '../src/audio/resample.js';
 import { compareRecordings } from '../src/metrics/compare.js';
+import { correctDelay, matchWord } from '../examples/issue-230/delay.mjs';
+import { relativeError } from '../experiments/issue-230-levels.mjs';
 import { refine } from '../examples/issue-230/refine.mjs';
 import { boundaries } from '../experiments/issue-230-boundaries.mjs';
 
@@ -103,9 +105,47 @@ it('reduces residual spectral error on both readings of book without replacing a
     assert.ok(final.mcd < first.mcd - 10);
     const saved = measured(decodeWav(read(`${id}-book-0.19-refine-64.wav`)));
     assert.ok(saved.lsd < final.lsd && saved.mcd < final.mcd);
+    const timed = decodeWav(read(`${id}-book-0.19-timed.wav`));
+    assert.ok(relativeError(reference, timed) < 0.7);
+    assert.ok(measured(timed).lsd < saved.lsd);
     source.samples.fill(0);
     for (const { audio } of refine(reference, source, 2)) {
       assert.ok(audio.samples.every((v) => v === 0));
     }
   }
+});
+
+it('aligns a short simulated source with bounded clock changes and preserves silence', () => {
+  const signal = () => ({ samples: new Float32Array(379), sampleRate: 16000 });
+  const source = signal(),
+    target = signal();
+  for (const i of [90, 240, 330]) {
+    source.samples[i] = 0.5;
+    target.samples[i + 12] = 0.5;
+  }
+  const fixed = correctDelay(target, source, 0);
+  assert.deepEqual(fixed.delays, [12, 12, 12, 12]);
+  assert.deepEqual(fixed.samples, target.samples);
+  const matched = matchWord(target, source);
+  assert.equal(matched.clocks.length, 7);
+  assert.ok(relativeError(target, matched) < relativeError(target, source));
+  matched.clocks.forEach((delays, pass) => {
+    assert.equal(delays.length, 4);
+    delays.forEach((delay, i) => {
+      assert.ok(Math.abs(delay) <= 64);
+      if (i) {
+        assert.ok(Math.abs(delay - delays[i - 1]) <= (pass === 0 ? 8 : 2));
+      }
+    });
+  });
+  assert.deepEqual(correctDelay(target, signal()).samples, signal().samples);
+  assert.throws(
+    () => matchWord(target, { ...source, sampleRate: 8000 }),
+    RangeError
+  );
+  assert.throws(
+    () => correctDelay(target, { ...source, samples: new Float32Array(378) }),
+    RangeError
+  );
+  assert.throws(() => matchWord(target, source, 0), RangeError);
 });

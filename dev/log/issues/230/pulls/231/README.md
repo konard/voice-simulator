@@ -116,3 +116,19 @@ offline WAV URLs and the track download. See [lines 6526–6530 and 7475–7481]
 and the individual comments in `pulls-231-comments.json`. The selector now
 only supplies an index into the bundled identifiers. The final browser
 check changes an option value and verifies all three filenames stay fixed.
+
+The [replacement run](https://github.com/konard/voice-simulator/actions/runs/52327607495)
+passed and all three threads were resolved. The same push superseded
+[tests](https://github.com/konard/voice-simulator/actions/runs/52326319048)
+(lines 32564–32569 of the run log) and a queued
+[macOS package](https://github.com/konard/voice-simulator/actions/runs/52326319030/job/161834290327)
+with no steps on the previous commit.
+
+## Timing adjustments
+
+[The arrival-time log](data/delay.log) records both readings of “book”.
+`fixed` and `variable` adjust time after the gain fits, `at-N` adjusts
+it once after N rounds and `stride-N` adjusts it between groups of N.
+The latter rows include every delay in samples, grouped by pass. The
+two `*-timed.wav` files use groups of eight. The [43 local checks](data/delay-tests.log)
+include the new bounded-delay test and both comparison files.

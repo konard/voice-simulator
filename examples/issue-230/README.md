@@ -186,6 +186,26 @@ for take in '' '--second'; do
 done
 ```
 
+### Separate arrival time and spectrum
+
+Run the short timing experiment directly on the archived 3D words.
+
+```sh
+node experiments/issue-230-delay.mjs
+for id in LJ001-0004 LJ001-0007; do
+  cmp "$out/$id-book-0.19-timed.wav" "$data/$id-book-0.19-timed.wav"
+done
+```
+
+For another permitted pair of equal-length 16 kHz words up to 500 ms,
+call `matchWord(reference, draft)` from [delay.mjs](delay.mjs) with
+two decoded WAV objects. The result contains `samples`, `sampleRate`
+and seven sets of delays in samples, each specified every 10 ms. These
+use the reference during rendering. The word player retains the earlier
+gain-only version as a control. Compare the new [final word](../../dev/log/issues/230/pulls/231/data/LJ001-0004-book-0.19-timed.wav)
+and [word inside a phrase](../../dev/log/issues/230/pulls/231/data/LJ001-0007-book-0.19-timed.wav)
+with [the measurements](../../dev/log/issues/230/pulls/231/data/delay.log).
+
 ## Prepare a blind comparison
 
 The [study](listening.json) uses the archived WAVs. Build a standalone

@@ -70,6 +70,10 @@ and [PR timeline][history] preserve the original description and events.
   resolutions and measured successive passes of offline refinement.
 - By 15:23 the word player and five blinded trials had been checked in
   Chromium. By 15:26 the transfer and repeated text-only tests were complete.
+- At 15:31 CodeQL flagged paths built from a selector in the example.
+  By 15:38 the replacement used the bundled index and passed review.
+  From 15:38 to 15:42 we separated fixed delay from timing drift on
+  both words, then alternated timing and spectral adjustments.
 
 | Request                                                           | Cause or constraint                                                                                                                 | Evidence and disposition                                                                                                                                                        |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -582,6 +586,44 @@ considerably closer to the speaker, with a slightly diffuse attack.
 Its pitch error increased relative to one guided pass. Both readings
 of “book” still miss the waveform criterion.
 
+### How much of the remaining error comes from timing?
+
+At 250 Hz, a 2 ms shift can reverse the sign of a sinusoid. We tested
+[fixed and variable arrival times][delay] separately from the gain
+adjustment. Delaying the first guided 3D word by 12 samples (0.75 ms)
+reduced relative waveform error from 1.568 to 0.943. The best fixed
+delay on the second word was zero. A single change of time origin
+cannot explain both results.
+
+The [offline experiment](../../../examples/issue-230/delay.mjs) searches
+over integer delays up to 4 ms in either direction at 10 ms intervals.
+It minimizes squared error with dynamic programming. A delay can change
+by at most eight samples between neighboring points, so the simulated
+clock can run up to 5% faster or slower on the first adjustment. Linear
+interpolation supplies the intermediate samples. With one such adjustment
+after 64 rounds, error reached 0.755 and 0.661, but spectral distance
+rose to 3.55 and 3.45 dB. The interpolation alters the spectrum too.
+
+We tried inserting one timing change after 1, 8, 32 or 48 rounds, then
+multiple changes between groups of 4, 8 or 16 rounds. Each schedule
+kept **64 gain fits**. After the first timing adjustment, each further
+one allowed up to 1.25% local speed change. These bounds apply per
+adjustment and the shifts accumulate. We selected groups of eight
+after inspecting both words. This improved all four numbers on both
+takes with seven timing changes.
+
+| Word with timing adjustment | LSD, dB |  MCD | F0 RMSE, cents | Relative error |
+| --------------------------- | ------: | ---: | -------------: | -------------: |
+| [End of sentence][timed4]   |    2.29 | 3.64 |           2.80 |          0.688 |
+| [Inside phrase][timed7]     |    2.30 | 4.65 |           5.42 |          0.653 |
+
+The output is still derived from the simulated samples. A silent source
+stays silent. The fitted delays carry information about the target's
+phase. They are specific to the recording, with no direct measurement
+of the folds, tract or microphone. The improvement establishes a timing
+contribution. It cannot establish vocal realism. Both results are
+far from 0.01. The error calculation itself still uses time zero.
+
 ### Does the same gesture work in another position?
 
 A [second experiment][transfer] uses only the first reading to derive
@@ -824,3 +866,6 @@ useful comparisons were as follows.
 [wordstages]: ../../../dev/log/issues/230/pulls/231/data/book-stages8.wav
 [browser]: ../../../dev/log/issues/230/pulls/231/data/layers-listen.log
 [filter]: ../../../examples/issue-230/refine.mjs
+[delay]: ../../../dev/log/issues/230/pulls/231/data/delay.log
+[timed4]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0004-book-0.19-timed.wav
+[timed7]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0007-book-0.19-timed.wav
