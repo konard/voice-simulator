@@ -31,6 +31,7 @@ import { decodeAudio } from '../src/audio/formats.js';
 import { powerFrames } from '../src/metrics/spectrum.js';
 import { createRandom } from '../src/random.js';
 import { readerStudy, assess } from '../examples/issue-230/evaluate.mjs';
+import { audition } from '../examples/issue-230/audition.mjs';
 import { itUnless, sandboxed } from './helpers/skip.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -83,6 +84,34 @@ it('pairs all reader trials with the same text-only conditions', () => {
     }
   }
 });
+
+itUnless(sandboxed)(
+  'pairs each fitted take with its original and a dry control',
+  () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'listening-guided-'));
+    try {
+      const config = audition(dir);
+      expect(ListeningTest.validateConfig(config)).toEqual([]);
+      expect(config.trials.length).toBe(10);
+      const read = (file) => readFileSync(path.join(dir, file));
+      for (let i = 0; i < config.trials.length; i += 2) {
+        const { conditions } = config.trials[i];
+        const match = config.trials[i + 1];
+        const reference = read(conditions.reference);
+        const dry = read(conditions.dry);
+        const fitted = read(conditions.fitted);
+        expect(read(match.a).equals(reference)).toBe(true);
+        expect(read(match.b).equals(fitted)).toBe(true);
+        expect(reference.length).toBe(dry.length);
+        expect(reference.length).toBe(fitted.length);
+        expect(reference.equals(fitted)).toBe(false);
+        expect(dry.equals(fitted)).toBe(false);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+);
 
 it('screens the ten text-only reader trials separately from guided copy tests', () => {
   for (const type of ['abx', 'mushra']) {

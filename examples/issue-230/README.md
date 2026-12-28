@@ -87,6 +87,37 @@ node experiments/issue-230-annotate.mjs LJ001-0009
 cmp "$out/annotated/LJ001-0009-fitted.wav" "$data/LJ001-0009-fitted.wav"
 ```
 
+### Check every complete narrator recording
+
+Run `node --max-old-space-size=180 experiments/issue-230-cohort.mjs` for
+all eleven recordings at both 16 and 8 kHz. Each line reports relative
+error against the whole take at the corresponding rate. Only the transcript
+is taken from the annotations. The experiment renders the score with
+and without the fitted response, verifies byte-identical PCM replay
+after JSON serialization, and reports any alignment warnings. See the
+[measurements](../../dev/log/issues/230/pulls/231/data/cohort.log).
+
+### Listen blind to the five fitted takes
+
+Run `node examples/issue-230/audition.mjs` and open
+`experiments/out/230/guided/index.html`. The harness uses the two
+3D words, the short excerpt, LJ001-0002 and LJ001-0009 in the
+[comparison table](../../docs/case-studies/issue-230/paths.md).
+It puts the reference on the same 16 kHz bandwidth as both renders
+before matching RMS and preparing the listening files.
+
+Five rating trials compare the dry and fitted versions with a hidden
+reference and two filtered anchors. Five ABX trials ask whether X matches
+A or B, using only the recording and fitted copy. Each listener hears
+the conditions in randomized order. This exploratory study uses the
+same performance for fitting and comparison. Keep its responses separate
+from the text-only studies. Analyze consenting participants' private
+downloads with the existing harness.
+
+```sh
+node scripts/listening-test.mjs analyze results/*.json --config experiments/out/230/guided/config.js
+```
+
 ## Speak new text
 
 Run from the repository root after installing dependencies. For new English

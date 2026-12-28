@@ -38,6 +38,28 @@ already have cues from the recording. They differ from the text-only
 reader. The two 3D runs use [67,371 pressure cells on CPU](README.md#pressure-grid).
 The word crops include the natural edges of adjacent sounds.
 
+## Does the fit work on the full set?
+
+I then ran [all eleven complete LJ excerpts](../../../dev/log/issues/230/pulls/231/data/cohort.log)
+at both output rates with fixed settings. I supplied the text without
+the marked times. For each take the program serialized the score, rendered
+it again, verified identical PCM bytes and removed the response for a
+dry comparison. All 22 runs had zero warnings. The mean gives each take
+equal weight. Each target is resampled to the test rate.
+
+| Output | Mean dry error | Mean fitted error | Worst fitted error | Under 1% | Under 5% |
+| ------ | -------------: | ----------------: | -----------------: | -------: | -------: |
+| 16 kHz |        144.46% |            0.646% |             0.806% |    11/11 |    11/11 |
+| 8 kHz  |        147.44% |            1.079% |             1.540% |     6/11 |    11/11 |
+
+Each fit uses its target recording. This tests the reconstruction method
+on more passages, including some used to design the reader. The original
+audio above 4 kHz is absent from the 8 kHz comparison. These measurements
+do not cover automatic recognition or count as a test of the default
+telephone copier. The [listening example](../../../examples/issue-230/README.md#listen-blind-to-the-five-fitted-takes)
+presents the five LJ takes from the first table in a separate blind
+comparison with matched bandwidth.
+
 ## A separate voice and background test
 
 I heard wind in the [yellow-fish reconstruction][yfit]. A quiet-pause

@@ -236,3 +236,9 @@ gzip -dc data/review-593f12fe.json.gz | jq '."draft-log"'
   zero now identifies the shipped lexicon again after a clear. Distinct
   overrides still get distinct keys. The identity check passes on Bun
   and Node, including when the same test first changes a pronunciation.
+- [Complete narrator runs](data/cohort.log) cover all eleven LJ files
+  at 8 and 16 kHz with one voice, identical fitting settings per tier
+  and score-only replay. [Replay checks](data/replay-checks.log) contain
+  the last-sample regression, 75 focused tests, and a browser check of
+  all 36 listening files. The shared listening page uses an inline icon
+  to avoid the earlier request for a missing favicon.
