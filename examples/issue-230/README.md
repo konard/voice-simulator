@@ -1,13 +1,14 @@
 # Listen to one reader
 
 Run from the repository root after installing dependencies. For new English
-text, the example reads only [the head](reader.json) and [the response of
-each phoneme](phones.json). The default uses the 16 kHz JavaScript waveguide.
+text, the example reads [the head](reader.json) and one small table of
+frequency gains. The default uses the 16 kHz JavaScript waveguide.
 Try `--resonances` to emphasize the first three vowel resonances with
 [measured frequency targets](resonances.mjs). That mode adjusts the source,
 renders at 24 kHz and resamples to 16 kHz before filtering. Try
 `--phrasing` to add the [pitch contour](phrasing.mjs) fitted to six
-passages by this reader. To compare it with the head alone, use the
+passages by this reader and the [frequency response](phrased-phones.json)
+measured with that pitch contour. To compare it with the head alone, use the
 ordinary CLI.
 
 ```sh
@@ -21,11 +22,12 @@ node bin/voice-simulator.js say "$text" --lang en --tier wideband --engine js \
   --voice examples/issue-230/reader.json -o "$out/head.wav"
 ```
 
-The 28 rows each contain 13 whole-dB gains fitted on LJ037-0171.
+The [original table](phones.json) has 28 rows fitted on LJ037-0171.
+The second has 35 rows fitted on six readings. Each contains 13 whole-dB gains.
 The renderer looks up the planned IPA base, smooths over five frames and
 interpolates between frequency centres in Hz. Unseen sounds have zero
 correction. The [case study](../../docs/case-studies/issue-230/README.md)
-reports the results on five more passages and explains the limitations.
+reports the results on four separate passages and explains the limitations.
 
 ## Reproduce from the recordings
 
@@ -53,6 +55,9 @@ node experiments/issue-230-phrasing.mjs --sweep
 node experiments/issue-230-phrasing.mjs --first
 node experiments/issue-230-fit-phrasing.mjs
 node experiments/issue-230-phrasing.mjs
+node experiments/issue-230-refit.mjs
+node experiments/issue-230-phrasing.mjs --refit
+node experiments/issue-230-phrasing.mjs --held
 node experiments/issue-230-copy.mjs
 node experiments/issue-230-copy.mjs --known
 node experiments/issue-230-copy.mjs --apollo
@@ -62,7 +67,16 @@ node experiments/issue-230-precision.mjs
 
 The calibration scripts write candidates under `experiments/out/230`.
 The comparisons always use the checked-in head, so running them cannot
-silently replace the voice under test. To reproduce the CPU solver tests,
+silently replace the voice under test. In the `--held` log, `phrasing`
+isolates the pitch change and `refit` is the full `say.mjs --phrasing`
+example. Reproduce its shortest passage with the following commands.
+
+```sh
+node examples/issue-230/say.mjs --phrasing "$out/check.wav" 'has never been surpassed.'
+cmp "$out/check.wav" "$data/LJ001-0008-refit.wav"
+```
+
+To reproduce the CPU solver tests,
 first [build the Rust WebAssembly engine](../../docs/RUST-ENGINE.md).
 The dense probe stops after 1,600 samples per grid.
 
@@ -94,8 +108,8 @@ cp examples/listening-test/index.html examples/listening-test/app.js examples/li
 node scripts/listening-test.mjs build --sentences examples/issue-230/listening.json --out "$out"
 ```
 
-Open `index.html` from that folder. Two rating trials compare the stock
-voice and both text-only simulations with a recording and two filtered
+Open `index.html` from that folder. Three rating trials compare the stock
+voice and three text-only simulations with a recording and two filtered
 anchors. A separate ABX trial checks whether the guided 1.5 s copy and
 the original can be told apart. The test shuffles conditions and matches
 RMS level. No listener results are bundled. The project requires at least

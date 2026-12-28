@@ -46,11 +46,17 @@ and [PR timeline][history] preserve the original description and events.
   we had also tested the unchanged reader on the first four Bookbot clips.
 - From 13:30 to 13:35 we tried enforcing vowel resonances during the
   simulation, then varied the source, filter strength and sampling rate.
+- At 13:41 the first listening kit was ready. By 13:56 the second CPU
+  benchmark and the unaltered 8 kHz measurements were archived.
+- From 14:12 to 14:18 we compared pitch traces and fit four controls on six
+  passages. At 14:19 we tested them on the next four Bookbot readings.
+- From 14:23 to 14:26 we repeated the frequency calibration with the new
+  pitch settings and added a third passage to the listening kit.
 
 | Request                                                         | Cause or constraint                                                                                                                 | Evidence and disposition                                                                                                                                                        |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Find redistributable examples and explain Mozilla access        | The listening page presents a task. A sentence can have many recordings.                                                            | Both sentences, matching public takes and retrieval instructions are below. The exact listening events cannot be identified from the words.                                     |
-| Investigate Bookbot and focus on one speaker first              | Aggregate scores mix vocal anatomy, recording conditions and words.                                                                 | Six LJ excerpts. Only LJ037-0171 calibrates the head and table. No second person was fitted. The yellow-fish comparison uses the existing male preset.                          |
+| Investigate Bookbot and focus on one speaker first              | Aggregate scores mix vocal anatomy, recording conditions and words.                                                                 | Ten LJ excerpts. One sets the head and first table. Six set the phrase controls and second table. The male example uses the existing preset.                                    |
 | Isolate a small example, iterate and listen                     | A complete rendering changes excitation, timing and filtering together.                                                             | Short score ablation, separate vowel onset and six fixed-gesture renders. Audio, scripts, gains and measurements are archived.                                                  |
 | Increase 3D detail by roughly 100 to 1,000 times and run on CPU | The old opening model sampled a curved boundary sparsely. A finer propagation grid is also more expensive per second.               | 125× and 1,000× opening quadrature and a separate 113× pressure-cell probe ran on CPU. Mean weight error near the teeth fell over 1,000×. Overall physical accuracy is unknown. |
 | Approach real speech on any text and reconstruct it perfectly   | A transcript omits the performance and recording conditions. Phase and detailed excitation remain different even for a guided copy. | New-text and guided measurements below miss a 1% waveform-error goal. Perception needs blind listeners. Both goals are open.                                                    |
@@ -101,10 +107,11 @@ The [Bookbot version](https://huggingface.co/datasets/bookbot/ljspeech_phonemes)
 includes phoneme labels for 13,100 examples. The original [LJ Speech release][lj]
 states the public-domain status and hosts individual examples. We took
 two of those directly. The split is recorded in [speech.json][split]. We
-also downloaded [four audio and text rows][rows] from Bookbot after
-choosing the voice settings. We used the project's own text-to-IPA path
-throughout. The registry pins the text digest for the four rows and the
-row manifest records the digest of each WAV.
+also downloaded [the first four rows][rows] from Bookbot after choosing
+the head and [four more][heldrows] after choosing the pitch contour.
+We used the project's own text-to-IPA path throughout. The registry pins
+the text digest for all eight rows. The two manifests record the digest
+of each WAV.
 
 ## What changes on new text
 
@@ -209,6 +216,59 @@ and pitch error from 588 to 576 cents. LSD rose from 9.75 to 10.38 dB.
 This is an option in the example. The default comparison remains available.
 We had already heard some of these clips while designing the filter. They
 can illustrate tradeoffs but cannot serve as a fresh blind evaluation.
+
+### How much of the pitch pattern transfers to new words?
+
+The [pitch traces][contour] split each reading and its planned pitch into
+16 equal intervals. For LJ001-0001 the opening median was 337 Hz in the
+recording and 250 Hz in the plan. A [first sweep][sweeppitch] of eight
+phrase shapes failed to improve pitch error on LJ037-0171. Its best result
+was 431 cents against 417. A [six-semitone opening][firstpitch] brought
+Apollo down from 355 to 276 cents but raised LJ025-0076 from 551 to 659.
+
+We then [fit four parameters][fitpitch] using the two original LJ readings
+and the first four Bookbot rows. **LJ025-0076 is a calibration item for
+this experiment.** We aligned each known transcript with its recording.
+The [fit](../../../experiments/issue-230-fit-phrasing.mjs) gives each clip
+equal weight across 2,272 voiced frames between 100 and 400 Hz. At synthesis
+time the [contour](../../../examples/issue-230/phrasing.mjs) starts each
+intonation phrase 3.47 semitones above a 207 Hz base, lets that rise decay
+as a Gaussian and subtracts up to 0.51 semitones across the phrase.
+It retains 33% of the planner's pitch variation in semitones, the lower
+bound we allowed. No recording is used when speaking new words.
+
+[Pitch error][pitchscores] fell from 576 to 486 cents on average on the
+first four Bookbot passages and rose from 417 to 485 on LJ037-0171.
+We froze the pitch parameters in 0d9efb1f before [fetching][fetchpitch]
+LJ001-0005 through LJ001-0008. On [these four][heldpitch], pitch error
+fell on three but rose from 391 to 442 cents on the shortest. Spectral
+distance increased on all four compared with the resonance filter alone.
+
+The old frequency correction had been measured before changing the
+source, sampling rate and vowel filter. We [recomputed it][bandfit] on
+the six calibration items after applying all three changes and the new
+pitch settings. Each of the 35 IPA bases gets 13 gains. We compared
+strengths 0, 0.75, 1, 1.25 and 1.5 using mean LSD + MCD/10 + pitch
+RMSE in cents/500. The lowest calibration cost was 14.89 at 1.5.
+The [new comparison][refitheld] reuses the same four separate passages.
+Their scores did not enter the fit, but we had seen their pitch results
+before deciding to revisit the frequency correction.
+
+| Four passages, mean per clip       | LSD, dB ↓ | MCD ↓ | F0 RMSE, cents ↓ | Voicing mismatch ↓ | Relative error ↓ |
+| ---------------------------------- | --------: | ----: | ---------------: | -----------------: | ---------------: |
+| [Stock][pstock]                    |     10.61 | 65.24 |              515 |              21.6% |            2.011 |
+| [First reader][preader]            |     10.60 | 57.94 |              555 |              22.8% |            1.309 |
+| [With resonances][pres]            |     10.43 | 50.33 |              524 |              20.2% |            1.135 |
+| [Add phrase pitch][ppitch]         |     10.69 | 50.23 |              494 |              20.3% |            1.131 |
+| [Recalibrate the response][prefit] |      9.97 | 46.73 |              499 |              20.3% |            1.192 |
+
+Listen to [“has never been surpassed”][psource] and the five versions
+linked in the table. The last one is `--phrasing`. Its final consonants
+were easier for me to hear. The voice still buzzed and syllables sounded
+disconnected. LSD and MCD improved on all four relative to the pitch-only
+change. Waveform error rose on all four. The [Apollo render][papollo]
+had [250 cents of pitch error][refitscores] against a different person's
+reading. This cannot establish a speaker match.
 
 ## What the recording contributes
 
@@ -387,13 +447,14 @@ the speed limits and the baseline unchanged.
 ### Listening study prepared for this comparison
 
 The [trial definition](../../../examples/issue-230/listening.json) pairs the
-two text-only methods with stock speech on LJ001-0002 and LJ025-0076.
+three reader variants with stock speech on LJ001-0002, LJ025-0076 and
+LJ001-0008. Only the last passage was outside both calibration sets.
 The existing MUSHRA harness hides the recording among the conditions and
 adds two low-pass anchors. A separate ABX trial pairs the first 1.5 seconds
-of LJ037-0171 with the filtered copy. The three trials built without clipping
-warnings. Chromium loaded all 15 audio files, including the volume check.
+of LJ037-0171 with the filtered copy. The four trials built without clipping
+warnings. Chromium loaded all 24 audio files, including the volume check.
 No participants were recruited and no responses were recorded. A single ABX
-item and two passages cannot establish equivalence across arbitrary text.
+item and three passages cannot establish equivalence across arbitrary text.
 See the [build and analysis commands](../../../examples/issue-230/README.md#prepare-a-blind-comparison).
 
 ## Research and engineering decisions
@@ -502,3 +563,21 @@ useful comparisons were as follows.
 [resheld]: ../../../dev/log/issues/230/pulls/231/data/LJ025-0076-resonances.wav
 [resmodern]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0002-resonances.wav
 [resapollo]: ../../../dev/log/issues/230/pulls/231/data/Apollo-resonances.wav
+[heldrows]: ../../../dev/log/issues/230/pulls/231/data/bookbot-held.json
+[contour]: ../../../dev/log/issues/230/pulls/231/data/contour.log
+[sweeppitch]: ../../../dev/log/issues/230/pulls/231/data/phrase-sweep.log
+[firstpitch]: ../../../dev/log/issues/230/pulls/231/data/phrase-first.log
+[fitpitch]: ../../../dev/log/issues/230/pulls/231/data/phrase-fit.log
+[pitchscores]: ../../../dev/log/issues/230/pulls/231/data/phrase-measured.log
+[fetchpitch]: ../../../dev/log/issues/230/pulls/231/data/phrase-fetch.log
+[heldpitch]: ../../../dev/log/issues/230/pulls/231/data/phrase-held.log
+[bandfit]: ../../../dev/log/issues/230/pulls/231/data/refit.log
+[refitheld]: ../../../dev/log/issues/230/pulls/231/data/refit-held.log
+[pstock]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0008-stock.wav
+[preader]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0008-reader.wav
+[pres]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0008-resonances.wav
+[ppitch]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0008-phrasing.wav
+[prefit]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0008-refit.wav
+[psource]: ../../../dev/log/issues/230/pulls/231/data/LJ001-0008.wav
+[papollo]: ../../../dev/log/issues/230/pulls/231/data/Apollo-refit.wav
+[refitscores]: ../../../dev/log/issues/230/pulls/231/data/refit-measured.log

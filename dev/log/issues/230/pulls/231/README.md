@@ -12,9 +12,11 @@ in `experiments/issue-230-*`. Raw timing and memory readings depend on hardware.
 | `issues-230*.json`, `timeline-*.json`, `pulls-231*.json`, `issues-231-comments.json`                       | Issue, sub-issues, timelines, draft, conversation, inline comments and reviews at investigation time                                                                |
 | `research.json`                                                                                            | Literature search metadata. Links to the primary sources and interpretation are in the study.                                                                       |
 | `speech.json`, `LJ037-0171.wav`, `LJ025-0076.wav`                                                          | Public-domain LJ Speech recordings from Keith Ito and Linda Johnson, with transcripts and split                                                                     |
-| `bookbot.json`, `bookbot-*.log`, `LJ001-*.wav`                                                             | Bookbot row manifest, retrieval, four unseen clips, comparisons, short listening example and regression tests                                                       |
+| `bookbot*.json`, `bookbot-*.log`, `LJ001-*.wav`                                                            | Bookbot row manifests, retrieval, eight clips, comparisons, short listening examples and regression tests                                                           |
 | `expression.log`, `LJ025-0076-expression.wav`                                                              | Rejected pitch and expression search and held-out render                                                                                                            |
 | `resonances*.log`, `*-resonances.wav`                                                                      | Alternative text-only reader, source and filter trials, sampling rates, listening examples and regression checks                                                    |
+| `contour.log`, `phrase-*.log`, `*-phrasing.wav`                                                            | Pitch contours, first trials, six-clip fit, new data fetch and four separate passages before recalibrating the frequency response                                   |
+| `refit*.log`, `*-refit.wav`                                                                                | Six-clip response calibration, comparison on four other passages including the short LJ001-0008 example, Apollo and regression checks                               |
 | `common_voice_en_*.mp3`, `apollo.*`, `yellow.*`                                                            | Two CC0 English Common Voice 22.0 clips. Each TSV retains file, sentence ID and text. Each TXT is the exact byte range used by the dataset loader.                  |
 | `phrases.log`, `validated-matches.txt`, `train-shards.json`, `*-search.log`, `mirror.log`, `registry*.log` | Text corpus, selected matches, shard sizes, successful range searches, clean fetch and checksums. The large indexes were streamed and contributor fields discarded. |
 | `tune.log`, `speech.log`, `response.log`, `phones.log`, `balance.log`                                      | Physical settings, new text, static equalization, three-frame and five-frame phoneme controls                                                                       |
@@ -68,8 +70,12 @@ these experiments. No human ratings are included.
   The [automatic retry](https://github.com/konard/voice-simulator/actions/runs/52303563907/job/161774051254)
   failed for the same reason on line 227. See [the second log](data/example-52303563907-attempt2.log).
 - [Listening test build and browser check](data/listening.log) records
-  the three trials, successful audio metadata loads and two focused tests.
-  No ratings were entered.
+  the initial three trials, successful audio metadata loads and two focused tests.
+  [The extended study](data/phrase-listen.log) adds a fourth trial and includes
+  the phrased voice. Chromium loaded all 24 audio files. No ratings were entered.
+- [The final focused checks](data/phrase-final-tests.log) cover all 39
+  regression checks. [Static checks](data/phrase-static.log) include project
+  policy and the JS and Rust capability matrix.
 - [Missing gain before validation](data/edited-before.log) shows how a hole in
   a JavaScript array went undetected. [After validation](data/edited-after.log)
   both missing rows and missing bands raise an error and all eight copy
