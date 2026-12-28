@@ -80,3 +80,22 @@ these experiments. No human ratings are included.
   a JavaScript array went undetected. [After validation](data/edited-after.log)
   both missing rows and missing bands raise an error and all eight copy
   and reader tests pass.
+
+## Word comparisons and offline rendering
+
+The [follow-up request](https://github.com/konard/voice-simulator/pull/231#issuecomment-8153871344)
+is archived in `issues-231-comments.json`. Open the [listening example](../../../../../../examples/issue-230/compare.html)
+from the checkout to compare the two clocks and select repeated words.
+
+| Files in [data](data)                                                                                           | Contents                                                                                                                                                          |
+| --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `catalog.log`, `freesound-*.mp3`, `fables_01_22_aesop_64kb.mp3`                                                 | Source checks, three CC0 previews and the full public-domain fable                                                                                                |
+| `layers.log`, `timing.log`, `breath.log`, `LJ001-0002-{coupled,studio,physical}.wav`                            | Fold coupling, 479 phone alignments, air supply and room trials                                                                                                   |
+| `envelope-fit.log`, `envelope.log`, `pulse.log`, `dynamics.log`, `selected.log`, `repeat.log`                   | Gestures, pressure, pitch, microphone and repeated envelope trials                                                                                                |
+| `layers-held.log`, `*-layers.wav`, `layers-fitted.log`, `*-fitted.wav`                                          | Wider pitch trial followed by the final example with fitted pitch. The `--layers` switch uses the latter.                                                         |
+| [Index](data/annotations/annotations.js), [acoustic tracks](data/annotations), `annotate.log`                   | Two clocks and acoustic summaries per interval, frame arrays and planned syllables for 16 pairs                                                                   |
+| `word.log`, `LJ001-*-book-*.wav`                                                                                | Two occurrences on the waveguide and 1, 0.5 and 0.19 cm grids. Suffix 0 means dry. Suffixes 1 and 2 count calls to the band fitter.                               |
+| `refine.log`, `*-refine-*.wav`                                                                                  | Repeated calibration from the saved dry simulations. The final number counts rounds.                                                                              |
+| `transfer.log`, `book-*.wav`                                                                                    | Three timing and pitch targets, with a comparison of repeated gestures between two readings                                                                       |
+| [Browser checks](data/layers-listen.log), [desktop](data/compare-desktop.png), [mobile](data/compare-small.png) | Seek failure and successful retest, all 411 buttons and 32 full files checked, five blinded trials with 29 files. The listening test requested a missing favicon. |
+| [Focused checks](data/layers-tests.log), [static checks](data/layers-static.log)                                | 42 local tests and project checks                                                                                                                                 |

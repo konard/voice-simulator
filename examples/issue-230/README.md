@@ -1,5 +1,32 @@
 # Listen to one reader
 
+## Listen word by word
+
+After checking out this revision, open [compare.html](compare.html) in a browser.
+The page reads the repository's own files. You can also serve the repository
+root on loopback and open `/examples/issue-230/compare.html`. Start quietly.
+“Gone!” is much louder than the counting clip.
+
+- Use **Play selection** to hear “book” at 4.60 s. Switch its occurrence
+  to 0.72 s to hear the same reader use the word earlier in a phrase.
+  The players below compare the unfiltered and guided 3D simulations.
+- Pick another recording, choose a phrase, then select a word or **Whole
+  phrase**. Use the native audio controls to continue in context. Download
+  saves the full file. [Desktop](../../dev/log/issues/230/pulls/231/data/compare-desktop.png)
+  and [phone-sized](../../dev/log/issues/230/pulls/231/data/compare-small.png)
+  views show the controls.
+- The left audio is public speech. Every text-only example on the right
+  uses one LJ reader, including on the children's lines. Timing on each
+  side is independent. The [word boundaries](boundaries.txt) are listening
+  estimates in centiseconds. They can include part of a neighbouring sound.
+- The table reports unnormalized levels and median valid estimates over
+  each interval. The track download includes every 10 ms estimate, even
+  during pauses. Decompress it with `gzip -dc`. Each planned syllable
+  lists IPA, start and end in milliseconds and stress. The [study](../../docs/case-studies/issue-230/README.md)
+  explains the measurements and links to each catalogue.
+
+## Speak new text
+
 Run from the repository root after installing dependencies. For new English
 text, the example reads [the head](reader.json) and one small table of
 frequency gains. The default uses the 16 kHz JavaScript waveguide.
@@ -8,7 +35,9 @@ Try `--resonances` to emphasize the first three vowel resonances with
 renders at 24 kHz and resamples to 16 kHz before filtering. Try
 `--phrasing` to add the [pitch contour](phrasing.mjs) fitted to six
 passages by this reader and the [frequency response](phrased-phones.json)
-measured with that pitch contour. To compare it with the head alone, use the
+measured with that pitch contour. With `--layers` the pitch contour stays
+the same and the reader uses changing air pressure, a three-stage response
+for each IPA target and a 20 cm studio microphone. To compare it with the head alone, use the
 ordinary CLI.
 
 ```sh
@@ -18,6 +47,7 @@ text='It would once again carry a boilerplate Apollo Command and Service Module.
 node examples/issue-230/say.mjs "$out/reader.wav" "$text"
 node examples/issue-230/say.mjs --resonances "$out/resonances.wav" "$text"
 node examples/issue-230/say.mjs --phrasing "$out/phrasing.wav" "$text"
+node examples/issue-230/say.mjs --layers "$out/layers.wav" "$text"
 node bin/voice-simulator.js say "$text" --lang en --tier wideband --engine js \
   --voice examples/issue-230/reader.json -o "$out/head.wav"
 ```
@@ -96,6 +126,66 @@ The last command checks replay of the **simulation**. Compare the result with
 LJ037-0171 separately. Removing `spectrum` from the JSON gives the unfiltered
 score. Use the [copy guide](../../docs/COPY-SYNTHESIS.md) for the track format.
 
+## Compare the physical layers and offline renders
+
+With `data` and `out` as above, decode the remaining four references.
+The first two lines are optional if using the archived files. The first
+six LJ passages determine the envelope table. Inspect the new JSON under
+`$out` before comparing it with the checked-in one.
+
+```sh
+node scripts/datasets.mjs fetch freesound-855590 freesound-573225 freesound-564396 librivox-aesop-en-22
+node scripts/datasets.mjs verify freesound-855590 freesound-573225 freesound-564396 librivox-aesop-en-22
+for id in 573225 564396 855590; do
+  python3 experiments/issue-230-decode.py "$data/freesound-$id.mp3" "$out/$id.wav"
+done
+python3 experiments/issue-230-decode.py "$data/fables_01_22_aesop_64kb.mp3" "$out/librivox.wav"
+node experiments/issue-230-preview.mjs 573225 564396 855590 librivox
+node experiments/issue-230-timing.mjs
+node experiments/issue-230-envelope.mjs
+node experiments/issue-230-layers.mjs
+for variant in breath envelope pulse dynamics repeat selected held; do
+  node experiments/issue-230-layers.mjs "--$variant"
+done
+node experiments/issue-230-layers.mjs --selected --fitted
+node experiments/issue-230-layers.mjs --held --fitted
+node examples/issue-230/say.mjs --layers "$out/check.wav" 'has never been surpassed.'
+cmp "$out/check.wav" "$data/LJ001-0008-fitted.wav"
+node --max-old-space-size=280 experiments/issue-230-annotate.mjs
+node experiments/issue-230-audit.mjs librivox words
+node experiments/issue-230-audit.mjs LJ001-0004 4.6 5.06
+node experiments/issue-230-transfer.mjs
+```
+
+The annotation builder writes to `$out/annotated`. The browser reads the
+archived WAVs and the corresponding index and compressed tracks under
+`$data/annotations`. The audit script writes separate WAVs for listening
+with short gaps between words, or `audit.wav` for a single interval.
+
+For a short **recording-guided** comparison, use a reference and a
+time-aligned simulation. The second command verifies the example output.
+The gain curves may reveal the words and voice of the input. Use only
+recordings you may copy.
+
+```sh
+node examples/issue-230/match.mjs "$data/known-reference.wav" "$data/known-plain.wav" "$out/check.wav" 16
+cmp "$out/check.wav" "$data/known-refine-16.wav"
+node --max-old-space-size=220 experiments/issue-230-refine.mjs
+```
+
+The last command needs the decoded Apollo WAV. It reads the archived dry
+simulations and repeats the measurement after each round. To regenerate
+the dry inputs separately, build Wasm first. The dense renders take about
+a minute each on the test CPU. Each input is capped at half a second.
+
+```sh
+for take in '' '--second'; do
+  for grid in '' '--dense'; do
+    node --max-old-space-size=304 --stack-size=768 experiments/issue-230-word.mjs "$take" "$grid"
+  done
+done
+```
+
 ## Prepare a blind comparison
 
 The [study](listening.json) uses the archived WAVs. Build a standalone
@@ -109,9 +199,9 @@ node scripts/listening-test.mjs build --sentences examples/issue-230/listening.j
 ```
 
 Open `index.html` from that folder. Three rating trials compare the stock
-voice and three text-only simulations with a recording and two filtered
-anchors. A separate ABX trial checks whether the guided 1.5 s copy and
-the original can be told apart. The test shuffles conditions and matches
+voice and four text-only simulations with a recording and two filtered
+anchors. Two ABX trials compare the original 1.5 s recording with a single
+guided pass and a 16-round refinement respectively. The test shuffles conditions and matches
 RMS level. No listener results are bundled. The project requires at least
 eight listeners after screening to support a claim.
 
