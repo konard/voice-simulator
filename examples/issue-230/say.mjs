@@ -6,7 +6,9 @@ import { synthesize } from '../../src/synthesize.js';
 import { loadVoice } from '../../src/voice-file.js';
 import { applyReaderResponse } from './response.mjs';
 import { readWithResonances } from './resonances.mjs';
-const withResonances = process.argv[2] === '--resonances';
+import { readerPhrase } from './phrasing.mjs';
+const phrasing = process.argv[2] === '--phrasing' ? readerPhrase : undefined;
+const withResonances = Boolean(phrasing) || process.argv[2] === '--resonances';
 const [destination, ...words] = process.argv.slice(withResonances ? 3 : 2);
 if (!destination || !words.length) {
   throw new Error('Expected output.wav and English text');
@@ -17,7 +19,7 @@ const { head } = loadVoice(read('reader.json'));
 const text = words.join(' ');
 const table = read('phones.json');
 const { samples, sampleRate } = withResonances
-  ? readWithResonances(text, head, table)
+  ? readWithResonances(text, head, table, { phrasing })
   : applyReaderResponse(
       synthesize(text, {
         head,

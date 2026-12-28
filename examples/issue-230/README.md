@@ -5,8 +5,10 @@ text, the example reads only [the head](reader.json) and [the response of
 each phoneme](phones.json). The default uses the 16 kHz JavaScript waveguide.
 Try `--resonances` to emphasize the first three vowel resonances with
 [measured frequency targets](resonances.mjs). That mode adjusts the source,
-renders at 24 kHz and resamples to 16 kHz before filtering. To
-compare it with the head alone, use the ordinary CLI.
+renders at 24 kHz and resamples to 16 kHz before filtering. Try
+`--phrasing` to add the [pitch contour](phrasing.mjs) fitted to six
+passages by this reader. To compare it with the head alone, use the
+ordinary CLI.
 
 ```sh
 mkdir -p experiments/out/230
@@ -14,6 +16,7 @@ out=experiments/out/230
 text='It would once again carry a boilerplate Apollo Command and Service Module.'
 node examples/issue-230/say.mjs "$out/reader.wav" "$text"
 node examples/issue-230/say.mjs --resonances "$out/resonances.wav" "$text"
+node examples/issue-230/say.mjs --phrasing "$out/phrasing.wav" "$text"
 node bin/voice-simulator.js say "$text" --lang en --tier wideband --engine js \
   --voice examples/issue-230/reader.json -o "$out/head.wav"
 ```
@@ -45,6 +48,11 @@ node experiments/issue-230-expression.mjs
 node experiments/issue-230-bookbot.mjs
 node experiments/issue-230-resonances.mjs --sweep
 node experiments/issue-230-resonances.mjs
+node experiments/issue-230-contour.mjs
+node experiments/issue-230-phrasing.mjs --sweep
+node experiments/issue-230-phrasing.mjs --first
+node experiments/issue-230-fit-phrasing.mjs
+node experiments/issue-230-phrasing.mjs
 node experiments/issue-230-copy.mjs
 node experiments/issue-230-copy.mjs --known
 node experiments/issue-230-copy.mjs --apollo

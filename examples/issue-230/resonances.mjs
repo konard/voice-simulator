@@ -6,7 +6,9 @@ import { HILLENBRAND } from '../../src/articulation/vowel-norms.js';
 import { groupPhones } from '../../src/session/warp.js';
 import { powerFrames } from '../../src/metrics/spectrum.js';
 import { applySpectrum } from '../../src/session/copy-spectrum.js';
-import { synthesize } from '../../src/synthesize.js';
+import { prepareUtterance, finishSynthesis } from '../../src/synthesize.js';
+import { renderPlan } from '../../src/acoustics/voice.js';
+import { phrasePitch } from './phrasing.mjs';
 // The measured female means anchor the English vowels. Other centre
 // frequencies (Hz), widths and levels (dB of windowed FFT power) are
 // approximate design parameters for this voice. See issue 230 case study.
@@ -142,15 +144,24 @@ export function readWithResonances(
     strength = 0.55,
     correction = 1,
     oversample = true,
+    phrasing,
   } = {}
 ) {
-  const draft = synthesize(text, {
+  const prepared = prepareUtterance(text, {
     head: { ...head, ...adjustments },
     lang: 'en',
     tier: 'wideband',
     engine: 'js',
     ...(oversample ? { sampleRate: 24000, bandLimit: 10000 } : {}),
   });
+  if (phrasing) {
+    phrasePitch(prepared.plan, phrasing);
+  }
+  const draft = finishSynthesis(
+    prepared,
+    renderPlan(prepared.plan, prepared.renderOptions),
+    {}
+  );
   // Keep the waveguide's low-pass transition above the 16 kHz analysis band.
   const audio = oversample
     ? {

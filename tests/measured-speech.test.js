@@ -1,4 +1,4 @@
-/** Public-domain speech used for #230. Only LJ037-0171 is used for fitting. */
+/** Public-domain speech used for #230. The head and IPA table use LJ037-0171. */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -9,6 +9,7 @@ import { loadVoice } from '../src/voice-file.js';
 import { presetHeadConfig } from '../src/head-config.js';
 import { applyReaderResponse } from '../examples/issue-230/response.mjs';
 import { readWithResonances } from '../examples/issue-230/resonances.mjs';
+import { readerPhrase } from '../examples/issue-230/phrasing.mjs';
 import { synthesize } from '../src/synthesize.js';
 
 const path = 'dev/log/issues/230/pulls/231/data';
@@ -79,8 +80,8 @@ describe('public speech controls', () => {
       baseline,
       head: distance(draft),
       calibrated,
-      withResonances: () =>
-        distance(readWithResonances(text, reader.head, table)),
+      withResonances: (phrasing) =>
+        distance(readWithResonances(text, reader.head, table, { phrasing })),
     };
   }
   it('reduces mel cepstral distance on the unseen LJ sentence', () => {
@@ -94,6 +95,12 @@ describe('public speech controls', () => {
   it('reduces mel cepstral distance on a short Bookbot passage', () => {
     const { baseline, calibrated, withResonances } = compareReader(excerpts[1]);
     assert.ok(calibrated.mcd < baseline.mcd - 7);
-    assert.ok(withResonances().mcd < calibrated.mcd - 5);
+    const resonance = withResonances();
+    assert.ok(resonance.mcd < calibrated.mcd - 5);
+    // This line participated in the four-parameter pitch fit.
+    const phrased = withResonances(readerPhrase);
+    assert.ok(phrased.f0.rmseCents < resonance.f0.rmseCents - 60);
+    assert.ok(phrased.f0.correlation > 0.7);
+    assert.equal(phrased.duration.test, resonance.duration.test);
   });
 });
