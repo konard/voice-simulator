@@ -87,6 +87,8 @@ use the anchored transcript and no input audio.
 text=$(jq -r '.[0].text' "$data/bookbot-fresh.json")
 node examples/issue-230/say.mjs --articulated "$out/check.wav" "$text"
 cmp "$out/check.wav" "$data/LJ001-0009-articulated.wav"
+node examples/issue-230/say.mjs --narrated "$out/check.wav" "$text"
+cmp "$out/check.wav" "$data/LJ001-0009-narrated.wav"
 node experiments/issue-230-annotate.mjs LJ001-0009
 cmp "$out/annotated/LJ001-0009-fitted.wav" "$data/LJ001-0009-fitted.wav"
 ```
@@ -168,8 +170,9 @@ measured with that pitch contour. With `--layers` the pitch contour stays
 the same and the reader uses changing air pressure, a three-stage response
 for each IPA target and a 20 cm studio microphone. Try
 [`--articulated`](text-reader.md) for separate stop and frication envelopes.
-To compare it with the head alone, use the
-ordinary CLI.
+Use [`--narrated`](text-reader.md#narration-on-unseen-passages) for different
+breath groups and syllable accents. Both modes use text alone.
+To compare with the head alone, use the ordinary CLI.
 
 ```sh
 mkdir -p experiments/out/230

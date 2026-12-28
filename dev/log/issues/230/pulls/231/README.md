@@ -8,7 +8,7 @@ machine-readable measurements and initial GitHub snapshots. The scripts live
 in `experiments/issue-230-*`. Raw timing and memory readings depend on hardware.
 
 To keep the pull request within GitHub's 300-file diff limit, six logs
-collect 68 earlier runs without changing their contents. Each section
+collect 75 earlier runs without changing their contents. Each section
 starts with the original filename and byte count. The tables use these
 original names. Follow the case study links to the relevant line ranges.
 
@@ -63,7 +63,7 @@ these experiments. No human ratings are included.
 - `performance.log` and `performance-tiers.json` come from the [CPU run](https://github.com/konard/voice-simulator/actions/runs/52295459586).
   The [8 kHz geometry run](https://github.com/konard/voice-simulator/actions/runs/52295469272)
   and [copy run](https://github.com/konard/voice-simulator/actions/runs/52298820504)
-  produced `lowest-fe60928.log` and `lowest-0fc39d6.log`. The latter also
+  produced [`lowest-fe60928.log`](data/study-checks.log#L903-L994) and [`lowest-0fc39d6.log`](data/study-checks.log#L995-L1095). The latter also
   supplies the [published matrix](../../../../../../docs/reports/lowest-settings.md).
   All three passed their regression gates.
 - [The second performance run](https://github.com/konard/voice-simulator/actions/runs/52303554890)
@@ -72,20 +72,20 @@ these experiments. No human ratings are included.
   artifacts](data/benchmarks.tar.gz) contain the two sets of CPU results
   (`performance` and `performance-final`) and both sets of 8 kHz results
   (`lowest` and `lowest-final`), including each underlying JSON report.
-- `example-52297482456.log` preserves the failing summary at lines 224–228
+- [`example-52297482456.log`](data/study-checks.log#L1096-L1106) preserves the failing summary at lines 224–228
   of the [packaging log](https://github.com/konard/voice-simulator/actions/runs/52297482456/job/161744243662).
   GitHub could not supply a macOS runner. No package code ran in that job.
   The [next run](https://github.com/konard/voice-simulator/actions/runs/52300037745)
   acquired a runner and passed with the same workflow.
-- [Superseded checks](data/superseded.log) on 9ea0d3b3 include a checkout
+- [Superseded checks](data/study-checks.log#L1107-L1122) on 9ea0d3b3 include a checkout
   cancelled during Git fetch (lines 355–357 of the [links job](https://github.com/konard/voice-simulator/actions/runs/52302368942/job/161752245078)).
   Link validation itself passed, and the [next gate](https://github.com/konard/voice-simulator/actions/runs/52303563804) succeeded.
   The queued macOS package job had no steps. The checks gate identified
   cancellation of Bun and Deno after the revision changed (lines 32643–32648).
-- `example-52303563907.log` records the same macOS capacity failure on
+- [`example-52303563907.log`](data/study-checks.log#L1123-L1128) records the same macOS capacity failure on
   f84278bb at lines 224–228 of the [first attempt](https://github.com/konard/voice-simulator/actions/runs/52303563907/job/161765181490).
   The [automatic retry](https://github.com/konard/voice-simulator/actions/runs/52303563907/job/161774051254)
-  failed for the same reason on line 227. See [the second log](data/example-52303563907-attempt2.log).
+  failed for the same reason on line 227. See [the second log](data/study-checks.log#L1129-L1134).
 - [Listening test build and browser check](data/study-checks.log#L370-L395) records
   the initial three trials, successful audio metadata loads and two focused tests.
   [The extended study](data/study-checks.log#L396-L410) adds a fourth trial and includes
@@ -121,7 +121,7 @@ from the checkout to compare the two clocks and select repeated words.
 
 The [security run](https://github.com/konard/voice-simulator/actions/runs/52326319023/job/161833674902)
 on e1cdf7a0 rejected three paths from the recording selector to the two
-offline WAV URLs and the track download. See [lines 6526–6530 and 7475–7481](data/security-52326319023.log)
+offline WAV URLs and the track download. See [lines 6526–6530 and 7475–7481](data/study-checks.log#L1135-L1160)
 and the individual comments in `pulls-231-comments.json`. The selector now
 only supplies an index into the bundled identifiers. The final browser
 check changes an option value and verifies all three filenames stay fixed.
@@ -278,3 +278,23 @@ gzip -dc data/review-593f12fe.json.gz | jq '."draft-log"'
   at 10 dB. `noise-short.log` compares multiplier and exponent for the
   two “book” clips and all eligible words. These exploratory comparisons
   precede the extra headroom and tube simulation in the published trials.
+
+## Text-only transfer at c361d89f
+
+- [Narration](../../../../../../examples/issue-230/text-reader.md#narration-on-unseen-passages)
+  covers five development passages and three consecutive new texts. The
+  [results](data/narration.log) give the sixteen hashes, recording statistics,
+  scores of both readers and unweighted means. LJ001-0009 became development
+  material for this comparison. The three LJ001-0101 WAVs are available directly.
+- [The archive](data/narration.tar.gz) includes the other two comparisons,
+  the question and the Bookbot manifest. `prerender.log` and `fetched.log`
+  record the order of the initial CLI renders and downloads. Its SHA-256 is
+  `0542a43769df024745273daaf97ec1a003b09886c60f93aa7a638dc9446fc5b1`.
+- In `transfer/development`, `dynamic*.log` gives the initial diagnosis.
+  The six `narration` runs explore pitch alone, phrase breaks, the remaining
+  passages, a preference for auxiliaries, a lighter source and the final
+  balance with a dental profile. Early level diagnostics used 160-sample
+  hops at 16 kHz. The final experiment uses the pitch track's actual frame
+  starts. The first pressure test assumed exact zero during pauses. Smoothing
+  leaves small positive values, so the test now checks the pressure law.
+  The complexity warning was removed by extracting the rule for short asides.

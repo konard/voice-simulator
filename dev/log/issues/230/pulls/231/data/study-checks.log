@@ -900,3 +900,261 @@ node --test tests/speech-annotations.test.js
 ℹ skipped 0
 ℹ todo 0
 ℹ duration_ms 740.263417
+=== lowest-fe60928.log (7183 bytes) ===
+# Lowest settings: 8 kHz and one core
+
+The matrix runs on 8000 Hz audio with `UV_THREADPOOL_SIZE=1`. The app row
+runs in Chromium and uses its normal synthesis and recognition workers.
+The other rows run in Node with no workers and no GPU. Input recordings
+are converted with `resample`. The Rust engine runs with one thread and
+no SIMD. Limits come from `tests/heavy/lowest-thresholds.json` and only
+ever become stricter.
+
+- Measured: 2026-12-28T12:44:41.691Z
+- Commit: `fe609289d932e8da7ecff6b0e39e97376029962f`
+- Command: `node scripts/run-heavy.mjs --suite lowest`
+- CPU: AMD EPYC 9V45 96-Core Processor
+- Node: v24.22.3
+- Pinning: pinned with `taskset -c 0`
+- Heap cap: `--max-old-space-size=192`
+
+| Row | quality | js-1 | rust-1 | memory |
+| --- | --- | --- | --- | --- |
+| synthesis | certified | certified | certified | certified |
+| recognition | certified | certified | certified | certified |
+| streaming | certified | certified | certified | certified |
+| voice-fit | certified | certified | certified | certified |
+| session | certified | certified | certified | certified |
+| copy | [failed](https://github.com/konard/voice-simulator/issues/178) | certified | certified | certified |
+| modes | certified | certified | certified | certified |
+| app | certified | certified | — | — |
+
+## Values and limits
+
+| Row | Column | Metric | Value | Limit | Pass |
+| --- | --- | --- | ---: | ---: | --- |
+| synthesis | quality | WER increase over 16 kHz | 0.0022 | ≤ 0.05 | yes |
+| synthesis | js-1 | real-time factor | 0.0263 | ≤ 0.25 | yes |
+| synthesis | rust-1 | real-time factor | 0.0168 | ≤ 0.25 | yes |
+| synthesis | memory | peak RSS (MB) | 158.4258 | ≤ 256 | yes |
+| recognition | quality | PER increase over 16 kHz | 0.0065 | ≤ 0.05 | yes |
+| recognition | quality | WER increase over 16 kHz | -0.0556 | ≤ 0.08 | yes |
+| recognition | js-1 | real-time factor | 0.1078 | ≤ 0.25 | yes |
+| recognition | rust-1 | real-time factor | 0.1131 | ≤ 0.25 | yes |
+| recognition | memory | peak RSS (MB) | 179.9375 | ≤ 256 | yes |
+| streaming | quality | stream text differing from batch (WER) | 0 | ≤ 0 | yes |
+| streaming | js-1 | first partial with words (s) | 0.2562 | ≤ 1 | yes |
+| streaming | js-1 | CPU load | 0.0957 | ≤ 0.25 | yes |
+| streaming | rust-1 | first partial with words (s) | 0.2446 | ≤ 1 | yes |
+| streaming | rust-1 | CPU load | 0.0638 | ≤ 0.25 | yes |
+| streaming | memory | peak RSS (MB) | 146.1641 | ≤ 256 | yes |
+| voice-fit | quality | vocal tract length error | 0.0275 | ≤ 0.05 | yes |
+| voice-fit | quality | pitch error | 0.0214 | ≤ 0.03 | yes |
+| voice-fit | js-1 | CPU time / audio time | 0.1742 | ≤ 1 | yes |
+| voice-fit | rust-1 | CPU time / audio time | 0.1632 | ≤ 1 | yes |
+| voice-fit | memory | peak RSS (MB) | 125.0625 | ≤ 256 | yes |
+| session | quality | share of voices reaching stable | 1 | ≥ 1 | yes |
+| session | quality | vocal tract length error | 0.0197 | ≤ 0.05 | yes |
+| session | quality | pitch error | 0.0117 | ≤ 0.03 | yes |
+| session | js-1 | CPU time / audio time | 0.1134 | ≤ 0.5 | yes |
+| session | rust-1 | CPU time / audio time | 0.0864 | ≤ 0.5 | yes |
+| session | memory | peak RSS (MB) | 131.7891 | ≤ 256 | yes |
+| copy | quality | mean f0 RMSE (semitones) | 3.8514 | ≤ 1.5 | no |
+| copy | quality | mean timing error (ms) | 189.3 | ≤ 30 | no |
+| copy | quality | phonemes of the copy agreeing | 0.4586 | ≥ 0.9 | no |
+| copy | js-1 | reported, no limit: CPU time / audio time 3.3081 | — | — | certified |
+| copy | rust-1 | reported, no limit: CPU time / audio time 3.3953 | — | — | certified |
+| copy | memory | peak RSS (MB) | 192.0039 | ≤ 256 | yes |
+| modes | quality | share of modes recognised | 0.9 | ≥ 0.8 | yes |
+| modes | js-1 | real-time factor | 0.0878 | ≤ 0.25 | yes |
+| modes | rust-1 | real-time factor | 0.09 | ≤ 0.25 | yes |
+| modes | memory | peak RSS (MB) | 141.1953 | ≤ 256 | yes |
+| app | quality | text recognised back | 1 | ≥ 1 | yes |
+| app | js-1 | synthesis worker real-time factor | 0.0674 | < 1 | yes |
+| app | js-1 | first sound (s) | 0.185 | ≤ 1 | yes |
+
+## Runs
+
+| Row | Engine | CPU (s) | Audio (s) | Peak RSS (MB) | Heap cap | Other measurements |
+| --- | --- | ---: | ---: | ---: | --- | --- |
+| synthesis | js | 10.291 | 391.707 | 158.4258 | 192 MB, 2 MB semi-space | wer 0.3603, wer16k 0.3581, werIncrease 0.0022, rtf 0.0263, recognitionRtf 0.1308, utterances 160 |
+| synthesis | rust | 6.583 | 391.707 | 156.4023 | 192 MB, 2 MB semi-space | wer 0.3603, rtf 0.0168, recognitionRtf 0.1264, utterances 160 |
+| recognition | js | 115.566 | 1071.807 | 179.9375 | 192 MB, 2 MB semi-space | rejected 0, per 0.8758, wer 1.2669, rejected16k 0, per16k 0.8693, wer16k 1.3226, perIncrease 0.0065, werIncrease -0.0556, rtf 0.1078, utterances 127 |
+| recognition | rust | 121.189 | 1071.807 | 170.6328 | 192 MB, 2 MB semi-space | rejected 0, per 0.8758, wer 1.2669, rtf 0.1131, utterances 127 |
+| streaming | js | 5.741 | 60 | 134.2539 | 192 MB, 2 MB semi-space | textMismatch 0, firstPartial 0.2562, load 0.0957, partials 240, streamText The quick brown fox jumps over the lady dog. She says she ce…, batchText The quick brown fox jumps over the lady dog. She says she ce…, batchLastWord 59.9875, wholeInputLastWord 59.9875 |
+| streaming | rust | 3.831 | 60 | 146.1641 | 192 MB, 2 MB semi-space | textMismatch 0, firstPartial 0.2446, load 0.0638, partials 240, streamText The quick brown fox jumps over the lady dog. She says she ce…, batchText The quick brown fox jumps over the lady dog. She says she ce…, batchLastWord 59.9875, wholeInputLastWord 59.9875 |
+| voice-fit | js | 5.226 | 30 | 123.4531 | 192 MB, 2 MB semi-space | vocalTractLengthError 0.0275, pitchError 0.0214, cpuRatio 0.1742 |
+| voice-fit | rust | 4.895 | 30 | 125.0625 | 192 MB, 2 MB semi-space | vocalTractLengthError 0.0275, pitchError 0.0214, cpuRatio 0.1632 |
+| session | js | 6.805 | 60 | 126.4492 | 192 MB, 2 MB semi-space | stable 1, vocalTractLengthError 0.0197, pitchError 0.0117, cpuRatio 0.1134 |
+| session | rust | 5.181 | 60 | 131.7891 | 192 MB, 2 MB semi-space | stable 1, vocalTractLengthError 0.0197, pitchError 0.0117, cpuRatio 0.0864 |
+| copy | js | 369.78 | 111.78 | 190.0117 | 192 MB, 2 MB semi-space | f0RmseSemitones 3.8514, timingErrorMs 189.3, phonemeAgreement 0.4586, maxF0RmseSemitones 7.2111, maxTimingErrorMs 702.2, cpuRatio 3.3081, recordings 24 |
+| copy | rust | 379.531 | 111.78 | 192.0039 | 192 MB, 2 MB semi-space | f0RmseSemitones 3.8514, timingErrorMs 189.3, phonemeAgreement 0.4586, maxF0RmseSemitones 7.2111, maxTimingErrorMs 702.2, cpuRatio 3.3953, recordings 24 |
+| modes | js | 9.605 | 109.405 | 138.9297 | 192 MB, 2 MB semi-space | modeShare 0.9, rtf 0.0878, renderRtf 0.031, utterances 60 |
+| modes | rust | 9.848 | 109.405 | 141.1953 | 192 MB, 2 MB semi-space | modeShare 0.9, rtf 0.09, renderRtf 0.019, utterances 60 |
+| app | js | — | 11.289 | — | none | textBack 1, workerRtf 0.0674, workerRtfMeasured 0.0112, firstSound 0.185, firstChunk 0.185, coldFirstSound 0.381, startDelay 0.185, sampleRate 8000, chunks 89, heard The quick brown fox jumps over the lazy dog. She sells sea s… |
+=== lowest-0fc39d6.log (7374 bytes) ===
+# Heavy checks: suite lowest
+
+Limit: none. Exit code: 0.
+
+| Test file | Result | Wall time (s) |
+| --- | --- | --- |
+| lowest-app.test.js | pass | 65.4 |
+| lowest-settings.test.js | pass | 871.4 |
+
+# Lowest settings: 8 kHz and one core
+
+The matrix runs on 8000 Hz audio with `UV_THREADPOOL_SIZE=1`. The app row
+runs in Chromium and uses its normal synthesis and recognition workers.
+The other rows run in Node with no workers and no GPU. Input recordings
+are converted with `resample`. The Rust engine runs with one thread and
+no SIMD. Limits come from `tests/heavy/lowest-thresholds.json` and only
+ever become stricter.
+
+- Measured: 2026-12-28T13:10:37.953Z
+- Commit: `0fc39d66f16ff32baac247e68db5ad4053bd41a1`
+- Command: `node scripts/run-heavy.mjs --suite lowest`
+- CPU: Intel(R) Xeon(R) 6975P-C
+- Node: v24.22.3
+- Pinning: pinned with `taskset -c 0`
+- Heap cap: `--max-old-space-size=192`
+
+| Row | quality | js-1 | rust-1 | memory |
+| --- | --- | --- | --- | --- |
+| synthesis | certified | certified | certified | certified |
+| recognition | certified | certified | certified | certified |
+| streaming | certified | certified | certified | certified |
+| voice-fit | certified | certified | certified | certified |
+| session | certified | certified | certified | certified |
+| copy | [failed](https://github.com/konard/voice-simulator/issues/178) | certified | certified | certified |
+| modes | certified | certified | certified | certified |
+| app | certified | certified | — | — |
+
+## Values and limits
+
+| Row | Column | Metric | Value | Limit | Pass |
+| --- | --- | --- | ---: | ---: | --- |
+| synthesis | quality | WER increase over 16 kHz | 0.0022 | ≤ 0.05 | yes |
+| synthesis | js-1 | real-time factor | 0.0275 | ≤ 0.25 | yes |
+| synthesis | rust-1 | real-time factor | 0.0182 | ≤ 0.25 | yes |
+| synthesis | memory | peak RSS (MB) | 159.4727 | ≤ 256 | yes |
+| recognition | quality | PER increase over 16 kHz | 0.0065 | ≤ 0.05 | yes |
+| recognition | quality | WER increase over 16 kHz | -0.0556 | ≤ 0.08 | yes |
+| recognition | js-1 | real-time factor | 0.1173 | ≤ 0.25 | yes |
+| recognition | rust-1 | real-time factor | 0.1172 | ≤ 0.25 | yes |
+| recognition | memory | peak RSS (MB) | 176.7656 | ≤ 256 | yes |
+| streaming | quality | stream text differing from batch (WER) | 0 | ≤ 0 | yes |
+| streaming | js-1 | first partial with words (s) | 0.255 | ≤ 1 | yes |
+| streaming | js-1 | CPU load | 0.1242 | ≤ 0.25 | yes |
+| streaming | rust-1 | first partial with words (s) | 0.2526 | ≤ 1 | yes |
+| streaming | rust-1 | CPU load | 0.0912 | ≤ 0.25 | yes |
+| streaming | memory | peak RSS (MB) | 145.9961 | ≤ 256 | yes |
+| voice-fit | quality | vocal tract length error | 0.0275 | ≤ 0.05 | yes |
+| voice-fit | quality | pitch error | 0.0214 | ≤ 0.03 | yes |
+| voice-fit | js-1 | CPU time / audio time | 0.2275 | ≤ 1 | yes |
+| voice-fit | rust-1 | CPU time / audio time | 0.1984 | ≤ 1 | yes |
+| voice-fit | memory | peak RSS (MB) | 122.1953 | ≤ 256 | yes |
+| session | quality | share of voices reaching stable | 1 | ≥ 1 | yes |
+| session | quality | vocal tract length error | 0.0197 | ≤ 0.05 | yes |
+| session | quality | pitch error | 0.0117 | ≤ 0.03 | yes |
+| session | js-1 | CPU time / audio time | 0.1224 | ≤ 0.5 | yes |
+| session | rust-1 | CPU time / audio time | 0.1335 | ≤ 0.5 | yes |
+| session | memory | peak RSS (MB) | 130.1094 | ≤ 256 | yes |
+| copy | quality | mean f0 RMSE (semitones) | 3.8514 | ≤ 1.5 | no |
+| copy | quality | mean timing error (ms) | 189.3 | ≤ 30 | no |
+| copy | quality | phonemes of the copy agreeing | 0.4586 | ≥ 0.9 | no |
+| copy | js-1 | reported, no limit: CPU time / audio time 5.8687 | — | — | certified |
+| copy | rust-1 | reported, no limit: CPU time / audio time 5.3 | — | — | certified |
+| copy | memory | peak RSS (MB) | 192.4023 | ≤ 256 | yes |
+| modes | quality | share of modes recognised | 0.9 | ≥ 0.8 | yes |
+| modes | js-1 | real-time factor | 0.1214 | ≤ 0.25 | yes |
+| modes | rust-1 | real-time factor | 0.1157 | ≤ 0.25 | yes |
+| modes | memory | peak RSS (MB) | 144.0234 | ≤ 256 | yes |
+| app | quality | text recognised back | 1 | ≥ 1 | yes |
+| app | js-1 | synthesis worker real-time factor | 0.0673 | < 1 | yes |
+| app | js-1 | first sound (s) | 0.196 | ≤ 1 | yes |
+
+## Runs
+
+| Row | Engine | CPU (s) | Audio (s) | Peak RSS (MB) | Heap cap | Other measurements |
+| --- | --- | ---: | ---: | ---: | --- | --- |
+| synthesis | js | 10.784 | 391.707 | 158.4492 | 192 MB, 2 MB semi-space | wer 0.3603, wer16k 0.3581, werIncrease 0.0022, rtf 0.0275, recognitionRtf 0.1823, utterances 160 |
+| synthesis | rust | 7.14 | 391.707 | 159.4727 | 192 MB, 2 MB semi-space | wer 0.3603, rtf 0.0182, recognitionRtf 0.1708, utterances 160 |
+| recognition | js | 125.672 | 1071.807 | 176.7656 | 192 MB, 2 MB semi-space | rejected 0, per 0.8758, wer 1.2669, rejected16k 0, per16k 0.8693, wer16k 1.3226, perIncrease 0.0065, werIncrease -0.0556, rtf 0.1173, utterances 127 |
+| recognition | rust | 125.643 | 1071.807 | 174.7148 | 192 MB, 2 MB semi-space | rejected 0, per 0.8758, wer 1.2669, rtf 0.1172, utterances 127 |
+| streaming | js | 7.454 | 60 | 133.6289 | 192 MB, 2 MB semi-space | textMismatch 0, firstPartial 0.255, load 0.1242, partials 240, streamText The quick brown fox jumps over the lady dog. She says she ce…, batchText The quick brown fox jumps over the lady dog. She says she ce…, batchLastWord 59.9875, wholeInputLastWord 59.9875 |
+| streaming | rust | 5.469 | 60 | 145.9961 | 192 MB, 2 MB semi-space | textMismatch 0, firstPartial 0.2526, load 0.0912, partials 240, streamText The quick brown fox jumps over the lady dog. She says she ce…, batchText The quick brown fox jumps over the lady dog. She says she ce…, batchLastWord 59.9875, wholeInputLastWord 59.9875 |
+| voice-fit | js | 6.824 | 30 | 118.3906 | 192 MB, 2 MB semi-space | vocalTractLengthError 0.0275, pitchError 0.0214, cpuRatio 0.2275 |
+| voice-fit | rust | 5.952 | 30 | 122.1953 | 192 MB, 2 MB semi-space | vocalTractLengthError 0.0275, pitchError 0.0214, cpuRatio 0.1984 |
+| session | js | 7.346 | 60 | 125.4141 | 192 MB, 2 MB semi-space | stable 1, vocalTractLengthError 0.0197, pitchError 0.0117, cpuRatio 0.1224 |
+| session | rust | 8.009 | 60 | 130.1094 | 192 MB, 2 MB semi-space | stable 1, vocalTractLengthError 0.0197, pitchError 0.0117, cpuRatio 0.1335 |
+| copy | js | 656.007 | 111.78 | 190.1133 | 192 MB, 2 MB semi-space | f0RmseSemitones 3.8514, timingErrorMs 189.3, phonemeAgreement 0.4586, maxF0RmseSemitones 7.2111, maxTimingErrorMs 702.2, cpuRatio 5.8687, recordings 24 |
+| copy | rust | 592.434 | 111.78 | 192.4023 | 192 MB, 2 MB semi-space | f0RmseSemitones 3.8514, timingErrorMs 189.3, phonemeAgreement 0.4586, maxF0RmseSemitones 7.2111, maxTimingErrorMs 702.2, cpuRatio 5.3, recordings 24 |
+| modes | js | 13.278 | 109.405 | 139.5273 | 192 MB, 2 MB semi-space | modeShare 0.9, rtf 0.1214, renderRtf 0.0367, utterances 60 |
+| modes | rust | 12.657 | 109.405 | 144.0234 | 192 MB, 2 MB semi-space | modeShare 0.9, rtf 0.1157, renderRtf 0.0211, utterances 60 |
+| app | js | — | 11.289 | — | none | textBack 1, workerRtf 0.0673, workerRtfMeasured 0.0112, firstSound 0.196, firstChunk 0.196, coldFirstSound 0.497, startDelay 0.195, sampleRate 8000, chunks 89, heard The quick brown fox jumps over the lazy dog. She sells sea s… |
+=== example-52297482456.log (859 bytes) ===
+224
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T12:59:30.9508744Z Failed jobs:    desktop-package
+225
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T12:59:30.9509229Z Cancelled jobs: <none>
+226
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T12:59:30.9526768Z ##[error]Failing jobs: desktop-package
+227
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T12:59:31.9510804Z ##[error]Package desktop app (macos-15). GitHub could not provide a runner, so no code ran. rerun-unacquired.yml reruns them automatically (at most twice); otherwise use Re-run failed jobs.
+228
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T12:59:31.9518688Z ##[error]Process completed with exit code 1.
+=== superseded.log (1902 bytes) ===
+Broken Link Checker 52302368942
+   355	Pipeline Status	Run actions/checkout@v7	2026-12-28T13:13:33.1438166Z ##[group]Fetching the repository
+   356	Pipeline Status	Run actions/checkout@v7	2026-12-28T13:13:33.1443596Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +2240452f7a9b37e92a6fd5d1a4c7b6e97792f839:refs/remotes/pull/231/merge
+   357	Pipeline Status	Run actions/checkout@v7	2026-12-28T13:18:31.2996779Z ##[error]The operation was canceled.
+Example app 52302368992
+["Package desktop app (macos-15)",161752637222,"2026-12-28T13:14:10Z","2026-12-28T13:21:06Z",[]]
+Checks and release 52302369033
+["Test (deno, ubuntu-24.04)",161753121347,"2026-12-28T13:15:04Z","2026-12-28T13:22:09Z",["Run tests (Deno)"]]
+["Test (bun, ubuntu-24.04)",161753121428,"2026-12-28T13:15:04Z","2026-12-28T13:22:17Z",["Run tests (Bun)"]]
+32643 Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:22:26.9681723Z Failed jobs:    <none>
+32644 Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:22:26.9682458Z Cancelled jobs: test
+32645 Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:22:27.1624599Z This run tests 9ea0d3b3527db3b4ab4066199b73b559dbf786a8; main is at f84278bbe6381b3023cdf065e6887d63f80e1619.
+32646 Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:22:27.1936442Z   test: it sets cancel-in-progress: true, so a supersede can cancel it
+32647 Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:22:27.1971964Z ##[warning]test. This run is no longer the head of main, and these jobs cancel in progress.
+32648 Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:22:28.0710483Z All required jobs succeeded or were legitimately skipped.
+=== example-52303563907.log (839 bytes) ===
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:36:19.4047191Z Failed jobs:    desktop-package
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:36:19.4047746Z Cancelled jobs: <none>
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:36:19.4062867Z ##[error]Failing jobs: desktop-package
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:36:20.2309996Z ##[error]Package desktop app (macos-15). GitHub could not provide a runner, so no code ran. rerun-unacquired.yml reruns them automatically (at most twice); otherwise use Re-run failed jobs.
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:36:20.2318272Z ##[error]Process completed with exit code 1.
+=== example-52303563907-attempt2.log (839 bytes) ===
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:51:45.0238362Z Failed jobs:    desktop-package
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:51:45.0238718Z Cancelled jobs: <none>
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:51:45.0249986Z ##[error]Failing jobs: desktop-package
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:51:46.3477764Z ##[error]Package desktop app (macos-15). GitHub could not provide a runner, so no code ran. rerun-unacquired.yml reruns them automatically (at most twice); otherwise use Re-run failed jobs.
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:51:46.3485101Z ##[error]Process completed with exit code 1.
+=== security-52326319023.log (2243 bytes) ===
+https://github.com/konard/voice-simulator/actions/runs/52326319023/job/161833674902
+6526
+CodeQL (javascript-typescript)	Require clean CodeQL results	2026-12-28T15:31:48.7982122Z "codeql-results/javascript.sarif run 0: js/xss-through-dom [unspecified severity] [DOM text](1) is reinterpreted as HTML without escaping meta-characters.\n[DOM text](2) is reinterpreted as HTML without escaping meta-characters."
+6527
+CodeQL (javascript-typescript)	Require clean CodeQL results	2026-12-28T15:31:48.7985277Z "codeql-results/javascript.sarif run 0: js/xss-through-dom [unspecified severity] [DOM text](1) is reinterpreted as HTML without escaping meta-characters.\n[DOM text](2) is reinterpreted as HTML without escaping meta-characters."
+6528
+CodeQL (javascript-typescript)	Require clean CodeQL results	2026-12-28T15:31:48.7986923Z "codeql-results/javascript.sarif run 0: js/xss-through-dom [unspecified severity] [DOM text](1) is reinterpreted as HTML without escaping meta-characters."
+6529
+CodeQL (javascript-typescript)	Require clean CodeQL results	2026-12-28T15:31:48.7987716Z "CodeQL result gate rejected 3 finding(s) or report error(s)"
+6530
+CodeQL (javascript-typescript)	Require clean CodeQL results	2026-12-28T15:31:48.8050773Z ##[error]Process completed with exit code 1.
+7475
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:13.7071193Z   RUN_SHA: e1cdf7a0d95e56f5272c57219dc28204101ce5a6
+7476
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:13.7071431Z   HEAD_REF: refs/pull/231/head
+7477
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:13.7071622Z ##[endgroup]
+7478
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:13.7584349Z Failed jobs:    codeql
+7479
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:13.7584718Z Cancelled jobs: <none>
+7480
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:13.7595792Z ##[error]Failing jobs: codeql
+7481
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:14.4154099Z ##[error]Process completed with exit code 1.

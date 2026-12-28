@@ -98,3 +98,81 @@ for wav in "$out"/articulation/*-articulated.wav "$out"/articulation/new-control
   cmp "$wav" "$data/$(basename "$wav")"
 done
 ```
+
+## Narration on unseen passages
+
+Compare the first new [recording](../../dev/log/issues/230/pulls/231/data/LJ001-0101.wav)
+with [articulation](../../dev/log/issues/230/pulls/231/data/LJ001-0101-articulated.wav)
+and [narration](../../dev/log/issues/230/pulls/231/data/LJ001-0101-narrated.wav).
+Listen for the breath after “fifty years”. The narrator continues through
+“note” where both simulations pause. On the second passage I heard a
+gap after “France” and an indistinct “pretension”. On the third, the break
+after “forms” was closer. Both readers still sound metallic to me.
+
+I chose the settings using LJ001-0005 through LJ001-0009. The articulated
+voice moved just 18–44 cents in a typical 40 ms interval. The recordings
+moved 44–99 cents. The first harmonic was also unusually weak relative to
+the second. A gain correction of up to −5 dB below 400 Hz contributed to
+that difference. The [narrated voice](articulation.mjs) restores some of
+this energy, smooths gains across adjacent 125 Hz bands and uses the upper
+resonances of /ð/ for /θ/. “Thin” is still easy to confuse with “fin”.
+
+[The planner](phrasing.mjs) joins a short comma-delimited aside to its
+neighbours. In each remaining stretch above 14 syllables it tries one
+additional break before an auxiliary or preposition. The rule favours an
+auxiliary within three syllables of the best midpoint. Pitch rises around
+a vowel and falls just after it. Strong accents are separated by at least
+450 ms within a phrase. Fold tension, larynx height and lung pressure
+move with the pitch. The acoustic model runs in blocks of eight samples at
+24 kHz. These values are design choices for one English reader.
+
+I froze the reader at `c361d89f` and used **all three** consecutive
+[Bookbot rows](https://huggingface.co/datasets/bookbot/ljspeech_phonemes)
+100–102, including their published punctuation. I generated and hashed
+the six WAVs by 23:19:48 UTC on 28 December 2026. The first recording
+download started at 23:20:02 UTC. No recording or annotation from these
+passages was used to render either version. This small test addresses
+new text by the same speaker. It cannot establish speaker identity or
+predict performance across voices.
+
+| Mean over LJ001-0101 to LJ001-0103   | Articulated | Narrated |
+| ------------------------------------ | ----------: | -------: |
+| Absolute pitch movement error, cents |       48.70 |    22.74 |
+| Absolute H1−H2 error, dB             |        1.16 |     0.64 |
+| Log spectral distance, dB            |        8.82 |     8.37 |
+| Mel cepstral distance                |       44.60 |    43.58 |
+| Voicing decision error, %            |       17.12 |    15.32 |
+| Aligned pitch RMSE, cents            |         509 |      539 |
+| Aligned pitch correlation            |       0.179 |    0.104 |
+| Timing RMS, ms                       |         150 |      158 |
+| Relative waveform error              |       1.282 |    1.523 |
+
+For pitch movement use the median absolute change in cents four pitch
+hops apart (440 samples at 11,025 Hz), where both endpoints are voiced.
+For H1−H2 use the estimated level difference between the first two
+harmonics. Compare these summaries to the reference per passage before
+averaging the absolute errors. The pitch _movement_ came closer on two
+passages, but the alignment of individual accents got worse on average.
+All three spectral distances improved and all three waveform errors rose.
+The different levels, timing and phase all count in this last measure.
+
+### Reproduce the comparison
+
+The [archive](../../dev/log/issues/230/pulls/231/data/narration.tar.gz)
+includes the transcripts and original hashes, the other two recordings
+and both of their simulations, the new question, and the render and fetch
+logs. Extract it before running the [experiment](../../experiments/issue-230-narration.mjs).
+It renders all eight pairs before scoring any and checks the available
+published WAVs byte for byte. Use `--render-only` to stop before opening
+any audio file or `--trace` for times, pitch and levels on stderr.
+
+```sh
+data=dev/log/issues/230/pulls/231/data
+out=experiments/out/230/narration
+mkdir -p "$out"
+tar -xzf "$data/narration.tar.gz" -C "$out"
+node examples/issue-230/say.mjs --narrated "$out/check.wav" 'Could Jane choose the thin blue book?'
+cmp "$out/check.wav" "$out/transfer/new-narrated.wav"
+node --max-old-space-size=160 experiments/issue-230-narration.mjs > "$out/results.log"
+cmp "$out/results.log" "$data/narration.log"
+```

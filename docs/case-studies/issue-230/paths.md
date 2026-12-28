@@ -247,6 +247,17 @@ transcripts still report duration constraints. The linked guided WAV
 uses this revised alignment. Spectral distance is now 0.158 dB and
 relative error 0.005918. This follow-up saw the reference.
 
+### Another check on new text
+
+I then used this ninth recording for development. The [narrated
+reader](../../../dev/log/issues/230/pulls/231/data/LJ001-0009-narrated.wav)
+groups “Printing, then, for our purpose” together and breaks before “by”.
+Timing RMS fell from 241 to 68 ms. In [three further passages rendered
+before downloading the audio](../../../examples/issue-230/text-reader.md#narration-on-unseen-passages),
+mean spectral distance fell from 8.82 to 8.37 dB, but timing RMS rose from
+150 to 158 ms. All three relative errors exceeded 1.45. The pressure and
+pitch changes did not solve the problem of predicting a performance.
+
 ## Limits on the requested conclusion
 
 The fresh text-only example misses both thresholds. A fixed output for
