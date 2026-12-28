@@ -7,6 +7,14 @@ in listening order. The data directory contains original clips, new renders,
 machine-readable measurements and initial GitHub snapshots. The scripts live
 in `experiments/issue-230-*`. Raw timing and memory readings depend on hardware.
 
+The [archive](data/intermediate.tar.gz) holds 63 intermediate files from the
+experiments in the tables below, including early test logs, grid sweeps and
+discarded WAV drafts. Run `tar -tzf intermediate.tar.gz` in `data` to list
+their names or `tar -xzf intermediate.tar.gz` to restore them there. The
+listening examples and linked measurements can be used directly.
+The archive SHA-256 is
+`552f087334826cc95a2fa8b734f71198f15b52b1f4da748bd1445e42d190c5a8`.
+
 | Files                                                                                                      | Contents                                                                                                                                                            |
 | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `issues-230*.json`, `timeline-*.json`, `pulls-231*.json`, `issues-231-comments.json`                       | Issue, sub-issues, timelines, draft, conversation, inline comments and reviews at investigation time                                                                |
