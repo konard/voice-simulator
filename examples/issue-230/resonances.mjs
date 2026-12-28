@@ -8,6 +8,8 @@ import { powerFrames } from '../../src/metrics/spectrum.js';
 import { applySpectrum } from '../../src/session/copy-spectrum.js';
 import { prepareUtterance, finishSynthesis } from '../../src/synthesize.js';
 import { renderPlan } from '../../src/acoustics/voice.js';
+import { shapeGesture } from './envelope.mjs';
+import { retime, drive, inStudio } from './layers.mjs';
 import { phrasePitch } from './phrasing.mjs';
 // The measured female means anchor the English vowels. Other centre
 // frequencies (Hz), widths and levels (dB of windowed FFT power) are
@@ -145,6 +147,13 @@ export function readWithResonances(
     correction = 1,
     oversample = true,
     phrasing,
+    source,
+    interaction,
+    subglottal,
+    blockSize,
+    timing,
+    breathing,
+    distance,
   } = {}
 ) {
   const prepared = prepareUtterance(text, {
@@ -152,10 +161,20 @@ export function readWithResonances(
     lang: 'en',
     tier: 'wideband',
     engine: 'js',
+    source,
+    interaction,
+    subglottal,
+    blockSize,
     ...(oversample ? { sampleRate: 24000, bandLimit: 10000 } : {}),
   });
+  if (timing) {
+    prepared.plan = retime(prepared.plan);
+  }
   if (phrasing) {
     phrasePitch(prepared.plan, phrasing);
+  }
+  if (breathing) {
+    drive(prepared.plan);
   }
   const draft = finishSynthesis(
     prepared,
@@ -171,8 +190,21 @@ export function readWithResonances(
       }
     : draft;
   const shaped = { ...shape(audio, strength), plan: draft.plan };
-  if (!correction) {
-    return shaped;
-  }
-  return applyReaderResponse(shaped, { ...table, strength: correction });
+  const filtered = correction
+    ? applyReaderResponse(shaped, { ...table, strength: correction })
+    : shaped;
+  return distance ? inStudio(filtered, distance) : filtered;
+}
+
+// Chosen on LJ001-0002 and LJ037-0171. The room and pitch range are
+// design choices for this example, not an estimate of the narrator's room.
+export const widePhrase = { base: 192, onset: 5.4, fall: 1.6, accent: 0.55 };
+export function readInStudio(text, head, envelopes) {
+  const draft = readWithResonances(text, head, undefined, {
+    correction: 0,
+    strength: 0.25,
+    phrasing: widePhrase,
+    breathing: true,
+  });
+  return inStudio(shapeGesture(draft, envelopes, 0.8, 3), 20);
 }
