@@ -34,18 +34,20 @@ describe('public speech controls', () => {
     }
   });
   const excerpts = JSON.parse(readFileSync(`${path}/bookbot.json`));
+  const held = JSON.parse(readFileSync(`${path}/bookbot-held.json`));
   it('matches the Bookbot transcripts and recordings in row order', () => {
     const { datasets } = JSON.parse(readFileSync('datasets/registry.json'));
     const { source } = datasets.find(
       (entry) => entry.id === 'ljspeech-bookbot'
     );
-    assert.equal(excerpts.length, source.length);
-    const texts = excerpts.map((row) => row.text).join('\n');
+    const all = [...excerpts, ...held];
+    assert.equal(all.length, source.length);
+    const texts = all.map((row) => row.text).join('\n');
     assert.equal(
       createHash('sha256').update(texts).digest('hex'),
       source.textSha256
     );
-    for (const [index, row] of excerpts.entries()) {
+    for (const [index, row] of all.entries()) {
       assert.equal(row.index, index);
       const bytes = readFileSync(`${path}/${row.id}.wav`);
       assert.equal(
@@ -102,5 +104,12 @@ describe('public speech controls', () => {
     assert.ok(phrased.f0.rmseCents < resonance.f0.rmseCents - 60);
     assert.ok(phrased.f0.correlation > 0.7);
     assert.equal(phrased.duration.test, resonance.duration.test);
+  });
+  it('renders a passage outside both calibration sets', () => {
+    const { baseline, withResonances } = compareReader(held.at(-1));
+    const phrased = withResonances(readerPhrase);
+    assert.ok(phrased.mcd < baseline.mcd - 10);
+    assert.ok(phrased.f0.rmseCents < baseline.f0.rmseCents);
+    assert.ok(phrased.f0.voicedFrames > 30);
   });
 });

@@ -1,0 +1,48 @@
+▶ speech dataset registry
+  ✔ registry is valid (2.765ms)
+  ▶ rejects bad entries
+    ✔ rejects a missing field (0.1885ms)
+    ✔ rejects a bad id (0.089041ms)
+    ✔ rejects an unknown language (0.067125ms)
+    ✔ rejects a URL that is not https:// (0.043833ms)
+    ✔ rejects a refused licence (0.029083ms)
+    ✔ rejects redistribution with a licence other than Public-Domain or CC0-1.0 (0.036917ms)
+    ✔ rejects a duplicate id (0.065375ms)
+    ✔ rejects a null checksum (0.103875ms)
+    ✔ rejects a URL of datasets/refused.json (0.125584ms)
+  ✔ rejects bad entries (1.05925ms)
+  ✔ licence gate (0.07425ms)
+✔ speech dataset registry (4.406875ms)
+▶ speech dataset downloads
+  ✔ downloads and verifies (22.285459ms)
+  ✔ resumes (6.55675ms)
+  ✔ downloads and resumes a fixed byte range (5.842541ms)
+  ✔ detects a wrong checksum (3.114584ms)
+  ✔ retries (9.485667ms)
+  ✔ refuses a download larger than maxBytes (3.168917ms)
+✔ speech dataset downloads (50.843167ms)
+▶ speech dataset rows
+  ✔ fetches rows (11.675541ms)
+✔ speech dataset rows (11.778084ms)
+▶ SOVA test shard
+  ✔ fetches verified ranges without asking the viewer to scan 333 MB (3.93825ms)
+✔ SOVA test shard (4.033083ms)
+▶ SOVA dictionary prefixes
+  ✔ stops inside a literal and reads length-prefixed records (0.168708ms)
+  ✔ handles overlapping copies of each width and stops within a run (0.082667ms)
+✔ SOVA dictionary prefixes (0.2975ms)
+▶ public speech controls
+  ✔ matches every pinned audio clip byte for byte (2.556083ms)
+  ✔ matches the Bookbot transcripts and recordings in row order (3.353417ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (1287.124334ms)
+  ✔ reduces mel cepstral distance on a short Bookbot passage (587.853292ms)
+  ✔ renders a passage outside both calibration sets (358.746542ms)
+✔ public speech controls (2240.519751ms)
+ℹ tests 26
+ℹ suites 7
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2571.564417

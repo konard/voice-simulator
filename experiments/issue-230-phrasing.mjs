@@ -2,6 +2,9 @@ import { readerPhrase } from '../examples/issue-230/phrasing.mjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { decodeWav, encodeWav } from '../src/audio/wav.js';
 import { loadVoice } from '../src/voice-file.js';
+import { synthesize } from '../src/synthesize.js';
+import { presetHeadConfig } from '../src/head-config.js';
+import { applyReaderResponse } from '../examples/issue-230/response.mjs';
 import { compareRecordings } from '../src/metrics/compare.js';
 import { readWithResonances } from '../examples/issue-230/resonances.mjs';
 import { relativeError, report } from './issue-230-levels.mjs';
@@ -21,8 +24,20 @@ const rows = [
     text: 'It would once again carry a boilerplate Apollo Command and Service Module.',
   },
 ];
-function evaluate({ id, text }, phrasing, save = false) {
-  const audio = readWithResonances(text, head, table, { phrasing });
+function evaluate({ id, text }, phrasing, save = false, label = 'phrasing') {
+  const render = (config) =>
+    synthesize(text, {
+      head: config,
+      lang: 'en',
+      tier: 'wideband',
+      engine: 'js',
+    });
+  const audio =
+    label === 'stock'
+      ? render(presetHeadConfig('female'))
+      : label === 'reader'
+        ? applyReaderResponse(render(head), table)
+        : readWithResonances(text, head, table, { phrasing });
   const ref = decodeWav(
     readFileSync(id === 'Apollo' ? `${out}/apollo.wav` : `${data}/${id}.wav`)
   );
@@ -31,6 +46,7 @@ function evaluate({ id, text }, phrasing, save = false) {
   });
   const row = {
     id,
+    label,
     phrasing,
     lsd,
     mcd,
@@ -45,13 +61,27 @@ function evaluate({ id, text }, phrasing, save = false) {
   console.log(JSON.stringify(row));
   if (save) {
     writeFileSync(
-      `${out}/${id}-phrasing.wav`,
+      `${out}/${id}-${label}.wav`,
       encodeWav(audio.samples, audio.sampleRate)
     );
   }
   return row;
 }
-if (process.argv.includes('--sweep')) {
+if (process.argv.includes('--held')) {
+  const held = read('bookbot-held');
+  for (const label of ['stock', 'reader', 'resonances', 'phrasing']) {
+    const settings = label === 'phrasing' ? readerPhrase : undefined;
+    const scores = held.map((row) =>
+      evaluate(row, settings, row.id === 'LJ001-0008', label)
+    );
+    const mean = {};
+    for (const key of ['f0', 'lsd', 'mcd', 'vde', 'timing', 'relativeError']) {
+      mean[key] =
+        scores.reduce((sum, row) => sum + row[key], 0) / scores.length;
+    }
+    console.log(JSON.stringify({ id: 'mean', label, ...mean }));
+  }
+} else if (process.argv.includes('--sweep')) {
   evaluate(rows[0]);
   for (const onset of [3, 6]) {
     for (const fall of [2, 4]) {
