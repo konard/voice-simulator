@@ -21,6 +21,10 @@ describe('public speech controls', () => {
       'ljspeech-excerpts',
       'common-voice-22-apollo',
       'common-voice-22-yellow',
+      'freesound-855590',
+      'freesound-573225',
+      'freesound-564396',
+      'librivox-aesop-en-22',
     ]) {
       const { source, redistribution } = datasets.find(
         (entry) => entry.id === id

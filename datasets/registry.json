@@ -947,6 +947,72 @@
         "textColumn": "text",
         "textSha256": "808fea8e5adcd8b5902cd65118c33449d8fe0470e40597d83fd5e5826bf30cd2"
       }
+    },
+    {
+      "id": "freesound-855590",
+      "title": "US English male voice, two minutes and thirty seconds (Freesound MP3 preview)",
+      "languages": ["en"],
+      "licence": "CC0-1.0",
+      "licenceUrl": "https://freesound.org/people/qubodup/sounds/855590/",
+      "licenceQuote": "Creative Commons 0",
+      "licenceChecked": "2026-12-28",
+      "redistribution": true,
+      "citation": "qubodup, Freesound 855590. https://freesound.org/people/qubodup/sounds/855590/",
+      "source": {
+        "kind": "files",
+        "files": [
+          {
+            "name": "freesound-855590.mp3",
+            "url": "https://cdn.freesound.org/previews/855/855590_71257-hq.mp3",
+            "size": 42048,
+            "sha256": "c6c77d60ebead9ffb81ab25d35ff7d04a22cae2502b7294e838336cfe669d4fc"
+          }
+        ]
+      }
+    },
+    {
+      "id": "freesound-573225",
+      "title": "Four-year-old boy counting to ten (Freesound MP3 preview)",
+      "languages": ["en"],
+      "licence": "CC0-1.0",
+      "licenceUrl": "https://freesound.org/people/elaineaeris/sounds/573225/",
+      "licenceQuote": "Creative Commons 0",
+      "licenceChecked": "2026-12-28",
+      "redistribution": true,
+      "citation": "elaineaeris, Freesound 573225. https://freesound.org/people/elaineaeris/sounds/573225/",
+      "source": {
+        "kind": "files",
+        "files": [
+          {
+            "name": "freesound-573225.mp3",
+            "url": "https://cdn.freesound.org/previews/573/573225_10423620-hq.mp3",
+            "size": 258579,
+            "sha256": "cf18865d2391ada2e49a2826fd38f5a0f648f3a47e4895c3039f9e54cb0c1a31"
+          }
+        ]
+      }
+    },
+    {
+      "id": "freesound-564396",
+      "title": "Eight-year-old girl saying “It’s gone” twice (Freesound MP3 preview)",
+      "languages": ["en"],
+      "licence": "CC0-1.0",
+      "licenceUrl": "https://freesound.org/people/Anzbot/sounds/564396/",
+      "licenceQuote": "Creative Commons 0",
+      "licenceChecked": "2026-12-28",
+      "redistribution": true,
+      "citation": "Anzbot, Freesound 564396. https://freesound.org/people/Anzbot/sounds/564396/",
+      "source": {
+        "kind": "files",
+        "files": [
+          {
+            "name": "freesound-564396.mp3",
+            "url": "https://cdn.freesound.org/previews/564/564396_12606404-hq.mp3",
+            "size": 70148,
+            "sha256": "3ca595cc30fa18e29bc10c19ad09cdbe2d77f9d6d25fd7270ce6e470677e8d05"
+          }
+        ]
+      }
     }
   ]
 }
