@@ -81,5 +81,5 @@ browser playback check establish perceived similarity.
 [snapshot]: ../../../dev/log/issues/230/pulls/231/README.md#review-at-593f12fe
 [pairs]: ../../../dev/log/issues/230/pulls/231/data/repetitions.log
 [listening]: ../../../dev/log/issues/230/pulls/231/data/evaluation.log
-[browser]: ../../../dev/log/issues/230/pulls/231/data/layers-listen.log
+[browser]: ../../../dev/log/issues/230/pulls/231/data/study-checks.log#L29-L268
 [security]: ../../../dev/log/issues/230/pulls/231/README.md#codeql-review

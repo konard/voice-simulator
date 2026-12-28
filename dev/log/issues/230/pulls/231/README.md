@@ -7,6 +7,15 @@ in listening order. The data directory contains original clips, new renders,
 machine-readable measurements and initial GitHub snapshots. The scripts live
 in `experiments/issue-230-*`. Raw timing and memory readings depend on hardware.
 
+To keep the pull request within GitHub's 300-file diff limit, six logs
+collect 68 earlier runs without changing their contents. Each section
+starts with the original filename and byte count. The tables use these
+original names. Follow the case study links to the relevant line ranges.
+
+- [Geometry and pressure](data/tract-trials.log) and [voice calibration](data/voice-trials.log)
+- [Phrase calibration](data/phrase-trials.log) and [physical layers](data/layer-trials.log)
+- [Copy synthesis and word transfer](data/copy-trials.log) and [focused checks](data/study-checks.log)
+
 The [archive](data/intermediate.tar.gz) holds 63 intermediate files from the
 experiments in the tables below, including early test logs, grid sweeps and
 discarded WAV drafts. Run `tar -tzf intermediate.tar.gz` in `data` to list
@@ -77,15 +86,15 @@ these experiments. No human ratings are included.
   f84278bb at lines 224–228 of the [first attempt](https://github.com/konard/voice-simulator/actions/runs/52303563907/job/161765181490).
   The [automatic retry](https://github.com/konard/voice-simulator/actions/runs/52303563907/job/161774051254)
   failed for the same reason on line 227. See [the second log](data/example-52303563907-attempt2.log).
-- [Listening test build and browser check](data/listening.log) records
+- [Listening test build and browser check](data/study-checks.log#L370-L395) records
   the initial three trials, successful audio metadata loads and two focused tests.
-  [The extended study](data/phrase-listen.log) adds a fourth trial and includes
+  [The extended study](data/study-checks.log#L396-L410) adds a fourth trial and includes
   the phrased voice. Chromium loaded all 24 audio files. No ratings were entered.
-- [The final focused checks](data/phrase-final-tests.log) cover all 39
-  regression checks. [Static checks](data/phrase-static.log) include project
+- [The final focused checks](data/study-checks.log#L436-L533) cover all 39
+  regression checks. [Static checks](data/study-checks.log#L411-L435) include project
   policy and the JS and Rust capability matrix.
-- [Missing gain before validation](data/edited-before.log) shows how a hole in
-  a JavaScript array went undetected. [After validation](data/edited-after.log)
+- [Missing gain before validation](data/study-checks.log#L659-L693) shows how a hole in
+  a JavaScript array went undetected. [After validation](data/study-checks.log#L638-L658)
   both missing rows and missing bands raise an error and all eight copy
   and reader tests pass.
 
@@ -105,8 +114,8 @@ from the checkout to compare the two clocks and select repeated words.
 | `word.log`, `LJ001-*-book-*.wav`                                                                                | Two occurrences on the waveguide and 1, 0.5 and 0.19 cm grids. Suffix 0 means dry. Suffixes 1 and 2 count calls to the band fitter.                               |
 | `refine.log`, `*-refine-*.wav`                                                                                  | Repeated calibration from the saved dry simulations. The final number counts rounds.                                                                              |
 | `transfer.log`, `book-*.wav`                                                                                    | Three timing and pitch targets, with a comparison of repeated gestures between two readings                                                                       |
-| [Browser checks](data/layers-listen.log), [desktop](data/compare-desktop.png), [mobile](data/compare-small.png) | Seek failure and successful retest, all 411 buttons and 32 full files checked, five blinded trials with 29 files. The listening test requested a missing favicon. |
-| [Focused checks](data/layers-tests.log), [static checks](data/layers-static.log)                                | 42 local tests and project checks                                                                                                                                 |
+| [Browser checks](data/study-checks.log#L29-L268), [desktop](data/compare-desktop.png), [mobile](data/compare-small.png) | Seek failure and successful retest, all 411 buttons and 32 full files checked, five blinded trials with 29 files. The listening test requested a missing favicon. |
+| [Focused checks](data/study-checks.log#L269-L369), [static checks](data/study-checks.log#L1-L28)                                | 42 local tests and project checks                                                                                                                                 |
 
 ### CodeQL review
 
@@ -130,7 +139,7 @@ with no steps on the previous commit.
 `fixed` and `variable` adjust time after the gain fits, `at-N` adjusts
 it once after N rounds and `stride-N` adjusts it between groups of N.
 The latter rows include every delay in samples, grouped by pass. The
-two `*-timed.wav` files use groups of eight. The [43 local checks](data/delay-tests.log)
+two `*-timed.wav` files use groups of eight. The [43 local checks](data/study-checks.log#L694-L795)
 include the new bounded-delay test and both comparison files.
 
 ## Repeated words and blind listening
@@ -144,7 +153,7 @@ text-only predictions in context.
 [Listening checks](data/evaluation.log) records two ten-trial study
 builds, empty result counts, browser metadata checks and SHA-256 hashes
 for the page files and stimuli. The [guide](../../../../../../examples/issue-230/README.md#compare-the-text-only-reader-with-ten-recordings)
-covers reproduction and screening. The [45 focused checks](data/evaluation-tests.log)
+covers reproduction and screening. The [45 focused checks](data/study-checks.log#L534-L637)
 include the error bound and synthetic test fixtures for response
 validation. No test fixtures enter the listening results.
 

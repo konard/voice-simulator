@@ -1,0 +1,148 @@
+=== geometry-before.log (728 bytes) ===
+{"dx":0.5,"openingDetail":1,"cells":3962,"tract":1566,"volume":192.19444444444434,"entries":83028,"ms":106.25770899999998}
+{"dx":0.5,"openingDetail":5,"cells":3962,"tract":1566,"volume":192.19444444444434,"entries":83028,"ms":85.63725}
+{"dx":0.5,"openingDetail":10,"cells":3962,"tract":1566,"volume":192.19444444444434,"entries":83028,"ms":65.16625000000002}
+{"dx":0.4,"openingDetail":1,"cells":7514,"tract":2826,"volume":176.16000000000003,"entries":44016,"ms":60.088750000000005}
+{"dx":0.4,"openingDetail":5,"cells":7514,"tract":2826,"volume":176.16000000000003,"entries":44016,"ms":62.789874999999995}
+{"dx":0.4,"openingDetail":10,"cells":7514,"tract":2826,"volume":176.16000000000003,"entries":44016,"ms":67.01666699999998}
+=== geometry.log (879 bytes) ===
+{"dx":0.5,"openingDetail":1,"cells":3962,"links":10335,"tract":1566,"points":27,"volume":192.19444444444434,"entries":83028,"ms":107.37729099999999}
+{"dx":0.5,"openingDetail":5,"cells":3962,"links":10335,"tract":1566,"points":3375,"volume":192.55333333333343,"entries":110940,"ms":124.75883299999998}
+{"dx":0.5,"openingDetail":10,"cells":3962,"links":10335,"tract":1566,"points":27000,"volume":192.54972222222224,"entries":113970,"ms":204.145084}
+{"dx":0.4,"openingDetail":1,"cells":7514,"links":20116,"tract":2826,"points":8,"volume":176.16000000000003,"entries":44016,"ms":95.97958400000005}
+{"dx":0.4,"openingDetail":5,"cells":7514,"links":20116,"tract":2826,"points":1000,"volume":176.68736,"entries":61524,"ms":91.68170899999996}
+{"dx":0.4,"openingDetail":10,"cells":7514,"links":20116,"tract":2826,"points":8000,"volume":176.67744000000002,"entries":63336,"ms":135.592083}
+=== geometry-tests.log (549 bytes) ===
+▶ 3D FDTD vowel table
+  ✔ keeps the larynx of the table vowels near its rest place (0.331209ms)
+  ✔ matches the mean vowel formants of men better than the tube table (3290.668167ms)
+✔ 3D FDTD vowel table (3292.357209ms)
+▶ 3D opening integration
+  ✔ converges at the tract ends without adding pressure states (789.304543ms)
+  ✔ rejects unbounded subdivision counts (0.175417ms)
+✔ 3D opening integration (790.079751ms)
+ℹ tests 4
+ℹ suites 2
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5285.675127
+=== dense.log (516 bytes) ===
+{"engine":"rust","dx":1,"cells":598,"links":1376,"peakMiB":124.02734375,"openingDetail":1,"sampleRate":16000,"frames":1600,"ms":106.419875,"relativeError":0}
+{"engine":"rust","dx":0.4,"cells":7658,"links":20495,"peakMiB":139.5234375,"openingDetail":5,"sampleRate":16000,"frames":1600,"ms":749.602167,"relativeError":0.6653123508581559}
+{"engine":"rust","dx":0.19,"cells":67371,"links":191046,"peakMiB":285.984375,"openingDetail":5,"sampleRate":16000,"frames":1600,"ms":13410.696132,"relativeError":0.68516240675067}
+=== first-pressure.log (516 bytes) ===
+{"engine":"rust","dx":1,"cells":598,"links":1376,"peakMiB":117.1640625,"openingDetail":1,"sampleRate":16000,"frames":320,"ms":92.98379200000001,"relativeError":0}
+{"engine":"rust","dx":0.4,"cells":7658,"links":20495,"peakMiB":143.91015625,"openingDetail":5,"sampleRate":16000,"frames":320,"ms":296.719083,"relativeError":0.5575834846529796}
+{"engine":"rust","dx":0.2,"cells":57746,"links":163130,"peakMiB":268.875,"openingDetail":5,"sampleRate":16000,"frames":320,"ms":2846.038167,"relativeError":0.597637729642802}
+=== pressure.log (529 bytes) ===
+{"engine":"rust","dx":0.5,"cells":4062,"links":10596,"peakMiB":121.87890625,"openingDetail":1,"sampleRate":16000,"frames":1600,"ms":362.269209,"relativeError":0}
+{"engine":"rust","dx":0.5,"cells":4062,"links":10596,"peakMiB":140.75390625,"openingDetail":5,"sampleRate":16000,"frames":1600,"ms":390.4147080000001,"relativeError":0.07450379216489889}
+{"engine":"rust","dx":0.5,"cells":4062,"links":10596,"peakMiB":148.6015625,"openingDetail":10,"sampleRate":16000,"frames":1600,"ms":475.123375,"relativeError":0.07468872898821557}
+=== precision-midpoint.log (2094 bytes) ===
+{"name":"female","dx":0.5,"openingDetail":1,"cells":336,"mae":0.004764736061490483,"rms":0.008378178844778017,"referenceChange":6.365540503514916e-16,"factor":1}
+{"name":"female","dx":0.5,"openingDetail":5,"cells":336,"mae":0.0005175552529652625,"rms":0.0014294384556235037,"referenceChange":6.365540503514916e-16,"factor":9.206236501690544}
+{"name":"female","dx":0.5,"openingDetail":10,"cells":336,"mae":0.00015145786275288776,"rms":0.0003978903939395672,"referenceChange":6.365540503514916e-16,"factor":31.459152894983237}
+{"name":"female","dx":0.4,"openingDetail":1,"cells":586,"mae":0.020721946337727174,"rms":0.05192466262080563,"referenceChange":6.02033076713269e-16,"factor":1}
+{"name":"female","dx":0.4,"openingDetail":5,"cells":586,"mae":0.0006571296466748161,"rms":0.0017237850365436908,"referenceChange":6.02033076713269e-16,"factor":31.53403052591467}
+{"name":"female","dx":0.4,"openingDetail":10,"cells":586,"mae":0.00009729484830243956,"rms":0.00016700083338721747,"referenceChange":6.02033076713269e-16,"factor":212.98092035986653}
+{"name":"reader","dx":0.5,"openingDetail":1,"cells":366,"mae":0.014635599622502469,"rms":0.03592725435194036,"referenceChange":5.533805672982279e-14,"factor":1}
+{"name":"reader","dx":0.5,"openingDetail":5,"cells":366,"mae":0.00020527747985490228,"rms":0.0004328840587560841,"referenceChange":5.533805672982279e-14,"factor":71.2966645578826}
+{"name":"reader","dx":0.5,"openingDetail":10,"cells":366,"mae":0.00030261388929402457,"rms":0.0009048679487808689,"referenceChange":5.533805672982279e-14,"factor":48.36393880216873}
+{"name":"reader","dx":0.4,"openingDetail":1,"cells":574,"mae":0.01313630967860858,"rms":0.029148685550281946,"referenceChange":2.307930595765477e-12,"factor":1}
+{"name":"reader","dx":0.4,"openingDetail":5,"cells":574,"mae":0.0008834757631406376,"rms":0.0026151398824750165,"referenceChange":2.307930595765477e-12,"factor":14.868896495712304}
+{"name":"reader","dx":0.4,"openingDetail":10,"cells":574,"mae":0.00013555527723703353,"rms":0.00036748605185572483,"referenceChange":2.307930595765477e-12,"factor":96.9074015144263}
+=== precision-before.log (1157 bytes) ===
+▶ 3D opening integration
+  ✖ converges at the tract ends without adding pressure states (745.877959ms)
+  ✔ rejects unbounded subdivision counts (0.192042ms)
+✖ 3D opening integration (746.625084ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 847.319042
+
+✖ failing tests:
+
+test at node_modules/test-anywhere/src/index.js:174:12
+✖ converges at the tract ends without adding pressure states (745.877959ms)
+  Error: Expected 0.0005175552529652625 to be less than 0.0000047647360614904835
+      at Object.toBeLessThan (file://node_modules/test-anywhere/src/index.js:627:15)
+      at TestContext.<anonymous> (file://tests/opening-detail.test.js:44:23)
+      at Test.runInAsyncScope (node:internal/test_runner/test:896:14)
+      at Test.run (node:internal/test_runner/test:1446:25)
+      at Test.start (node:internal/test_runner/test:1306:17)
+      at node:internal/test_runner/test:1949:81
+      at node:internal/per_context/primordials:567:39
+      at new Promise (<anonymous>)
+      at node:internal/per_context/primordials:558:3
+      at Suite.run (node:internal/test_runner/test:1949:23)
+=== precision.log (2089 bytes) ===
+{"name":"female","dx":0.5,"openingDetail":1,"cells":336,"mae":0.004764736061490483,"rms":0.008378178844778017,"referenceChange":6.365540503514916e-16,"factor":1}
+{"name":"female","dx":0.5,"openingDetail":5,"cells":336,"mae":4.226303432498362e-7,"rms":0.0000020561308712494863,"referenceChange":6.365540503514916e-16,"factor":11274.003718833384}
+{"name":"female","dx":0.5,"openingDetail":10,"cells":336,"mae":3.966276345737425e-9,"rms":2.2913031345367263e-8,"referenceChange":6.365540503514916e-16,"factor":1201312.174481026}
+{"name":"female","dx":0.4,"openingDetail":1,"cells":586,"mae":0.020721946337727174,"rms":0.05192466262080563,"referenceChange":6.02033076713269e-16,"factor":1}
+{"name":"female","dx":0.4,"openingDetail":5,"cells":586,"mae":6.46277491991477e-8,"rms":3.5916142408801707e-7,"referenceChange":6.02033076713269e-16,"factor":320635.4328366499}
+{"name":"female","dx":0.4,"openingDetail":10,"cells":586,"mae":2.220939925797324e-10,"rms":1.1712944655646957e-9,"referenceChange":6.02033076713269e-16,"factor":93302597.2338623}
+{"name":"reader","dx":0.5,"openingDetail":1,"cells":366,"mae":0.014635599622502469,"rms":0.03592725435194036,"referenceChange":5.533805672982279e-14,"factor":1}
+{"name":"reader","dx":0.5,"openingDetail":5,"cells":366,"mae":3.676481632007191e-8,"rms":1.6477420551942916e-7,"referenceChange":5.533805672982279e-14,"factor":398087.11391581467}
+{"name":"reader","dx":0.5,"openingDetail":10,"cells":366,"mae":1.305159490450645e-10,"rms":5.251886766245095e-10,"referenceChange":5.533805672982279e-14,"factor":112136483.92848213}
+{"name":"reader","dx":0.4,"openingDetail":1,"cells":574,"mae":0.01313630967860858,"rms":0.029148685550281946,"referenceChange":2.307930595765477e-12,"factor":1}
+{"name":"reader","dx":0.4,"openingDetail":5,"cells":574,"mae":0.000004715385921012703,"rms":0.0000320147579755107,"referenceChange":2.307930595765477e-12,"factor":2785.8397803816133}
+{"name":"reader","dx":0.4,"openingDetail":10,"cells":574,"mae":5.086927427684661e-8,"rms":4.2345204836712733e-7,"referenceChange":2.307930595765477e-12,"factor":258236.62447230218}
+=== precision-tests.log (571 bytes) ===
+▶ 3D opening integration
+  ✔ converges at the tract ends without adding pressure states (660.061417ms)
+  ✔ rejects unbounded subdivision counts (0.169625ms)
+✔ 3D opening integration (660.834292ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 750.389792
+▶ engine numerical parity
+  ✔ shares the refined tract openings with Wasm (725.757125ms)
+✔ engine numerical parity (727.255625ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 815.883875
+=== solvers.log (1243 bytes) ===
+{"solver":"waveguide","label":"draft","lsd":10.959582724936002,"mcd":68.7586342091995,"f0":319.41371517710206,"correlation":0.8444327157177933,"timing":0.04736979988073352,"relativeError":1.3816574485989315}
+{"solver":"waveguide","label":"matched","lsd":5.760965895436669,"mcd":21.1607118843974,"f0":22.742922842737663,"correlation":0.998772005733154,"timing":0.008121105848549212,"relativeError":1.3608858875642715}
+{"solver":"fdtd2d","label":"draft","lsd":10.624682790668588,"mcd":60.21118848056921,"f0":215.973717132162,"correlation":0.9074310969973375,"timing":0.057860742016212205,"relativeError":1.3190479363226635}
+{"solver":"fdtd2d","label":"matched","lsd":5.648235276989714,"mcd":18.748920586449078,"f0":109.87890720727641,"correlation":0.9746706636007452,"timing":0.041693273624043105,"relativeError":1.3522689187902777}
+{"solver":"fdtd3d","label":"draft","lsd":10.124090956154067,"mcd":62.1120091469565,"f0":292.2753571041649,"correlation":0.8421551808943015,"timing":0.05899682590332013,"relativeError":1.4326457580734735}
+{"solver":"fdtd3d","label":"matched","lsd":5.517765909405947,"mcd":18.170914665591877,"f0":22.580507211781054,"correlation":0.9988050984565596,"timing":0.038960733803582476,"relativeError":1.386779214031678}
+=== solvers-midpoint.log (1246 bytes) ===
+{"solver":"waveguide","label":"draft","lsd":10.959582724936002,"mcd":68.7586342091995,"f0":319.41371517710206,"correlation":0.8444327157177933,"timing":0.04736979988073352,"relativeError":1.3816574485989315}
+{"solver":"waveguide","label":"matched","lsd":5.760965895436669,"mcd":21.1607118843974,"f0":22.742922842737663,"correlation":0.998772005733154,"timing":0.008121105848549212,"relativeError":1.3608858875642715}
+{"solver":"fdtd2d","label":"draft","lsd":10.624682790668588,"mcd":60.21118848056921,"f0":215.973717132162,"correlation":0.9074310969973375,"timing":0.057860742016212205,"relativeError":1.3190479363226635}
+{"solver":"fdtd2d","label":"matched","lsd":5.648235276989714,"mcd":18.748920586449078,"f0":109.87890720727641,"correlation":0.9746706636007452,"timing":0.041693273624043105,"relativeError":1.3522689187902777}
+{"solver":"fdtd3d","label":"draft","lsd":10.123315533656163,"mcd":62.10946369373986,"f0":292.27443601908493,"correlation":0.8421560919577595,"timing":0.05899682590332013,"relativeError":1.4327970457718955}
+{"solver":"fdtd3d","label":"matched","lsd":5.516978937977471,"mcd":18.165933643542708,"f0":22.589394953066147,"correlation":0.9988040862496641,"timing":0.038960733803582476,"relativeError":1.3868810992962586}
+=== parity.log (252 bytes) ===
+▶ engine numerical parity
+  ✔ shares the refined tract openings with Wasm (950.691293ms)
+✔ engine numerical parity (955.972418ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1094.306959
