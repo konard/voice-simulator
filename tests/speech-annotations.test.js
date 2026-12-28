@@ -8,6 +8,7 @@ import { compareRecordings } from '../src/metrics/compare.js';
 import { correctDelay, matchWord } from '../examples/issue-230/delay.mjs';
 import { relativeError } from '../experiments/issue-230-levels.mjs';
 import { refine } from '../examples/issue-230/refine.mjs';
+import { bestCommonError } from '../experiments/issue-230-repetitions.mjs';
 import { boundaries } from '../experiments/issue-230-boundaries.mjs';
 
 const data = 'dev/log/issues/230/pulls/231/data';
@@ -148,4 +149,30 @@ it('aligns a short simulated source with bounded clock changes and preserves sil
     RangeError
   );
   assert.throws(() => matchWord(target, source, 0), RangeError);
+});
+
+it('bounds the error of a single isolated word against two takes', () => {
+  assert.equal(bestCommonError([1], [1, 0]), 0);
+  assert.equal(bestCommonError([1], [-1]), 1);
+  assert.equal(bestCommonError([1], [2]), 1 / 3);
+  assert.equal(bestCommonError([1], [0, 1]), Math.sqrt(2) / 2);
+  assert.throws(() => bestCommonError([0], [1]), RangeError);
+  const takes = ['LJ001-0004', 'LJ001-0007'].map((id) => {
+    const clip = index[id];
+    const { start, end } = clip.phrases
+      .flatMap((p) => p.words)
+      .find((w) => /^book\b/.test(w.text)).reference;
+    const wav = decodeWav(read(clip.original));
+    return resample(wav.samples, wav.sampleRate, 16000).slice(
+      start * 16,
+      end * 16
+    );
+  });
+  const bound = bestCommonError(...takes);
+  assert.ok(bound > 0.5 && bound <= 1);
+  const isolated = decodeWav(read('book-reader.wav'));
+  const errors = takes.map((samples) =>
+    relativeError({ samples, sampleRate: 16000 }, isolated)
+  );
+  assert.ok(Math.max(...errors) >= bound);
 });

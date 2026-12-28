@@ -74,6 +74,8 @@ and [PR timeline][history] preserve the original description and events.
   By 15:38 the replacement used the bundled index and passed review.
   From 15:38 to 15:42 we separated fixed delay from timing drift on
   both words, then alternated timing and spectral adjustments.
+- At 16:11 we measured repeated words across the ten LJ passages and
+  built two separate listening tests of the text-only reader.
 
 | Request                                                           | Cause or constraint                                                                                                                 | Evidence and disposition                                                                                                                                                        |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -667,6 +669,28 @@ A text-only prediction within 1% of each would imply by the triangle
 inequality that they differ by at most 2% of that norm. Reproducing an
 arbitrary particular waveform therefore needs more information. A measured
 magnitude response supplies part of it and still leaves phase unspecified.
+
+How large is this ambiguity in the actual recordings? Take two real
+waveforms x and y, aligned at their annotated starts and padded with zeros.
+A single prediction p with relative error at most e on **both** must
+satisfy `‖x − y‖ ≤ ‖x − p‖ + ‖p − y‖ ≤ e (‖x‖ + ‖y‖)`. The smallest
+possible e is exactly `‖x − y‖ / (‖x‖ + ‖y‖)`. A point on the line between
+them dividing the distance in proportion to the two norms attains it.
+
+The [repetitions experiment](../../../experiments/issue-230-repetitions.mjs)
+found 20 repeated words across the ten LJ recordings. Among [264 pairs](../../../dev/log/issues/230/pulls/231/data/repetitions.log)
+the minimum of this error was 0.586, the median 0.738 and the maximum
+0.921. These pairs share takes and 171 involve “the”. They are descriptive
+examples. The bound for “book” was 0.715. The isolated reader actually
+scored 1.051 and 1.065. A repeated three-word sequence within the same
+recording, “the invention of” in LJ001-0005, gave a bound of 0.676.
+
+The calculation applies only to one common output for an isolated input.
+The full sentences give different context. The last two columns of the
+log compare each take to the corresponding part of its own sentence
+render. Different outputs can beat the common bound. The hand-marked
+boundaries, level and phase affect the numbers. They cannot measure
+whether a voice sounds human.
 
 For a perceptual target, freeze the head before drawing new sentences.
 Compare loudness-matched stock, calibrated and real readings in random
