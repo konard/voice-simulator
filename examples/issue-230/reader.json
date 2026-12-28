@@ -1,0 +1,46 @@
+{
+  "format": "voice-simulator/voice",
+  "version": 1,
+  "anatomy": {
+    "vocalTractLength": 14.8,
+    "pharynxRatio": 0.47,
+    "pharynxWidth": 0.8,
+    "oralWidth": 0.82,
+    "mouthWidth": 1.02,
+    "lipThickness": 1.06,
+    "jawRange": 1.1,
+    "tongueSize": 1.02,
+    "nasalSize": 0.9,
+    "headWidth": 0.96,
+    "headHeight": 0.96,
+    "noseLength": 0.92,
+    "wallLoss": 1.5,
+    "nasalCoupling": 0.5
+  },
+  "folds": {
+    "pitch": 198,
+    "tenseness": 0.85,
+    "breathiness": 0.5,
+    "glottalChink": 0.5,
+    "foldLength": 1,
+    "breathExponent": 2.11
+  },
+  "breathing": {
+    "aspirationLevel": 2,
+    "fricationLevel": 2.5,
+    "fricationGain": 1.2,
+    "transientGain": 0.000015
+  },
+  "articulation": {
+    "speechRate": 1.1,
+    "articulationSpeed": 1.3,
+    "coarticulation": 1.4
+  },
+  "expression": {
+    "pitchRange": 6,
+    "accentStrength": 1.5
+  },
+  "microphone": {
+    "outputGain": 0.6
+  }
+}
