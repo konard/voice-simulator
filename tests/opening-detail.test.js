@@ -2,6 +2,10 @@ import { describe, expect, it } from 'test-anywhere';
 import { buildVoxelModel } from '../src/acoustics/voxel-model.js';
 import { presetHeadConfig } from '../src/head-config.js';
 import { rendererModel } from '../src/engine/rust-renderer.js';
+import {
+  referenceCells,
+  weightErrors,
+} from '../experiments/issue-230-precision.mjs';
 import { prepareUtterance } from '../src/synthesize.js';
 
 function integratedVolume({ opening }) {
@@ -30,6 +34,16 @@ describe('3D opening integration', () => {
     expect(fine.opening.cellWeights.length).toBe(
       coarse.opening.cellWeights.length
     );
+    // Compare the mean incisor pull with independent integration across
+    // each whole voxel, including those that straddle an edge of the gap.
+    const cells = referenceCells(coarse);
+    const before = weightErrors(coarse, cells);
+    const after = weightErrors(studio, cells);
+    const best = weightErrors(fine, cells);
+    expect(before.cells).toBeGreaterThan(0);
+    expect(after.mae).toBeLessThan(before.mae / 1000);
+    expect(best.mae).toBeLessThan(after.mae / 10);
+    expect(best.referenceChange).toBeLessThan(best.mae / 100);
     const reference = integratedVolume(fine);
     expect(Math.abs(integratedVolume(coarse) - reference)).toBeGreaterThan(0.1);
     expect(Math.abs(integratedVolume(studio) - reference)).toBeLessThan(0.01);

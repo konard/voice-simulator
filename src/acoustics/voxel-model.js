@@ -149,6 +149,72 @@ function teethPull(point, teeth) {
   return (-TEETH_PULL * taper * (vertical ** 2 + lateral ** 2)) / 0.25;
 }
 
+// Five-point Gauss-Legendre integration. Split at every edge of the
+// slot or its taper first: a uniform grid aliases those changes of slope.
+function gaussIntegral(fn, a, b) {
+  const mid = (a + b) / 2;
+  const half = (b - a) / 2;
+  const pair = (x) => fn(mid - x * half) + fn(mid + x * half);
+  return (
+    half *
+    ((128 / 225) * fn(mid) +
+      0.4786286704993665 * pair(0.5384693101056831) +
+      0.2369268850561891 * pair(0.906179845938664))
+  );
+}
+
+function axisMean(fn, centre, width, edges, detail) {
+  let a = centre - width / 2;
+  const end = centre + width / 2;
+  let sum = 0;
+  for (let i = 0; i <= edges.length; i++) {
+    const b = Math.min(edges[i] ?? end, end);
+    if (b <= a) {
+      continue;
+    }
+    const mid = (a + b) / 2;
+    sum +=
+      detail === 5
+        ? gaussIntegral(fn, a, b)
+        : gaussIntegral(fn, a, mid) + gaussIntegral(fn, mid, b);
+    a = b;
+    if (a === end) {
+      break;
+    }
+  }
+  return sum / width;
+}
+
+// At each depth the exponential of the pull factors into independent
+// lateral and vertical weights. Evaluate each inside the other
+// axis's gap, reducing a cubic quadrature to quadratic work.
+function meanToothWeight(x, y, z, teeth, width, detail) {
+  const { plane, reach, edge, restGap } = teeth;
+  const outer = reach + TEETH_APPROACH;
+  if (Math.abs(z - plane) >= outer + width / 2) {
+    return 1;
+  }
+  const side = teeth.width / 2;
+  const lateral = [-side, side];
+  const vertical = [edge - restGap, edge];
+  const depth = [plane - outer, plane - reach, plane + reach, plane + outer];
+  return axisMean(
+    (at) => {
+      const weight = (u, v) =>
+        Math.exp(teethPull([u, v, at], teeth) / TEETH_SOFTNESS);
+      const across =
+        Math.abs(x) + width / 2 <= side
+          ? 1
+          : axisMean((u) => weight(u, edge), x, width, lateral, detail);
+      return across * axisMean((v) => weight(0, v), y, width, vertical, detail);
+    },
+    z,
+    width,
+    depth,
+    detail
+  );
+}
+
 /** Weights sorted from high to low and the sums of each tail. */
 function sortedWeights(values) {
   const weights = Float64Array.from(values).sort().reverse();
@@ -229,36 +295,23 @@ function openingIntegrator(tract, teeth, grid, detail) {
 
   return ([x, y, z]) => {
     const positions = project(y, z);
-    const nearSlot =
-      teeth &&
-      Math.abs(z - teeth.plane) <= teeth.reach + TEETH_APPROACH + width / 2;
-    let weight = 0;
+    const mean = teeth
+      ? Math.min(1, meanToothWeight(x, y, z, teeth, width, detail))
+      : 1;
     let first = bins.length;
     let last = -1;
-    let at = 0;
-    for (const dy of offset) {
-      for (const dz of offset) {
-        if (nearSlot) {
-          for (const lateral of offset) {
-            weight += Math.exp(
-              teethPull([x + lateral, y + dy, z + dz], teeth) / TEETH_SOFTNESS
-            );
-          }
-        }
-        const position = positions[at++];
-        if (position < 0) {
-          continue;
-        }
-        const lower = Math.floor(position);
-        const upper = Math.ceil(position);
-        const part = position - lower;
-        shares[lower] += 1 - part;
-        shares[upper] += part;
-        first = Math.min(first, lower);
-        last = Math.max(last, upper);
+    for (const position of positions) {
+      if (position < 0) {
+        continue;
       }
+      const lower = Math.floor(position);
+      const upper = Math.ceil(position);
+      const part = position - lower;
+      shares[lower] += 1 - part;
+      shares[upper] += part;
+      first = Math.min(first, lower);
+      last = Math.max(last, upper);
     }
-    const mean = nearSlot ? weight / detail ** 3 : 1;
     for (let b = first; b <= last; b++) {
       if (shares[b] > 0) {
         bins[b].push([mean, shares[b] / positions.length]);

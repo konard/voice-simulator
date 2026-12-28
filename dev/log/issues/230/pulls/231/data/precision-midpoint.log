@@ -1,0 +1,12 @@
+{"name":"female","dx":0.5,"openingDetail":1,"cells":336,"mae":0.004764736061490483,"rms":0.008378178844778017,"referenceChange":6.365540503514916e-16,"factor":1}
+{"name":"female","dx":0.5,"openingDetail":5,"cells":336,"mae":0.0005175552529652625,"rms":0.0014294384556235037,"referenceChange":6.365540503514916e-16,"factor":9.206236501690544}
+{"name":"female","dx":0.5,"openingDetail":10,"cells":336,"mae":0.00015145786275288776,"rms":0.0003978903939395672,"referenceChange":6.365540503514916e-16,"factor":31.459152894983237}
+{"name":"female","dx":0.4,"openingDetail":1,"cells":586,"mae":0.020721946337727174,"rms":0.05192466262080563,"referenceChange":6.02033076713269e-16,"factor":1}
+{"name":"female","dx":0.4,"openingDetail":5,"cells":586,"mae":0.0006571296466748161,"rms":0.0017237850365436908,"referenceChange":6.02033076713269e-16,"factor":31.53403052591467}
+{"name":"female","dx":0.4,"openingDetail":10,"cells":586,"mae":0.00009729484830243956,"rms":0.00016700083338721747,"referenceChange":6.02033076713269e-16,"factor":212.98092035986653}
+{"name":"reader","dx":0.5,"openingDetail":1,"cells":366,"mae":0.014635599622502469,"rms":0.03592725435194036,"referenceChange":5.533805672982279e-14,"factor":1}
+{"name":"reader","dx":0.5,"openingDetail":5,"cells":366,"mae":0.00020527747985490228,"rms":0.0004328840587560841,"referenceChange":5.533805672982279e-14,"factor":71.2966645578826}
+{"name":"reader","dx":0.5,"openingDetail":10,"cells":366,"mae":0.00030261388929402457,"rms":0.0009048679487808689,"referenceChange":5.533805672982279e-14,"factor":48.36393880216873}
+{"name":"reader","dx":0.4,"openingDetail":1,"cells":574,"mae":0.01313630967860858,"rms":0.029148685550281946,"referenceChange":2.307930595765477e-12,"factor":1}
+{"name":"reader","dx":0.4,"openingDetail":5,"cells":574,"mae":0.0008834757631406376,"rms":0.0026151398824750165,"referenceChange":2.307930595765477e-12,"factor":14.868896495712304}
+{"name":"reader","dx":0.4,"openingDetail":10,"cells":574,"mae":0.00013555527723703353,"rms":0.00036748605185572483,"referenceChange":2.307930595765477e-12,"factor":96.9074015144263}

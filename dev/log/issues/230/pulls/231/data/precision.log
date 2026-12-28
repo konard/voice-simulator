@@ -1,0 +1,12 @@
+{"name":"female","dx":0.5,"openingDetail":1,"cells":336,"mae":0.004764736061490483,"rms":0.008378178844778017,"referenceChange":6.365540503514916e-16,"factor":1}
+{"name":"female","dx":0.5,"openingDetail":5,"cells":336,"mae":4.226303432498362e-7,"rms":0.0000020561308712494863,"referenceChange":6.365540503514916e-16,"factor":11274.003718833384}
+{"name":"female","dx":0.5,"openingDetail":10,"cells":336,"mae":3.966276345737425e-9,"rms":2.2913031345367263e-8,"referenceChange":6.365540503514916e-16,"factor":1201312.174481026}
+{"name":"female","dx":0.4,"openingDetail":1,"cells":586,"mae":0.020721946337727174,"rms":0.05192466262080563,"referenceChange":6.02033076713269e-16,"factor":1}
+{"name":"female","dx":0.4,"openingDetail":5,"cells":586,"mae":6.46277491991477e-8,"rms":3.5916142408801707e-7,"referenceChange":6.02033076713269e-16,"factor":320635.4328366499}
+{"name":"female","dx":0.4,"openingDetail":10,"cells":586,"mae":2.220939925797324e-10,"rms":1.1712944655646957e-9,"referenceChange":6.02033076713269e-16,"factor":93302597.2338623}
+{"name":"reader","dx":0.5,"openingDetail":1,"cells":366,"mae":0.014635599622502469,"rms":0.03592725435194036,"referenceChange":5.533805672982279e-14,"factor":1}
+{"name":"reader","dx":0.5,"openingDetail":5,"cells":366,"mae":3.676481632007191e-8,"rms":1.6477420551942916e-7,"referenceChange":5.533805672982279e-14,"factor":398087.11391581467}
+{"name":"reader","dx":0.5,"openingDetail":10,"cells":366,"mae":1.305159490450645e-10,"rms":5.251886766245095e-10,"referenceChange":5.533805672982279e-14,"factor":112136483.92848213}
+{"name":"reader","dx":0.4,"openingDetail":1,"cells":574,"mae":0.01313630967860858,"rms":0.029148685550281946,"referenceChange":2.307930595765477e-12,"factor":1}
+{"name":"reader","dx":0.4,"openingDetail":5,"cells":574,"mae":0.000004715385921012703,"rms":0.0000320147579755107,"referenceChange":2.307930595765477e-12,"factor":2785.8397803816133}
+{"name":"reader","dx":0.4,"openingDetail":10,"cells":574,"mae":5.086927427684661e-8,"rms":4.2345204836712733e-7,"referenceChange":2.307930595765477e-12,"factor":258236.62447230218}
