@@ -837,6 +837,64 @@
           }
         ]
       }
+    },
+    {
+      "id": "common-voice-22-yellow",
+      "title": "Common Voice 22.0 English test, The yellow fish swam across the lake.",
+      "languages": ["en"],
+      "licence": "CC0-1.0",
+      "licenceUrl": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/blob/ae911de250fe9375d08e2daa2105b671d659d446/README.md#licensing-information",
+      "licenceQuote": "Public Domain, CC-0",
+      "licenceChecked": "2026-11-28",
+      "redistribution": true,
+      "citation": "Mozilla Common Voice Corpus 22.0, en test split (pinned mirror). https://huggingface.co/datasets/fsicoli/common_voice_22_0/blob/ae911de250fe9375d08e2daa2105b671d659d446/README.md",
+      "source": {
+        "kind": "files",
+        "files": [
+          {
+            "name": "common_voice_en_18399610.mp3",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/en/test/en_test_0.tar?download=true&clip=common_voice_en_18399610.mp3",
+            "offset": 115714560,
+            "size": 29229,
+            "sha256": "a7af9a0b6ab755e2345c8b51a7b1a3aaf14f763579951ec26a0e1445f4a1e20b",
+            "transcripts": "test.tsv"
+          },
+          {
+            "name": "test.tsv",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/transcript/en/test.tsv",
+            "size": 4913285,
+            "sha256": "d2d3b5fc7b8194ecf1f7d1e17e6fda6332cc2d6179b81112e85c2c538ca153c8"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ljspeech-excerpts",
+      "title": "LJ Speech, two English samples from the release page",
+      "languages": ["en"],
+      "licence": "Public-Domain",
+      "licenceUrl": "https://keithito.com/LJ-Speech-Dataset/",
+      "licenceQuote": "All text, audio, and annotations are in the public domain.",
+      "licenceChecked": "2026-12-28",
+      "redistribution": true,
+      "citation": "Keith Ito and Linda Johnson. The LJ Speech Dataset (2017). https://keithito.com/LJ-Speech-Dataset/",
+      "source": {
+        "kind": "files",
+        "files": [
+          {
+            "name": "LJ037-0171.wav",
+            "url": "https://keithito.com/LJ-Speech-Dataset/LJ037-0171.wav",
+            "size": 334496,
+            "sha256": "d4c1fdbe920c2efeb525dcc067ed01c7feaa07ded719a98bd7e62a8f277cd0cd"
+          },
+          {
+            "name": "LJ025-0076.wav",
+            "url": "https://keithito.com/LJ-Speech-Dataset/LJ025-0076.wav",
+            "size": 370336,
+            "sha256": "b31133c05e9667a27db5be539ca089aa99e95ca7bef52040c902ff781680873a"
+          }
+        ]
+      }
     }
   ]
 }
