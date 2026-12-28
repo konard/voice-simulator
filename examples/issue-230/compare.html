@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Listen word by word · Voice Simulator</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        color: #162f37;
+        background: #f5f8f7;
+        accent-color: #08735b;
+      }
+      body {
+        margin: 0;
+      }
+      main,
+      header div {
+        max-width: 54rem;
+        padding: 1.5rem;
+        margin: auto;
+      }
+      header {
+        background: #102d37;
+        color: white;
+      }
+      header small {
+        color: #8af2cd;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+      }
+      h1 {
+        font-size: clamp(1.7rem, 5vw, 2.5rem);
+        letter-spacing: -0.04em;
+        margin: 0.25rem 0;
+      }
+      h2 {
+        font-size: 1.2rem;
+        margin: 0 0 0.4rem;
+      }
+      p {
+        margin: 0.5rem 0;
+      }
+      header p {
+        color: #e1efee;
+      }
+      select,
+      button {
+        font: inherit;
+        padding: 0.45rem 0.7rem;
+        border-radius: 0.45rem;
+        border: 1px solid #9fb8b5;
+        color: inherit;
+        background: white;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: #08735b;
+        background: #d9f8ec;
+      }
+      button[aria-pressed='true'],
+      .play {
+        color: white;
+        background: #076754;
+        border-color: #076754;
+      }
+      .play:hover {
+        background: #074c40;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #c4540b;
+        outline-offset: 2px;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        min-width: 0;
+      }
+      select {
+        display: block;
+        width: 100%;
+        margin-top: 0.25rem;
+        text-overflow: ellipsis;
+        font-weight: 400;
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+        gap: 1rem;
+      }
+      article,
+      section {
+        min-width: 0;
+        background: white;
+        padding: 1rem 1.2rem;
+        border: 1px solid #d2e0dc;
+        border-radius: 0.8rem;
+        margin-top: 1rem;
+      }
+      #words {
+        display: flex;
+        gap: 0.35rem;
+        flex-wrap: wrap;
+        margin: 1rem 0;
+      }
+      #words button {
+        padding: 0.25rem 0.55rem;
+      }
+      a {
+        color: #095c51;
+      }
+      article a {
+        float: right;
+      }
+      audio {
+        width: 100%;
+        display: block;
+        height: 2.6rem;
+        margin-top: 0.7rem;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      td,
+      th {
+        text-align: right;
+        padding: 0.3rem 0;
+        border-bottom: 1px solid #d2e0dc;
+      }
+      th:first-child {
+        text-align: left;
+      }
+      [hidden] {
+        display: none;
+      }
+      #metrics {
+        color: #516466;
+      }
+      @media (max-width: 42rem) {
+        main,
+        header div {
+          padding: 1rem;
+        }
+        .pair {
+          gap: 0.4rem;
+        }
+        article,
+        section {
+          padding: 0.8rem;
+          margin-top: 0.5rem;
+        }
+        table {
+          font-size: 0.82rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <small>VOICE SIMULATOR / 16 RECORDINGS</small>
+        <h1>Listen word by word</h1>
+        <p>
+          Pick a phrase or a single word. Compare the recording with the same
+          English reader speaking from text. Start at low volume. Levels vary.
+        </p>
+      </div>
+    </header>
+    <main>
+      <div class="pair">
+        <label>Recording<select id="clip"></select></label>
+        <label>Phrase<select id="phrase"></select></label>
+      </div>
+      <div
+        id="words"
+        role="group"
+        aria-label="Select a word or the whole phrase"
+      ></div>
+      <label id="also"
+        >Occurrences across recordings<select id="repeat"></select
+      ></label>
+      <div class="pair">
+        <article>
+          <a download id="original" aria-label="Download recording">Download</a>
+          <h2>Recording</h2>
+          <button
+            class="play"
+            id="hear"
+            aria-label="Play selection from recording"
+          >
+            Play selection
+          </button>
+          <audio controls id="reference" aria-label="Full recording"></audio>
+        </article>
+        <article>
+          <a download id="simulation" aria-label="Download simulation"
+            >Download</a
+          >
+          <h2>Text only</h2>
+          <button
+            class="play"
+            id="test"
+            aria-label="Play selection from text only"
+          >
+            Play selection
+          </button>
+          <audio controls id="model" aria-label="Full simulation"></audio>
+        </article>
+      </div>
+      <p role="alert" id="error"></p>
+      <section id="offline" hidden>
+        <h2>Offline rendering of “book”</h2>
+        <p>
+          Both 3D renders use the recording’s timing, pitch and level. The
+          second also fits its spectrum in 64 rounds. Both use 67,371 pressure
+          cells.
+        </p>
+        <div class="pair">
+          <label>Before filtering<audio controls id="dry"></audio></label>
+          <label>After filtering<audio controls id="filtered"></audio></label>
+        </div>
+      </section>
+      <section>
+        <h2 id="selection" aria-live="polite"></h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Measurement</th>
+              <th>Recording</th>
+              <th>Text only</th>
+            </tr>
+          </thead>
+          <tbody id="values"></tbody>
+        </table>
+        <p id="metrics"></p>
+        <p>
+          Recording boundaries are listening estimates. Adjacent sounds can
+          cross a cut. IPA and simulation timings come from the speech plan.
+          Pitch and formants are estimated over short windows. A dash means no
+          estimate was available.
+        </p>
+        <a id="tracks" download
+          >Download both 10 ms tracks and the syllable plan (JSON.gz)</a
+        >
+      </section>
+    </main>
+    <script src="../../dev/log/issues/230/pulls/231/data/annotations/annotations.js"></script>
+    <script src="compare.js"></script>
+  </body>
+</html>

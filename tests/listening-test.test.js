@@ -68,6 +68,7 @@ it('pairs all reader trials with the same text-only conditions', () => {
     'mushra',
     'mushra',
     'abx',
+    'abx',
   ]);
   for (const { type, reference, extra } of sentences) {
     const conditions =

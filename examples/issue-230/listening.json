@@ -1,7 +1,7 @@
 {
   "id": "issue-230-reader",
   "title": "English speech comparison",
-  "instructions": "Please use headphones in a quiet room. In the three rating trials, listen to the reference, then rate how closely each version sounds like the reference. In the matching trial, decide whether X is A or B.",
+  "instructions": "Please use headphones in a quiet room. In the three rating trials, listen to the reference, then rate how closely each version sounds like the reference. In the two matching trials, decide whether X is A or B.",
   "sentences": [
     {
       "id": "passage-1",
@@ -53,6 +53,16 @@
       "reference": "../../dev/log/issues/230/pulls/231/data/known-reference.wav",
       "extra": {
         "guided": "../../dev/log/issues/230/pulls/231/data/known-matched.wav"
+      }
+    },
+    {
+      "id": "refinement",
+      "type": "abx",
+      "lang": "en",
+      "text": "The examination and test",
+      "reference": "../../dev/log/issues/230/pulls/231/data/known-reference.wav",
+      "extra": {
+        "guided": "../../dev/log/issues/230/pulls/231/data/known-refine-16.wav"
       }
     }
   ]
