@@ -1,0 +1,12 @@
+▶ public speech controls
+  ✔ matches every pinned audio clip byte for byte (1.785875ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (1301.500751ms)
+✔ public speech controls (1304.188168ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1492.356793
