@@ -16,6 +16,9 @@ const { head } = loadVoice(
   readFileSync('examples/issue-230/reader.json', 'utf8')
 );
 const table = JSON.parse(readFileSync('examples/issue-230/phones.json'));
+const refit = JSON.parse(
+  readFileSync('examples/issue-230/phrased-phones.json')
+);
 const rows = [
   ...read('speech'),
   ...read('bookbot'),
@@ -37,7 +40,12 @@ function evaluate({ id, text }, phrasing, save = false, label = 'phrasing') {
       ? render(presetHeadConfig('female'))
       : label === 'reader'
         ? applyReaderResponse(render(head), table)
-        : readWithResonances(text, head, table, { phrasing });
+        : label === 'refit'
+          ? readWithResonances(text, head, refit, {
+              phrasing,
+              correction: refit.strength,
+            })
+          : readWithResonances(text, head, table, { phrasing });
   const ref = decodeWav(
     readFileSync(id === 'Apollo' ? `${out}/apollo.wav` : `${data}/${id}.wav`)
   );
@@ -67,10 +75,16 @@ function evaluate({ id, text }, phrasing, save = false, label = 'phrasing') {
   }
   return row;
 }
-if (process.argv.includes('--held')) {
+if (process.argv.includes('--refit')) {
+  for (const row of rows) {
+    evaluate(row, readerPhrase, true, 'refit');
+  }
+} else if (process.argv.includes('--held')) {
   const held = read('bookbot-held');
-  for (const label of ['stock', 'reader', 'resonances', 'phrasing']) {
-    const settings = label === 'phrasing' ? readerPhrase : undefined;
+  for (const label of ['stock', 'reader', 'resonances', 'phrasing', 'refit']) {
+    const settings = ['phrasing', 'refit'].includes(label)
+      ? readerPhrase
+      : undefined;
     const scores = held.map((row) =>
       evaluate(row, settings, row.id === 'LJ001-0008', label)
     );

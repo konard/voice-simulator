@@ -1,4 +1,4 @@
-/** Public-domain speech used for #230. The head and IPA table use LJ037-0171. */
+/** Public-domain speech used for #230. The head and first IPA table use LJ037-0171. */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -82,8 +82,13 @@ describe('public speech controls', () => {
       baseline,
       head: distance(draft),
       calibrated,
-      withResonances: (phrasing) =>
-        distance(readWithResonances(text, reader.head, table, { phrasing })),
+      withResonances: (phrasing, response = table, correction = 1) =>
+        distance(
+          readWithResonances(text, reader.head, response, {
+            phrasing,
+            correction,
+          })
+        ),
     };
   }
   it('reduces mel cepstral distance on the unseen LJ sentence', () => {
@@ -111,5 +116,16 @@ describe('public speech controls', () => {
     assert.ok(phrased.mcd < baseline.mcd - 10);
     assert.ok(phrased.f0.rmseCents < baseline.f0.rmseCents);
     assert.ok(phrased.f0.voicedFrames > 30);
+    const refit = JSON.parse(
+      readFileSync('examples/issue-230/phrased-phones.json')
+    );
+    assert.deepEqual(
+      refit.source,
+      [...rows, ...excerpts].map(({ id }) => id)
+    );
+    const corrected = withResonances(readerPhrase, refit, refit.strength);
+    assert.ok(corrected.mcd < phrased.mcd - 3);
+    assert.ok(corrected.lsd < phrased.lsd - 0.5);
+    assert.equal(corrected.duration.test, phrased.duration.test);
   });
 });

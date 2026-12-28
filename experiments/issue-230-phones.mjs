@@ -2,17 +2,11 @@
 // The second sentence gets only the table and its own planned articulation.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { decodeWav, encodeWav } from '../src/audio/wav.js';
-import { resample } from '../src/audio/resample.js';
-import { mfcc, METRIC_DEFAULTS } from '../src/metrics/spectrum.js';
-import { dtw } from '../src/metrics/dtw.js';
+import { calibrate } from './issue-230-bands.mjs';
 import { compareRecordings } from '../src/metrics/compare.js';
 import { loadVoice } from '../src/voice-file.js';
 import { synthesize } from '../src/synthesize.js';
-import {
-  applyReaderResponse,
-  lookup,
-  energy,
-} from '../examples/issue-230/response.mjs';
+import { applyReaderResponse } from '../examples/issue-230/response.mjs';
 import { relativeError } from './issue-230-levels.mjs';
 const base = 'dev/log/issues/230/pulls/231/data';
 const output = 'experiments/out/230';
@@ -21,52 +15,6 @@ const { head } = loadVoice(
   readFileSync('examples/issue-230/reader.json', 'utf8')
 );
 const rows = JSON.parse(readFileSync(`${base}/speech.json`));
-const centres = [
-  0, 250, 500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 6500, 8000,
-];
-function calibrate(audio, reference) {
-  const key = lookup(audio);
-  const target = resample(reference.samples, reference.sampleRate, 16000);
-  const a = energy(audio.samples, centres);
-  const b = energy(target, centres);
-  const { path } = dtw(mfcc(audio.samples, 16000), mfcc(target, 16000));
-  const groups = new Map();
-  const targets = {};
-  for (const [i, j] of path) {
-    const phone = key(i * METRIC_DEFAULTS.hop + METRIC_DEFAULTS.window / 2);
-    if (!phone) {
-      continue;
-    }
-    if (!groups.has(phone)) {
-      groups.set(phone, []);
-      targets[phone] = centres.map(() => 0);
-    }
-    for (let k = 0; k < centres.length; k++) {
-      targets[phone][k] += b[j][k];
-    }
-    groups.get(phone).push(a[i].map((v, k) => b[j][k] - v));
-  }
-  for (const [phone, values] of groups) {
-    targets[phone] = targets[phone].map((sum) =>
-      Math.round(sum / values.length)
-    );
-  }
-  const table = Object.fromEntries(
-    [...groups].map(([phone, values]) => [
-      phone,
-      centres.map((_, k) =>
-        Math.round(
-          values.reduce(
-            (sum, v) => sum + Math.min(18, Math.max(-18, v[k])),
-            0
-          ) /
-            (4 + values.length)
-        )
-      ),
-    ])
-  );
-  return { centres, table, targets, source: 'LJ037-0171' };
-}
 const short = process.argv.includes('--short');
 const candidates = short
   ? [0, 0.5, 1, 1.5].map((strength) => ({ strength, balance: 0, span: 1 }))
@@ -85,7 +33,7 @@ for (const { id, text, role } of rows) {
   });
   const reference = decodeWav(readFileSync(`${base}/${id}.wav`));
   if (role === 'calibration') {
-    parameters = calibrate(audio, reference);
+    parameters = { ...calibrate([{ audio, reference }]), source: id };
   }
   for (const settings of role === 'calibration'
     ? candidates

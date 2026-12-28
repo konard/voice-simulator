@@ -170,12 +170,9 @@ export function readWithResonances(
         sampleRate: 16000,
       }
     : draft;
-  const shaped = shape(audio, strength);
+  const shaped = { ...shape(audio, strength), plan: draft.plan };
   if (!correction) {
     return shaped;
   }
-  return applyReaderResponse(
-    { ...shaped, plan: draft.plan },
-    { ...table, strength: correction }
-  );
+  return applyReaderResponse(shaped, { ...table, strength: correction });
 }

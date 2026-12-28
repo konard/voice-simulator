@@ -17,9 +17,12 @@ const read = (name) =>
   JSON.parse(readFileSync(new URL(name, import.meta.url), 'utf8'));
 const { head } = loadVoice(read('reader.json'));
 const text = words.join(' ');
-const table = read('phones.json');
+const table = read(phrasing ? 'phrased-phones.json' : 'phones.json');
 const { samples, sampleRate } = withResonances
-  ? readWithResonances(text, head, table, { phrasing })
+  ? readWithResonances(text, head, table, {
+      phrasing,
+      correction: phrasing ? table.strength : 1,
+    })
   : applyReaderResponse(
       synthesize(text, {
         head,
