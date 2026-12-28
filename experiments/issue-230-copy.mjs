@@ -8,15 +8,25 @@ import { renderScore } from '../src/session/score.js';
 import { relativeError } from './issue-230-levels.mjs';
 const output = 'experiments/out/230';
 mkdirSync(output, { recursive: true });
+const data = 'dev/log/issues/230/pulls/231/data';
+const apollo = process.argv.includes('--apollo');
 const { samples, sampleRate } = decodeWav(
-  readFileSync('dev/log/issues/230/pulls/231/data/LJ037-0171.wav')
+  readFileSync(apollo ? `${output}/apollo.wav` : `${data}/LJ037-0171.wav`)
 );
-const input = samples.slice(0, Math.floor(sampleRate * 1.5));
+const input = apollo ? samples : samples.slice(0, Math.floor(sampleRate * 1.5));
 const reference = { samples: input, sampleRate };
-const prefix = process.argv.includes('--known') ? 'known' : 'copy';
+const prefix = apollo
+  ? 'apollo'
+  : process.argv.includes('--known')
+    ? 'known'
+    : 'copy';
 const copy = copyRecording(input, sampleRate, {
   voice: readFileSync('examples/issue-230/reader.json', 'utf8'),
-  transcript: prefix === 'known' ? 'The examination and test' : undefined,
+  transcript: apollo
+    ? readFileSync(`${data}/apollo.txt`, 'utf8')
+    : prefix === 'known'
+      ? 'The examination and test'
+      : undefined,
   languages: ['en'],
   tier: 'wideband',
   engine: 'js',

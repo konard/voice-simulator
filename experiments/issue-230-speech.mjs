@@ -81,8 +81,10 @@ for (const [id, text, head] of [
     encodeWav(audio.samples, audio.sampleRate)
   );
   const metrics = { id, text, ipa: audio.ipa, ...report(audio) };
-  if (id === 'yellow') {
-    const recording = decodeWav(readFileSync(`${output}/yellow.wav`));
+  {
+    const recording = decodeWav(
+      readFileSync(`${output}/${id.toLowerCase()}.wav`)
+    );
     Object.assign(
       metrics,
       { relativeError: relativeError(recording, audio) },

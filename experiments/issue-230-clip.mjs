@@ -7,11 +7,24 @@ const { datasets } = JSON.parse(readFileSync('datasets/registry.json'));
 const source = datasets.find(
   ({ id }) => id === 'common-voice-22-yellow'
 ).source;
-const base = source.files[0].url.split('?')[0];
-const name = 'common_voice_en_18399610.mp3';
+const index = process.argv[2];
+const shard = process.argv[3];
+const base = index
+  ? `${source.files[0].url.split('/audio/')[0]}/audio/en/train/en_train_${
+      shard
+    }.tar`
+  : source.files[0].url.split('?')[0];
+const name = index
+  ? 'common_voice_en_23802082.mp3'
+  : 'common_voice_en_18399610.mp3';
+const folder = index
+  ? '.datasets/common-voice-22-apollo'
+  : '.datasets/common-voice-22-yellow';
 function read(start, size, clip) {
   return execFileSync('curl', [
     '-fsSL',
+    '--retry',
+    '2',
     '--max-filesize',
     String(size),
     '--range',
@@ -20,9 +33,12 @@ function read(start, size, clip) {
   ]);
 }
 let lo = 0,
-  hi = 706425856;
+  hi = index
+    ? JSON.parse(readFileSync(index)).find((item) => base.endsWith(item.path))
+        .size
+    : 706425856;
 for (let step = 0; step < 24 && lo < hi; step++) {
-  const length = Math.min(hi - lo, 131072);
+  const length = Math.min(hi - lo, 196608);
   const start = Math.floor((lo + hi - length) / 1024) * 512;
   const part = read(start, length, start);
   let found = false;
@@ -44,12 +60,13 @@ for (let step = 0; step < 24 && lo < hi; step++) {
       const data = read(header + 512, size, name);
       console.log({
         name,
+        shard,
         offset: header + 512,
         size,
         sha256: createHash('sha256').update(data).digest('hex'),
       });
-      mkdirSync('.datasets/common-voice-22-yellow', { recursive: true });
-      writeFileSync(`.datasets/common-voice-22-yellow/${name}`, data);
+      mkdirSync(folder, { recursive: true });
+      writeFileSync(`${folder}/${name}`, data);
       process.exit(0);
     }
     if (entry < name) {
@@ -64,4 +81,5 @@ for (let step = 0; step < 24 && lo < hi; step++) {
     throw new Error('Archive window has no header');
   }
 }
-throw new Error('Clip missing');
+console.log('Clip missing');
+process.exitCode = 2;

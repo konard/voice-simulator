@@ -1,0 +1,45 @@
+▶ speech dataset registry
+  ✔ registry is valid (2.6975ms)
+  ▶ rejects bad entries
+    ✔ rejects a missing field (0.161875ms)
+    ✔ rejects a bad id (0.053958ms)
+    ✔ rejects an unknown language (0.060334ms)
+    ✔ rejects a URL that is not https:// (0.032834ms)
+    ✔ rejects a refused licence (0.02775ms)
+    ✔ rejects redistribution with a licence other than Public-Domain or CC0-1.0 (0.035416ms)
+    ✔ rejects a duplicate id (0.050292ms)
+    ✔ rejects a null checksum (0.098125ms)
+    ✔ rejects a URL of datasets/refused.json (0.179416ms)
+  ✔ rejects bad entries (0.967ms)
+  ✔ licence gate (0.070167ms)
+✔ speech dataset registry (4.249583ms)
+▶ speech dataset downloads
+  ✔ downloads and verifies (19.707834ms)
+  ✔ resumes (5.086375ms)
+  ✔ downloads and resumes a fixed byte range (4.974084ms)
+  ✔ detects a wrong checksum (4.164458ms)
+  ✔ retries (11.288625ms)
+  ✔ refuses a download larger than maxBytes (3.58925ms)
+✔ speech dataset downloads (49.131792ms)
+▶ speech dataset rows
+  ✔ fetches rows (11.525333ms)
+✔ speech dataset rows (11.627667ms)
+▶ SOVA test shard
+  ✔ fetches verified ranges without asking the viewer to scan 333 MB (3.599958ms)
+✔ SOVA test shard (3.726875ms)
+▶ SOVA dictionary prefixes
+  ✔ stops inside a literal and reads length-prefixed records (0.2205ms)
+  ✔ handles overlapping copies of each width and stops within a run (0.071416ms)
+✔ SOVA dictionary prefixes (0.340625ms)
+▶ public speech controls
+  ✔ matches every pinned audio clip byte for byte (1.687667ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (1263.846001ms)
+✔ public speech controls (1266.094876ms)
+ℹ tests 23
+ℹ suites 7
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1481.128292

@@ -15,15 +15,16 @@ const rows = JSON.parse(readFileSync(`${path}/speech.json`));
 describe('public speech controls', () => {
   it('matches every pinned audio clip byte for byte', () => {
     const { datasets } = JSON.parse(readFileSync('datasets/registry.json'));
-    for (const id of ['ljspeech-excerpts', 'common-voice-22-yellow']) {
+    for (const id of [
+      'ljspeech-excerpts',
+      'common-voice-22-apollo',
+      'common-voice-22-yellow',
+    ]) {
       const { source, redistribution } = datasets.find(
         (entry) => entry.id === id
       );
       assert.equal(redistribution, true);
       for (const { name, size, sha256 } of source.files) {
-        if (name.endsWith('.tsv')) {
-          continue;
-        }
         const bytes = readFileSync(`${path}/${name}`);
         assert.equal(bytes.length, size);
         assert.equal(createHash('sha256').update(bytes).digest('hex'), sha256);
