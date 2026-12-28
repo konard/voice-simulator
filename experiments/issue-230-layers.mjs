@@ -115,6 +115,27 @@ for (const { id, text } of rows) {
   console.log(
     JSON.stringify({ id, label: 'ref', ...dynamics(ref), ...report(ref) })
   );
+  if (process.argv.includes('--repeat')) {
+    // Use only pooled IPA measurements here. No utterance-specific gains.
+    const envelopes = JSON.parse(
+      readFileSync('examples/issue-230/envelopes.json')
+    );
+    const draft = readWithResonances(text, head, undefined, {
+      correction: 0,
+      strength: 0.25,
+      phrasing: readerPhrase,
+      breathing: true,
+    });
+    let frame = draft;
+    for (let i = 1; i <= 8; i++) {
+      const filtered = shapeGesture(frame, envelopes, 0.8, 3);
+      if ([1, 2, 4, 8].includes(i)) {
+        measure(id, `repeat${i}`, ref, inStudio(filtered, 20));
+      }
+      frame = { ...filtered, plan: draft.plan };
+    }
+    continue;
+  }
   if (held || process.argv.includes('--selected')) {
     const envelopes = JSON.parse(
       readFileSync('examples/issue-230/envelopes.json')
