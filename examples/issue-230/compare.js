@@ -35,15 +35,71 @@ for (const [id, { phrases }] of Object.entries(clips)) {
   );
 }
 
-let selection, frame;
-function stop() {
+let selection, frame, gap, active;
+const compare = get('compare');
+const status = get('status');
+const variant = get('variant');
+// The articulated versions use the same word timings as the baseline.
+const articulated = new Set([
+  'yellow',
+  'apollo',
+  'LJ001-0005',
+  'LJ001-0006',
+  'LJ001-0007',
+  'LJ001-0008',
+]);
+const sideB = () => ['model', 'paths', 'articulated'][variant.selectedIndex];
+const idle = status.textContent;
+function updateButtons() {
+  get('hear').disabled = !get('reference').src;
+  get('test').disabled = !get(sideB()).src;
+  compare.disabled = !active && (get('hear').disabled || get('test').disabled);
+}
+function updateVariant() {
+  get('baseline').hidden = sideB() === 'articulated';
+  get('alternative').hidden = !get('baseline').hidden;
+  get('bName').textContent = ['Text only', 'Fitted', 'Articulated'][
+    variant.selectedIndex
+  ];
+  get('test').setAttribute(
+    'aria-label',
+    `B ${variant.options[variant.selectedIndex].text} · Play selection`
+  );
+  const range = sideB() === 'paths' ? selection.reference : selection.model;
+  get('bTime').textContent = `${range.end - range.start} ms`;
+  stop();
+}
+variant.onchange = updateVariant;
+
+function reset() {
   cancelAnimationFrame(frame);
+  clearTimeout(gap);
+  gap = null;
+  active = null;
+  updateButtons();
+  get('hear').classList.remove('active');
+  get('test').classList.remove('active');
+  status.textContent = [
+    idle,
+    'B fits the recording. The measurements below use the text-only baseline.',
+    'B uses text only with revised articulation. The measurements below use the baseline.',
+  ][variant.selectedIndex];
+  compare.textContent = '▶ Play A then B';
+}
+function stop() {
+  reset();
   for (const a of players) {
     a.pause();
   }
 }
 for (const player of players) {
   player.onplay = () => {
+    if (player.paused) {
+      return;
+    }
+    if (active && (active.player !== player || gap)) {
+      reset();
+    }
     for (const other of players) {
       if (player !== other) {
         other.pause();
@@ -51,38 +107,68 @@ for (const player of players) {
     }
   };
 }
-// A timeupdate event alone can come too late for a short word.
-async function play(id) {
+// A timeupdate event alone can come too late for a short word. Check
+// ended too, since a word mark may be rounded past the final sample.
+async function play(id, both = false) {
   stop();
-  const a = get(id);
-  const { start, end } = selection[id];
-  a.currentTime = start / 1000;
+  const player = get(id);
+  const run = { player };
+  active = run;
+  updateButtons();
+  const { start, end } =
+    id === 'paths'
+      ? { start: 0, end: Infinity }
+      : selection[id === 'reference' ? 'reference' : 'model'];
+  const first = id === 'reference';
+  const button = get(first ? 'hear' : 'test');
+  button.classList.add('active');
+  compare.textContent = '■ Stop';
+  status.textContent = first
+    ? 'Playing A · Recording'
+    : `Playing B · ${get('bName').textContent}`;
   function check() {
-    if (a.currentTime >= end / 1000) {
-      a.pause();
-    } else if (!a.paused) {
+    if (active !== run) {
+      return;
+    }
+    if (player.ended || player.currentTime >= end / 1000) {
+      player.pause();
+      if (both) {
+        button.classList.remove('active');
+        status.textContent = 'Up next · B';
+        gap = setTimeout(() => play(sideB()), 250);
+      } else {
+        reset();
+      }
+    } else if (player.paused) {
+      reset();
+    } else {
       frame = requestAnimationFrame(check);
     }
   }
   try {
-    await a.play();
+    player.currentTime = start / 1000;
+    await player.play();
     check();
   } catch (error) {
-    if (error.name !== 'AbortError') {
+    if (active === run) {
+      reset();
       get('error').textContent = error.message;
     }
   }
 }
+compare.onclick = () => (active ? stop() : play('reference', true));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     stop();
   }
 });
 get('hear').onclick = () => play('reference');
-get('test').onclick = () => play('model');
+get('test').onclick = () => play(sideB());
 
 function showStats({ text, ipa, reference, model, lsd, mcd }) {
   get('selection').textContent = text ? `${text}  /${ipa}/` : 'Whole phrase';
+  get('aTime').textContent = `${reference.end - reference.start} ms`;
+
   const table = get('values');
   table.replaceChildren();
   for (const [label, value] of [
@@ -137,11 +223,23 @@ function select(w) {
   };
   const offline = key === 'book' && ['LJ001-0004', 'LJ001-0007'].includes(id);
   get('offline').hidden = !offline;
+  get('choice').hidden = !offline && !articulated.has(id);
+  variant.options[1].hidden = variant.options[1].disabled = !offline;
+  variant.options[2].hidden = variant.options[2].disabled =
+    !articulated.has(id);
+  if (variant.selectedOptions[0].disabled) {
+    variant.selectedIndex = 0;
+  }
   if (offline) {
+    get('renderTime').textContent =
+      `${selection.reference.end - selection.reference.start} ms`;
     const prefix = `${data}${id}-book-0.19-`;
+    get('paths').src = `${prefix}paths.wav`;
+    get('pathsLink').href = `${prefix}paths.wav`;
     get('dry').src = `${prefix}0.wav`;
     get('filtered').src = `${prefix}refine-64.wav`;
   }
+  updateVariant();
   showStats(selection);
 }
 function loadPhrase(w = -1) {
@@ -160,13 +258,16 @@ function loadPhrase(w = -1) {
 // a full buffer but reset every seek to zero. Give it a seekable Blob for
 // HTTP and keep the native URL for local files (where fetch is blocked).
 let pending;
-async function source(player, button, url, signal) {
+async function source(player, url, signal) {
   if (player.src.startsWith('blob:')) {
     URL.revokeObjectURL(player.src);
   }
   player.removeAttribute('src');
   player.load();
-  button.disabled = true;
+  updateButtons();
+  if (!url) {
+    return;
+  }
   try {
     if (location.protocol === 'file:') {
       player.src = url;
@@ -181,7 +282,7 @@ async function source(player, button, url, signal) {
       }
       player.src = URL.createObjectURL(file);
     }
-    button.disabled = false;
+    updateButtons();
   } catch (error) {
     if (!signal.aborted) {
       get('error').textContent = error.message;
@@ -204,8 +305,15 @@ function load(id, p = 0, w = -1) {
   get('simulation').href = data + simulation;
   pending?.abort();
   pending = new AbortController();
-  source(get('reference'), get('hear'), data + original, pending.signal);
-  source(get('model'), get('test'), data + simulation, pending.signal);
+  source(get('reference'), data + original, pending.signal);
+  source(get('model'), data + simulation, pending.signal);
+  const extra = articulated.has(id)
+    ? data + simulation.replace('-fitted.wav', '-articulated.wav')
+    : '';
+  if (extra) {
+    get('extraLink').href = extra;
+  }
+  source(get('articulated'), extra, pending.signal);
   get('tracks').href = `${data}annotations/${id}.json.gz`;
   loadPhrase(w);
 }

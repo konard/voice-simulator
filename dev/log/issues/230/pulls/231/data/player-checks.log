@@ -1,0 +1,36 @@
+Chromium at 320 CSS pixels. Times in seconds reflect the final playheads of all players used since loading each recording.
+node experiments/issue-230-player.mjs (local files) · exit 0
+book. /ˈbʊk/ model [ [ 'reference', 5.060203 ], [ 'model', 4.886138 ] ]
+book. /ˈbʊk/ paths [ [ 'reference', 5.072936 ], [ 'model', 4.886138 ], [ 'paths', 0.46 ] ]
+book /ˈbʊk/ paths [ [ 'reference', 1.114182 ], [ 'paths', 0.38 ] ]
+fish /ˈfɪʃ/ model [ [ 'reference', 1.551415 ], [ 'model', 0.867736 ], [ 'paths', 0.38 ] ]
+fish /ˈfɪʃ/ articulated [
+  [ 'reference', 1.542247 ],
+  [ 'model', 0.867736 ],
+  [ 'articulated', 0.876477 ],
+  [ 'paths', 0.38 ]
+]
+node experiments/issue-230-player.mjs http://127.0.0.1:8133/examples/issue-230/compare.html (Python static server) · exit 0
+book. /ˈbʊk/ model [ [ 'reference', 5.064109 ], [ 'model', 4.887589 ] ]
+book. /ˈbʊk/ paths [ [ 'reference', 5.067253 ], [ 'model', 4.887589 ], [ 'paths', 0.46 ] ]
+book /ˈbʊk/ paths [ [ 'reference', 1.112707 ], [ 'paths', 0.38 ] ]
+fish /ˈfɪʃ/ model [ [ 'reference', 1.551146 ], [ 'model', 0.880055 ], [ 'paths', 0.38 ] ]
+fish /ˈfɪʃ/ articulated [
+  [ 'reference', 1.553424 ],
+  [ 'model', 0.880055 ],
+  [ 'articulated', 0.881733 ],
+  [ 'paths', 0.38 ]
+]
+node --test tests/speech-annotations.test.js
+✔ indexes every spoken word with the corresponding render, syllables and acoustic frames (91.8225ms)
+✔ reduces residual spectral error on both readings of book without replacing a silent source (619.082417ms)
+✔ aligns a short simulated source with bounded clock changes and preserves silence (99.930875ms)
+✔ bounds the error of a single isolated word against two takes (356.479083ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1449.0615
