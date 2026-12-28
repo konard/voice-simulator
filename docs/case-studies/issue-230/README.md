@@ -378,6 +378,18 @@ The [CPU performance suite](https://github.com/konard/voice-simulator/actions/ru
 passed its seven checks. The studio Rust renderer took 4.82 seconds per
 second of speech in the tier benchmark.
 
+### Listening study prepared for this comparison
+
+The [trial definition](../../../examples/issue-230/listening.json) pairs the
+two text-only methods with stock speech on LJ001-0002 and LJ025-0076.
+The existing MUSHRA harness hides the recording among the conditions and
+adds two low-pass anchors. A separate ABX trial pairs the first 1.5 seconds
+of LJ037-0171 with the filtered copy. The three trials built without clipping
+warnings. Chromium loaded all 15 audio files, including the volume check.
+No participants were recruited and no responses were recorded. A single ABX
+item and two passages cannot establish equivalence across arbitrary text.
+See the [build and analysis commands](../../../examples/issue-230/README.md#prepare-a-blind-comparison).
+
 ## Research and engineering decisions
 
 The [search record][research] preserves titles, years and identifiers from

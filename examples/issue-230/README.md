@@ -73,3 +73,28 @@ cmp "$out/full.wav" "$out/replay.wav"
 The last command checks replay of the **simulation**. Compare the result with
 LJ037-0171 separately. Removing `spectrum` from the JSON gives the unfiltered
 score. Use the [copy guide](../../docs/COPY-SYNTHESIS.md) for the track format.
+
+## Prepare a blind comparison
+
+The [study](listening.json) uses the archived WAVs. Build a standalone
+folder with the [existing listening test](../listening-test/README.md).
+
+```sh
+out=experiments/out/230/listen
+mkdir -p "$out"
+cp examples/listening-test/index.html examples/listening-test/app.js examples/listening-test/styles.css "$out"
+node scripts/listening-test.mjs build --sentences examples/issue-230/listening.json --out "$out"
+```
+
+Open `index.html` from that folder. Two rating trials compare the stock
+voice and both text-only simulations with a recording and two filtered
+anchors. A separate ABX trial checks whether the guided 1.5 s copy and
+the original can be told apart. The test shuffles conditions and matches
+RMS level. No listener results are bundled. The project requires at least
+eight listeners after screening to support a claim.
+
+For consenting participants' downloaded files in `results/`, run
+
+```sh
+node scripts/listening-test.mjs analyze results/*.json --config "$out/config.js"
+```

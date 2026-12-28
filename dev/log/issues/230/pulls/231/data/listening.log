@@ -1,0 +1,25 @@
+passage-1: done
+passage-2: done
+matching: done
+wrote 3 trials to experiments/out/230/listen/config.js
+
+Playwright, Chromium with a loopback-only static server. Direct file navigation was unavailable. The browser requested a favicon, which the test folder does not supply.
+### Result
+{
+  "screen": "English speech comparison\n\nPlease use headphones in a quiet room. In the two rating trials, listen to the reference, then rate how closely each version sounds like the reference. In the matching trial, decide whether X is A or B.\n\nYour answers are saved in a file on this computer",
+  "trialCount": 3,
+  "audioFiles": 15,
+  "loaded": true
+}
+✔ pairs both reader trials with the same text-only conditions (11.092834ms)
+▶ listening test page: result
+  ✔ makes no network calls (0.483625ms)
+✔ listening test page: result (0.632458ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 145.568709

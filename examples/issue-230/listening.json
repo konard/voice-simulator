@@ -1,0 +1,41 @@
+{
+  "id": "issue-230-reader",
+  "title": "English speech comparison",
+  "instructions": "Please use headphones in a quiet room. In the two rating trials, listen to the reference, then rate how closely each version sounds like the reference. In the matching trial, decide whether X is A or B.",
+  "sentences": [
+    {
+      "id": "passage-1",
+      "type": "mushra",
+      "lang": "en",
+      "text": "in being comparatively modern.",
+      "reference": "../../dev/log/issues/230/pulls/231/data/LJ001-0002.wav",
+      "extra": {
+        "stock": "../../dev/log/issues/230/pulls/231/data/LJ001-0002-stock.wav",
+        "reader": "../../dev/log/issues/230/pulls/231/data/LJ001-0002-reader.wav",
+        "resonances": "../../dev/log/issues/230/pulls/231/data/LJ001-0002-resonances.wav"
+      }
+    },
+    {
+      "id": "passage-2",
+      "type": "mushra",
+      "lang": "en",
+      "text": "Many animals of even complex structure which live parasitically within others are wholly devoid of an alimentary cavity.",
+      "reference": "../../dev/log/issues/230/pulls/231/data/LJ025-0076.wav",
+      "extra": {
+        "stock": "../../dev/log/issues/230/pulls/231/data/LJ025-0076-base.wav",
+        "reader": "../../dev/log/issues/230/pulls/231/data/LJ025-0076-phones.wav",
+        "resonances": "../../dev/log/issues/230/pulls/231/data/LJ025-0076-resonances.wav"
+      }
+    },
+    {
+      "id": "matching",
+      "type": "abx",
+      "lang": "en",
+      "text": "The examination and test",
+      "reference": "../../dev/log/issues/230/pulls/231/data/known-reference.wav",
+      "extra": {
+        "guided": "../../dev/log/issues/230/pulls/231/data/known-matched.wav"
+      }
+    }
+  ]
+}

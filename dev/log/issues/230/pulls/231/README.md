@@ -57,3 +57,9 @@ these experiments. No human ratings are included.
   Link validation itself passed, and the [next gate](https://github.com/konard/voice-simulator/actions/runs/52303563804) succeeded.
   The queued macOS package job had no steps. The checks gate identified
   cancellation of Bun and Deno after the revision changed (lines 32643–32648).
+- `example-52303563907.log` records the same macOS capacity failure on
+  f84278bb at lines 224–228 of the [first attempt](https://github.com/konard/voice-simulator/actions/runs/52303563907/job/161765181490).
+  GitHub scheduled a retry automatically.
+- [Listening test build and browser check](data/listening.log) records
+  the three trials, successful audio metadata loads and two focused tests.
+  No ratings were entered.

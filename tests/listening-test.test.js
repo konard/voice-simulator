@@ -59,6 +59,26 @@ const CONFIG = {
 const near = (actual, expected, tolerance) =>
   expect(Math.abs(actual - expected) <= tolerance).toBe(true);
 
+it('pairs both reader trials with the same text-only conditions', () => {
+  const { dir, sentences } = readSentences(
+    path.join(TEST_DIR, '..', 'issue-230', 'listening.json')
+  );
+  expect(sentences.map(({ type }) => type)).toEqual([
+    'mushra',
+    'mushra',
+    'abx',
+  ]);
+  for (const { type, reference, extra } of sentences) {
+    const conditions =
+      type === 'abx' ? ['guided'] : ['stock', 'reader', 'resonances'];
+    expect(Object.keys(extra)).toEqual(conditions);
+    for (const file of [reference, ...Object.values(extra)]) {
+      const audio = decodeAudio(readFileSync(path.join(dir, file)));
+      expect(audio.samples.length).toBeGreaterThan(audio.sampleRate);
+    }
+  }
+});
+
 it('loads the recording copy studies in the harness', () => {
   const abx = loadConfig(path.join(TEST_DIR, 'copy-abx.config.js'));
   const similarity = loadConfig(
