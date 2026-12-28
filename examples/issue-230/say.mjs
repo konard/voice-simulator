@@ -7,7 +7,9 @@ import { loadVoice } from '../../src/voice-file.js';
 import { applyReaderResponse } from './response.mjs';
 import { readWithResonances, readInStudio } from './resonances.mjs';
 import { readerPhrase } from './phrasing.mjs';
-const layers = process.argv[2] === '--layers';
+import { readArticulated } from './articulation.mjs';
+const articulated = process.argv[2] === '--articulated';
+const layers = articulated || process.argv[2] === '--layers';
 const phrasing = process.argv[2] === '--phrasing' ? readerPhrase : undefined;
 const withResonances = Boolean(phrasing) || process.argv[2] === '--resonances';
 const [destination, ...words] = process.argv.slice(
@@ -24,7 +26,7 @@ const table = read(
   layers ? 'envelopes.json' : phrasing ? 'phrased-phones.json' : 'phones.json'
 );
 const { samples, sampleRate } = layers
-  ? readInStudio(text, head, table)
+  ? (articulated ? readArticulated : readInStudio)(text, head, table)
   : withResonances
     ? readWithResonances(text, head, table, {
         phrasing,

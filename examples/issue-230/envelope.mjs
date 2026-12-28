@@ -5,11 +5,12 @@ import { energy } from './response.mjs';
 
 // Interpolate in dB at the centres of the three parts of each sound.
 // A short overlap across boundaries represents articulator motion.
-function envelope(local, table, time, band) {
+function envelope(local, table, time, band, adjust) {
   let sum = 0,
     weight = 0;
-  for (const { token, start, end } of local) {
-    const rows = table[token.base];
+  for (const phone of local) {
+    const { token, start, end } = phone;
+    const rows = table[phone.profile ?? token.base];
     if (!rows) {
       continue;
     }
@@ -23,15 +24,25 @@ function envelope(local, table, time, band) {
     sum +=
       w *
       (rows[i][band] + (position - i) * (rows[i + 1][band] - rows[i][band]));
+    if (adjust) {
+      sum += w * adjust(phone, time, band);
+    }
     weight += w;
   }
   return weight > 0 ? sum / weight : undefined;
 }
 
-export function shapeGesture(audio, { centres, table }, strength, treble = 0) {
+export function shapeGesture(
+  audio,
+  { centres, table },
+  strength,
+  treble = 0,
+  articulation
+) {
   const { samples, sampleRate, plan } = audio;
   const powers = energy(samples, centres);
-  const curve = groupPhones(plan.segments);
+  const groups = groupPhones(plan.segments);
+  const curve = articulation ? groups.flatMap(articulation.profiles) : groups;
   const { window, hop } = METRIC_DEFAULTS;
   let first = 0;
   const gains = Array.from(
@@ -54,7 +65,7 @@ export function shapeGesture(audio, { centres, table }, strength, treble = 0) {
           )
         ];
       const changes = centres.map((_, j) => {
-        const target = envelope(local, table, t, j);
+        const target = envelope(local, table, t, j, articulation?.adjust);
         return target === undefined
           ? 0
           : Math.max(
