@@ -9,7 +9,7 @@ import { mfcc, METRIC_DEFAULTS } from '../metrics/spectrum.js';
 import { loadVoice, saveVoice } from '../voice-file.js';
 import { DRAFT_RATE, renderDraft } from './copy-prosody.js';
 import { planRecording } from './score.js';
-import { groupPhones, sampleTrack, warpPlan } from './warp.js';
+import { groupPhones, phoneDuration, sampleTrack, warpPlan } from './warp.js';
 
 // Cepstral mean subtraction removes the fixed difference in colour
 // between microphone and model. Retain the relative level of pauses.
@@ -22,6 +22,41 @@ function features(samples, rate) {
     }
   }
   return rows.map((row) => row.map((value, j) => value - mean[j]));
+}
+
+// A DTW path can assign several phones to a single frame, or put an
+// entire preceding pause into a closure. Constrain estimated boundaries
+// before warping. Reserve room for all subsequent releases and retain the
+// end of a long closure so its burst stays with the following vowel.
+export function transcriptSpans(groups, map, duration) {
+  const limits = groups.map(({ start, end, parts }) => {
+    const release = parts.reduce(
+      (total, part) => total + (part.kind === 'release' ? part.duration : 0),
+      0
+    );
+    // Keep one microsecond inside the limits when subtracting absolute times.
+    const min = phoneDuration(end - start, release, 0, true) + 1e-6;
+    const max = phoneDuration(end - start, release, Infinity, true) - 1e-6;
+    return { min, max };
+  });
+  let remaining = limits.reduce((total, limit) => total + limit.min, 0);
+  // For genuinely infeasible transcripts, preserve the measured anchors
+  // and let warpPlan report its usual duration warnings.
+  const feasible = remaining <= duration;
+  let cursor = 0;
+  return groups.map((group, i) => {
+    const start = map(group.start);
+    const end = map(group.end);
+    if (!feasible) {
+      return { start, end };
+    }
+    const { min, max } = limits[i];
+    remaining -= min;
+    const last = Math.min(duration - remaining, Math.max(end, cursor + min));
+    const first = Math.max(cursor, last - max, Math.min(start, last - min));
+    cursor = last;
+    return { start: first, end: last };
+  });
 }
 
 function align(plan, samples, sampleRate, seed) {
@@ -52,10 +87,7 @@ function align(plan, samples, sampleRate, seed) {
       (0.25 * t * duration) / plan.duration
     );
   }
-  const spans = groupPhones(plan.segments).map(({ start, end }) => ({
-    start: map(start),
-    end: map(end),
-  }));
+  const spans = transcriptSpans(groupPhones(plan.segments), map, duration);
   return warpPlan(plan, spans, { duration, byIndex: true });
 }
 

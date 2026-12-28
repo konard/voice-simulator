@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { it } from 'test-anywhere';
 import { decodeWav, encodeWav } from '../src/audio/wav.js';
 import { applyPaths, fitPaths, gatePauses } from '../src/session/copy-paths.js';
+import { transcriptSpans } from '../src/session/copy-transcript.js';
 import { copyRecording } from '../src/session/copy.js';
 import { renderScore } from '../src/session/score.js';
 import { relativeError } from '../experiments/issue-230-levels.mjs';
@@ -28,6 +29,7 @@ it('fits the first 1.5 s including block boundaries and replays from the score a
     trace: (e) => events.push(e),
   });
   const score = JSON.parse(JSON.stringify(result.score));
+  assert.deepEqual(result.metrics.warnings, []);
   assert.ok(relativeError(reference, roundTrip(result)) < 0.05);
   assert.deepEqual(
     events.map((e) => e.stage),
@@ -136,4 +138,26 @@ it('rejects invalid noise-only intervals before fitting a voice', () => {
       /Noise prefix/
     );
   }
+});
+
+it('reserves space for stop releases and retains warnings for infeasible timing', () => {
+  const groups = [
+    { start: 0, end: 0.05, parts: [{ kind: 'release', duration: 0.02 }] },
+    { start: 0.05, end: 0.1, parts: [{ kind: 'release', duration: 0.025 }] },
+  ];
+  const align = (t) => (t === 0 ? 0 : 0.4);
+  const [first, second] = transcriptSpans(groups, align, 0.4);
+  assert.ok(first.start > 0.2);
+  assert.ok(first.end - first.start <= 0.15);
+  assert.ok(second.start >= first.end);
+  assert.ok(second.end - second.start > 0.025);
+  assert.ok(second.end <= 0.4);
+  const compressed = (t) => t * 0.1;
+  assert.deepEqual(
+    transcriptSpans(groups, compressed, 0.01),
+    groups.map(({ start, end }) => ({
+      start: compressed(start),
+      end: compressed(end),
+    }))
+  );
 });
