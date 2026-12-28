@@ -87,11 +87,15 @@ and [PR timeline][history] preserve the original description and events.
   we tested phase correction and acquired a ninth Bookbot passage. We
   then tested wind suppression, constrained transcript timing and checked
   the [updated comparison](paths.md) on desktop and mobile.
+- At 23:19 we synthesized three further Bookbot texts with two fixed
+  readers. At 23:20 we fetched the recordings. We listened to the words,
+  added their boundaries to the player, and ran the same guided fits and
+  wind test on these [three passages](paths.md#the-third-reading-of-book).
 
 | Request                                                           | Cause or constraint                                                                                                                 | Evidence and disposition                                                                                                                                                        |
 | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Find redistributable examples and explain Mozilla access          | The listening page presents a task. A sentence can have many recordings.                                                            | Both sentences, matching public takes and retrieval instructions are below. The exact listening events cannot be identified from the words.                                     |
-| Investigate Bookbot and focus on one speaker first                | Aggregate scores mix vocal anatomy, recording conditions and words.                                                                 | Eleven LJ excerpts. One sets the head and first table. Six set the phrase controls and second table. The male example uses the existing preset.                                 |
+| Investigate Bookbot and focus on one speaker first                | Aggregate scores mix vocal anatomy, recording conditions and words.                                                                 | Fourteen LJ excerpts. One sets the head and first table. Six set the phrase controls and second table. Three test the fixed readers on fresh text.                              |
 | Isolate a small example, iterate and listen                       | A complete rendering changes excitation, timing and filtering together.                                                             | Short score ablation, separate vowel onset and six fixed-gesture renders. Audio, scripts, gains and measurements are archived.                                                  |
 | Increase 3D detail by roughly 100 to 1,000 times and run on CPU   | The old opening model sampled a curved boundary sparsely. A finer propagation grid is also more expensive per second.               | 125× and 1,000× opening quadrature and a separate 113× pressure-cell probe ran on CPU. Mean weight error near the teeth fell over 1,000×. Overall physical accuracy is unknown. |
 | Approach real speech on any text and reconstruct it perfectly     | A transcript omits the performance and recording conditions. Phase and detailed excitation remain different even for a guided copy. | Six [guided fits](paths.md) reach 1% waveform error. Text-only prediction misses it. Perception needs blind listeners.                                                          |
@@ -99,7 +103,7 @@ and [PR timeline][history] preserve the original description and events.
 | Check current research, reusable libraries and related projects   | Many inverse models depend on unavailable geometry or a neural estimator.                                                           | The research review below separates usable signal processing from incompatible methods. No reproducible defect in another project was found.                                    |
 | Capture logs, diagnostics and cover affected paths                | A final waveform alone cannot distinguish timing, excitation, filtering and solver errors.                                          | Public data and run records are [indexed here][index]. The CLI, score, JS renderer, worker cache and Rust model builder share the controls. A trace callback is opt-in.         |
 | Compare a few female, male and child examples in the browser      | Rotating tasks, account requirements and inconsistent file formats make comparisons hard to repeat.                                 | Four sources, adult and child clips, local playback, direct downloads and per-file licence evidence.                                                                            |
-| Annotate 10–20 examples, every word and phrase, including repeats | A global score can hide short errors and phase drift.                                                                               | 17 recordings, 430 word spans, 84 listening intervals, paired 10 ms tracks and a repeat selector. Boundaries are estimates.                                                     |
+| Annotate 10–20 examples, every word and phrase, including repeats | A global score can hide short errors and phase drift.                                                                               | 20 recordings, 482 word spans, 95 listening intervals, paired 10 ms tracks and a repeat selector. Boundaries are estimates.                                                     |
 | Rethink physical layers and perfect a single offline word         | A pressure grid cannot supply unknown gestures. An averaged response loses detail.                                                  | Coupling, breath, room, repeated filtering and transfer experiments below. The two guided words are closer spectrally. Perfect fidelity remains open.                           |
 
 ## Find the two recordings
@@ -149,6 +153,9 @@ also downloaded [the first four rows][rows] from Bookbot after choosing
 the head and [four more][heldrows] after choosing the pitch contour.
 We used the project's own text-to-IPA path throughout. The registry pins
 the text digest for nine rows, including the [fresh passage](../../../dev/log/issues/230/pulls/231/data/bookbot-fresh.json). The three manifests record the digest of each WAV.
+For [three additional passages](../../../examples/issue-230/text-reader.md#narration-on-unseen-passages)
+the [archive](../../../dev/log/issues/230/pulls/231/data/narration.tar.gz)
+includes the Bookbot row indices, transcripts, hashes and download order.
 
 ## Listen to the same word across recordings
 
@@ -177,7 +184,7 @@ The archived files are the public high-quality MP3 previews. Speaker
 descriptions and ages come from the source pages. No age was inferred
 from pitch. The [catalogue checks][catalog] include peak and RMS. The
 counting clip measured −31.8 dBFS RMS, versus −19.4 for “gone”. These are
-reference speakers. All 17 text-only comparison renders use the same LJ reader.
+reference speakers. All 20 text-only comparison renders use the same LJ reader.
 
 ### What the annotations measure
 
@@ -193,7 +200,7 @@ connected speech. The IPA represents what the model planned.
 The [builder](../../../experiments/issue-230-annotate.mjs) renders the words
 in order from text, in groups of at most 30 for the long chapter. It never
 uses the marked durations to speak. It then compares the saved PCM against
-each marked interval at 16 kHz. The [index][ann] covers **430 words and 84
+each marked interval at 16 kHz. The [index][ann] covers **482 words and 95
 intervals**. Each word and interval has start and end in ms on both clocks,
 RMS and peak in dBFS, voiced fraction, median pitch, first three estimated
 formants, spectral centroid and the two spectral distances. Medians use
@@ -201,7 +208,7 @@ valid frames only, taking the upper middle value for even counts. Null
 means missing. Short, loud or high-pitched sounds can mislead the pitch
 tracker and LPC peak picker.
 
-The [compressed tracks][tracks] give 18,098 reference frames and separate
+The [compressed tracks][tracks] give 19,895 reference frames and separate
 simulation frames. Row zero starts at the file origin. The hop is 10 ms.
 Windows start there for RMS (10 ms), centroid (25 ms), LPC (30 ms) and
 YIN (40 ms). They can cross the word boundary. The pitch analysis uses
@@ -213,11 +220,14 @@ separate regression metrics retain the project's usual analysis settings.
 | ---------------- | -------------------- | ----------------- | -------------------------- | -------------------------- | ------: | ----: |
 | book, LJ001-0004 | 4.600–5.060          | 4.603–4.886       | 234 / 204                  | −20.1 / −27.9              |    9.19 | 36.03 |
 | book, LJ001-0007 | 0.720–1.100          | 0.661–0.920       | 205 / 240                  | −19.3 / −26.3              |    7.90 | 38.52 |
+| book, LJ001-0102 | 0.890–1.120          | 0.908–1.167       | 290 / 227                  | −19.8 / −27.4              |    8.62 | 47.67 |
 | gone, 564396     | 1.110–1.990          | 0.335–0.668       | 394 / 208                  | −19.2 / −18.6              |   10.29 | 82.61 |
 | gone!, 564396    | 2.570–3.400          | 1.308–1.641       | 353 / 195                  | −17.6 / −18.2              |   13.23 | 95.10 |
 
 The first “book” is longer and higher than the second. The model reversed
-the pitch ordering. The second “gone” reached −1.2 dBFS peak and had a
+the pitch ordering. The third [“book”](paths.md#the-third-reading-of-book)
+was the shortest and highest. Its narrated render runs from 0.937 to
+1.198 s. The table uses the baseline clock. The second “gone” reached −1.2 dBFS peak and had a
 1,252 Hz centroid, up from 723 Hz. Only 19% of its frames gave a pitch,
 so the median alone misses most of the emphatic sound.
 

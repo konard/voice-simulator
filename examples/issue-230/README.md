@@ -8,16 +8,18 @@ root on loopback and open `/examples/issue-230/compare.html`. Start quietly.
 “Gone!” is much louder than the counting clip.
 
 - Use **Play A then B** to hear “book” at 4.60 s. Switch its occurrence
-  to 0.72 s to hear the same reader use the word earlier in a phrase.
-  Choose **Fitted response** under **Simulation for B** for the guided
-  comparison. The players below keep the earlier 3D controls available.
+  to 0.72 s or 0.89 s to hear the same reader earlier in a phrase.
+  The third reading is also available in a [wind comparison](../../dev/log/issues/230/pulls/231/data/LJ001-0102-book-comparison.wav).
+  Listen for the original, then the mixture, then the tube simulation.
+  Choose **Pulse-driven tube** for any of the three readings. For the first
+  two, **Fitted response** and the 3D controls are also available.
   The same menu offers full guided renders for Apollo, yellow fish,
   LJ001-0002 and LJ001-0009. Choose **Articulated** where available to
-  hear an alternative from text alone. For LJ001-0009, choose **Narrated**
-  to hear different breath groups and accents. Select “purpose” to compare
-  the timing. The B button shows the duration in the selected version.
-  The measurement table always
-  compares the original with the text-only baseline.
+  hear an alternative from text alone. For LJ001-0009 and LJ001-0101 through
+  LJ001-0103, choose **Narrated** to hear different breath groups and
+  accents. Select “purpose” in LJ001-0009 to compare the timing. The B
+  button shows the duration in the selected version. The measurement
+  table always compares the original with the text-only baseline.
 - Pick another recording, choose a phrase, then select a word or **Whole
   phrase**. Use the native audio controls to continue in context. Download
   saves the full file. [Desktop](../../dev/log/issues/230/pulls/231/data/player-after.png)
@@ -47,8 +49,8 @@ these commands rebuild the guided comparisons. The archived pressure
 inputs for “book”, “examination”, “modern” and Apollo hold the original
 simulations fixed. The script runs the CLI afresh on yellow fish and the
 ninth Bookbot passage, including score-only replay. It also regenerates
-the controlled wind mixtures and copies. The last 252 rows in
-`background.log` cover all 84 LJ words up to 272 ms at three wind levels.
+the controlled wind mixtures and copies. [Rows 12–263](../../dev/log/issues/230/pulls/231/data/background.log#L12-L263)
+cover all 84 words up to 272 ms in the first eleven LJ passages at three wind levels.
 They give relative error during speech before filtering, after filtering
 and after driving the tube with at most four or five pulses per six samples.
 The noise estimate uses a separate 128 ms prefix for these rows.
@@ -100,7 +102,9 @@ cmp "$out/annotated/LJ001-0009-narrated.wav" "$data/LJ001-0009-narrated.wav"
 ### Drive a tube with pulses
 
 To hear the recording-guided tube, choose **Pulse-driven tube** under
-**Simulation for B** for either “book” or any interval in LJ001-0009.
+**Simulation for B** for any “book” or any interval in
+LJ001-0009 and LJ001-0102. The last passage uses five pulses per six
+samples at most. The other examples use four.
 The [experiment](../../docs/case-studies/issue-230/paths.md#can-a-tube-reproduce-a-word-without-a-fitted-output-response)
 removes the fitted output response. A score uses the recording to set
 the junction reflections and source pulses. Keep it private.
@@ -132,12 +136,36 @@ to refit with the reflections disabled.
 ### Check every complete narrator recording
 
 Run `node --max-old-space-size=180 experiments/issue-230-cohort.mjs` for
-all eleven recordings at both 16 and 8 kHz. Each line reports relative
+the first eleven recordings at both 16 and 8 kHz. Each line reports relative
 error against the whole take at the corresponding rate. Only the transcript
 is taken from the annotations. The experiment renders the score with
 and without the fitted response, verifies byte-identical PCM replay
 after JSON serialization, and reports any alignment warnings. See the
 [measurements](../../dev/log/issues/230/pulls/231/data/copy-trials.log#L144-L166).
+
+### Repeat on three later passages
+
+Use `--transfer` to run each experiment on LJ001-0101 through LJ001-0103.
+The [results](../../docs/case-studies/issue-230/paths.md#the-third-reading-of-book)
+cover all three full recordings and every word up to 272 ms. The wind
+command needs `yellow.wav` and `yellow-cleaner.wav` from the reconstruction
+above. Its first eleven lines repeat the common controls. The remaining
+81 rows give the results for the new words.
+
+```sh
+data=dev/log/issues/230/pulls/231/data
+out=experiments/out/230
+node --max-old-space-size=165 experiments/issue-230-cohort.mjs --transfer
+node --max-old-space-size=165 experiments/issue-230-tube.mjs --transfer
+node --max-old-space-size=160 experiments/issue-230-background.mjs --compare --transfer
+cmp "$out/LJ001-0102-book-comparison.wav" "$data/LJ001-0102-book-comparison.wav"
+cmp "$out/LJ001-0102-tube-5.wav" "$data/LJ001-0102-tube-5.wav"
+for id in LJ001-0101 LJ001-0102 LJ001-0103; do
+  node experiments/issue-230-annotate.mjs "$id" || exit 1
+  cmp "$out/annotated/$id-narrated.wav" "$data/$id-narrated.wav" || exit 1
+  cmp "$out/annotated/$id-fitted.wav" "$data/$id-fitted.wav" || exit 1
+done
+```
 
 ### Listen blind to the five fitted takes
 
@@ -417,12 +445,9 @@ They cannot establish 99% waveform agreement.
 ## Compare speaker identity across sentences
 
 Use the three new passages from the [narration experiment](text-reader.md#narration-on-unseen-passages).
-From the repository root, extract the other two comparisons and build
-a standalone listening page.
+Build a standalone listening page from the repository root.
 
 ```sh
-mkdir -p experiments/out/230/narration
-tar -xzf dev/log/issues/230/pulls/231/data/narration.tar.gz -C experiments/out/230/narration
 node examples/issue-230/audition.mjs --identity
 ```
 

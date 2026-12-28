@@ -12,7 +12,7 @@ import { compareRecordings } from '../src/metrics/compare.js';
 import { loadVoice } from '../src/voice-file.js';
 import { readArticulated } from '../examples/issue-230/articulation.mjs';
 import { readInStudio } from '../examples/issue-230/resonances.mjs';
-import { boundaries } from './issue-230-boundaries.mjs';
+import { boundaries, transferIds } from './issue-230-boundaries.mjs';
 
 const data = 'dev/log/issues/230/pulls/231/data';
 const out = 'experiments/out/230';
@@ -228,7 +228,7 @@ for (const [id, lines] of Object.entries(labels)) {
     };
   });
   index[id] = { original, simulation, phrases };
-  if (id === 'LJ001-0009') {
+  if (id === 'LJ001-0009' || transferIds.includes(id)) {
     addNarration(index[id], lines, id);
   }
   writeFileSync(

@@ -16,11 +16,13 @@ import {
   TEST_DIR,
   VOLUME_SECONDS,
 } from '../../scripts/listening-test.mjs';
-import { boundaries } from '../../experiments/issue-230-boundaries.mjs';
+import {
+  boundaries,
+  transferIds,
+} from '../../experiments/issue-230-boundaries.mjs';
 
 const data = 'dev/log/issues/230/pulls/231/data';
 const rate = 16000;
-const transfer = 'experiments/out/230/narration/transfer';
 const prompts = ['LJ001-0005', 'LJ001-0006', 'LJ001-0007'];
 
 function copyPage(out, config) {
@@ -62,21 +64,21 @@ function save(out, file, { samples, sampleRate }) {
   writeFileSync(join(out, file), encodeWav(scaled, STIMULUS.sampleRate));
 }
 
-export function identityTrial(out, i, row) {
-  const id = `LJ001-010${i + 1}`;
-  if (row?.id !== id || !row.text) {
-    throw new Error(`Expected the transfer transcript for ${id}`);
-  }
+export function identityTrial(out, i) {
+  const id = transferIds[i];
+  const text = boundaries()
+    [id].flat()
+    .map((w) => w.text)
+    .join(' ');
   const trial = identityStudy().trials[i];
-  const folder = i === 0 ? data : transfer;
-  const read = (dir, name) => decodeWav(readFileSync(join(dir, `${name}.wav`)));
-  save(out, trial.reference, read(data, prompts[i]));
+  const read = (name) => decodeWav(readFileSync(join(data, `${name}.wav`)));
+  save(out, trial.reference, read(prompts[i]));
   const { reference, stock, articulated, narrated } = trial.conditions;
-  save(out, reference, read(folder, id));
+  save(out, reference, read(id));
   save(
     out,
     stock,
-    synthesize(row.text, {
+    synthesize(text, {
       head: presetHeadConfig('female'),
       lang: 'en',
       tier: 'wideband',
@@ -84,17 +86,16 @@ export function identityTrial(out, i, row) {
       seed: 1,
     })
   );
-  save(out, articulated, read(folder, `${id}-articulated`));
-  save(out, narrated, read(folder, `${id}-narrated`));
+  save(out, articulated, read(`${id}-articulated`));
+  save(out, narrated, read(`${id}-narrated`));
 }
 
 function identity(out) {
-  const rows = JSON.parse(
-    readFileSync(join(transfer, 'bookbot-transfer.json'))
-  );
   const config = identityStudy();
   mkdirSync(out, { recursive: true });
-  config.trials.forEach((_, i) => identityTrial(out, i, rows[i]));
+  for (const i of transferIds.keys()) {
+    identityTrial(out, i);
+  }
   save(out, config.volume, {
     samples: pinkNoise(VOLUME_SECONDS, rate),
     sampleRate: rate,

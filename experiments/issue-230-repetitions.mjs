@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { resample } from '../src/audio/resample.js';
 import { decodeWav } from '../src/audio/wav.js';
+import { originalReader } from './issue-230-boundaries.mjs';
 import { relativeError } from './issue-230-levels.mjs';
 
 const data = 'dev/log/issues/230/pulls/231/data';
@@ -41,7 +42,7 @@ function readings() {
   const groups = new Map();
   for (const [id, clip] of Object.entries(index)) {
     // Preserve the original ten-passage bounds for comparison.
-    if (!id.startsWith('LJ') || id === 'LJ001-0009') {
+    if (!originalReader(id)) {
       continue;
     }
     const audio = read(clip.original);

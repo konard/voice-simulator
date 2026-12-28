@@ -136,6 +136,18 @@ try {
   );
   await page.getByRole('button', { name: 'Whole phrase', exact: true }).click();
   assert.equal(await page.locator('#bTime').textContent(), '1748 ms');
+  assert.equal(await page.locator('#clip option').count(), 20);
+  await page.selectOption('#clip', 'LJ001-0102');
+  await page.getByRole('button', { name: 'book', exact: true }).click();
+  assert.equal(await page.locator('#repeat option').count(), 3);
+  await playPair('narrated');
+  await page.selectOption('#variant', { index: 3 });
+  assert.match(
+    await page.locator('#tubeLink').getAttribute('href'),
+    /LJ001-0102-tube-5[.]wav$/
+  );
+  await playPair('tube');
+  await page.selectOption('#variant', { index: 4 });
   await page.selectOption('#clip', 'LJ001-0008');
   assert.equal(
     await page.locator('#variant').evaluate((menu) => menu.selectedIndex),

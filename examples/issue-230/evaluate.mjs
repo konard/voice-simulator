@@ -10,13 +10,16 @@ import {
   pilotSize,
   screenedStudy,
 } from '../../scripts/sota/listening.mjs';
-import { boundaries } from '../../experiments/issue-230-boundaries.mjs';
+import {
+  boundaries,
+  originalReader,
+} from '../../experiments/issue-230-boundaries.mjs';
 import { identityStudy } from './audition.mjs';
 
 export function readerStudy(type) {
   const sentences = Object.entries(boundaries())
     // Keep the ten-passage study fixed when adding a fresh test.
-    .filter(([id]) => id.startsWith('LJ') && id !== 'LJ001-0009')
+    .filter(([id]) => originalReader(id))
     .map(([id, lines]) => ({
       id: id.toLowerCase(),
       type,

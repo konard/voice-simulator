@@ -4,7 +4,7 @@ import { resample } from '../src/audio/resample.js';
 import { reduceBackground } from '../src/session/copy-spectrum.js';
 import { copyRecording } from '../src/session/copy.js';
 import { mixAtSnr, relativeError } from './issue-230-levels.mjs';
-import { boundaries } from './issue-230-boundaries.mjs';
+import { narratorPassages } from './issue-230-boundaries.mjs';
 import { fitTube, renderTube } from '../examples/issue-230/tube.mjs';
 const out = 'experiments/out/230';
 const data = 'dev/log/issues/230/pulls/231/data';
@@ -92,15 +92,29 @@ for (const id of ['LJ001-0004', 'LJ001-0007']) {
   console.log(JSON.stringify({ id, warnings: result.metrics.warnings }));
 }
 
+// Listening comparison only. Retain the level and length of each scored
+// interval. Include the mixture's calibration prefix for exact replay.
+function compareBook(reference, mixture, output) {
+  const gap = 0.3 * rate;
+  const stride = reference.length + gap;
+  const samples = new Float32Array(2 * stride + reference.length);
+  samples.set(reference);
+  samples.set(mixture, stride - offset);
+  samples.set(output, 2 * stride);
+  writeFileSync(
+    `${out}/LJ001-0102-book-comparison.wav`,
+    encodeWav(samples, rate)
+  );
+}
+
 // Estimate the wind on the first 128 ms only. Use the following samples
 // once under speech, without repeating any part of the estimation interval.
 const lead = 128;
 const offset = (lead * rate) / 1000;
 const pcm = (x) => decodeWav(encodeWav(x, rate)).samples;
-for (const [id, lines] of Object.entries(boundaries())) {
-  if (!id.startsWith('LJ')) {
-    continue;
-  }
+for (const [id, lines] of narratorPassages(
+  process.argv.includes('--transfer')
+)) {
   const recording = mono(`${data}/${id}.wav`);
   for (const { start, end, text } of lines.flat()) {
     if (end - start > prefix - lead) {
@@ -116,7 +130,11 @@ for (const [id, lines] of Object.entries(boundaries())) {
       const input = pcm(mixAtSnr(reference, wind, offset, snr));
       const estimate = reduceBackground(input, rate, lead);
       const tube = (limit) =>
-        error(pcm(renderTube(fitTube(clip(estimate), { limit })).samples));
+        pcm(renderTube(fitTube(clip(estimate), { limit })).samples);
+      const four = tube(4);
+      if (id === 'LJ001-0102' && text === 'book' && snr === 20) {
+        compareBook(reference, input, four.slice(offset));
+      }
       console.log(
         JSON.stringify({
           id,
@@ -126,8 +144,8 @@ for (const [id, lines] of Object.entries(boundaries())) {
           snr,
           mixture: error(input),
           filtered: error(estimate),
-          tube: tube(4),
-          tube5: tube(5),
+          tube: error(four),
+          tube5: error(tube(5)),
         })
       );
     }

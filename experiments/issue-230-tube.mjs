@@ -5,7 +5,7 @@ import { decodeWav, encodeWav } from '../src/audio/wav.js';
 import { reduceBackground } from '../src/session/copy-spectrum.js';
 import { fitTube, renderTube } from '../examples/issue-230/tube.mjs';
 import { relativeError } from './issue-230-levels.mjs';
-import { boundaries } from './issue-230-boundaries.mjs';
+import { narratorPassages } from './issue-230-boundaries.mjs';
 
 const data = 'dev/log/issues/230/pulls/231/data';
 const out = 'experiments/out/230';
@@ -39,7 +39,8 @@ function compare(name, input, reference = input, skip = 0) {
   }
   console.log(JSON.stringify(result));
 }
-for (const id of ['LJ001-0004', 'LJ001-0007']) {
+const transfer = process.argv.includes('--transfer');
+for (const id of transfer ? [] : ['LJ001-0004', 'LJ001-0007']) {
   const word = `${id}-book-0.19`;
   const reference = read(`${word}-reference`);
   compare(word, reference);
@@ -47,8 +48,6 @@ for (const id of ['LJ001-0004', 'LJ001-0007']) {
   const filtered = reduceBackground(samples, sampleRate, 400);
   compare(`${id}-wind`, { samples: filtered, sampleRate }, reference, 6400);
 }
-for (const id of Object.keys(boundaries())) {
-  if (id.startsWith('LJ')) {
-    compare(id, read(id));
-  }
+for (const [id] of narratorPassages(transfer)) {
+  compare(id, read(id));
 }

@@ -11,7 +11,11 @@ import { reduceBackground } from '../src/session/copy-spectrum.js';
 import { fitTube, renderTube } from '../examples/issue-230/tube.mjs';
 import { refine } from '../examples/issue-230/refine.mjs';
 import { bestCommonError } from '../experiments/issue-230-repetitions.mjs';
-import { boundaries } from '../experiments/issue-230-boundaries.mjs';
+import {
+  boundaries,
+  narratorPassages,
+  transferIds,
+} from '../experiments/issue-230-boundaries.mjs';
 
 const data = 'dev/log/issues/230/pulls/231/data';
 const read = (name) => readFileSync(`${data}/${name}`);
@@ -78,26 +82,38 @@ it('indexes every spoken word with the corresponding render, syllables and acous
     counts[1] += clip.phrases.length;
     counts[2] += words.length;
   }
-  assert.deepEqual(counts, [17, 84, 430]);
+  assert.deepEqual(counts, [20, 95, 482]);
   const fable = JSON.parse(gunzipSync(read('annotations/librivox.json.gz')));
   assert.equal(fable.measured.length, 8188);
 });
 
-it('uses independent narration times for every word and phrase of the ninth passage', () => {
-  const clip = index['LJ001-0009'];
-  const wav = decodeWav(read(clip.narration));
-  let end = 0;
-  for (const phrase of clip.phrases) {
-    assert.equal(phrase.narrated.start, phrase.words[0].narrated.start);
-    for (const word of phrase.words) {
-      assert.ok(word.narrated.start >= end);
-      assert.ok(word.narrated.start < word.narrated.end);
-      end = word.narrated.end;
+it('keeps the three transfer passages separate and gives every narrated word its own clock', () => {
+  assert.equal(narratorPassages(false).length, 11);
+  assert.deepEqual(
+    narratorPassages(true).map(([id]) => id),
+    transferIds
+  );
+  for (const id of ['LJ001-0009', ...transferIds]) {
+    const clip = index[id];
+    const wav = decodeWav(read(clip.narration));
+    let end = 0;
+    for (const phrase of clip.phrases) {
+      assert.equal(phrase.narrated.start, phrase.words[0].narrated.start);
+      for (const word of phrase.words) {
+        assert.ok(word.narrated.start >= end);
+        assert.ok(word.narrated.start < word.narrated.end);
+        end = word.narrated.end;
+      }
+      assert.equal(phrase.narrated.end, end);
     }
-    assert.equal(phrase.narrated.end, end);
+    assert.ok(end <= (1000 * wav.samples.length) / wav.sampleRate);
+    const articulated = decodeWav(read(`${id}-articulated.wav`));
+    assert.equal(
+      articulated.samples.length,
+      decodeWav(read(clip.simulation)).samples.length
+    );
   }
-  assert.ok(end <= (1000 * wav.samples.length) / wav.sampleRate);
-  const purpose = clip.phrases[0].words.at(-1);
+  const purpose = index['LJ001-0009'].phrases[0].words.at(-1);
   assert.ok(purpose.narrated.end < purpose.reference.end);
   assert.ok(purpose.narrated.end < purpose.model.end);
 });
@@ -268,4 +284,36 @@ it('reproduces both tube clips from pulses and reflections and checks a straight
         0.01
     );
   }
+});
+
+it('replays a third book from the windy input and checks the order of the three audio cuts', () => {
+  const id = 'LJ001-0102';
+  const recording = decodeWav(read(`${id}.wav`));
+  const rate = 16000;
+  const clip = (samples) => ({ samples, sampleRate: rate });
+  const word = index[id].phrases[0].words[4];
+  assert.equal(word.text, 'book');
+  const { start, end } = word.reference;
+  const original = resample(recording.samples, recording.sampleRate, rate)
+    .slice(start * 16, end * 16)
+    .map((v) => 0.5 * v);
+  const input = decodeWav(read('LJ001-0102-book-comparison.wav'));
+  assert.equal(input.sampleRate, rate);
+  const stride = original.length + 4800;
+  const { samples } = input;
+  assert.equal(samples.length, 2 * stride + original.length);
+  const first = samples.slice(0, original.length);
+  const mixture = samples.slice(stride, stride + original.length);
+  const last = samples.slice(2 * stride);
+  assert.ok(relativeError(clip(original), clip(first)) < 0.001);
+  assert.ok(
+    Math.abs(relativeError(clip(original), clip(mixture)) - 0.1) < 0.0001
+  );
+  const offset = 128 * 16;
+  const mix = samples.slice(stride - offset, stride + original.length);
+  const reduced = reduceBackground(mix, rate, 128);
+  const replay = renderTube(fitTube(clip(reduced)));
+  const pcm = decodeWav(encodeWav(replay.samples, rate)).samples;
+  assert.deepEqual(pcm.slice(offset), last);
+  assert.ok(relativeError(clip(original), clip(last)) < 0.05);
 });

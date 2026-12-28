@@ -1,5 +1,17 @@
 import { readFileSync } from 'node:fs';
 
+// Keep the ten-passage listening studies, eleven guided fits and three
+// later transfer tests separate when extending the listening catalogue.
+export const transferIds = ['LJ001-0101', 'LJ001-0102', 'LJ001-0103'];
+export const originalReader = (id) =>
+  id.startsWith('LJ') && id !== 'LJ001-0009' && !transferIds.includes(id);
+
+export function narratorPassages(transfer) {
+  return Object.entries(boundaries()).filter(
+    ([id]) => id.startsWith('LJ') && transferIds.includes(id) === transfer
+  );
+}
+
 export function boundaries() {
   const clips = {};
   let lines;

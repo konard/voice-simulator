@@ -135,10 +135,7 @@ itUnless(sandboxed)(
           'stock',
         ]);
       }
-      identityTrial(dir, 0, {
-        id: 'LJ001-0101',
-        text: 'It is discouraging to note that the improvement of the last fifty years is almost wholly confined to Great Britain.',
-      });
+      identityTrial(dir, 0);
       const { reference, conditions } = study.trials[0];
       const files = [reference, ...Object.values(conditions)].map((file) =>
         readFileSync(path.join(dir, file))
@@ -151,9 +148,6 @@ itUnless(sandboxed)(
         expect(audio.sampleRate).toBe(48000);
         near(rmsDbfs(audio.samples), -26, 0.01);
       }
-      expect(() =>
-        identityTrial(dir, 0, { id: 'LJ001-0102', text: 'Wrong take.' })
-      ).toThrow();
       const empty = assess(study, [], []);
       expect(empty.ratings).toEqual([]);
       expect(empty.statistic).toBe(null);

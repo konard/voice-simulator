@@ -148,8 +148,8 @@ recordings remains part of the reference.
 The first experiment repeats the wind after the noise-only interval.
 I split the same 400 ms into 128 ms for calibration and 272 ms for
 mixing. The [experiment](../../../experiments/issue-230-background.mjs)
-uses every annotated LJ word that fits in the remaining time, 84 spans
-from the eleven passages. Each clip uses the start of that second
+uses all 84 word spans that fit in the remaining time from the first
+eleven passages. Each clip uses the start of that second
 stretch of wind. I halved the word level for headroom and set the SNR
 on the speech interval alone. The filter and tube received the mixture
 as 16-bit PCM. I scored the output after PCM encoding, excluding the
@@ -257,6 +257,52 @@ before downloading the audio](../../../examples/issue-230/text-reader.md#narrati
 mean spectral distance fell from 8.82 to 8.37 dB, but timing RMS rose from
 150 to 158 ms. All three relative errors exceeded 1.45. The pressure and
 pitch changes did not solve the problem of predicting a performance.
+
+### The third reading of “book”
+
+[Listen to the three cuts in order](../../../dev/log/issues/230/pulls/231/data/LJ001-0102-book-comparison.wav)
+at low volume. The first is the recording at half amplitude. The second
+adds wind at 20 dB during speech. The last is the four-pulse tube driven
+from that noisy input after background reduction. I could hear the short
+vowel and final release in all three. The words start at 0, 0.530 and
+1.060 s. The second cut includes a 128 ms wind sample before the word.
+The [regression test](../../../tests/speech-annotations.test.js) uses
+only that middle cut to reproduce the last cut exactly.
+
+My first mark at 1.140 s included the start of “is”. On listening again
+I moved the cut to the quieter interval at 1.120 s after the release.
+The [earlier split](../../../dev/log/issues/230/pulls/231/data/copy-trials.log#L481-L487)
+gave 3.135% error on “book” at 20 dB. With the revised split, the
+[error during speech](../../../dev/log/issues/230/pulls/231/data/background.log#L300-L302)
+was 10.000% in the mixture, 3.001% after filtering and 3.031% after
+the tube. This measures recovery of the signal before adding wind.
+Any sound already on the narrator's microphone remains in that signal.
+
+I kept the wind, filter and pulse limits fixed and tested all 27 spans
+up to 272 ms in the three later passages. The [81 mixtures](../../../dev/log/issues/230/pulls/231/data/background.log#L264-L344)
+use the same wind split as above. The changed duration of “is” took the
+four-pulse count at 20 dB from 20 to 21. No word reached 1% at either limit.
+
+| SNR during speech | Mean error with four pulses | Below 5% with four pulses | Below 5% with five pulses |
+| ----------------- | --------------------------: | ------------------------: | ------------------------: |
+| 10 dB             |                     11.434% |                      0/27 |                      0/27 |
+| 20 dB             |                      4.540% |                     21/27 |                     23/27 |
+| 30 dB             |                      2.276% |                     27/27 |                     27/27 |
+
+For the complete second passage, compare the [recording](../../../dev/log/issues/230/pulls/231/data/LJ001-0102.wav),
+[five-pulse tube](../../../dev/log/issues/230/pulls/231/data/LJ001-0102-tube-5.wav)
+and [text-only narration](../../../dev/log/issues/230/pulls/231/data/LJ001-0102-narrated.wav).
+The following tests use the original recordings without added wind.
+I refitted the [tube](../../../dev/log/issues/230/pulls/231/data/tube.log#L16-L18)
+and [output response](../../../dev/log/issues/230/pulls/231/data/copy-trials.log#L475-L480)
+separately for each performance. Each score survived JSON replay with
+identical PCM. The dry simulations had 136–152% error across both rates.
+
+| Recording  | Tube, four | Straight, four | Tube, five | Straight, five | Fitted response at 16 kHz | Fitted response at 8 kHz |
+| ---------- | ---------: | -------------: | ---------: | -------------: | ------------------------: | -----------------------: |
+| LJ001-0101 |     1.262% |        12.372% |     0.675% |         6.995% |                    0.754% |                   1.123% |
+| LJ001-0102 |     1.058% |        10.393% |     0.602% |         4.997% |                    0.570% |                   1.060% |
+| LJ001-0103 |     1.005% |         9.056% |     0.598% |         3.945% |                    0.663% |                   1.934% |
 
 ## Limits on the requested conclusion
 

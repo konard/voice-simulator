@@ -471,3 +471,17 @@ as | LJ001-0005@6030ms | LJ001-0006@3150ms | 0.69585 | 1.06703 | 1.07666
 }
 book-reader.wav LJ001-0004@4600ms 1.0506607042980682
 book-reader.wav LJ001-0007@720ms 1.0653136017073974
+=== Three later passages at both rates ===
+{"id":"LJ001-0101","tier":"wideband","rate":16000,"samples":118814,"dry":1.3648493556227606,"guided":0.007538015035946739,"warnings":[]}
+{"id":"LJ001-0102","tier":"wideband","rate":16000,"samples":82405,"dry":1.4501151633524163,"guided":0.0057031851146525205,"warnings":[]}
+{"id":"LJ001-0103","tier":"wideband","rate":16000,"samples":85935,"dry":1.4051499940440655,"guided":0.00662541032375785,"warnings":[]}
+{"id":"LJ001-0101","tier":"telephone","rate":8000,"samples":59407,"dry":1.427103577865497,"guided":0.011230235088430603,"warnings":[]}
+{"id":"LJ001-0102","tier":"telephone","rate":8000,"samples":41203,"dry":1.5115904186049505,"guided":0.010595637622691419,"warnings":[]}
+{"id":"LJ001-0103","tier":"telephone","rate":8000,"samples":42967,"dry":1.4367678812119242,"guided":0.019342166864678476,"warnings":[]}
+=== First split of book and is at 1140 ms before listening again and checking the release ===
+{"id":"LJ001-0102","start":890,"end":1140,"text":"book","snr":10,"mixture":0.316224172340603,"filtered":0.07802052617464338,"tube":0.0781415516940075,"tube5":0.07806448647319408}
+{"id":"LJ001-0102","start":890,"end":1140,"text":"book","snr":20,"mixture":0.09999968381728663,"filtered":0.03096524124661786,"tube":0.03135373060036531,"tube5":0.031165993577769315}
+{"id":"LJ001-0102","start":890,"end":1140,"text":"book","snr":30,"mixture":0.03161924476879901,"filtered":0.014420604359950817,"tube":0.015491549654051463,"tube5":0.01490887597210649}
+{"id":"LJ001-0102","start":1140,"end":1260,"text":"is","snr":10,"mixture":0.31622777691456333,"filtered":0.11186887932883537,"tube":0.11367190928993359,"tube5":0.11235678362691727}
+{"id":"LJ001-0102","start":1140,"end":1260,"text":"is","snr":20,"mixture":0.10001034798476248,"filtered":0.042740065705731245,"tube":0.05065313291844849,"tube5":0.04440175473556588}
+{"id":"LJ001-0102","start":1140,"end":1260,"text":"is","snr":30,"mixture":0.03162580027271155,"filtered":0.017474457031174787,"tube":0.03414227660288734,"tube5":0.021522291617250437}

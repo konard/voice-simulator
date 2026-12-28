@@ -203,7 +203,7 @@ gzip -dc data/review-593f12fe.json.gz | jq '."draft-log"'
 - [Articulation](data/voice-trials.log#L210-L232) records text-only trials and the
   question in `new-control.wav` and `new-articulated.wav`. The [ninth row](data/bookbot-fresh.json)
   adds a separate comparison, 19 words, three intervals and 756 original
-  frames. The index now covers 17 clips, 84 intervals and 430 words.
+  frames. At this point the index covered 17 clips, 84 intervals and 430 words.
 - [Path measurements](data/copy-trials.log#L167-L196) compare dry pressure, the gated
   reference and each `*-paths.wav` at 16 kHz. The two `*-reference.wav`
   word crops are cut from the marked LJ recordings. `wrong` and `refit`
@@ -236,7 +236,7 @@ gzip -dc data/review-593f12fe.json.gz | jq '."draft-log"'
   zero now identifies the shipped lexicon again after a clear. Distinct
   overrides still get distinct keys. The identity check passes on Bun
   and Node, including when the same test first changes a pronunciation.
-- [Complete narrator runs](data/copy-trials.log#L144-L166) cover all eleven LJ files
+- [Complete narrator runs](data/copy-trials.log#L144-L166) cover the first eleven LJ files
   at 8 and 16 kHz with one voice, identical fitting settings per tier
   and score-only replay. [Replay checks](data/replay-checks.log) contain
   the last-sample regression, 75 focused tests, and a browser check of
@@ -244,7 +244,7 @@ gzip -dc data/review-593f12fe.json.gz | jq '."draft-log"'
   to avoid the earlier request for a missing favicon.
 - [Tube runs](data/tube.log) record the follow-up after the reversed
   pressure control. The [tube study](../../../../../../docs/case-studies/issue-230/paths.md#can-a-tube-reproduce-a-word-without-a-fitted-output-response)
-  compares the two words, their wind mixtures and all eleven passages.
+  compares the two words, their wind mixtures and the first eleven passages.
   Each row reports two pulse limits and a separate straight tube fit at
   each limit. The `*-tube.wav` downloads and [mobile player](data/player-mobile.png)
   use the lower limit. [Playback and regression checks](data/replay-checks.log)
@@ -285,7 +285,7 @@ gzip -dc data/review-593f12fe.json.gz | jq '."draft-log"'
   covers five development passages and three consecutive new texts. The
   [results](data/narration.log) give the sixteen hashes, recording statistics,
   scores of both readers and unweighted means. LJ001-0009 became development
-  material for this comparison. The three LJ001-0101 WAVs are available directly.
+  material for this comparison. All nine WAVs from the three new passages are available directly.
 - [The archive](data/narration.tar.gz) includes the other two comparisons,
   the question and the Bookbot manifest. `prerender.log` and `fetched.log`
   record the order of the initial CLI renders and downloads. Its SHA-256 is
@@ -306,3 +306,21 @@ and [checks](data/replay-checks.log#L726) cover the three new passages.
 Chromium reached `canplay` on all 16 files over loopback HTTP. The checks
 include the five distinct files for the first trial, their levels and
 rates, and a mock submission for analysis. No human responses were supplied.
+
+## Three more recordings in the word player
+
+- [New annotations and checks](data/replay-checks.log#L875) cover
+  LJ001-0101 through LJ001-0103. The [index](data/annotations/annotations.js)
+  now has 482 words and 95 listening intervals across 20 recordings.
+  Each of the three adds measured and simulated tracks, a baseline,
+  articulation and a separately timed narration. Rebuilding the blind
+  study from these files preserved all 16 WAVs byte for byte.
+- [Tube fits](data/tube.log#L16-L18) give the four- and five-pulse
+  comparisons with refitted straight tubes. [Response fits](data/copy-trials.log#L475-L480)
+  give measurements at 16 and 8 kHz. The [complete tube example](data/LJ001-0102-tube-5.wav)
+  uses the higher pulse limit.
+- [Changing wind](data/background.log#L264-L344) covers 27 more short
+  words at three noise levels. The [first cut](data/copy-trials.log#L481-L487)
+  included the start of “is”. The [audio comparison](data/LJ001-0102-book-comparison.wav)
+  uses the revised cut. See the [analysis](../../../../../../docs/case-studies/issue-230/paths.md#the-third-reading-of-book)
+  and [reproduction commands](../../../../../../examples/issue-230/README.md#repeat-on-three-later-passages).

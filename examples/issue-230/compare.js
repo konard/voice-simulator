@@ -48,6 +48,9 @@ const articulated = new Set([
   'LJ001-0007',
   'LJ001-0008',
   'LJ001-0009',
+  'LJ001-0101',
+  'LJ001-0102',
+  'LJ001-0103',
 ]);
 const fitted = new Map([
   ['apollo', 'apollo-paths.wav'],
@@ -55,10 +58,13 @@ const fitted = new Map([
   ['LJ001-0002', 'LJ001-0002-paths.wav'],
   ['LJ001-0009', 'LJ001-0009-paths.wav'],
 ]);
-const tubes = new Map([
+const wordTubes = new Map([
   ['LJ001-0004', 'LJ001-0004-book-0.19-tube.wav'],
   ['LJ001-0007', 'LJ001-0007-book-0.19-tube.wav'],
+]);
+const passageTubes = new Map([
   ['LJ001-0009', 'LJ001-0009-tube.wav'],
+  ['LJ001-0102', 'LJ001-0102-tube-5.wav'],
 ]);
 const sideB = () =>
   [
@@ -238,6 +244,32 @@ function showStats({ text, ipa, reference, model, lsd, mcd }) {
     `Log-spectral distance ${lsd} dB · Mel-cepstral distance ${mcd}`;
 }
 
+function selectVariants(key, id) {
+  const offline = key === 'book' && wordTubes.has(id);
+  get('offline').hidden = !offline;
+  const guided = offline || fitted.has(id);
+  get('choice').hidden =
+    !guided && !articulated.has(id) && !clips[id].narration;
+  variant.options[1].hidden = variant.options[1].disabled = !guided;
+  variant.options[2].hidden = variant.options[2].disabled =
+    !articulated.has(id);
+  variant.options[3].hidden = variant.options[3].disabled =
+    !offline && !passageTubes.has(id);
+  variant.options[4].hidden = variant.options[4].disabled = !selection.narrated;
+  if (variant.selectedOptions[0].disabled) {
+    variant.selectedIndex = 0;
+  }
+  if (offline) {
+    get('renderTime').textContent =
+      `${selection.reference.end - selection.reference.start} ms`;
+    const prefix = `${data}${id}-book-0.19-`;
+    get('paths').src = `${prefix}paths.wav`;
+    get('pathsLink').href = `${prefix}paths.wav`;
+    get('dry').src = `${prefix}0.wav`;
+    get('filtered').src = `${prefix}refine-64.wav`;
+  }
+  updateVariant();
+}
 function select(w) {
   stop();
   const id = selectedId();
@@ -263,30 +295,7 @@ function select(w) {
     const item = matches[repeat.selectedIndex];
     load(item.id, item.p, item.w);
   };
-  const offline = key === 'book' && ['LJ001-0004', 'LJ001-0007'].includes(id);
-  get('offline').hidden = !offline;
-  const guided = offline || fitted.has(id);
-  get('choice').hidden =
-    !guided && !articulated.has(id) && !clips[id].narration;
-  variant.options[1].hidden = variant.options[1].disabled = !guided;
-  variant.options[2].hidden = variant.options[2].disabled =
-    !articulated.has(id);
-  variant.options[3].hidden = variant.options[3].disabled =
-    !offline && id !== 'LJ001-0009';
-  variant.options[4].hidden = variant.options[4].disabled = !selection.narrated;
-  if (variant.selectedOptions[0].disabled) {
-    variant.selectedIndex = 0;
-  }
-  if (offline) {
-    get('renderTime').textContent =
-      `${selection.reference.end - selection.reference.start} ms`;
-    const prefix = `${data}${id}-book-0.19-`;
-    get('paths').src = `${prefix}paths.wav`;
-    get('pathsLink').href = `${prefix}paths.wav`;
-    get('dry').src = `${prefix}0.wav`;
-    get('filtered').src = `${prefix}refine-64.wav`;
-  }
-  updateVariant();
+  selectVariants(key, id);
   showStats(selection);
 }
 function loadPhrase(w = -1) {
@@ -366,7 +375,7 @@ function load(id, p = 0, w = -1) {
     get('narrationLink').href = data + narration;
   }
   source(get('narrated'), narration ? data + narration : '', pending.signal);
-  const tube = tubes.get(id);
+  const tube = passageTubes.get(id) ?? wordTubes.get(id);
   if (tube) {
     get('tubeLink').href = data + tube;
   }

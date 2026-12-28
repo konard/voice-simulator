@@ -1,11 +1,11 @@
-// Check every complete narrator recording with the same settings. No
+// Check a group of narrator recordings with the same settings. No
 // word boundaries, selected intervals or per-clip parameters enter the fit.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { decodeWav, encodeWav } from '../src/audio/wav.js';
 import { copyRecording } from '../src/session/copy.js';
 import { renderScore } from '../src/session/score.js';
-import { boundaries } from './issue-230-boundaries.mjs';
+import { narratorPassages } from './issue-230-boundaries.mjs';
 import { relativeError } from './issue-230-levels.mjs';
 
 const data = 'dev/log/issues/230/pulls/231/data';
@@ -41,9 +41,7 @@ function measure(id, lines, tier) {
     warnings: result.metrics.warnings,
   };
 }
-const clips = Object.entries(boundaries()).filter(([id]) =>
-  id.startsWith('LJ')
-);
+const clips = narratorPassages(process.argv.includes('--transfer'));
 for (const tier of ['wideband', 'telephone']) {
   for (const [id, lines] of clips) {
     console.log(JSON.stringify(measure(id, lines, tier)));
