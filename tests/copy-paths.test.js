@@ -105,6 +105,22 @@ it('accepts partial knots, preserves silence and rejects malformed path controls
   }
 });
 
+it('uses the final knot at a rounded endpoint and rejects truncated responses', () => {
+  const samples = new Float32Array(153).fill(0.1);
+  const dry = { samples, sampleRate: 16000 };
+  const paths = fitPaths(dry, dry);
+  // Replaying at another rate can round the length up by one sample.
+  // All three rows cancel the direct pressure, including sample 152.
+  paths.gains.pop();
+  for (const row of paths.gains) {
+    row.fill(0);
+    row[37] = -4096;
+  }
+  assert.ok(applyPaths(samples, 16000, paths).every((x) => x === 0));
+  paths.gains.pop();
+  assert.throws(() => applyPaths(samples, 16000, paths), /score paths/);
+});
+
 it('uses a noise-only prefix to suppress added wind under speech on both takes', () => {
   for (const id of ['LJ001-0004', 'LJ001-0007']) {
     const original = read(`${id}-book-0.19-reference`);

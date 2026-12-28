@@ -107,7 +107,10 @@ at 20 cm, compresses pressure with a signed square root and applies
 `score.paths.gains` stores the extra gains as integers in units of 1/4096,
 limited to ±128 and interpolated every 76 analysis samples. Negative
 delays require lookahead. The `copy-paths` trace gives the rate, knot count
-and tap count. The peak is bounded by one.
+and tap count. The peak is bounded by one. A rate conversion may round
+the last sample to the final gain row. If the track ends earlier than
+that, replay rejects the incomplete response to avoid a sudden change
+in level.
 
 The response can encode intelligible speech. Treat the score like the
 recording itself. It can exceed the size of a WAV by an order of magnitude.

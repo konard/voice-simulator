@@ -117,7 +117,13 @@ function coefficients(target, source) {
 }
 
 function apply(source, rows) {
-  if (!Array.isArray(rows) || rows.length < 2) {
+  // A rate conversion may round up to the final knot. Beyond that,
+  // a truncated track would abruptly expose the compressed dry signal.
+  if (
+    !Array.isArray(rows) ||
+    rows.length < 2 ||
+    source.length - 1 > (rows.length - 1) * hop
+  ) {
     throw new TypeError('Invalid score paths');
   }
   for (const row of rows) {
@@ -132,13 +138,11 @@ function apply(source, rows) {
   }
   return Float32Array.from(source, (value, i) => {
     const first = Math.floor(i / hop);
-    if (first + 1 >= rows.length) {
-      return value;
-    }
+    const next = rows[first + 1] ?? rows[first];
     const weight = (i % hop) / hop;
     for (let j = 0; j < taps; j++) {
       const a = rows[first][j];
-      const b = rows[first + 1][j];
+      const b = next[j];
       value += ((source[i + offset(j)] ?? 0) * (a + weight * (b - a))) / scale;
     }
     return value;
