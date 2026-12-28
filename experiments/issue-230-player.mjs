@@ -91,6 +91,22 @@ try {
   await playPair('model');
   await page.selectOption('#variant', { index: 2 });
   await playPair('articulated');
+  await page.selectOption('#variant', { index: 1 });
+  await playPair('fullFit');
+  assert.match(
+    await page.locator('#guidedLink').getAttribute('href'),
+    /yellow-cleaner\.wav$/
+  );
+  await page.selectOption('#clip', 'LJ001-0009');
+  await page.getByRole('button', { name: 'purpose,', exact: true }).click();
+  await playPair('fullFit');
+  assert.ok(
+    await page
+      .locator('#fullFit')
+      .evaluate((audio) => audio.currentTime > 2 && audio.currentTime < 2.25)
+  );
+  await page.selectOption('#variant', { index: 2 });
+  await playPair('articulated');
   await compare.click();
   await compare.click();
   assert.ok(

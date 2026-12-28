@@ -49,7 +49,16 @@ const articulated = new Set([
   'LJ001-0008',
   'LJ001-0009',
 ]);
-const sideB = () => ['model', 'paths', 'articulated'][variant.selectedIndex];
+const fitted = new Map([
+  ['apollo', 'apollo-paths.wav'],
+  ['yellow', 'yellow-cleaner.wav'],
+  ['LJ001-0002', 'LJ001-0002-paths.wav'],
+  ['LJ001-0009', 'LJ001-0009-paths.wav'],
+]);
+const sideB = () =>
+  ['model', get('offline').hidden ? 'fullFit' : 'paths', 'articulated'][
+    variant.selectedIndex
+  ];
 const idle = status.textContent;
 function updateButtons() {
   get('hear').disabled = !get('reference').src;
@@ -57,8 +66,9 @@ function updateButtons() {
   compare.disabled = !active && (get('hear').disabled || get('test').disabled);
 }
 function updateVariant() {
-  get('baseline').hidden = sideB() === 'articulated';
-  get('alternative').hidden = !get('baseline').hidden;
+  get('baseline').hidden = ['fullFit', 'articulated'].includes(sideB());
+  get('alternative').hidden = sideB() !== 'articulated';
+  get('guided').hidden = sideB() !== 'fullFit';
   get('bName').textContent = ['Text only', 'Fitted', 'Articulated'][
     variant.selectedIndex
   ];
@@ -66,7 +76,8 @@ function updateVariant() {
     'aria-label',
     `B ${variant.options[variant.selectedIndex].text} · Play selection`
   );
-  const range = sideB() === 'paths' ? selection.reference : selection.model;
+  const range =
+    variant.selectedIndex === 1 ? selection.reference : selection.model;
   get('bTime').textContent = `${range.end - range.start} ms`;
   stop();
 }
@@ -119,7 +130,9 @@ async function play(id, both = false) {
   const { start, end } =
     id === 'paths'
       ? { start: 0, end: Infinity }
-      : selection[id === 'reference' ? 'reference' : 'model'];
+      : selection[
+          ['reference', 'fullFit'].includes(id) ? 'reference' : 'model'
+        ];
   const first = id === 'reference';
   const button = get(first ? 'hear' : 'test');
   button.classList.add('active');
@@ -224,8 +237,9 @@ function select(w) {
   };
   const offline = key === 'book' && ['LJ001-0004', 'LJ001-0007'].includes(id);
   get('offline').hidden = !offline;
-  get('choice').hidden = !offline && !articulated.has(id);
-  variant.options[1].hidden = variant.options[1].disabled = !offline;
+  const guided = offline || fitted.has(id);
+  get('choice').hidden = !guided && !articulated.has(id);
+  variant.options[1].hidden = variant.options[1].disabled = !guided;
   variant.options[2].hidden = variant.options[2].disabled =
     !articulated.has(id);
   if (variant.selectedOptions[0].disabled) {
@@ -315,6 +329,15 @@ function load(id, p = 0, w = -1) {
     get('extraLink').href = extra;
   }
   source(get('articulated'), extra, pending.signal);
+  const fit = fitted.get(id);
+  if (fit) {
+    get('guidedLink').href = data + fit;
+    get('guideNote').textContent =
+      id === 'yellow'
+        ? 'Includes background reduction using 400 ms before speech.'
+        : 'Fitted to this recording. The dry voice alone sounds different.';
+  }
+  source(get('fullFit'), fit ? data + fit : '', pending.signal);
   get('tracks').href = `${data}annotations/${id}.json.gz`;
   loadPhrase(w);
 }
