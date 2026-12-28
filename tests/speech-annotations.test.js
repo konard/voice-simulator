@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { it } from 'test-anywhere';
-import { decodeWav } from '../src/audio/wav.js';
+import { decodeWav, encodeWav } from '../src/audio/wav.js';
 import { resample } from '../src/audio/resample.js';
 import { compareRecordings } from '../src/metrics/compare.js';
 import { correctDelay, matchWord } from '../examples/issue-230/delay.mjs';
 import { relativeError } from '../experiments/issue-230-levels.mjs';
+import { fitTube, renderTube } from '../examples/issue-230/tube.mjs';
 import { refine } from '../examples/issue-230/refine.mjs';
 import { bestCommonError } from '../experiments/issue-230-repetitions.mjs';
 import { boundaries } from '../experiments/issue-230-boundaries.mjs';
@@ -175,4 +176,47 @@ it('bounds the error of a single isolated word against two takes', () => {
     relativeError({ samples, sampleRate: 16000 }, isolated)
   );
   assert.ok(Math.max(...errors) >= bound);
+});
+
+it('scatters a single pulse and leaves the unexcited lattice silent', () => {
+  const rows = Array.from({ length: 2 }, () => [0.5, ...Array(14).fill(0)]);
+  const score = { rows, length: 3, pulses: [0, 1] };
+  // The first returning wave subtracts half the previous output.
+  const result = renderTube(score);
+  assert.deepEqual(
+    result.samples,
+    Float32Array.of(1, 0.95 - 0.5, 0.95 ** 2 - 0.5 * 0.45)
+  );
+  assert.ok(renderTube({ ...score, pulses: [] }).samples.every((x) => x === 0));
+  assert.deepEqual(
+    fitTube({ samples: new Float32Array(163), sampleRate: 16000 }).pulses,
+    []
+  );
+  assert.throws(() => fitTube(result, { limit: 6 }), /pulse/);
+});
+
+it('reproduces both tube clips from pulses and reflections and checks a straight tube refit', () => {
+  for (const id of ['LJ001-0004', 'LJ001-0007']) {
+    const prefix = `${id}-book-0.19-`;
+    const original = decodeWav(read(`${prefix}reference.wav`));
+    const score = JSON.parse(JSON.stringify(fitTube(original)));
+    assert.deepEqual(Object.keys(score), ['length', 'rows', 'pulses']);
+    const counts = new Uint8Array(Math.ceil(score.length / 6));
+    for (let i = 0; i < score.pulses.length; i += 2) {
+      const t = score.pulses[i];
+      assert.ok(t >= 0 && t < score.length && (!i || t > score.pulses[i - 2]));
+      assert.ok(++counts[Math.floor(t / 6)] <= 4);
+    }
+    const result = renderTube(score);
+    const wav = encodeWav(result.samples, result.sampleRate);
+    assert.deepEqual(wav, new Uint8Array(read(`${prefix}tube.wav`)));
+    assert.ok(relativeError(original, decodeWav(wav)) < 0.01);
+    const straight = fitTube(original, { straight: true });
+    assert.ok(straight.pulses.length > score.pulses.length);
+    assert.ok(relativeError(original, renderTube(straight)) > 0.05);
+    assert.ok(
+      relativeError(original, renderTube(fitTube(original, { limit: 5 }))) <
+        0.01
+    );
+  }
 });
