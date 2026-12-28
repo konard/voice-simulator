@@ -62,6 +62,7 @@ const OPTIONS = {
   'from-score': { type: 'string' },
   refine: { type: 'boolean' },
   'match-spectrum': { type: 'boolean' },
+  'match-paths': { type: 'boolean' },
   verbose: { type: 'boolean' },
   'voice-file': { type: 'boolean' },
   full: { type: 'boolean' },
@@ -135,6 +136,7 @@ const COPY_USAGE = [
   '  match <file>        Find the head that sounds like a recording',
   '  copy <in> -o out    Simulate a recording and optionally write --score <file>',
   '                      --voice <file> --refine --match-spectrum --tier <name> --json',
+  '                      --match-paths for an offline fit including phase',
   '                      --transcript <text> --languages <code> for known words',
   '                      --verbose writes copy diagnostics to stderr',
   '                      Whispery voice fitting checks noise and waveguide replay timing',
@@ -711,6 +713,7 @@ const COMMANDS = {
           ? (event) => io.stderr(JSON.stringify(event))
           : undefined,
         matchSpectrum: values['match-spectrum'],
+        matchPaths: values['match-paths'],
         transcript: values.transcript,
       });
       reportCopyDiagnostics(result, values, io);

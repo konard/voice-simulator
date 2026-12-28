@@ -32,11 +32,14 @@ export interface CopyOptions extends ScoreRenderOptions {
   >;
   /** Fit a time-varying magnitude response to the simulated audio. */
   matchSpectrum?: boolean;
+  /** Offline fit to a particular recording. Includes and supersedes matchSpectrum. */
+  matchPaths?: boolean;
   refine?: boolean;
   refineBudget?: number;
   /** Optional source distances, timing errors and spectral fit dimensions. */
   trace?: (
     event:
+      | { stage: 'copy-paths'; rate: number; knots: number; taps: number }
       | { stage: 'copy-spectrum'; rate: number; frames: number; bands: number }
       | {
           stage: 'copy-source';
@@ -79,6 +82,8 @@ export interface CopyScore {
   modes: ModeSpan[];
   /** Analysis rate in Hz and whole-dB gains every 62.5 Hz, one row per 8 ms. */
   spectrum?: { rate: number; gains: number[][] };
+  /** Recording-specific impulse responses in units of 1/4096, 74 taps every 76 analysis samples. */
+  paths?: { spectrum: NonNullable<CopyScore['spectrum']>; gains: number[][] };
   planDuration?: number;
   render?: Omit<ScoreRenderOptions, 'engine'>;
   articulation?: Partial<

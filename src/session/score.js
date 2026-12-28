@@ -8,6 +8,7 @@ import { toPlanModes } from '../recognition/modes.js';
 import { getAudioTier } from '../synthesize.js';
 import { loadVoice } from '../voice-file.js';
 import { applyMeasuredVoicing, sustainGaps } from './copy-prosody.js';
+import { applyPaths } from './copy-paths.js';
 import { applySpectrum } from './copy-spectrum.js';
 import { groupPhones, sampleTrack, silenceZeroGain, warpPlan } from './warp.js';
 
@@ -238,7 +239,12 @@ export function renderScore(score, options = {}) {
     samples = new Float32Array(length);
     samples.set(draft.subarray(0, length));
   }
-  if (score.spectrum !== undefined) {
+  if (score.paths !== undefined) {
+    if (score.spectrum !== undefined) {
+      throw new TypeError('A path fit already includes a spectrum');
+    }
+    samples = applyPaths(samples, sampleRate, score.paths);
+  } else if (score.spectrum !== undefined) {
     samples = applySpectrum(samples, sampleRate, score.spectrum);
   }
   return { samples, sampleRate, duration: samples.length / sampleRate };

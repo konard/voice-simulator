@@ -12,6 +12,7 @@ import {
 import { loadVoice, saveVoice } from '../voice-file.js';
 import { applyPitch, matchLoudness } from './copy-prosody.js';
 import { refineCopy, selectRefinement } from './copy-refinement.js';
+import { applyPaths, fitPaths } from './copy-paths.js';
 import { applySpectrum, fitSpectrum } from './copy-spectrum.js';
 import { recoverCopySimulation } from './copy-simulation.js';
 import {
@@ -240,7 +241,18 @@ function replayCopy(analyzed, samples, sampleRate, options, impose) {
   } else {
     output = renderScore(score, options);
   }
-  if (options.matchSpectrum && !analyzed.plan) {
+  if (options.matchPaths && !analyzed.plan) {
+    const paths = fitPaths({ samples, sampleRate }, output);
+    score.paths = paths;
+    output.samples = applyPaths(output.samples, output.sampleRate, paths);
+    measured = undefined;
+    options.trace?.({
+      stage: 'copy-paths',
+      rate: paths.spectrum.rate,
+      knots: paths.gains.length,
+      taps: paths.gains[0].length,
+    });
+  } else if (options.matchSpectrum && !analyzed.plan) {
     const spectrum = fitSpectrum({ samples, sampleRate }, output);
     score.spectrum = spectrum;
     output.samples = applySpectrum(output.samples, output.sampleRate, spectrum);

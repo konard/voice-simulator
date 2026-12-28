@@ -67,6 +67,37 @@ coarser grids. This changes how much of each cell is open. The spacing
 `dx` controls the pressure grid itself. See the [measurements and audio](case-studies/issue-230/README.md)
 and the [reproduction commands](../examples/issue-230/README.md).
 
+## Offline fitting including phase
+
+For an offline reconstruction of **one take**, supply `matchPaths: true`
+or `--match-paths`. It includes its own magnitude fit and takes precedence
+over `matchSpectrum`. Verified simulator recovery needs neither filter.
+
+```sh
+voice-simulator copy speech.wav --engine js --tier wideband --match-paths \
+  --verbose --score fitted.json -o fitted.wav
+voice-simulator copy --from-score fitted.json --engine js -o replay.wav
+```
+
+This fits a changing impulse response to the simulated pressure. The
+analysis rate is the lowest of the input rate, output rate and 16 kHz.
+Quiet intervals are attenuated using a 10 ms level estimate. This cannot
+isolate a speaker from overlapping noise. The renderer uses a studio
+at 20 cm, compresses pressure with a signed square root and applies
+`score.paths.spectrum`. It adds 74 signed, delayed copies to that signal.
+`score.paths.gains` stores the extra gains as integers in units of 1/4096,
+limited to ±128 and interpolated every 76 analysis samples. Negative
+delays require lookahead. The `copy-paths` trace gives the rate, knot count
+and tap count. The peak is bounded by one.
+
+The response can encode intelligible speech. Treat the score like the
+recording itself. It can exceed the size of a WAV by an order of magnitude.
+Keep the same solver, rate, voice, seed and settings for replay. Remove
+`score.paths` **before editing**. Even small pressure changes can break
+cancellation and cause loud artifacts. Never combine `score.spectrum` and
+`score.paths` in a score. See [the original and reconstructed words](case-studies/issue-230/paths.md)
+for the accuracy and limits of this method.
+
 ## Pitch and voicing
 
 The pitch tracker measures both the vibration frequency and the stretches
