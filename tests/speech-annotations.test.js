@@ -76,7 +76,7 @@ it('indexes every spoken word with the corresponding render, syllables and acous
     counts[1] += clip.phrases.length;
     counts[2] += words.length;
   }
-  assert.deepEqual(counts, [16, 81, 411]);
+  assert.deepEqual(counts, [17, 84, 430]);
   const fable = JSON.parse(gunzipSync(read('annotations/librivox.json.gz')));
   assert.equal(fable.measured.length, 8188);
 });

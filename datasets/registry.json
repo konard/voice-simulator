@@ -930,7 +930,7 @@
     },
     {
       "id": "ljspeech-bookbot",
-      "title": "LJ Speech, first eight public-domain recordings and original transcripts via Bookbot",
+      "title": "LJ Speech, first nine public-domain recordings and original transcripts via Bookbot",
       "languages": ["en"],
       "licence": "Public-Domain",
       "licenceUrl": "https://keithito.com/LJ-Speech-Dataset/",
@@ -943,9 +943,9 @@
         "dataset": "bookbot/ljspeech_phonemes",
         "config": "default",
         "split": "train",
-        "length": 8,
+        "length": 9,
         "textColumn": "text",
-        "textSha256": "808fea8e5adcd8b5902cd65118c33449d8fe0470e40597d83fd5e5826bf30cd2"
+        "textSha256": "50c5da6b6a645be8c01dacfa42de271e74aa1e5de624c8ca4cee97a7902fe5fb"
       }
     },
     {

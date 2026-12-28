@@ -50,7 +50,8 @@ describe('public speech controls', () => {
     const { source } = datasets.find(
       (entry) => entry.id === 'ljspeech-bookbot'
     );
-    const all = [...excerpts, ...held];
+    const fresh = JSON.parse(readFileSync(`${path}/bookbot-fresh.json`));
+    const all = [...excerpts, ...held, ...fresh];
     assert.equal(all.length, source.length);
     const texts = all.map((row) => row.text).join('\n');
     assert.equal(

@@ -47,6 +47,7 @@ const articulated = new Set([
   'LJ001-0006',
   'LJ001-0007',
   'LJ001-0008',
+  'LJ001-0009',
 ]);
 const sideB = () => ['model', 'paths', 'articulated'][variant.selectedIndex];
 const idle = status.textContent;

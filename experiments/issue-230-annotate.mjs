@@ -147,8 +147,24 @@ function stats(samples, frames, range) {
   };
 }
 
-const index = {};
-for (const [id, lines] of Object.entries(boundaries())) {
+// Supply a single recording ID to update only that entry in the bundled
+// index, without resynthesising the rest of the archive.
+const only = process.argv[2];
+const labels = boundaries();
+if (only) {
+  assert.ok(Object.hasOwn(labels, only), 'Unknown recording');
+}
+const index = only
+  ? JSON.parse(
+      readFileSync(`${data}/annotations/annotations.js`, 'utf8')
+        .trim()
+        .slice('globalThis.voiceAnnotations = '.length, -1)
+    )
+  : {};
+for (const [id, lines] of Object.entries(labels)) {
+  if (only && id !== only) {
+    continue;
+  }
   const isWav = id.startsWith('LJ');
   const original = isWav ? `${id}.wav` : (files[id] ?? `freesound-${id}.mp3`);
   const ref = decodeWav(

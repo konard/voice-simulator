@@ -40,7 +40,8 @@ function readings() {
   );
   const groups = new Map();
   for (const [id, clip] of Object.entries(index)) {
-    if (!id.startsWith('LJ')) {
+    // Preserve the original ten-passage bounds for comparison.
+    if (!id.startsWith('LJ') || id === 'LJ001-0009') {
       continue;
     }
     const audio = read(clip.original);

@@ -14,7 +14,8 @@ import { boundaries } from '../../experiments/issue-230-boundaries.mjs';
 
 export function readerStudy(type) {
   const sentences = Object.entries(boundaries())
-    .filter(([id]) => id.startsWith('LJ'))
+    // Keep the ten-passage study fixed when adding a fresh test.
+    .filter(([id]) => id.startsWith('LJ') && id !== 'LJ001-0009')
     .map(([id, lines]) => ({
       id: id.toLowerCase(),
       type,
