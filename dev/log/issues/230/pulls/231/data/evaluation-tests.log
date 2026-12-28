@@ -1,0 +1,103 @@
+▶ docs/case-studies folders
+  ✔ keeps issue-N folders for issues of this repository (5.588125ms)
+  ✔ allows only known folder name patterns (0.18225ms)
+  ✔ lists every folder in the index (1.425083ms)
+✔ docs/case-studies folders (7.750917ms)
+▶ recording-guided copy
+  ✔ replays a calibrated score and improves the first 1.5 s of LJ Speech (1715.575501ms)
+  ✔ preserves identity through partial frames and rate changes (9.177625ms)
+  ✔ rejects invalid controls and empty transcripts (0.314542ms)
+  ✔ rejects holes in edited gains and rates outside the audio range (0.110125ms)
+✔ recording-guided copy (1725.745626ms)
+▶ speech dataset registry
+  ✔ registry is valid (3.888042ms)
+  ▶ rejects bad entries
+    ✔ rejects a missing field (0.4115ms)
+    ✔ rejects a bad id (0.0675ms)
+    ✔ rejects an unknown language (0.060792ms)
+    ✔ rejects a URL that is not https:// (0.035709ms)
+    ✔ rejects a refused licence (0.025792ms)
+    ✔ rejects redistribution with a licence other than Public-Domain or CC0-1.0 (0.052375ms)
+    ✔ rejects a duplicate id (0.081834ms)
+    ✔ rejects a null checksum (0.107458ms)
+    ✔ rejects a URL of datasets/refused.json (0.140833ms)
+  ✔ rejects bad entries (1.375542ms)
+  ✔ licence gate (0.060791ms)
+✔ speech dataset registry (5.928042ms)
+▶ speech dataset downloads
+  ✔ downloads and verifies (23.925792ms)
+  ✔ resumes (5.766375ms)
+  ✔ downloads and resumes a fixed byte range (4.672458ms)
+  ✔ detects a wrong checksum (3.034042ms)
+  ✔ retries (7.583917ms)
+  ✔ refuses a download larger than maxBytes (2.326917ms)
+✔ speech dataset downloads (47.597667ms)
+▶ speech dataset rows
+  ✔ fetches rows (9.367875ms)
+✔ speech dataset rows (9.452833ms)
+▶ SOVA test shard
+  ✔ fetches verified ranges without asking the viewer to scan 333 MB (2.285291ms)
+✔ SOVA test shard (2.352375ms)
+▶ SOVA dictionary prefixes
+  ✔ stops inside a literal and reads length-prefixed records (0.146334ms)
+  ✔ handles overlapping copies of each width and stops within a run (0.071083ms)
+✔ SOVA dictionary prefixes (0.260916ms)
+▶ public speech controls
+  ✔ matches every pinned audio clip byte for byte (5.946708ms)
+  ✔ matches the Bookbot transcripts and recordings in row order (2.183ms)
+  ✔ keeps a silent source silent through pressure, filtering and room decay (49.599084ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (1163.191501ms)
+  ✔ reduces mel cepstral distance on a short Bookbot passage (548.707334ms)
+  ✔ renders a passage outside both calibration sets (682.692292ms)
+✔ public speech controls (2453.257834ms)
+▶ 3D opening integration
+  ✔ converges at the tract ends without adding pressure states (538.598584ms)
+  ✔ rejects unbounded subdivision counts (0.133ms)
+✔ 3D opening integration (539.234417ms)
+✔ indexes every spoken word with the corresponding render, syllables and acoustic frames (75.48975ms)
+✔ reduces residual spectral error on both readings of book without replacing a silent source (367.937708ms)
+✔ aligns a short simulated source with bounded clock changes and preserves silence (52.94ms)
+✔ bounds the error of a single isolated word against two takes (219.271667ms)
+ℹ tests 40
+ℹ suites 10
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6064.212337
+▶ engine numerical parity
+  ✔ shares the refined tract openings with Wasm (620.0965ms)
+✔ engine numerical parity (620.881876ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 695.216542
+▶ copy synthesis
+  ✔ CLI copy writes audio and a score (1520.142042ms)
+✔ copy synthesis (1520.692376ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1663.656376
+✔ pairs all reader trials with the same text-only conditions (15.548292ms)
+✔ screens the ten text-only reader trials separately from guided copy tests (76.939834ms)
+▶ listening test page: result
+  ✔ makes no network calls (0.357792ms)
+✔ listening test page: result (0.515708ms)
+ℹ tests 3
+ℹ suites 1
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 226.977166

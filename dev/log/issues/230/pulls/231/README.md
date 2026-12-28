@@ -132,3 +132,18 @@ it once after N rounds and `stride-N` adjusts it between groups of N.
 The latter rows include every delay in samples, grouped by pass. The
 two `*-timed.wav` files use groups of eight. The [43 local checks](data/delay-tests.log)
 include the new bounded-delay test and both comparison files.
+
+## Repeated words and blind listening
+
+[Repeated words](data/repetitions.log) lists all 264 pairs and the
+repeated three-word sequence in one reader's ten passages. The common
+error is the best possible worst-case relative error for one fixed
+prediction across two takes. The remaining columns use separate
+text-only predictions in context.
+
+[Listening checks](data/evaluation.log) records two ten-trial study
+builds, empty result counts, browser metadata checks and SHA-256 hashes
+for the page files and stimuli. The [guide](../../../../../../examples/issue-230/README.md#compare-the-text-only-reader-with-ten-recordings)
+covers reproduction and screening. The [45 focused checks](data/evaluation-tests.log)
+include the error bound and synthetic test fixtures for response
+validation. No test fixtures enter the listening results.

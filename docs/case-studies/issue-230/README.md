@@ -729,6 +729,19 @@ No participants were recruited and no responses were recorded. Two ABX
 trials and three passages cannot establish equivalence across arbitrary text.
 See the [build and analysis commands](../../../examples/issue-230/README.md#prepare-a-blind-comparison).
 
+For a separate test of the text-only reader, [two local studies](../../../examples/issue-230/README.md#compare-the-text-only-reader-with-ten-recordings)
+pair the same ten complete recordings with the ten renders in the word
+player. The ABX study tests discrimination. The rating study tests
+naturalness with a hidden reference and two filtered anchors. Both apply
+the [public evaluation criteria](../../reports/state-of-the-art.md#part-b-listening-tests)
+to the layered reader. These are separate from the published studio tests.
+The [build and browser log](../../../dev/log/issues/230/pulls/231/data/evaluation.log)
+records 62 WAV files across the two folders including volume checks.
+There are zero screened pilot or main listeners. Neither test has a verdict.
+Six passages helped calibrate the voice and the other four were heard
+during development. Even a positive result on this set would still need
+a test on fresh sentences.
+
 ## Research and engineering decisions
 
 The [search record][research] preserves titles, years and identifiers from

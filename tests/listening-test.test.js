@@ -30,6 +30,7 @@ import {
 import { decodeAudio } from '../src/audio/formats.js';
 import { powerFrames } from '../src/metrics/spectrum.js';
 import { createRandom } from '../src/random.js';
+import { readerStudy, assess } from '../examples/issue-230/evaluate.mjs';
 import { itUnless, sandboxed } from './helpers/skip.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -80,6 +81,69 @@ it('pairs all reader trials with the same text-only conditions', () => {
       const audio = decodeAudio(readFileSync(path.join(dir, file)));
       expect(audio.samples.length).toBeGreaterThan(audio.sampleRate);
     }
+  }
+});
+
+it('screens the ten text-only reader trials separately from guided copy tests', () => {
+  for (const type of ['abx', 'mushra']) {
+    const study = readerStudy(type);
+    expect(study.sentences.length).toBe(10);
+    for (const { id, reference, extra } of study.sentences) {
+      expect(reference).toBe(`${id.toUpperCase()}.wav`);
+      expect(extra).toEqual({ layers: `${id.toUpperCase()}-fitted.wav` });
+    }
+    const responses = Array.from({ length: 23 }, (_, i) => {
+      const trials = study.sentences.map(({ id }, j) => {
+        const trial = { id, type, seconds: 12 };
+        if (type === 'abx') {
+          return {
+            ...trial,
+            x: 'a',
+            answer: j < 5 ? 'a' : 'b',
+            correct: j < 5,
+            plays: { a: 1, b: 1, x: 1 },
+          };
+        }
+        const ratings = {
+          reference: 99,
+          layers: 80,
+          anchor35: 55,
+          anchor70: 70,
+        };
+        return {
+          ...trial,
+          ratings,
+          order: Object.keys(ratings),
+          plays: { reference: 1, layers: 1, anchor35: 1, anchor70: 1 },
+        };
+      });
+      const response = ListeningTest.buildResult({
+        test: study.id,
+        listener: i.toString(16).padStart(8, '0'),
+        seed: i,
+        headphones: true,
+        nativeLanguage: 'en',
+        trials,
+      });
+      return [ListeningTest.resultFileName(response), response];
+    });
+    const pilot = responses.slice(0, 3);
+    const results = responses.slice(3);
+    expect(assess(study, [], results).meetsCriterion).toBe(null);
+    expect(assess(study, pilot, results).meetsCriterion).toBe(type === 'abx');
+    expect(() => assess(study, pilot, responses)).toThrow();
+    results[0][1].headphones = false;
+    results[1][1].nativeLanguage = null;
+    if (type === 'mushra') {
+      for (const t of results[2][1].trials) {
+        t.ratings.reference = 50;
+      }
+    } else {
+      results[2][1].trials[0].plays.b = 0;
+    }
+    const report = assess(study, pilot, results);
+    expect(report.listeners).toBe(17);
+    expect(report.meetsCriterion).toBe(null);
   }
 });
 

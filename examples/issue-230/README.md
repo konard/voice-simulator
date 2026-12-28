@@ -222,11 +222,56 @@ Open `index.html` from that folder. Three rating trials compare the stock
 voice and four text-only simulations with a recording and two filtered
 anchors. Two ABX trials compare the original 1.5 s recording with a single
 guided pass and a 16-round refinement respectively. The test shuffles conditions and matches
-RMS level. No listener results are bundled. The project requires at least
-eight listeners after screening to support a claim.
+RMS level. No listener results are bundled. The eight-listener floor of
+the generic harness is too low for the project's recording comparison.
 
 For consenting participants' downloaded files in `results/`, run
 
 ```sh
 node scripts/listening-test.mjs analyze results/*.json --config "$out/config.js"
 ```
+
+### Compare the text-only reader with ten recordings
+
+Run these commands from the repository root.
+
+```sh
+node experiments/issue-230-repetitions.mjs
+node examples/issue-230/evaluate.mjs
+```
+
+The first command compares repeated words and three-word sequences in
+the LJ recordings. The second builds two standalone pages. Open
+`experiments/out/230/abx/index.html` to match X to A or B and
+`experiments/out/230/mushra/index.html` to rate naturalness. Both use
+the ten full LJ pairs from the word player. Each render uses the spoken
+text, including expanded numbers. No gain track from the target recording
+enters these trials. Six passages informed calibration and four
+(LJ001-0005 through LJ001-0008) did not. The trials measure this set
+of passages only.
+
+Use the [project listening protocol](../../docs/reports/listening/README.md)
+with separate consenting pilot and main groups. Keep participants' files
+private. For each study save downloads under a private directory such as
+`$HOME/reader-results`, in `abx/pilot`, `abx/results`, `mushra/pilot` or
+`mushra/results`. Do not pool these with the published project studies.
+
+```sh
+node examples/issue-230/evaluate.mjs "$HOME/reader-results"
+```
+
+The report validates each complete response and rejects duplicate listener
+IDs within a study, including across the two stages. The IDs are random
+per session. The host must keep participants distinct. Only native English
+speakers using headphones who played every condition count. The rating
+test also applies the project's hidden-reference screen. Run the report
+after three qualifying pilots per study to get the minimum for the main
+group, at least 20 per study. The rating pilot may raise the minimum.
+Invite at least 24 or 120% of that number, whichever is larger.
+
+`meetsCriterion` remains `null` until both stages of that study have
+enough responses. For this comparison both tests must pass. The ABX
+95% Wilson upper limit must be at most 0.60. The paired 95% bootstrap
+interval for recording minus simulated naturalness must include zero.
+These thresholds come from the [public evaluation](../../docs/reports/state-of-the-art.md#part-b-listening-tests).
+They cannot establish 99% waveform agreement.
