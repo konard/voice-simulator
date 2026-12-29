@@ -1,0 +1,69 @@
+{
+  "id": "issue-230-reader",
+  "title": "English speech comparison",
+  "instructions": "Please use headphones in a quiet room. In the three rating trials, listen to the reference, then rate how closely each version sounds like the reference. In the two matching trials, decide whether X is A or B.",
+  "sentences": [
+    {
+      "id": "passage-1",
+      "type": "mushra",
+      "lang": "en",
+      "text": "in being comparatively modern.",
+      "reference": "../../dev/log/issues/230/pulls/231/data/LJ001-0002.wav",
+      "extra": {
+        "stock": "../../dev/log/issues/230/pulls/231/data/LJ001-0002-stock.wav",
+        "reader": "../../dev/log/issues/230/pulls/231/data/LJ001-0002-reader.wav",
+        "resonances": "../../dev/log/issues/230/pulls/231/data/LJ001-0002-resonances.wav",
+        "phrasing": "../../dev/log/issues/230/pulls/231/data/LJ001-0002-refit.wav",
+        "layers": "../../dev/log/issues/230/pulls/231/data/LJ001-0002-fitted.wav"
+      }
+    },
+    {
+      "id": "passage-2",
+      "type": "mushra",
+      "lang": "en",
+      "text": "Many animals of even complex structure which live parasitically within others are wholly devoid of an alimentary cavity.",
+      "reference": "../../dev/log/issues/230/pulls/231/data/LJ025-0076.wav",
+      "extra": {
+        "stock": "../../dev/log/issues/230/pulls/231/data/LJ025-0076-base.wav",
+        "reader": "../../dev/log/issues/230/pulls/231/data/LJ025-0076-phones.wav",
+        "resonances": "../../dev/log/issues/230/pulls/231/data/LJ025-0076-resonances.wav",
+        "phrasing": "../../dev/log/issues/230/pulls/231/data/LJ025-0076-refit.wav",
+        "layers": "../../dev/log/issues/230/pulls/231/data/LJ025-0076-fitted.wav"
+      }
+    },
+    {
+      "id": "passage-3",
+      "type": "mushra",
+      "lang": "en",
+      "text": "has never been surpassed.",
+      "reference": "../../dev/log/issues/230/pulls/231/data/LJ001-0008.wav",
+      "extra": {
+        "stock": "../../dev/log/issues/230/pulls/231/data/LJ001-0008-stock.wav",
+        "reader": "../../dev/log/issues/230/pulls/231/data/LJ001-0008-reader.wav",
+        "resonances": "../../dev/log/issues/230/pulls/231/data/LJ001-0008-resonances.wav",
+        "phrasing": "../../dev/log/issues/230/pulls/231/data/LJ001-0008-refit.wav",
+        "layers": "../../dev/log/issues/230/pulls/231/data/LJ001-0008-fitted.wav"
+      }
+    },
+    {
+      "id": "matching",
+      "type": "abx",
+      "lang": "en",
+      "text": "The examination and test",
+      "reference": "../../dev/log/issues/230/pulls/231/data/known-reference.wav",
+      "extra": {
+        "guided": "../../dev/log/issues/230/pulls/231/data/known-matched.wav"
+      }
+    },
+    {
+      "id": "refinement",
+      "type": "abx",
+      "lang": "en",
+      "text": "The examination and test",
+      "reference": "../../dev/log/issues/230/pulls/231/data/known-reference.wav",
+      "extra": {
+        "guided": "../../dev/log/issues/230/pulls/231/data/known-refine-16.wav"
+      }
+    }
+  ]
+}

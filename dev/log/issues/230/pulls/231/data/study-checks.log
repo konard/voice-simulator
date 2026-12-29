@@ -1,0 +1,1426 @@
+=== layers-static.log (1957 bytes) ===
+Checking formatting...
+All matched files use Prettier code style!
+policy: ok (755 packages, 2357 files)
+┌─────────┬────────────────────────────┬──────┬──────┐
+│ (index) │ feature                    │ js   │ rust │
+├─────────┼────────────────────────────┼──────┼──────┤
+│ 0       │ 'solver.waveguide'         │ true │ true │
+│ 1       │ 'solver.fdtd3d'            │ true │ true │
+│ 2       │ 'solver.fdtd2d'            │ true │ true │
+│ 3       │ 'source.lf'                │ true │ true │
+│ 4       │ 'source.folds'             │ true │ true │
+│ 5       │ 'source.tract-interaction' │ true │ true │
+│ 6       │ 'source.subglottal'        │ true │ true │
+│ 7       │ 'noise.turbulence'         │ true │ true │
+│ 8       │ 'losses.frequency'         │ true │ true │
+│ 9       │ 'losses.surfaces'          │ true │ true │
+│ 10      │ 'filters.output'           │ true │ true │
+│ 11      │ 'radiation'                │ true │ true │
+│ 12      │ 'listener.microphone'      │ true │ true │
+│ 13      │ 'listener.room'            │ true │ true │
+│ 14      │ 'mode.whisper'             │ true │ true │
+│ 15      │ 'mode.phonation'           │ true │ true │
+│ 16      │ 'mode.effort'              │ true │ true │
+│ 17      │ 'articulators'             │ true │ true │
+│ 18      │ 'tier.narrowband'          │ true │ true │
+└─────────┴────────────────────────────┴──────┴──────┘
+All documentation requirements satisfied (4 documents checked).
+=== layers-listen.log (2883 bytes) ===
+passage-1: done
+passage-2: done
+passage-3: done
+matching: done
+wrote 4 trials to experiments/out/230/listen/config.js
+### Result
+{
+  "title": "English speech comparison",
+  "trials": 4,
+  "audioFiles": 27,
+  "loaded": true
+}
+
+### Result
+{
+  "seen": [
+    [
+      "reference",
+      5.13873
+    ],
+    [
+      "model",
+      5.500563
+    ],
+    [
+      "dry",
+      0.46
+    ],
+    [
+      "filtered",
+      0.46
+    ]
+  ],
+  "selected": [
+    [
+      "hear",
+      0.12929,
+      0.626425,
+      false
+    ],
+    [
+      "test",
+      0.10996,
+      0.613223,
+      false
+    ]
+  ],
+  "again": [
+    "LJ001-0007",
+    "book  /ˈbʊk/",
+    "Range (ms)\t720–1100\t661–920",
+    0.38
+  ],
+  "phrase": [
+    "Whole phrase",
+    864,
+    0
+  ],
+  "fileCount": 32,
+  "phrases": 81,
+  "words": 411,
+  "errors": [],
+  "scroll": 1080
+}
+
+### Result
+[
+  [
+    4,
+    0,
+    1.783447,
+    1.783447,
+    0
+  ],
+  [
+    1,
+    0,
+    1.783447,
+    1.783447,
+    0
+  ],
+  [
+    4,
+    0,
+    1.783447,
+    1.783447,
+    0
+  ]
+]
+
+### Result
+[
+  5.067798,
+  5.13873
+]
+
+After switching HTTP playback to local blob URLs
+### Result
+{
+  "seen": [
+    [
+      "reference",
+      5.13873
+    ],
+    [
+      "model",
+      5.500563
+    ],
+    [
+      "dry",
+      0.46
+    ],
+    [
+      "filtered",
+      0.46
+    ]
+  ],
+  "selected": [
+    [
+      "hear",
+      4.726669,
+      5.070526,
+      true
+    ],
+    [
+      "test",
+      4.720531,
+      4.891911,
+      true
+    ]
+  ],
+  "again": [
+    "LJ001-0007",
+    "book  /ˈbʊk/",
+    "Range (ms)\t720–1100\t661–920",
+    0.38
+  ],
+  "phrase": [
+    "Whole phrase",
+    0,
+    0
+  ],
+  "fileCount": 32,
+  "phrases": 81,
+  "words": 411,
+  "errors": [],
+  "scroll": 1080
+}
+
+passage-1: done
+passage-2: done
+passage-3: done
+matching: done
+refinement: done
+wrote 5 trials to experiments/out/230/listen/config.js
+### Result
+[
+  5.065839,
+  true
+]
+
+### Result
+[
+  "Apollo  /əˈpɑloʊ/",
+  5.496,
+  3.024019,
+  true
+]
+
+### Result
+{
+  "title": "English speech comparison",
+  "trials": 5,
+  "audioFiles": 29,
+  "loaded": true
+}
+
+Chromium after switching to recording IDs from the bundled index
+### Result
+{
+  "seen": [
+    [
+      "reference",
+      5.13873
+    ],
+    [
+      "model",
+      5.500563
+    ],
+    [
+      "dry",
+      0.46
+    ],
+    [
+      "filtered",
+      0.46
+    ]
+  ],
+  "selected": [
+    [
+      "hear",
+      4.704711,
+      5.06428,
+      true
+    ],
+    [
+      "test",
+      4.664133,
+      4.892161,
+      true
+    ]
+  ],
+  "again": [
+    "LJ001-0007",
+    "book  /ˈbʊk/",
+    "Range (ms)\t720–1100\t661–920",
+    0.38
+  ],
+  "phrase": [
+    "Whole phrase",
+    0,
+    0
+  ],
+  "fileCount": 32,
+  "phrases": 81,
+  "words": 411,
+  "errors": [],
+  "scroll": 1920
+}
+
+### Result
+{
+  "offline": true,
+  "sources": [
+    "LJ001-0004-book-0.19-0.wav",
+    "LJ001-0004-book-0.19-refine-64.wav",
+    "LJ001-0004.json.gz"
+  ]
+}
+=== layers-tests.log (3958 bytes) ===
+▶ docs/case-studies folders
+  ✔ keeps issue-N folders for issues of this repository (2.559917ms)
+  ✔ allows only known folder name patterns (0.180541ms)
+  ✔ lists every folder in the index (0.988667ms)
+✔ docs/case-studies folders (4.275209ms)
+▶ recording-guided copy
+  ✔ replays a calibrated score and improves the first 1.5 s of LJ Speech (2122.555293ms)
+  ✔ preserves identity through partial frames and rate changes (6.668917ms)
+  ✔ rejects invalid controls and empty transcripts (0.511ms)
+  ✔ rejects holes in edited gains and rates outside the audio range (0.160334ms)
+✔ recording-guided copy (2130.601917ms)
+▶ speech dataset registry
+  ✔ registry is valid (2.708666ms)
+  ▶ rejects bad entries
+    ✔ rejects a missing field (0.194083ms)
+    ✔ rejects a bad id (0.054583ms)
+    ✔ rejects an unknown language (0.06675ms)
+    ✔ rejects a URL that is not https:// (0.034542ms)
+    ✔ rejects a refused licence (0.0305ms)
+    ✔ rejects redistribution with a licence other than Public-Domain or CC0-1.0 (0.035417ms)
+    ✔ rejects a duplicate id (0.064708ms)
+    ✔ rejects a null checksum (0.108666ms)
+    ✔ rejects a URL of datasets/refused.json (0.1505ms)
+  ✔ rejects bad entries (1.029625ms)
+  ✔ licence gate (0.058042ms)
+✔ speech dataset registry (4.285ms)
+▶ speech dataset downloads
+  ✔ downloads and verifies (23.073584ms)
+  ✔ resumes (6.229459ms)
+  ✔ downloads and resumes a fixed byte range (5.227709ms)
+  ✔ detects a wrong checksum (3.347417ms)
+  ✔ retries (9.812125ms)
+  ✔ refuses a download larger than maxBytes (3.880375ms)
+✔ speech dataset downloads (51.97125ms)
+▶ speech dataset rows
+  ✔ fetches rows (10.613041ms)
+✔ speech dataset rows (10.721417ms)
+▶ SOVA test shard
+  ✔ fetches verified ranges without asking the viewer to scan 333 MB (3.543375ms)
+✔ SOVA test shard (3.635041ms)
+▶ SOVA dictionary prefixes
+  ✔ stops inside a literal and reads length-prefixed records (0.176042ms)
+  ✔ handles overlapping copies of each width and stops within a run (0.070333ms)
+✔ SOVA dictionary prefixes (0.290583ms)
+▶ public speech controls
+  ✔ matches every pinned audio clip byte for byte (4.097458ms)
+  ✔ matches the Bookbot transcripts and recordings in row order (5.979834ms)
+  ✔ keeps a silent source silent through pressure, filtering and room decay (60.859375ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (1601.894668ms)
+  ✔ reduces mel cepstral distance on a short Bookbot passage (645.531501ms)
+  ✔ renders a passage outside both calibration sets (699.719334ms)
+✔ public speech controls (3019.163001ms)
+▶ 3D opening integration
+  ✔ converges at the tract ends without adding pressure states (733.870959ms)
+  ✔ rejects unbounded subdivision counts (0.154166ms)
+✔ 3D opening integration (734.55625ms)
+✔ indexes every spoken word with the corresponding render, syllables and acoustic frames (166.250625ms)
+✔ reduces residual spectral error on both readings of book without replacing a silent source (445.268ms)
+ℹ tests 38
+ℹ suites 10
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7277.470337
+▶ engine numerical parity
+  ✔ shares the refined tract openings with Wasm (740.008792ms)
+✔ engine numerical parity (741.206834ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 891.638043
+▶ copy synthesis
+  ✔ CLI copy writes audio and a score (1811.045709ms)
+✔ copy synthesis (1811.775626ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1978.440334
+✔ pairs all reader trials with the same text-only conditions (68.586542ms)
+▶ listening test page: result
+  ✔ makes no network calls (2.180166ms)
+✔ listening test page: result (4.088083ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 232.371417
+=== listening.log (955 bytes) ===
+passage-1: done
+passage-2: done
+matching: done
+wrote 3 trials to experiments/out/230/listen/config.js
+
+Playwright, Chromium with a loopback-only static server. Direct file navigation was unavailable. The browser requested a favicon, which the test folder does not supply.
+### Result
+{
+  "screen": "English speech comparison\n\nPlease use headphones in a quiet room. In the two rating trials, listen to the reference, then rate how closely each version sounds like the reference. In the matching trial, decide whether X is A or B.\n\nYour answers are saved in a file on this computer",
+  "trialCount": 3,
+  "audioFiles": 15,
+  "loaded": true
+}
+✔ pairs both reader trials with the same text-only conditions (11.092834ms)
+▶ listening test page: result
+  ✔ makes no network calls (0.483625ms)
+✔ listening test page: result (0.632458ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 145.568709
+=== phrase-listen.log (638 bytes) ===
+passage-1: done
+passage-2: done
+passage-3: done
+matching: done
+wrote 4 trials to experiments/out/230/listen/config.js
+
+Playwright, Chromium with a loopback-only static server. The only console error was a missing favicon. No ratings were submitted.
+### Result
+{
+  "screen": "English speech comparison\n\nPlease use headphones in a quiet room. In the three rating trials, listen to the reference, then rate how closely each version sounds like the reference. In the matching trial, decide whether X is A or B.\n\nYour answers are saved in a file on this computer only. It holds ",
+  "trialCount": 4,
+  "audioFiles": 24,
+  "loaded": true
+}
+=== phrase-static.log (1827 bytes) ===
+policy: ok (755 packages, 2338 files)
+┌─────────┬────────────────────────────┬──────┬──────┐
+│ (index) │ feature                    │ js   │ rust │
+├─────────┼────────────────────────────┼──────┼──────┤
+│ 0       │ 'solver.waveguide'         │ true │ true │
+│ 1       │ 'solver.fdtd3d'            │ true │ true │
+│ 2       │ 'solver.fdtd2d'            │ true │ true │
+│ 3       │ 'source.lf'                │ true │ true │
+│ 4       │ 'source.folds'             │ true │ true │
+│ 5       │ 'source.tract-interaction' │ true │ true │
+│ 6       │ 'source.subglottal'        │ true │ true │
+│ 7       │ 'noise.turbulence'         │ true │ true │
+│ 8       │ 'losses.frequency'         │ true │ true │
+│ 9       │ 'losses.surfaces'          │ true │ true │
+│ 10      │ 'filters.output'           │ true │ true │
+│ 11      │ 'radiation'                │ true │ true │
+│ 12      │ 'listener.microphone'      │ true │ true │
+│ 13      │ 'listener.room'            │ true │ true │
+│ 14      │ 'mode.whisper'             │ true │ true │
+│ 15      │ 'mode.phonation'           │ true │ true │
+│ 16      │ 'mode.effort'              │ true │ true │
+│ 17      │ 'articulators'             │ true │ true │
+│ 18      │ 'tier.narrowband'          │ true │ true │
+└─────────┴────────────────────────────┴──────┴──────┘
+=== phrase-final-tests.log (3649 bytes) ===
+▶ docs/case-studies folders
+  ✔ keeps issue-N folders for issues of this repository (6.419541ms)
+  ✔ allows only known folder name patterns (0.3155ms)
+  ✔ lists every folder in the index (1.358708ms)
+✔ docs/case-studies folders (8.747209ms)
+▶ recording-guided copy
+  ✔ replays a calibrated score and improves the first 1.5 s of LJ Speech (1673.282875ms)
+  ✔ preserves identity through partial frames and rate changes (8.462375ms)
+  ✔ rejects invalid controls and empty transcripts (0.329708ms)
+  ✔ rejects holes in edited gains and rates outside the audio range (0.133333ms)
+✔ recording-guided copy (1683.056834ms)
+▶ speech dataset registry
+  ✔ registry is valid (2.501542ms)
+  ▶ rejects bad entries
+    ✔ rejects a missing field (0.19225ms)
+    ✔ rejects a bad id (0.0445ms)
+    ✔ rejects an unknown language (0.04925ms)
+    ✔ rejects a URL that is not https:// (0.032292ms)
+    ✔ rejects a refused licence (0.035375ms)
+    ✔ rejects redistribution with a licence other than Public-Domain or CC0-1.0 (0.059125ms)
+    ✔ rejects a duplicate id (0.059833ms)
+    ✔ rejects a null checksum (0.099125ms)
+    ✔ rejects a URL of datasets/refused.json (0.156625ms)
+  ✔ rejects bad entries (1.024667ms)
+  ✔ licence gate (0.064167ms)
+✔ speech dataset registry (4.103417ms)
+▶ speech dataset downloads
+  ✔ downloads and verifies (23.136667ms)
+  ✔ resumes (5.200166ms)
+  ✔ downloads and resumes a fixed byte range (3.937916ms)
+  ✔ detects a wrong checksum (2.62825ms)
+  ✔ retries (7.994125ms)
+  ✔ refuses a download larger than maxBytes (3.342583ms)
+✔ speech dataset downloads (46.525625ms)
+▶ speech dataset rows
+  ✔ fetches rows (10.886292ms)
+✔ speech dataset rows (11.005833ms)
+▶ SOVA test shard
+  ✔ fetches verified ranges without asking the viewer to scan 333 MB (3.35325ms)
+✔ SOVA test shard (3.440667ms)
+▶ SOVA dictionary prefixes
+  ✔ stops inside a literal and reads length-prefixed records (0.145834ms)
+  ✔ handles overlapping copies of each width and stops within a run (0.059084ms)
+✔ SOVA dictionary prefixes (0.247625ms)
+▶ public speech controls
+  ✔ matches every pinned audio clip byte for byte (1.4855ms)
+  ✔ matches the Bookbot transcripts and recordings in row order (3.078417ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (1290.888792ms)
+  ✔ reduces mel cepstral distance on a short Bookbot passage (635.70325ms)
+  ✔ renders a passage outside both calibration sets (483.228167ms)
+✔ public speech controls (2415.075126ms)
+▶ 3D opening integration
+  ✔ converges at the tract ends without adding pressure states (550.406042ms)
+  ✔ rejects unbounded subdivision counts (0.254583ms)
+✔ 3D opening integration (551.472625ms)
+ℹ tests 35
+ℹ suites 10
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5181.071961
+▶ engine numerical parity
+  ✔ shares the refined tract openings with Wasm (685.924208ms)
+✔ engine numerical parity (687.036042ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 832.085834
+▶ copy synthesis
+  ✔ CLI copy writes audio and a score (1482.938709ms)
+✔ copy synthesis (1483.469043ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1650.372418
+✔ pairs all reader trials with the same text-only conditions (8.669ms)
+▶ listening test page: result
+  ✔ makes no network calls (0.432125ms)
+✔ listening test page: result (0.598542ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 78.21775
+=== evaluation-tests.log (4224 bytes) ===
+▶ docs/case-studies folders
+  ✔ keeps issue-N folders for issues of this repository (5.588125ms)
+  ✔ allows only known folder name patterns (0.18225ms)
+  ✔ lists every folder in the index (1.425083ms)
+✔ docs/case-studies folders (7.750917ms)
+▶ recording-guided copy
+  ✔ replays a calibrated score and improves the first 1.5 s of LJ Speech (1715.575501ms)
+  ✔ preserves identity through partial frames and rate changes (9.177625ms)
+  ✔ rejects invalid controls and empty transcripts (0.314542ms)
+  ✔ rejects holes in edited gains and rates outside the audio range (0.110125ms)
+✔ recording-guided copy (1725.745626ms)
+▶ speech dataset registry
+  ✔ registry is valid (3.888042ms)
+  ▶ rejects bad entries
+    ✔ rejects a missing field (0.4115ms)
+    ✔ rejects a bad id (0.0675ms)
+    ✔ rejects an unknown language (0.060792ms)
+    ✔ rejects a URL that is not https:// (0.035709ms)
+    ✔ rejects a refused licence (0.025792ms)
+    ✔ rejects redistribution with a licence other than Public-Domain or CC0-1.0 (0.052375ms)
+    ✔ rejects a duplicate id (0.081834ms)
+    ✔ rejects a null checksum (0.107458ms)
+    ✔ rejects a URL of datasets/refused.json (0.140833ms)
+  ✔ rejects bad entries (1.375542ms)
+  ✔ licence gate (0.060791ms)
+✔ speech dataset registry (5.928042ms)
+▶ speech dataset downloads
+  ✔ downloads and verifies (23.925792ms)
+  ✔ resumes (5.766375ms)
+  ✔ downloads and resumes a fixed byte range (4.672458ms)
+  ✔ detects a wrong checksum (3.034042ms)
+  ✔ retries (7.583917ms)
+  ✔ refuses a download larger than maxBytes (2.326917ms)
+✔ speech dataset downloads (47.597667ms)
+▶ speech dataset rows
+  ✔ fetches rows (9.367875ms)
+✔ speech dataset rows (9.452833ms)
+▶ SOVA test shard
+  ✔ fetches verified ranges without asking the viewer to scan 333 MB (2.285291ms)
+✔ SOVA test shard (2.352375ms)
+▶ SOVA dictionary prefixes
+  ✔ stops inside a literal and reads length-prefixed records (0.146334ms)
+  ✔ handles overlapping copies of each width and stops within a run (0.071083ms)
+✔ SOVA dictionary prefixes (0.260916ms)
+▶ public speech controls
+  ✔ matches every pinned audio clip byte for byte (5.946708ms)
+  ✔ matches the Bookbot transcripts and recordings in row order (2.183ms)
+  ✔ keeps a silent source silent through pressure, filtering and room decay (49.599084ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (1163.191501ms)
+  ✔ reduces mel cepstral distance on a short Bookbot passage (548.707334ms)
+  ✔ renders a passage outside both calibration sets (682.692292ms)
+✔ public speech controls (2453.257834ms)
+▶ 3D opening integration
+  ✔ converges at the tract ends without adding pressure states (538.598584ms)
+  ✔ rejects unbounded subdivision counts (0.133ms)
+✔ 3D opening integration (539.234417ms)
+✔ indexes every spoken word with the corresponding render, syllables and acoustic frames (75.48975ms)
+✔ reduces residual spectral error on both readings of book without replacing a silent source (367.937708ms)
+✔ aligns a short simulated source with bounded clock changes and preserves silence (52.94ms)
+✔ bounds the error of a single isolated word against two takes (219.271667ms)
+ℹ tests 40
+ℹ suites 10
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6064.212337
+▶ engine numerical parity
+  ✔ shares the refined tract openings with Wasm (620.0965ms)
+✔ engine numerical parity (620.881876ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 695.216542
+▶ copy synthesis
+  ✔ CLI copy writes audio and a score (1520.142042ms)
+✔ copy synthesis (1520.692376ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1663.656376
+✔ pairs all reader trials with the same text-only conditions (15.548292ms)
+✔ screens the ten text-only reader trials separately from guided copy tests (76.939834ms)
+▶ listening test page: result
+  ✔ makes no network calls (0.357792ms)
+✔ listening test page: result (0.515708ms)
+ℹ tests 3
+ℹ suites 1
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 226.977166
+=== edited-after.log (870 bytes) ===
+▶ recording-guided copy
+  ✔ replays a calibrated score and improves the first 1.5 s of LJ Speech (1757.381834ms)
+  ✔ preserves identity through partial frames and rate changes (8.453334ms)
+  ✔ rejects invalid controls and empty transcripts (0.3985ms)
+  ✔ rejects holes in edited gains and rates outside the audio range (0.139958ms)
+✔ recording-guided copy (1767.017417ms)
+▶ public speech controls
+  ✔ matches every pinned audio clip byte for byte (1.738709ms)
+  ✔ matches the Bookbot transcripts and recordings in row order (1.715791ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (1279.583375ms)
+  ✔ reduces mel cepstral distance on a short Bookbot passage (418.514417ms)
+✔ public speech controls (1702.240418ms)
+ℹ tests 8
+ℹ suites 2
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3738.424377
+=== edited-before.log (1248 bytes) ===
+▶ recording-guided copy
+  ✖ rejects holes in edited gains and rates outside the audio range (5.17775ms)
+✖ recording-guided copy (6.074208ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 317.336792
+
+✖ failing tests:
+
+test at node_modules/test-anywhere/src/index.js:174:12
+✖ rejects holes in edited gains and rates outside the audio range (5.17775ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file://tests/copy-spectrum.test.js:87:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:896:14)
+      at Test.run (node:internal/test_runner/test:1446:25)
+      at Test.start (node:internal/test_runner/test:1306:17)
+      at node:internal/test_runner/test:1949:81
+      at node:internal/per_context/primordials:567:39
+      at new Promise (<anonymous>)
+      at node:internal/per_context/primordials:558:3
+      at Suite.run (node:internal/test_runner/test:1949:23)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:363:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /Invalid score spectrum/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+=== delay-tests.log (4055 bytes) ===
+▶ docs/case-studies folders
+  ✔ keeps issue-N folders for issues of this repository (4.364917ms)
+  ✔ allows only known folder name patterns (0.207666ms)
+  ✔ lists every folder in the index (1.445625ms)
+✔ docs/case-studies folders (6.579417ms)
+▶ recording-guided copy
+  ✔ replays a calibrated score and improves the first 1.5 s of LJ Speech (2059.825209ms)
+  ✔ preserves identity through partial frames and rate changes (9.014084ms)
+  ✔ rejects invalid controls and empty transcripts (0.504916ms)
+  ✔ rejects holes in edited gains and rates outside the audio range (0.155167ms)
+✔ recording-guided copy (2070.254626ms)
+▶ speech dataset registry
+  ✔ registry is valid (3.356792ms)
+  ▶ rejects bad entries
+    ✔ rejects a missing field (0.197459ms)
+    ✔ rejects a bad id (0.074791ms)
+    ✔ rejects an unknown language (0.078083ms)
+    ✔ rejects a URL that is not https:// (0.038333ms)
+    ✔ rejects a refused licence (0.0275ms)
+    ✔ rejects redistribution with a licence other than Public-Domain or CC0-1.0 (0.037333ms)
+    ✔ rejects a duplicate id (0.059291ms)
+    ✔ rejects a null checksum (0.123ms)
+    ✔ rejects a URL of datasets/refused.json (0.164166ms)
+  ✔ rejects bad entries (1.095708ms)
+  ✔ licence gate (0.067ms)
+✔ speech dataset registry (5.082625ms)
+▶ speech dataset downloads
+  ✔ downloads and verifies (18.744792ms)
+  ✔ resumes (5.087209ms)
+  ✔ downloads and resumes a fixed byte range (4.413166ms)
+  ✔ detects a wrong checksum (3.644458ms)
+  ✔ retries (8.839458ms)
+  ✔ refuses a download larger than maxBytes (3.174834ms)
+✔ speech dataset downloads (44.224333ms)
+▶ speech dataset rows
+  ✔ fetches rows (10.804292ms)
+✔ speech dataset rows (10.890208ms)
+▶ SOVA test shard
+  ✔ fetches verified ranges without asking the viewer to scan 333 MB (2.577084ms)
+✔ SOVA test shard (2.651125ms)
+▶ SOVA dictionary prefixes
+  ✔ stops inside a literal and reads length-prefixed records (0.200167ms)
+  ✔ handles overlapping copies of each width and stops within a run (0.075208ms)
+✔ SOVA dictionary prefixes (0.317667ms)
+▶ public speech controls
+  ✔ matches every pinned audio clip byte for byte (5.627542ms)
+  ✔ matches the Bookbot transcripts and recordings in row order (3.861833ms)
+  ✔ keeps a silent source silent through pressure, filtering and room decay (50.011833ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (1246.23375ms)
+  ✔ reduces mel cepstral distance on a short Bookbot passage (634.309251ms)
+  ✔ renders a passage outside both calibration sets (681.996709ms)
+✔ public speech controls (2622.824251ms)
+▶ 3D opening integration
+  ✔ converges at the tract ends without adding pressure states (659.779875ms)
+  ✔ rejects unbounded subdivision counts (0.2ms)
+✔ 3D opening integration (660.652917ms)
+✔ indexes every spoken word with the corresponding render, syllables and acoustic frames (48.153916ms)
+✔ reduces residual spectral error on both readings of book without replacing a silent source (419.714583ms)
+✔ aligns a short simulated source with bounded clock changes and preserves silence (72.832791ms)
+ℹ tests 39
+ℹ suites 10
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6557.898544
+▶ engine numerical parity
+  ✔ shares the refined tract openings with Wasm (833.131709ms)
+✔ engine numerical parity (834.136458ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 964.242501
+▶ copy synthesis
+  ✔ CLI copy writes audio and a score (1938.733501ms)
+✔ copy synthesis (1939.479417ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2136.746042
+✔ pairs all reader trials with the same text-only conditions (21.627333ms)
+▶ listening test page: result
+  ✔ makes no network calls (0.891541ms)
+✔ listening test page: result (1.054666ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 130.167
+=== articulation-tests.log (1139 bytes) ===
+Checking formatting...
+All matched files use Prettier code style!
+▶ articulated text reader
+  ✔ uses the planned closure and frication boundaries and covers missing profiles (177.007417ms)
+  ✔ keeps the control timeline and produces bounded repeatable audio from new text (914.545543ms)
+✔ articulated text reader (1093.649043ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1115.599334
+▶ public speech controls
+  ✔ matches every pinned audio clip byte for byte (10.030583ms)
+  ✔ matches the Bookbot transcripts and recordings in row order (15.68825ms)
+  ✔ keeps a silent source silent through pressure, filtering and room decay (125.157584ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (2544.808252ms)
+  ✔ reduces mel cepstral distance on a short Bookbot passage (1413.785126ms)
+  ✔ renders a passage outside both calibration sets (1445.594084ms)
+✔ public speech controls (5558.168919ms)
+ℹ tests 6
+ℹ suites 1
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5585.013252
+All eight archived renders matched
+=== player-checks.log (1791 bytes) ===
+Chromium at 320 CSS pixels. Times in seconds reflect the final playheads of all players used since loading each recording.
+node experiments/issue-230-player.mjs (local files) · exit 0
+book. /ˈbʊk/ model [ [ 'reference', 5.060203 ], [ 'model', 4.886138 ] ]
+book. /ˈbʊk/ paths [ [ 'reference', 5.072936 ], [ 'model', 4.886138 ], [ 'paths', 0.46 ] ]
+book /ˈbʊk/ paths [ [ 'reference', 1.114182 ], [ 'paths', 0.38 ] ]
+fish /ˈfɪʃ/ model [ [ 'reference', 1.551415 ], [ 'model', 0.867736 ], [ 'paths', 0.38 ] ]
+fish /ˈfɪʃ/ articulated [
+  [ 'reference', 1.542247 ],
+  [ 'model', 0.867736 ],
+  [ 'articulated', 0.876477 ],
+  [ 'paths', 0.38 ]
+]
+node experiments/issue-230-player.mjs http://127.0.0.1:8133/examples/issue-230/compare.html (Python static server) · exit 0
+book. /ˈbʊk/ model [ [ 'reference', 5.064109 ], [ 'model', 4.887589 ] ]
+book. /ˈbʊk/ paths [ [ 'reference', 5.067253 ], [ 'model', 4.887589 ], [ 'paths', 0.46 ] ]
+book /ˈbʊk/ paths [ [ 'reference', 1.112707 ], [ 'paths', 0.38 ] ]
+fish /ˈfɪʃ/ model [ [ 'reference', 1.551146 ], [ 'model', 0.880055 ], [ 'paths', 0.38 ] ]
+fish /ˈfɪʃ/ articulated [
+  [ 'reference', 1.553424 ],
+  [ 'model', 0.880055 ],
+  [ 'articulated', 0.881733 ],
+  [ 'paths', 0.38 ]
+]
+node --test tests/speech-annotations.test.js
+✔ indexes every spoken word with the corresponding render, syllables and acoustic frames (91.8225ms)
+✔ reduces residual spectral error on both readings of book without replacing a silent source (619.082417ms)
+✔ aligns a short simulated source with bounded clock changes and preserves silence (99.930875ms)
+✔ bounds the error of a single isolated word against two takes (356.479083ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1449.0615
+=== final-tests.log (1341 bytes) ===
+▶ docs/case-studies folders
+  ✔ keeps issue-N folders for issues of this repository (3.691541ms)
+  ✔ allows only known folder name patterns (0.131084ms)
+  ✔ lists every folder in the index (0.532916ms)
+✔ docs/case-studies folders (4.813541ms)
+▶ recording-guided copy
+  ✔ replays a calibrated score and improves the first 1.5 s of LJ Speech (1625.881334ms)
+  ✔ preserves identity through partial frames and rate changes (10.282084ms)
+  ✔ rejects invalid controls and empty transcripts (0.292291ms)
+✔ recording-guided copy (1636.993293ms)
+▶ public speech controls
+  ✔ matches every pinned audio clip byte for byte (1.532791ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (1181.439417ms)
+✔ public speech controls (1183.462ms)
+▶ 3D opening integration
+  ✔ converges at the tract ends without adding pressure states (571.932959ms)
+  ✔ rejects unbounded subdivision counts (0.185333ms)
+✔ 3D opening integration (572.807875ms)
+ℹ tests 10
+ℹ suites 4
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3744.592293
+▶ engine numerical parity
+  ✔ shares the refined tract openings with Wasm (654.080708ms)
+✔ engine numerical parity (654.958333ms)
+ℹ tests 1
+ℹ suites 1
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 740.263417
+=== lowest-fe60928.log (7183 bytes) ===
+# Lowest settings: 8 kHz and one core
+
+The matrix runs on 8000 Hz audio with `UV_THREADPOOL_SIZE=1`. The app row
+runs in Chromium and uses its normal synthesis and recognition workers.
+The other rows run in Node with no workers and no GPU. Input recordings
+are converted with `resample`. The Rust engine runs with one thread and
+no SIMD. Limits come from `tests/heavy/lowest-thresholds.json` and only
+ever become stricter.
+
+- Measured: 2026-12-28T12:44:41.691Z
+- Commit: `fe609289d932e8da7ecff6b0e39e97376029962f`
+- Command: `node scripts/run-heavy.mjs --suite lowest`
+- CPU: AMD EPYC 9V45 96-Core Processor
+- Node: v24.22.3
+- Pinning: pinned with `taskset -c 0`
+- Heap cap: `--max-old-space-size=192`
+
+| Row | quality | js-1 | rust-1 | memory |
+| --- | --- | --- | --- | --- |
+| synthesis | certified | certified | certified | certified |
+| recognition | certified | certified | certified | certified |
+| streaming | certified | certified | certified | certified |
+| voice-fit | certified | certified | certified | certified |
+| session | certified | certified | certified | certified |
+| copy | [failed](https://github.com/konard/voice-simulator/issues/178) | certified | certified | certified |
+| modes | certified | certified | certified | certified |
+| app | certified | certified | — | — |
+
+## Values and limits
+
+| Row | Column | Metric | Value | Limit | Pass |
+| --- | --- | --- | ---: | ---: | --- |
+| synthesis | quality | WER increase over 16 kHz | 0.0022 | ≤ 0.05 | yes |
+| synthesis | js-1 | real-time factor | 0.0263 | ≤ 0.25 | yes |
+| synthesis | rust-1 | real-time factor | 0.0168 | ≤ 0.25 | yes |
+| synthesis | memory | peak RSS (MB) | 158.4258 | ≤ 256 | yes |
+| recognition | quality | PER increase over 16 kHz | 0.0065 | ≤ 0.05 | yes |
+| recognition | quality | WER increase over 16 kHz | -0.0556 | ≤ 0.08 | yes |
+| recognition | js-1 | real-time factor | 0.1078 | ≤ 0.25 | yes |
+| recognition | rust-1 | real-time factor | 0.1131 | ≤ 0.25 | yes |
+| recognition | memory | peak RSS (MB) | 179.9375 | ≤ 256 | yes |
+| streaming | quality | stream text differing from batch (WER) | 0 | ≤ 0 | yes |
+| streaming | js-1 | first partial with words (s) | 0.2562 | ≤ 1 | yes |
+| streaming | js-1 | CPU load | 0.0957 | ≤ 0.25 | yes |
+| streaming | rust-1 | first partial with words (s) | 0.2446 | ≤ 1 | yes |
+| streaming | rust-1 | CPU load | 0.0638 | ≤ 0.25 | yes |
+| streaming | memory | peak RSS (MB) | 146.1641 | ≤ 256 | yes |
+| voice-fit | quality | vocal tract length error | 0.0275 | ≤ 0.05 | yes |
+| voice-fit | quality | pitch error | 0.0214 | ≤ 0.03 | yes |
+| voice-fit | js-1 | CPU time / audio time | 0.1742 | ≤ 1 | yes |
+| voice-fit | rust-1 | CPU time / audio time | 0.1632 | ≤ 1 | yes |
+| voice-fit | memory | peak RSS (MB) | 125.0625 | ≤ 256 | yes |
+| session | quality | share of voices reaching stable | 1 | ≥ 1 | yes |
+| session | quality | vocal tract length error | 0.0197 | ≤ 0.05 | yes |
+| session | quality | pitch error | 0.0117 | ≤ 0.03 | yes |
+| session | js-1 | CPU time / audio time | 0.1134 | ≤ 0.5 | yes |
+| session | rust-1 | CPU time / audio time | 0.0864 | ≤ 0.5 | yes |
+| session | memory | peak RSS (MB) | 131.7891 | ≤ 256 | yes |
+| copy | quality | mean f0 RMSE (semitones) | 3.8514 | ≤ 1.5 | no |
+| copy | quality | mean timing error (ms) | 189.3 | ≤ 30 | no |
+| copy | quality | phonemes of the copy agreeing | 0.4586 | ≥ 0.9 | no |
+| copy | js-1 | reported, no limit: CPU time / audio time 3.3081 | — | — | certified |
+| copy | rust-1 | reported, no limit: CPU time / audio time 3.3953 | — | — | certified |
+| copy | memory | peak RSS (MB) | 192.0039 | ≤ 256 | yes |
+| modes | quality | share of modes recognised | 0.9 | ≥ 0.8 | yes |
+| modes | js-1 | real-time factor | 0.0878 | ≤ 0.25 | yes |
+| modes | rust-1 | real-time factor | 0.09 | ≤ 0.25 | yes |
+| modes | memory | peak RSS (MB) | 141.1953 | ≤ 256 | yes |
+| app | quality | text recognised back | 1 | ≥ 1 | yes |
+| app | js-1 | synthesis worker real-time factor | 0.0674 | < 1 | yes |
+| app | js-1 | first sound (s) | 0.185 | ≤ 1 | yes |
+
+## Runs
+
+| Row | Engine | CPU (s) | Audio (s) | Peak RSS (MB) | Heap cap | Other measurements |
+| --- | --- | ---: | ---: | ---: | --- | --- |
+| synthesis | js | 10.291 | 391.707 | 158.4258 | 192 MB, 2 MB semi-space | wer 0.3603, wer16k 0.3581, werIncrease 0.0022, rtf 0.0263, recognitionRtf 0.1308, utterances 160 |
+| synthesis | rust | 6.583 | 391.707 | 156.4023 | 192 MB, 2 MB semi-space | wer 0.3603, rtf 0.0168, recognitionRtf 0.1264, utterances 160 |
+| recognition | js | 115.566 | 1071.807 | 179.9375 | 192 MB, 2 MB semi-space | rejected 0, per 0.8758, wer 1.2669, rejected16k 0, per16k 0.8693, wer16k 1.3226, perIncrease 0.0065, werIncrease -0.0556, rtf 0.1078, utterances 127 |
+| recognition | rust | 121.189 | 1071.807 | 170.6328 | 192 MB, 2 MB semi-space | rejected 0, per 0.8758, wer 1.2669, rtf 0.1131, utterances 127 |
+| streaming | js | 5.741 | 60 | 134.2539 | 192 MB, 2 MB semi-space | textMismatch 0, firstPartial 0.2562, load 0.0957, partials 240, streamText The quick brown fox jumps over the lady dog. She says she ce…, batchText The quick brown fox jumps over the lady dog. She says she ce…, batchLastWord 59.9875, wholeInputLastWord 59.9875 |
+| streaming | rust | 3.831 | 60 | 146.1641 | 192 MB, 2 MB semi-space | textMismatch 0, firstPartial 0.2446, load 0.0638, partials 240, streamText The quick brown fox jumps over the lady dog. She says she ce…, batchText The quick brown fox jumps over the lady dog. She says she ce…, batchLastWord 59.9875, wholeInputLastWord 59.9875 |
+| voice-fit | js | 5.226 | 30 | 123.4531 | 192 MB, 2 MB semi-space | vocalTractLengthError 0.0275, pitchError 0.0214, cpuRatio 0.1742 |
+| voice-fit | rust | 4.895 | 30 | 125.0625 | 192 MB, 2 MB semi-space | vocalTractLengthError 0.0275, pitchError 0.0214, cpuRatio 0.1632 |
+| session | js | 6.805 | 60 | 126.4492 | 192 MB, 2 MB semi-space | stable 1, vocalTractLengthError 0.0197, pitchError 0.0117, cpuRatio 0.1134 |
+| session | rust | 5.181 | 60 | 131.7891 | 192 MB, 2 MB semi-space | stable 1, vocalTractLengthError 0.0197, pitchError 0.0117, cpuRatio 0.0864 |
+| copy | js | 369.78 | 111.78 | 190.0117 | 192 MB, 2 MB semi-space | f0RmseSemitones 3.8514, timingErrorMs 189.3, phonemeAgreement 0.4586, maxF0RmseSemitones 7.2111, maxTimingErrorMs 702.2, cpuRatio 3.3081, recordings 24 |
+| copy | rust | 379.531 | 111.78 | 192.0039 | 192 MB, 2 MB semi-space | f0RmseSemitones 3.8514, timingErrorMs 189.3, phonemeAgreement 0.4586, maxF0RmseSemitones 7.2111, maxTimingErrorMs 702.2, cpuRatio 3.3953, recordings 24 |
+| modes | js | 9.605 | 109.405 | 138.9297 | 192 MB, 2 MB semi-space | modeShare 0.9, rtf 0.0878, renderRtf 0.031, utterances 60 |
+| modes | rust | 9.848 | 109.405 | 141.1953 | 192 MB, 2 MB semi-space | modeShare 0.9, rtf 0.09, renderRtf 0.019, utterances 60 |
+| app | js | — | 11.289 | — | none | textBack 1, workerRtf 0.0674, workerRtfMeasured 0.0112, firstSound 0.185, firstChunk 0.185, coldFirstSound 0.381, startDelay 0.185, sampleRate 8000, chunks 89, heard The quick brown fox jumps over the lazy dog. She sells sea s… |
+=== lowest-0fc39d6.log (7374 bytes) ===
+# Heavy checks: suite lowest
+
+Limit: none. Exit code: 0.
+
+| Test file | Result | Wall time (s) |
+| --- | --- | --- |
+| lowest-app.test.js | pass | 65.4 |
+| lowest-settings.test.js | pass | 871.4 |
+
+# Lowest settings: 8 kHz and one core
+
+The matrix runs on 8000 Hz audio with `UV_THREADPOOL_SIZE=1`. The app row
+runs in Chromium and uses its normal synthesis and recognition workers.
+The other rows run in Node with no workers and no GPU. Input recordings
+are converted with `resample`. The Rust engine runs with one thread and
+no SIMD. Limits come from `tests/heavy/lowest-thresholds.json` and only
+ever become stricter.
+
+- Measured: 2026-12-28T13:10:37.953Z
+- Commit: `0fc39d66f16ff32baac247e68db5ad4053bd41a1`
+- Command: `node scripts/run-heavy.mjs --suite lowest`
+- CPU: Intel(R) Xeon(R) 6975P-C
+- Node: v24.22.3
+- Pinning: pinned with `taskset -c 0`
+- Heap cap: `--max-old-space-size=192`
+
+| Row | quality | js-1 | rust-1 | memory |
+| --- | --- | --- | --- | --- |
+| synthesis | certified | certified | certified | certified |
+| recognition | certified | certified | certified | certified |
+| streaming | certified | certified | certified | certified |
+| voice-fit | certified | certified | certified | certified |
+| session | certified | certified | certified | certified |
+| copy | [failed](https://github.com/konard/voice-simulator/issues/178) | certified | certified | certified |
+| modes | certified | certified | certified | certified |
+| app | certified | certified | — | — |
+
+## Values and limits
+
+| Row | Column | Metric | Value | Limit | Pass |
+| --- | --- | --- | ---: | ---: | --- |
+| synthesis | quality | WER increase over 16 kHz | 0.0022 | ≤ 0.05 | yes |
+| synthesis | js-1 | real-time factor | 0.0275 | ≤ 0.25 | yes |
+| synthesis | rust-1 | real-time factor | 0.0182 | ≤ 0.25 | yes |
+| synthesis | memory | peak RSS (MB) | 159.4727 | ≤ 256 | yes |
+| recognition | quality | PER increase over 16 kHz | 0.0065 | ≤ 0.05 | yes |
+| recognition | quality | WER increase over 16 kHz | -0.0556 | ≤ 0.08 | yes |
+| recognition | js-1 | real-time factor | 0.1173 | ≤ 0.25 | yes |
+| recognition | rust-1 | real-time factor | 0.1172 | ≤ 0.25 | yes |
+| recognition | memory | peak RSS (MB) | 176.7656 | ≤ 256 | yes |
+| streaming | quality | stream text differing from batch (WER) | 0 | ≤ 0 | yes |
+| streaming | js-1 | first partial with words (s) | 0.255 | ≤ 1 | yes |
+| streaming | js-1 | CPU load | 0.1242 | ≤ 0.25 | yes |
+| streaming | rust-1 | first partial with words (s) | 0.2526 | ≤ 1 | yes |
+| streaming | rust-1 | CPU load | 0.0912 | ≤ 0.25 | yes |
+| streaming | memory | peak RSS (MB) | 145.9961 | ≤ 256 | yes |
+| voice-fit | quality | vocal tract length error | 0.0275 | ≤ 0.05 | yes |
+| voice-fit | quality | pitch error | 0.0214 | ≤ 0.03 | yes |
+| voice-fit | js-1 | CPU time / audio time | 0.2275 | ≤ 1 | yes |
+| voice-fit | rust-1 | CPU time / audio time | 0.1984 | ≤ 1 | yes |
+| voice-fit | memory | peak RSS (MB) | 122.1953 | ≤ 256 | yes |
+| session | quality | share of voices reaching stable | 1 | ≥ 1 | yes |
+| session | quality | vocal tract length error | 0.0197 | ≤ 0.05 | yes |
+| session | quality | pitch error | 0.0117 | ≤ 0.03 | yes |
+| session | js-1 | CPU time / audio time | 0.1224 | ≤ 0.5 | yes |
+| session | rust-1 | CPU time / audio time | 0.1335 | ≤ 0.5 | yes |
+| session | memory | peak RSS (MB) | 130.1094 | ≤ 256 | yes |
+| copy | quality | mean f0 RMSE (semitones) | 3.8514 | ≤ 1.5 | no |
+| copy | quality | mean timing error (ms) | 189.3 | ≤ 30 | no |
+| copy | quality | phonemes of the copy agreeing | 0.4586 | ≥ 0.9 | no |
+| copy | js-1 | reported, no limit: CPU time / audio time 5.8687 | — | — | certified |
+| copy | rust-1 | reported, no limit: CPU time / audio time 5.3 | — | — | certified |
+| copy | memory | peak RSS (MB) | 192.4023 | ≤ 256 | yes |
+| modes | quality | share of modes recognised | 0.9 | ≥ 0.8 | yes |
+| modes | js-1 | real-time factor | 0.1214 | ≤ 0.25 | yes |
+| modes | rust-1 | real-time factor | 0.1157 | ≤ 0.25 | yes |
+| modes | memory | peak RSS (MB) | 144.0234 | ≤ 256 | yes |
+| app | quality | text recognised back | 1 | ≥ 1 | yes |
+| app | js-1 | synthesis worker real-time factor | 0.0673 | < 1 | yes |
+| app | js-1 | first sound (s) | 0.196 | ≤ 1 | yes |
+
+## Runs
+
+| Row | Engine | CPU (s) | Audio (s) | Peak RSS (MB) | Heap cap | Other measurements |
+| --- | --- | ---: | ---: | ---: | --- | --- |
+| synthesis | js | 10.784 | 391.707 | 158.4492 | 192 MB, 2 MB semi-space | wer 0.3603, wer16k 0.3581, werIncrease 0.0022, rtf 0.0275, recognitionRtf 0.1823, utterances 160 |
+| synthesis | rust | 7.14 | 391.707 | 159.4727 | 192 MB, 2 MB semi-space | wer 0.3603, rtf 0.0182, recognitionRtf 0.1708, utterances 160 |
+| recognition | js | 125.672 | 1071.807 | 176.7656 | 192 MB, 2 MB semi-space | rejected 0, per 0.8758, wer 1.2669, rejected16k 0, per16k 0.8693, wer16k 1.3226, perIncrease 0.0065, werIncrease -0.0556, rtf 0.1173, utterances 127 |
+| recognition | rust | 125.643 | 1071.807 | 174.7148 | 192 MB, 2 MB semi-space | rejected 0, per 0.8758, wer 1.2669, rtf 0.1172, utterances 127 |
+| streaming | js | 7.454 | 60 | 133.6289 | 192 MB, 2 MB semi-space | textMismatch 0, firstPartial 0.255, load 0.1242, partials 240, streamText The quick brown fox jumps over the lady dog. She says she ce…, batchText The quick brown fox jumps over the lady dog. She says she ce…, batchLastWord 59.9875, wholeInputLastWord 59.9875 |
+| streaming | rust | 5.469 | 60 | 145.9961 | 192 MB, 2 MB semi-space | textMismatch 0, firstPartial 0.2526, load 0.0912, partials 240, streamText The quick brown fox jumps over the lady dog. She says she ce…, batchText The quick brown fox jumps over the lady dog. She says she ce…, batchLastWord 59.9875, wholeInputLastWord 59.9875 |
+| voice-fit | js | 6.824 | 30 | 118.3906 | 192 MB, 2 MB semi-space | vocalTractLengthError 0.0275, pitchError 0.0214, cpuRatio 0.2275 |
+| voice-fit | rust | 5.952 | 30 | 122.1953 | 192 MB, 2 MB semi-space | vocalTractLengthError 0.0275, pitchError 0.0214, cpuRatio 0.1984 |
+| session | js | 7.346 | 60 | 125.4141 | 192 MB, 2 MB semi-space | stable 1, vocalTractLengthError 0.0197, pitchError 0.0117, cpuRatio 0.1224 |
+| session | rust | 8.009 | 60 | 130.1094 | 192 MB, 2 MB semi-space | stable 1, vocalTractLengthError 0.0197, pitchError 0.0117, cpuRatio 0.1335 |
+| copy | js | 656.007 | 111.78 | 190.1133 | 192 MB, 2 MB semi-space | f0RmseSemitones 3.8514, timingErrorMs 189.3, phonemeAgreement 0.4586, maxF0RmseSemitones 7.2111, maxTimingErrorMs 702.2, cpuRatio 5.8687, recordings 24 |
+| copy | rust | 592.434 | 111.78 | 192.4023 | 192 MB, 2 MB semi-space | f0RmseSemitones 3.8514, timingErrorMs 189.3, phonemeAgreement 0.4586, maxF0RmseSemitones 7.2111, maxTimingErrorMs 702.2, cpuRatio 5.3, recordings 24 |
+| modes | js | 13.278 | 109.405 | 139.5273 | 192 MB, 2 MB semi-space | modeShare 0.9, rtf 0.1214, renderRtf 0.0367, utterances 60 |
+| modes | rust | 12.657 | 109.405 | 144.0234 | 192 MB, 2 MB semi-space | modeShare 0.9, rtf 0.1157, renderRtf 0.0211, utterances 60 |
+| app | js | — | 11.289 | — | none | textBack 1, workerRtf 0.0673, workerRtfMeasured 0.0112, firstSound 0.196, firstChunk 0.196, coldFirstSound 0.497, startDelay 0.195, sampleRate 8000, chunks 89, heard The quick brown fox jumps over the lazy dog. She sells sea s… |
+=== example-52297482456.log (859 bytes) ===
+224
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T12:59:30.9508744Z Failed jobs:    desktop-package
+225
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T12:59:30.9509229Z Cancelled jobs: <none>
+226
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T12:59:30.9526768Z ##[error]Failing jobs: desktop-package
+227
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T12:59:31.9510804Z ##[error]Package desktop app (macos-15). GitHub could not provide a runner, so no code ran. rerun-unacquired.yml reruns them automatically (at most twice); otherwise use Re-run failed jobs.
+228
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T12:59:31.9518688Z ##[error]Process completed with exit code 1.
+=== superseded.log (1902 bytes) ===
+Broken Link Checker 52302368942
+   355	Pipeline Status	Run actions/checkout@v7	2026-12-28T13:13:33.1438166Z ##[group]Fetching the repository
+   356	Pipeline Status	Run actions/checkout@v7	2026-12-28T13:13:33.1443596Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +2240452f7a9b37e92a6fd5d1a4c7b6e97792f839:refs/remotes/pull/231/merge
+   357	Pipeline Status	Run actions/checkout@v7	2026-12-28T13:18:31.2996779Z ##[error]The operation was canceled.
+Example app 52302368992
+["Package desktop app (macos-15)",161752637222,"2026-12-28T13:14:10Z","2026-12-28T13:21:06Z",[]]
+Checks and release 52302369033
+["Test (deno, ubuntu-24.04)",161753121347,"2026-12-28T13:15:04Z","2026-12-28T13:22:09Z",["Run tests (Deno)"]]
+["Test (bun, ubuntu-24.04)",161753121428,"2026-12-28T13:15:04Z","2026-12-28T13:22:17Z",["Run tests (Bun)"]]
+32643 Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:22:26.9681723Z Failed jobs:    <none>
+32644 Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:22:26.9682458Z Cancelled jobs: test
+32645 Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:22:27.1624599Z This run tests 9ea0d3b3527db3b4ab4066199b73b559dbf786a8; main is at f84278bbe6381b3023cdf065e6887d63f80e1619.
+32646 Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:22:27.1936442Z   test: it sets cancel-in-progress: true, so a supersede can cancel it
+32647 Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:22:27.1971964Z ##[warning]test. This run is no longer the head of main, and these jobs cancel in progress.
+32648 Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:22:28.0710483Z All required jobs succeeded or were legitimately skipped.
+=== example-52303563907.log (839 bytes) ===
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:36:19.4047191Z Failed jobs:    desktop-package
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:36:19.4047746Z Cancelled jobs: <none>
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:36:19.4062867Z ##[error]Failing jobs: desktop-package
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:36:20.2309996Z ##[error]Package desktop app (macos-15). GitHub could not provide a runner, so no code ran. rerun-unacquired.yml reruns them automatically (at most twice); otherwise use Re-run failed jobs.
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:36:20.2318272Z ##[error]Process completed with exit code 1.
+=== example-52303563907-attempt2.log (839 bytes) ===
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:51:45.0238362Z Failed jobs:    desktop-package
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:51:45.0238718Z Cancelled jobs: <none>
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:51:45.0249986Z ##[error]Failing jobs: desktop-package
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:51:46.3477764Z ##[error]Package desktop app (macos-15). GitHub could not provide a runner, so no code ran. rerun-unacquired.yml reruns them automatically (at most twice); otherwise use Re-run failed jobs.
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T13:51:46.3485101Z ##[error]Process completed with exit code 1.
+=== security-52326319023.log (2243 bytes) ===
+https://github.com/konard/voice-simulator/actions/runs/52326319023/job/161833674902
+6526
+CodeQL (javascript-typescript)	Require clean CodeQL results	2026-12-28T15:31:48.7982122Z "codeql-results/javascript.sarif run 0: js/xss-through-dom [unspecified severity] [DOM text](1) is reinterpreted as HTML without escaping meta-characters.\n[DOM text](2) is reinterpreted as HTML without escaping meta-characters."
+6527
+CodeQL (javascript-typescript)	Require clean CodeQL results	2026-12-28T15:31:48.7985277Z "codeql-results/javascript.sarif run 0: js/xss-through-dom [unspecified severity] [DOM text](1) is reinterpreted as HTML without escaping meta-characters.\n[DOM text](2) is reinterpreted as HTML without escaping meta-characters."
+6528
+CodeQL (javascript-typescript)	Require clean CodeQL results	2026-12-28T15:31:48.7986923Z "codeql-results/javascript.sarif run 0: js/xss-through-dom [unspecified severity] [DOM text](1) is reinterpreted as HTML without escaping meta-characters."
+6529
+CodeQL (javascript-typescript)	Require clean CodeQL results	2026-12-28T15:31:48.7987716Z "CodeQL result gate rejected 3 finding(s) or report error(s)"
+6530
+CodeQL (javascript-typescript)	Require clean CodeQL results	2026-12-28T15:31:48.8050773Z ##[error]Process completed with exit code 1.
+7475
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:13.7071193Z   RUN_SHA: e1cdf7a0d95e56f5272c57219dc28204101ce5a6
+7476
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:13.7071431Z   HEAD_REF: refs/pull/231/head
+7477
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:13.7071622Z ##[endgroup]
+7478
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:13.7584349Z Failed jobs:    codeql
+7479
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:13.7584718Z Cancelled jobs: <none>
+7480
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:13.7595792Z ##[error]Failing jobs: codeql
+7481
+Pipeline Status	Fail the run when a required job was cancelled or failed	2026-12-28T15:32:14.4154099Z ##[error]Process completed with exit code 1.
+=== public.log (1799 bytes) ===
+▶ speech dataset registry
+  ✔ registry is valid (2.6975ms)
+  ▶ rejects bad entries
+    ✔ rejects a missing field (0.161875ms)
+    ✔ rejects a bad id (0.053958ms)
+    ✔ rejects an unknown language (0.060334ms)
+    ✔ rejects a URL that is not https:// (0.032834ms)
+    ✔ rejects a refused licence (0.02775ms)
+    ✔ rejects redistribution with a licence other than Public-Domain or CC0-1.0 (0.035416ms)
+    ✔ rejects a duplicate id (0.050292ms)
+    ✔ rejects a null checksum (0.098125ms)
+    ✔ rejects a URL of datasets/refused.json (0.179416ms)
+  ✔ rejects bad entries (0.967ms)
+  ✔ licence gate (0.070167ms)
+✔ speech dataset registry (4.249583ms)
+▶ speech dataset downloads
+  ✔ downloads and verifies (19.707834ms)
+  ✔ resumes (5.086375ms)
+  ✔ downloads and resumes a fixed byte range (4.974084ms)
+  ✔ detects a wrong checksum (4.164458ms)
+  ✔ retries (11.288625ms)
+  ✔ refuses a download larger than maxBytes (3.58925ms)
+✔ speech dataset downloads (49.131792ms)
+▶ speech dataset rows
+  ✔ fetches rows (11.525333ms)
+✔ speech dataset rows (11.627667ms)
+▶ SOVA test shard
+  ✔ fetches verified ranges without asking the viewer to scan 333 MB (3.599958ms)
+✔ SOVA test shard (3.726875ms)
+▶ SOVA dictionary prefixes
+  ✔ stops inside a literal and reads length-prefixed records (0.2205ms)
+  ✔ handles overlapping copies of each width and stops within a run (0.071416ms)
+✔ SOVA dictionary prefixes (0.340625ms)
+▶ public speech controls
+  ✔ matches every pinned audio clip byte for byte (1.687667ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (1263.846001ms)
+✔ public speech controls (1266.094876ms)
+ℹ tests 23
+ℹ suites 7
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1481.128292
+=== lexicon-reuse.log (5811 bytes) ===
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8815527Z 386 |   return {
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8816178Z 387 |     // Bun/Jest: expect(x).toBe(y) - strict equality
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8816719Z 388 |     toBe(expected, message) {
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8817214Z 389 |       if (actual !== expected) {
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8818501Z 390 |         const defaultMessage = `Expected ${JSON.stringify(actual)} to be ${JSON.stringify(expected)}`;
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8819302Z 391 |         throw new Error(message || defaultMessage);
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8819844Z                                                        ^
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8822992Z error: Expected {"alpha":-18.383232886106967,"energyRatio":-31.89607235985268,"pitch":120.10054397583008,"pitchSpan":5.995122792032879,"voiced":1,"h1h2":3.791408061981201,"hnr":17.24395751953125,"cpp":5.423259019851685,"jitter":0.453776654033173,"rate":4.3198685550396085,"f1":null} to be {"alpha":-18.383232886106967,"energyRatio":-31.89607235985268,"pitch":120.10054397583008,"pitchSpan":5.995122792032879,"voiced":1,"h1h2":3.791408061981201,"hnr":17.24395751953125,"cpp":5.423259019851685,"jitter":0.453776654033173,"rate":4.3198685550396085,"f1":null}
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8824784Z       at toBe (/home/runner/work/voice-simulator/voice-simulator/node_modules/test-anywhere/src/index.js:391:50)
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8825561Z       at <anonymous> (/home/runner/work/voice-simulator/voice-simulator/tests/recognition-mode-integration.test.js:83:31)
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8825971Z
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8846951Z ##[error]
+Test (bun, ubuntu-24.04)	Run tests (Bun)	      at toBe (/home/runner/work/voice-simulator/voice-simulator/node_modules/test-anywhere/src/index.js:391:50)
+Test (bun, ubuntu-24.04)	Run tests (Bun)	      at <anonymous> (/home/runner/work/voice-simulator/voice-simulator/tests/recognition-mode-integration.test.js:83:31)
+Test (bun, ubuntu-24.04)	Run tests (Bun)	2026-12-28T21:05:17.8854619Z (fail) uses the prepared telephone references for the matching known voice [2057.93ms]
+bun test v1.5.0 (9749a871a)
+
+tests/recognition-mode-integration.test.js:
+386 |   return {
+387 |     // Bun/Jest: expect(x).toBe(y) - strict equality
+388 |     toBe(expected, message) {
+389 |       if (actual !== expected) {
+390 |         const defaultMessage = `Expected ${JSON.stringify(actual)} to be ${JSON.stringify(expected)}`;
+391 |         throw new Error(message || defaultMessage);
+                                                       ^
+error: Expected {"alpha":-18.383232886106967,"energyRatio":-31.89607235985268,"pitch":120.10054397583008,"pitchSpan":5.995122792032879,"voiced":1,"h1h2":3.791408061981201,"hnr":17.24395751953125,"cpp":5.423259019851685,"jitter":0.453776654033173,"rate":4.3198685550396085,"f1":null} to be {"alpha":-18.383232886106967,"energyRatio":-31.89607235985268,"pitch":120.10054397583008,"pitchSpan":5.995122792032879,"voiced":1,"h1h2":3.791408061981201,"hnr":17.24395751953125,"cpp":5.423259019851685,"jitter":0.453776654033173,"rate":4.3198685550396085,"f1":null}
+      at toBe (./node_modules/test-anywhere/src/index.js:391:50)
+      at <anonymous> (./tests/recognition-mode-integration.test.js:95:31)
+(fail) uses the prepared telephone references for the matching known voice [1479.37ms]
+
+ 0 pass
+ 24 filtered out
+ 1 fail
+Ran 1 test across 1 file. [1.59s]
+bun test v1.5.0 (9749a871a)
+
+tests/recognition-mode-integration.test.js:
+(pass) uses the prepared telephone references for the matching known voice [1348.76ms]
+
+ 1 pass
+ 24 filtered out
+ 0 fail
+Ran 1 test across 1 file. [1409.00ms]
+▶ copy synthesis
+  ✔ CLI copy writes audio and a score (1364.942459ms)
+✔ copy synthesis (1365.407334ms)
+✔ uses the prepared telephone references for the matching known voice (1724.17971ms)
+ℹ tests 2
+ℹ suites 1
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3356.300419
+(node:18171) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ applies session JSON to speech, retaining valid entries across failed replacements (40.609167ms)
+✔ sends a local spelling through a worker session and clears it for the next one (423.041333ms)
+✔ uses --lexicon for Spanish CLI synthesis and recognition in separate loads (118.57375ms)
+▶ vslex code-point ordering
+  ✔ orders code points without confusing supplementary characters or prefixes (0.582459ms)
+✔ vslex code-point ordering (1.058958ms)
+▶ pronunciation lexicons
+  ✔ round-trips a lexicon (12.642333ms)
+  ✔ keeps all CMUdict variants (0.415375ms)
+  ✔ prefers the user lexicon (8.322334ms)
+  ✔ adds and clears user lexicons (78.069792ms)
+  ✔ finds spellings (76.833958ms)
+  ✔ reads polyphones in words (8.158333ms)
+  ✔ uses the Hindi lexicon (0.407083ms)
+  ✔ opens each shipped lexicon and lists its words (1.874ms)
+✔ pronunciation lexicons (187.319917ms)
+▶ vslex letters
+  ✔ stores the letters of a word as ASCII when asked (0.368083ms)
+✔ vslex letters (0.449542ms)
+▶ lexicon files and budgets
+  ✔ loads --lexicon files in the CLI (6.942916ms)
+  ✔ stays inside the budgets (0.288542ms)
+✔ lexicon files and budgets (7.333375ms)
+ℹ tests 15
+ℹ suites 4
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1069.578
+=== evaluation.log (8561 bytes) ===
+experiments/out/230/abx 10 trials
+{
+  "id": "issue-230-layers-abx-en",
+  "pilot": 0,
+  "received": 0,
+  "eligible": 0,
+  "listeners": 0,
+  "minimum": 20,
+  "statistic": {
+    "id": "all",
+    "total": 0,
+    "correct": 0,
+    "proportion": null,
+    "low": null,
+    "high": null,
+    "p": 1
+  },
+  "listenerInterval": {
+    "mean": null,
+    "low": null,
+    "high": null,
+    "n": 0
+  },
+  "meetsCriterion": null
+}
+experiments/out/230/mushra 10 trials
+{
+  "id": "issue-230-layers-mushra-en",
+  "pilot": 0,
+  "received": 0,
+  "eligible": 0,
+  "listeners": 0,
+  "minimum": 20,
+  "meetsCriterion": null
+}
+
+Playwright Chromium, loopback. Config validation and finite positive
+duration from loadedmetadata on each distinct WAV within each study.
+No trial answers entered.
+### Result
+{
+  "id": "issue-230-layers-abx-en",
+  "trials": 10,
+  "problems": [],
+  "files": 21,
+  "failures": [],
+  "display": "English speech comparison\n\nPlease use headphones in a quiet room and enter your native language. In each trial listen to A, B and X. Decide whether X matches A or B.\n\nYour answers are saved in a file "
+}
+
+### Result
+{
+  "id": "issue-230-layers-mushra-en",
+  "trials": 10,
+  "problems": [],
+  "files": 41,
+  "failures": [],
+  "display": "English speech comparison\n\nPlease use headphones in a quiet room and enter your native language. In each trial listen to the reference, then rate how natural each voice sounds.\n\nYour answers are saved"
+}
+
+SHA-256 of the browser files, relative to experiments/out/230
+5d724aa5293bb7c88274a069c8887e219cccf18b253a7f8ccda3b422824d4144  abx/app.js
+b2135dec2d4f48e6a111edcca92ecea75c7112e657a61fb50ffe1df4eb7ae6c9  abx/config.js
+7fc2edf9a20c7332659a26025c7735ac26a11d88c7750180e8cac819250cc011  abx/index.html
+0ad04d89b7f16576ccc1bd904a73a6389495c449cd30acfacfbae828805d770a  abx/stimuli/lj001-0001/layers.wav
+83728528a81f70bf1b4d0a3f1ab347c6813f3494f3688b715d35ab0d3ccfc780  abx/stimuli/lj001-0001/reference.wav
+9e66fb781fc085aacc2004fd912e0ad43781238dc7b59ae45c10944bd7e7d958  abx/stimuli/lj001-0002/layers.wav
+c03b00a69303b883a5327df42def24f406da46e3c3bed0b404c938e9fa79bd0e  abx/stimuli/lj001-0002/reference.wav
+fe9b95872d47be1420166020960614095c87ab8cb784c9f837f758cc28611830  abx/stimuli/lj001-0003/layers.wav
+382d313abc828c56ed6143e2aea40c790312b0b22af43f2ea7cee6bd6dc812d3  abx/stimuli/lj001-0003/reference.wav
+f6e86524533e2cb43357b781121fa4f8702d681d208348601a9bce70a4c33fcd  abx/stimuli/lj001-0004/layers.wav
+b8ed54896e5092217f088af6542df4058dbcd0610e44ef2096d849035c806b75  abx/stimuli/lj001-0004/reference.wav
+e55b5222b401d304a6f9de212749cb84c4fad521aa0515a5196a5045f84cb17e  abx/stimuli/lj001-0005/layers.wav
+d50015d2b779e2e585ccbb6af4024001c26bfa86267cc14531a8ed4f1db77f25  abx/stimuli/lj001-0005/reference.wav
+dd36ef624a819f8a71b647f70ec91422fda306814de1ec954cee46caf60ac342  abx/stimuli/lj001-0006/layers.wav
+82c7ae85f0168dd45d18c6602db914f640e62b66a68387300693719bb614c672  abx/stimuli/lj001-0006/reference.wav
+e3f9b75baf2cd4d915b59792b0a1bc849b69d8e3af5e1d26740e2da04f66cfd0  abx/stimuli/lj001-0007/layers.wav
+be741e98e7e87077e4e7fb7b31b7c311cf4673c454c7d5b6aea6b64e0870eca4  abx/stimuli/lj001-0007/reference.wav
+3917cbd90cba8b3d2467acff48866ab73b9dff5dc5ef9cce90879b3ba0b28268  abx/stimuli/lj001-0008/layers.wav
+e2c3922a5116a36759feb06189f1c18de1a321000e2bd435140cfb627e65c0bc  abx/stimuli/lj001-0008/reference.wav
+640c39af9f634c5044492c64bfb18f241d5a9bd2b8331024077300ab1b7c7f58  abx/stimuli/lj025-0076/layers.wav
+72a5a293efcdce31090e9c8c71cf4d8d7e6b3d5f1029dd3d2d105a351cbc7284  abx/stimuli/lj025-0076/reference.wav
+d7c363a2496d95e8390715e3898f308826ce118e015748d26d7fa3b542b6370b  abx/stimuli/lj037-0171/layers.wav
+45270fdadbb79635c9204a27bdfbc7248c6162096a3e78496fc7bba5e0bfef48  abx/stimuli/lj037-0171/reference.wav
+45faaf3baf1d9a49fc1fcf6fbe3ab1b57bedcfffa931bb149770cbaed2379458  abx/stimuli/volume.wav
+ae921c123f5fd5c785d012ea3001e219b82992d9143b2b37a49fa79ec071b1b6  abx/styles.css
+5d724aa5293bb7c88274a069c8887e219cccf18b253a7f8ccda3b422824d4144  mushra/app.js
+7b612bc01f67dffd72117c1258ae00c1840acf07beefdb295d50deeb95148ac8  mushra/config.js
+7fc2edf9a20c7332659a26025c7735ac26a11d88c7750180e8cac819250cc011  mushra/index.html
+6f089635c1748d1afe6fd8df69c8da009a9226174b9f1c9388ec76b2d482af75  mushra/stimuli/lj001-0001/anchor35.wav
+997720b0ae69a923d168410b8e42b151bf7c058bd8eff7decc4e10d2250e4d3d  mushra/stimuli/lj001-0001/anchor70.wav
+0ad04d89b7f16576ccc1bd904a73a6389495c449cd30acfacfbae828805d770a  mushra/stimuli/lj001-0001/layers.wav
+83728528a81f70bf1b4d0a3f1ab347c6813f3494f3688b715d35ab0d3ccfc780  mushra/stimuli/lj001-0001/reference.wav
+521b198e39276e87861a918f3432ba9beecded2e652f5e529b7868939e20072b  mushra/stimuli/lj001-0002/anchor35.wav
+659c1b97f9cc4284b47e6792c6d9f054f1a5e48ab7250228f51567817fc2e3eb  mushra/stimuli/lj001-0002/anchor70.wav
+9e66fb781fc085aacc2004fd912e0ad43781238dc7b59ae45c10944bd7e7d958  mushra/stimuli/lj001-0002/layers.wav
+c03b00a69303b883a5327df42def24f406da46e3c3bed0b404c938e9fa79bd0e  mushra/stimuli/lj001-0002/reference.wav
+8282b378c1b30ca64204535d03a84621be2ddb064284daab958d1095f25293b2  mushra/stimuli/lj001-0003/anchor35.wav
+e4e3cb90a275f526b7218799507e709bca990c96c1f72e0a871b7d68c5d4c2bc  mushra/stimuli/lj001-0003/anchor70.wav
+fe9b95872d47be1420166020960614095c87ab8cb784c9f837f758cc28611830  mushra/stimuli/lj001-0003/layers.wav
+382d313abc828c56ed6143e2aea40c790312b0b22af43f2ea7cee6bd6dc812d3  mushra/stimuli/lj001-0003/reference.wav
+9b798abacba2026f108c2af6559aca90da4fc4614f6af8e0dcc85822a1ba1a5d  mushra/stimuli/lj001-0004/anchor35.wav
+9845f20473f58f4c208396ef9537e54c1268bc09bebf2cfabfecf154b63a2ffc  mushra/stimuli/lj001-0004/anchor70.wav
+f6e86524533e2cb43357b781121fa4f8702d681d208348601a9bce70a4c33fcd  mushra/stimuli/lj001-0004/layers.wav
+b8ed54896e5092217f088af6542df4058dbcd0610e44ef2096d849035c806b75  mushra/stimuli/lj001-0004/reference.wav
+2b7f1d8bcca05b7167269915e898f9e98dcc366e4eed54f96b31bc775e187e98  mushra/stimuli/lj001-0005/anchor35.wav
+9f33bcd2b891f431176f33efe016c4c3d55b279f262f1035e5b32e08608f2720  mushra/stimuli/lj001-0005/anchor70.wav
+e55b5222b401d304a6f9de212749cb84c4fad521aa0515a5196a5045f84cb17e  mushra/stimuli/lj001-0005/layers.wav
+d50015d2b779e2e585ccbb6af4024001c26bfa86267cc14531a8ed4f1db77f25  mushra/stimuli/lj001-0005/reference.wav
+6ce45d417ef0bf9ea1b7cf84a840c050d111e32c19714123f24b2529bb25047b  mushra/stimuli/lj001-0006/anchor35.wav
+89a017799deb32e6bb9e9f8316cc9b312172aec816f77695eb9dac15fffe29bc  mushra/stimuli/lj001-0006/anchor70.wav
+dd36ef624a819f8a71b647f70ec91422fda306814de1ec954cee46caf60ac342  mushra/stimuli/lj001-0006/layers.wav
+82c7ae85f0168dd45d18c6602db914f640e62b66a68387300693719bb614c672  mushra/stimuli/lj001-0006/reference.wav
+8b0e10d4a45b9391db17d9922e50a58f0c927f9d38c500b5563384f067861912  mushra/stimuli/lj001-0007/anchor35.wav
+5f9cedb9de7788df06e0c7a88f50375acc02b55c732fae7744ff8b63b543dfd2  mushra/stimuli/lj001-0007/anchor70.wav
+e3f9b75baf2cd4d915b59792b0a1bc849b69d8e3af5e1d26740e2da04f66cfd0  mushra/stimuli/lj001-0007/layers.wav
+be741e98e7e87077e4e7fb7b31b7c311cf4673c454c7d5b6aea6b64e0870eca4  mushra/stimuli/lj001-0007/reference.wav
+a5025d53d274aa8718fef4a444c36629ec402818b58e6b558ee212f7e2e33206  mushra/stimuli/lj001-0008/anchor35.wav
+685d36d81bf93130e755682445c3e4ca2afe3cbb17a66b9f189c13b7935d48af  mushra/stimuli/lj001-0008/anchor70.wav
+3917cbd90cba8b3d2467acff48866ab73b9dff5dc5ef9cce90879b3ba0b28268  mushra/stimuli/lj001-0008/layers.wav
+e2c3922a5116a36759feb06189f1c18de1a321000e2bd435140cfb627e65c0bc  mushra/stimuli/lj001-0008/reference.wav
+f22f06e76bf7913eee120c20d00121d1f14f17bfa3a68b56cea28bb90e11b3d8  mushra/stimuli/lj025-0076/anchor35.wav
+00b29aa632269b2532f92f3cc35a7ec0a849743bb20f3551570ce36cb268f3fb  mushra/stimuli/lj025-0076/anchor70.wav
+640c39af9f634c5044492c64bfb18f241d5a9bd2b8331024077300ab1b7c7f58  mushra/stimuli/lj025-0076/layers.wav
+72a5a293efcdce31090e9c8c71cf4d8d7e6b3d5f1029dd3d2d105a351cbc7284  mushra/stimuli/lj025-0076/reference.wav
+a2affe5b3b75be54fd22c27dd8f9f93f21eac5b98da7e0bc12574889c259122f  mushra/stimuli/lj037-0171/anchor35.wav
+c41bb94e04142797e8346129a791f2996e9b8ba5d896fa90369d68d3f41b3459  mushra/stimuli/lj037-0171/anchor70.wav
+d7c363a2496d95e8390715e3898f308826ce118e015748d26d7fa3b542b6370b  mushra/stimuli/lj037-0171/layers.wav
+45270fdadbb79635c9204a27bdfbc7248c6162096a3e78496fc7bba5e0bfef48  mushra/stimuli/lj037-0171/reference.wav
+45faaf3baf1d9a49fc1fcf6fbe3ab1b57bedcfffa931bb149770cbaed2379458  mushra/stimuli/volume.wav
+ae921c123f5fd5c785d012ea3001e219b82992d9143b2b37a49fa79ec071b1b6  mushra/styles.css

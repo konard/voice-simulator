@@ -837,6 +837,182 @@
           }
         ]
       }
+    },
+    {
+      "id": "common-voice-22-yellow",
+      "title": "Common Voice 22.0 English test, The yellow fish swam across the lake.",
+      "languages": ["en"],
+      "licence": "CC0-1.0",
+      "licenceUrl": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/blob/ae911de250fe9375d08e2daa2105b671d659d446/README.md#licensing-information",
+      "licenceQuote": "Public Domain, CC-0",
+      "licenceChecked": "2026-12-28",
+      "redistribution": true,
+      "citation": "Mozilla Common Voice Corpus 22.0, en test split (pinned mirror). https://huggingface.co/datasets/fsicoli/common_voice_22_0/blob/ae911de250fe9375d08e2daa2105b671d659d446/README.md",
+      "source": {
+        "kind": "files",
+        "files": [
+          {
+            "name": "common_voice_en_18399610.mp3",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/en/test/en_test_0.tar?download=true&clip=common_voice_en_18399610.mp3",
+            "offset": 115714560,
+            "size": 29229,
+            "sha256": "a7af9a0b6ab755e2345c8b51a7b1a3aaf14f763579951ec26a0e1445f4a1e20b",
+            "transcripts": "yellow.txt"
+          },
+          {
+            "name": "yellow.txt",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/transcript/en/test.tsv?sentence=yellow",
+            "offset": 478832,
+            "size": 37,
+            "sha256": "e06334d0dd3611252919dcb57a0b674c7371c503f036f9c799a2348934404b59"
+          }
+        ]
+      }
+    },
+    {
+      "id": "common-voice-22-apollo",
+      "title": "Common Voice 22.0 English train, It would once again carry a boilerplate Apollo Command and Service Module.",
+      "languages": ["en"],
+      "licence": "CC0-1.0",
+      "licenceUrl": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/blob/ae911de250fe9375d08e2daa2105b671d659d446/README.md#licensing-information",
+      "licenceQuote": "Public Domain, CC-0",
+      "licenceChecked": "2026-12-28",
+      "redistribution": true,
+      "citation": "Mozilla Common Voice Corpus 22.0, en train split (pinned mirror). https://huggingface.co/datasets/fsicoli/common_voice_22_0/blob/ae911de250fe9375d08e2daa2105b671d659d446/README.md",
+      "source": {
+        "kind": "files",
+        "files": [
+          {
+            "name": "common_voice_en_23802082.mp3",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/audio/en/train/en_train_9.tar?download=true&clip=common_voice_en_23802082.mp3",
+            "offset": 987479040,
+            "size": 44013,
+            "sha256": "d98744dcd64c99b42f37149b615d48e2cc8b1bd831893950d8db5739208aa3f7",
+            "transcripts": "apollo.txt"
+          },
+          {
+            "name": "apollo.txt",
+            "url": "https://huggingface.co/datasets/fsicoli/common_voice_22_0/resolve/ae911de250fe9375d08e2daa2105b671d659d446/transcript/en/validated.tsv?sentence=apollo",
+            "offset": 239945972,
+            "size": 74,
+            "sha256": "02e8d9a95d6209c939c5fc2bea859e0381d0daa897e1bd9421b340e4d8d2844c"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ljspeech-excerpts",
+      "title": "LJ Speech, two English samples from the release page",
+      "languages": ["en"],
+      "licence": "Public-Domain",
+      "licenceUrl": "https://keithito.com/LJ-Speech-Dataset/",
+      "licenceQuote": "All text, audio, and annotations are in the public domain.",
+      "licenceChecked": "2026-12-28",
+      "redistribution": true,
+      "citation": "Keith Ito and Linda Johnson. The LJ Speech Dataset (2017). https://keithito.com/LJ-Speech-Dataset/",
+      "source": {
+        "kind": "files",
+        "files": [
+          {
+            "name": "LJ037-0171.wav",
+            "url": "https://keithito.com/LJ-Speech-Dataset/LJ037-0171.wav",
+            "size": 334496,
+            "sha256": "d4c1fdbe920c2efeb525dcc067ed01c7feaa07ded719a98bd7e62a8f277cd0cd"
+          },
+          {
+            "name": "LJ025-0076.wav",
+            "url": "https://keithito.com/LJ-Speech-Dataset/LJ025-0076.wav",
+            "size": 370336,
+            "sha256": "b31133c05e9667a27db5be539ca089aa99e95ca7bef52040c902ff781680873a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ljspeech-bookbot",
+      "title": "LJ Speech, first nine public-domain recordings and original transcripts via Bookbot",
+      "languages": ["en"],
+      "licence": "Public-Domain",
+      "licenceUrl": "https://keithito.com/LJ-Speech-Dataset/",
+      "licenceQuote": "All text, audio, and annotations are in the public domain.",
+      "licenceChecked": "2026-12-28",
+      "redistribution": true,
+      "citation": "Keith Ito and Linda Johnson. The LJ Speech Dataset (2017). https://keithito.com/LJ-Speech-Dataset/ Mirror of audio and text only. https://huggingface.co/datasets/bookbot/ljspeech_phonemes",
+      "source": {
+        "kind": "rows",
+        "dataset": "bookbot/ljspeech_phonemes",
+        "config": "default",
+        "split": "train",
+        "length": 9,
+        "textColumn": "text",
+        "textSha256": "50c5da6b6a645be8c01dacfa42de271e74aa1e5de624c8ca4cee97a7902fe5fb"
+      }
+    },
+    {
+      "id": "freesound-855590",
+      "title": "US English male voice, two minutes and thirty seconds (Freesound MP3 preview)",
+      "languages": ["en"],
+      "licence": "CC0-1.0",
+      "licenceUrl": "https://freesound.org/people/qubodup/sounds/855590/",
+      "licenceQuote": "Creative Commons 0",
+      "licenceChecked": "2026-12-28",
+      "redistribution": true,
+      "citation": "qubodup, Freesound 855590. https://freesound.org/people/qubodup/sounds/855590/",
+      "source": {
+        "kind": "files",
+        "files": [
+          {
+            "name": "freesound-855590.mp3",
+            "url": "https://cdn.freesound.org/previews/855/855590_71257-hq.mp3",
+            "size": 42048,
+            "sha256": "c6c77d60ebead9ffb81ab25d35ff7d04a22cae2502b7294e838336cfe669d4fc"
+          }
+        ]
+      }
+    },
+    {
+      "id": "freesound-573225",
+      "title": "Four-year-old boy counting to ten (Freesound MP3 preview)",
+      "languages": ["en"],
+      "licence": "CC0-1.0",
+      "licenceUrl": "https://freesound.org/people/elaineaeris/sounds/573225/",
+      "licenceQuote": "Creative Commons 0",
+      "licenceChecked": "2026-12-28",
+      "redistribution": true,
+      "citation": "elaineaeris, Freesound 573225. https://freesound.org/people/elaineaeris/sounds/573225/",
+      "source": {
+        "kind": "files",
+        "files": [
+          {
+            "name": "freesound-573225.mp3",
+            "url": "https://cdn.freesound.org/previews/573/573225_10423620-hq.mp3",
+            "size": 258579,
+            "sha256": "cf18865d2391ada2e49a2826fd38f5a0f648f3a47e4895c3039f9e54cb0c1a31"
+          }
+        ]
+      }
+    },
+    {
+      "id": "freesound-564396",
+      "title": "Eight-year-old girl saying “It’s gone” twice (Freesound MP3 preview)",
+      "languages": ["en"],
+      "licence": "CC0-1.0",
+      "licenceUrl": "https://freesound.org/people/Anzbot/sounds/564396/",
+      "licenceQuote": "Creative Commons 0",
+      "licenceChecked": "2026-12-28",
+      "redistribution": true,
+      "citation": "Anzbot, Freesound 564396. https://freesound.org/people/Anzbot/sounds/564396/",
+      "source": {
+        "kind": "files",
+        "files": [
+          {
+            "name": "freesound-564396.mp3",
+            "url": "https://cdn.freesound.org/previews/564/564396_12606404-hq.mp3",
+            "size": 70148,
+            "sha256": "3ca595cc30fa18e29bc10c19ad09cdbe2d77f9d6d25fd7270ce6e470677e8d05"
+          }
+        ]
+      }
     }
   ]
 }

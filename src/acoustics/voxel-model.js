@@ -149,6 +149,72 @@ function teethPull(point, teeth) {
   return (-TEETH_PULL * taper * (vertical ** 2 + lateral ** 2)) / 0.25;
 }
 
+// Five-point Gauss-Legendre integration. Split at every edge of the
+// slot or its taper first: a uniform grid aliases those changes of slope.
+function gaussIntegral(fn, a, b) {
+  const mid = (a + b) / 2;
+  const half = (b - a) / 2;
+  const pair = (x) => fn(mid - x * half) + fn(mid + x * half);
+  return (
+    half *
+    ((128 / 225) * fn(mid) +
+      0.4786286704993665 * pair(0.5384693101056831) +
+      0.2369268850561891 * pair(0.906179845938664))
+  );
+}
+
+function axisMean(fn, centre, width, edges, detail) {
+  let a = centre - width / 2;
+  const end = centre + width / 2;
+  let sum = 0;
+  for (let i = 0; i <= edges.length; i++) {
+    const b = Math.min(edges[i] ?? end, end);
+    if (b <= a) {
+      continue;
+    }
+    const mid = (a + b) / 2;
+    sum +=
+      detail === 5
+        ? gaussIntegral(fn, a, b)
+        : gaussIntegral(fn, a, mid) + gaussIntegral(fn, mid, b);
+    a = b;
+    if (a === end) {
+      break;
+    }
+  }
+  return sum / width;
+}
+
+// At each depth the exponential of the pull factors into independent
+// lateral and vertical weights. Evaluate each inside the other
+// axis's gap, reducing a cubic quadrature to quadratic work.
+function meanToothWeight(x, y, z, teeth, width, detail) {
+  const { plane, reach, edge, restGap } = teeth;
+  const outer = reach + TEETH_APPROACH;
+  if (Math.abs(z - plane) >= outer + width / 2) {
+    return 1;
+  }
+  const side = teeth.width / 2;
+  const lateral = [-side, side];
+  const vertical = [edge - restGap, edge];
+  const depth = [plane - outer, plane - reach, plane + reach, plane + outer];
+  return axisMean(
+    (at) => {
+      const weight = (u, v) =>
+        Math.exp(teethPull([u, v, at], teeth) / TEETH_SOFTNESS);
+      const across =
+        Math.abs(x) + width / 2 <= side
+          ? 1
+          : axisMean((u) => weight(u, edge), x, width, lateral, detail);
+      return across * axisMean((v) => weight(0, v), y, width, vertical, detail);
+    },
+    z,
+    width,
+    depth,
+    detail
+  );
+}
+
 /** Weights sorted from high to low and the sums of each tail. */
 function sortedWeights(values) {
   const weights = Float64Array.from(values).sort().reverse();
@@ -183,6 +249,80 @@ function sortedShares(points) {
 }
 
 /**
+ * Integrate each of the original samples over its little cube. The tract
+ * centreline lies in the sagittal plane, so projecting onto it only needs
+ * y and z. Cache those projections across the width of a slice. Outside
+ * the reach of the incisors, integrating the constant 1 in x is exact.
+ *
+ * Keep the mean weight and the total fractional volume in each arc bin.
+ * This approximates saturation within a little cube, but preserves the
+ * integrated volume and the existing JS, Wasm and native solver layout.
+ */
+function openingIntegrator(tract, teeth, grid, detail) {
+  const { dx, steps, origin, bins, binLength } = grid;
+  const width = dx / steps;
+  const offset = Float64Array.from(
+    { length: detail },
+    (_, i) => ((i + 0.5) / detail - 0.5) * width
+  );
+  const projections = new Map();
+  const shares = new Float64Array(bins.length);
+  const start = tract.start ?? 0;
+
+  function project(y, z) {
+    const key = `${y},${z}`;
+    let positions = projections.get(key);
+    if (positions) {
+      return positions;
+    }
+    positions = new Float64Array(detail ** 2);
+    let at = 0;
+    for (const dy of offset) {
+      for (const dz of offset) {
+        const { arc } = locateInTube([0, y + dy, z + dz], tract, dx / 2);
+        positions[at++] =
+          arc < start || arc > tract.length
+            ? -1
+            : Math.min(
+                bins.length - 1,
+                Math.max(0, (arc - origin) / binLength - 0.5)
+              );
+      }
+    }
+    projections.set(key, positions);
+    return positions;
+  }
+
+  return ([x, y, z]) => {
+    const positions = project(y, z);
+    const mean = teeth
+      ? Math.min(1, meanToothWeight(x, y, z, teeth, width, detail))
+      : 1;
+    let first = bins.length;
+    let last = -1;
+    for (const position of positions) {
+      if (position < 0) {
+        continue;
+      }
+      const lower = Math.floor(position);
+      const upper = Math.ceil(position);
+      const part = position - lower;
+      shares[lower] += 1 - part;
+      shares[upper] += part;
+      first = Math.min(first, lower);
+      last = Math.max(last, upper);
+    }
+    for (let b = first; b <= last; b++) {
+      if (shares[b] > 0) {
+        bins[b].push([mean, shares[b] / positions.length]);
+        shares[b] = 0;
+      }
+    }
+    return mean;
+  };
+}
+
+/**
  * Opening weights w = exp(pull / TEETH_SOFTNESS) of points spread through
  * every tract cube. A section of area A fills each point to min(1, c w),
  * with the scale c of its stretch of arc chosen so the points of that
@@ -196,7 +336,7 @@ function sortedShares(points) {
  * `cell*` hold each cube's `per` weights, `bins` those of each stretch of
  * `binLength` cm; both sorted with the sums of their tails.
  */
-function openingTable(cells, tract, dx, teeth) {
+function openingTable(cells, tract, dx, teeth, detail) {
   const steps = Math.max(2, Math.round(dx / OPENING_SPACING));
   const per = steps ** 3;
   const binLength = Math.max(OPENING_BIN, dx / 2);
@@ -208,6 +348,15 @@ function openingTable(cells, tract, dx, teeth) {
   const cellTails = new Float64Array(cells.length * (per + 1));
   const perBin = Array.from({ length: bins }, () => []);
   const values = new Float64Array(per);
+  const integrate =
+    detail > 1
+      ? openingIntegrator(
+          tract,
+          teeth,
+          { dx, steps, bins: perBin, origin, binLength },
+          detail
+        )
+      : null;
   cells.forEach((cell, index) => {
     if (cell.kind !== CELL_TRACT) {
       return;
@@ -220,6 +369,10 @@ function openingTable(cells, tract, dx, teeth) {
             (step) => ((step + 0.5) / steps - 0.5) * dx
           );
           const point = cell.point.map((value, axis) => value + offset[axis]);
+          if (integrate) {
+            values[at++] = integrate(point);
+            continue;
+          }
           const place = locateInTube(point, tract, dx / 2);
           // Points past the end of the tube or the lips fill like the end
           // slice but do not add to its cross-section.
@@ -255,6 +408,7 @@ function openingTable(cells, tract, dx, teeth) {
     origin,
     bins: perBin.map(sortedShares),
     sample: volume / binLength,
+    samplesPerCell: per * detail ** 3,
     cellWeights,
     cellTails,
     per,
@@ -869,11 +1023,14 @@ export function radiationRadius(microphone, dx) {
  * Options of buildVoxelModel for render options (dx, microphone,
  * enclosure, pouches), e.g. to build or cache a model once for many
  * utterances.
- * @param {{dx?: number, microphone?: object, enclosure?: object, piriform?: boolean, vallecula?: boolean}} options
+ * @param {{dx?: number, openingDetail?: 1|5|10, microphone?: object, enclosure?: object, piriform?: boolean, vallecula?: boolean}} options
  */
 export function voxelModelOptions(options = {}) {
   const dx = options.dx ?? 0.8;
   const result = { dx };
+  if (options.openingDetail !== undefined) {
+    result.openingDetail = options.openingDetail;
+  }
   if (options.microphone) {
     result.radiationRadius = radiationRadius(options.microphone, dx);
   }
@@ -932,7 +1089,7 @@ function teethCells(cells, config, layout, dx) {
 /**
  * Build the voxel model of a head.
  * @param {Record<string, number>} head
- * @param {{dx?: number, radiationRadius?: number, enclosure?: object, piriform?: boolean, vallecula?: boolean}} [options]
+ * @param {{dx?: number, openingDetail?: 1|5|10, radiationRadius?: number, enclosure?: object, piriform?: boolean, vallecula?: boolean}} [options]
  *   Cube size in cm (smaller = more detail), radius of the free-air shell
  *   around lips and nostrils (cm, 4 by default) or an enclosure (see
  *   resolveEnclosure) that replaces the shell. `piriform: false` and
@@ -941,6 +1098,10 @@ function teethCells(cells, config, layout, dx) {
 export function buildVoxelModel(head, options = {}) {
   const config = normalizeHeadConfig(head);
   const dx = options.dx ?? 0.8;
+  const detail = options.openingDetail ?? (dx <= 0.5 ? 5 : 1);
+  if (![1, 5, 10].includes(detail)) {
+    throw new RangeError('openingDetail must be 1, 5 or 10');
+  }
   const radius = checkedNumber(
     options.radiationRadius ?? RADIATION_RADIUS,
     'radiationRadius',
@@ -1030,7 +1191,7 @@ export function buildVoxelModel(head, options = {}) {
   return {
     dx,
     head: config,
-    opening: openingTable(collected.cells, tubes[0], dx, teeth),
+    opening: openingTable(collected.cells, tubes[0], dx, teeth, detail),
     cells: collected.cells,
     links,
     openFaces: open.faces,

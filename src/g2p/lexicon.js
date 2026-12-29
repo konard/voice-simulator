@@ -58,9 +58,10 @@ const callStack = [];
 let spellingIndex = new Map();
 let revision = 0;
 
-/** Internal cache generation for consumers of the current forward rules. */
+/** Zero selects shipped models. Keep custom generations distinct even
+ * across a clear followed by a different set of overrides. */
 export function lexiconRevision() {
-  return revision;
+  return added.size ? revision : 0;
 }
 
 /**
@@ -289,7 +290,6 @@ export function addLexicon(lang, entries) {
 /** Remove every lexicon added with `addLexicon()`. */
 export function clearLexicons() {
   added.clear();
-  revision++;
   spellingIndex = new Map();
 }
 

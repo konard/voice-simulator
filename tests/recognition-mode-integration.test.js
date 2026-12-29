@@ -1,6 +1,8 @@
 /** Pause sounds and mode replay integration. Unlicense. */
 import { describe, it, expect } from 'test-anywhere';
 import {
+  addLexicon,
+  clearLexicons,
   recognize,
   recognizeModes,
   toPlanModes,
@@ -78,6 +80,16 @@ it('uses the prepared telephone references for the matching known voice', () => 
     return signature === key ? row : undefined;
   });
   try {
+    // A previous recognition request in the same process may have used
+    // and then cleared a custom dictionary. Ignore prepared rows only
+    // while the pronunciation override is active.
+    addLexicon('en', { train: 'ˈpɹoʊ' });
+    try {
+      expect(voiceBaseline(voice, 8000, 'en').ipa).not.toBe(row.ipa);
+      expect(requested.length).toBe(0);
+    } finally {
+      clearLexicons();
+    }
     const baseline = voiceBaseline(voice, 8000, 'en');
     expect(baseline.ipa).toBe(row.ipa);
     expect(baseline.features).toBe(row.features);

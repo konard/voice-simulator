@@ -701,6 +701,8 @@ export declare class Fdtd3d implements Solver {
   constructor(options?: {
     head?: HeadConfig;
     dx?: number;
+    /** Subdivisions per axis for 3D tract openings (5 at dx ≤ 0.5 cm, else 1). */
+    openingDetail?: 1 | 5 | 10;
     model?: object;
     output?: OutputMode;
     microphone?: MicrophoneOptions;
@@ -775,6 +777,8 @@ export declare function buildVoxelModel(
   head: HeadConfig,
   options?: {
     dx?: number;
+    /** Subdivisions per axis for 3D tract openings (5 at dx ≤ 0.5 cm, else 1). */
+    openingDetail?: 1 | 5 | 10;
     radiationRadius?: number;
     enclosure?: EnclosureOptions;
     /** `false` leaves out the piriform fossae. */

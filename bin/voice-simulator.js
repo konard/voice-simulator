@@ -54,12 +54,17 @@ const OPTIONS = {
   source: { type: 'string' },
   interaction: { type: 'boolean' },
   dx: { type: 'string' },
+  'opening-detail': { type: 'string' },
   seed: { type: 'string', short: 's' },
   head: { type: 'string' },
   voice: { type: 'string' },
   score: { type: 'string' },
   'from-score': { type: 'string' },
   refine: { type: 'boolean' },
+  'match-spectrum': { type: 'boolean' },
+  'match-paths': { type: 'boolean' },
+  'noise-prefix-ms': { type: 'string' },
+  verbose: { type: 'boolean' },
   'voice-file': { type: 'boolean' },
   full: { type: 'boolean' },
   preset: { type: 'string' },
@@ -131,7 +136,11 @@ const LIBRARY_USAGE = [
 const COPY_USAGE = [
   '  match <file>        Find the head that sounds like a recording',
   '  copy <in> -o out    Simulate a recording and optionally write --score <file>',
-  '                      --voice <file> --refine --tier <name> --json',
+  '                      --voice <file> --refine --match-spectrum --tier <name> --json',
+  '                      --match-paths for an offline fit including phase',
+  '                      --noise-prefix-ms <ms> for a known noise-only lead-in',
+  '                      --transcript <text> --languages <code> for known words',
+  '                      --verbose writes copy diagnostics to stderr',
   '                      Whispery voice fitting checks noise and waveguide replay timing',
   '                      Can recover short 16 kHz English recordings of stock voices',
   '  copy --from-score <file> -o out  Replay an edited score (zero gain mutes)',
@@ -227,6 +236,7 @@ function usage() {
     '      --interaction     Couple the folds to the vocal tract and the',
     '                        trachea (source-tract interaction; needs',
     '                        --source folds and a CPU solver)',
+    '      --opening-detail <1|5|10>  Subdivisions per axis in 3D tract openings',
     '      --dx <cm>         FDTD cell (2D) or voxel (3D) size',
     '  -s, --seed <seed>     Random seed for the head and the voice',
     '      --head <value>    "random" or an encoded head (key=value&...),',
@@ -654,6 +664,23 @@ async function quickBenchmark(values, io, engine) {
   io.stdout(`cpu: ${result.cpuSeconds.toFixed(2)} s`);
 }
 
+function reportCopyDiagnostics(result, values, io) {
+  if (values.verbose) {
+    io.stderr(
+      JSON.stringify({
+        stage: 'copy-result',
+        transcript: values.transcript === undefined ? 'decoded' : 'supplied',
+        phones: result.score.segments.length,
+        warnings: result.metrics.warnings.length,
+        sampleRate: result.sampleRate,
+        samples: result.samples.length,
+        lsd: result.metrics.lsd,
+        mcd: result.metrics.mcd,
+      })
+    );
+  }
+}
+
 const COMMANDS = {
   recognize: recognizeCommand,
   async copy(values, positionals, io, engine) {
@@ -665,6 +692,7 @@ const COMMANDS = {
     }
     const options = {
       tier: values.tier,
+      openingDetail: optionalNumber(values['opening-detail'], 'opening-detail'),
       sampleRate: optionalNumber(values['sample-rate'], 'sample-rate'),
       seed: values.seed,
       engine,
@@ -683,7 +711,18 @@ const COMMANDS = {
         languages: values.languages?.split(','),
         voice: values.voice && readFileSync(values.voice, 'utf8'),
         refine: values.refine,
+        trace: values.verbose
+          ? (event) => io.stderr(JSON.stringify(event))
+          : undefined,
+        matchSpectrum: values['match-spectrum'],
+        matchPaths: values['match-paths'],
+        noisePrefixMs: optionalNumber(
+          values['noise-prefix-ms'],
+          'noise-prefix-ms'
+        ),
+        transcript: values.transcript,
       });
+      reportCopyDiagnostics(result, values, io);
       if (values.score) {
         writeFileSync(
           values.score,
@@ -780,6 +819,7 @@ const COMMANDS = {
       source: values.source,
       interaction: values.interaction || undefined,
       dx: optionalNumber(values.dx, 'dx'),
+      openingDetail: optionalNumber(values['opening-detail'], 'opening-detail'),
       output: values.output,
       sampleRate: optionalNumber(values['sample-rate'], 'sample-rate'),
       headroom: optionalNumber(values.headroom, 'headroom'),

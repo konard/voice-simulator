@@ -18,6 +18,112 @@ With the default copy controls, short English recordings at 16 kHz can recover t
 
 Use `renderScore(score, options)` or `--from-score` after editing the score's `segments` (IPA and times in seconds), `f0` (Hz, with zero marking unvoiced frames), or `loudness` (linear gain). `toScore(plan, recognition, voice)` also exports an existing synthesis plan. Copy quality depends on recognition and voice fitting. The CLI prints recognized text and measured differences, with `--json` for structured output.
 
+## Known words and frequency response
+
+For a short clip, you can give the copier the words and ask it to match
+the changing spectrum. Both options default to off and work independently.
+
+```sh
+voice-simulator copy speech.wav --transcript "Hello there" --languages en \
+  --match-spectrum --tier wideband --score score.json -o copy.wav
+voice-simulator copy --from-score score.json -o replay.wav
+```
+
+- `transcript` (CLI `--transcript`) uses the first requested language for
+  pronunciation. It plans the IPA, aligns a waveguide draft with the recording
+  by dynamic time warping on mean-centred mel cepstral coefficients, then
+  mixes 75% measured and 25% planned time. This preserves some duration even
+  when several sounds align to one frame. Estimated phone spans reserve
+  time for all subsequent releases. If even the shortest spans cannot
+  fit the recording, the usual duration warnings apply.
+  With `impose.durations` disabled it
+  keeps planned timing. The returned text is supplied text, word and segment
+  confidence is zero and there are no decoded speech modes. Use the ordinary
+  recognizer to evaluate transcription or to infer modes.
+- `matchSpectrum` (CLI `--match-spectrum`) fits magnitude gains after rendering.
+  A verified simulator recovery skips this step. The first pass measures
+  ratios of band energies. The second pass compensates for smoothing during
+  replay. Each row of `score.spectrum.gains` holds integer dB changes from
+  −36 to +36 for bands 62.5 Hz apart, starting at DC, every 8 ms. The analysis
+  rate `score.spectrum.rate` is the lower audio rate capped at 16 kHz.
+  Fitting and replay accept audio rates from 8 to 192 kHz. An edited row
+  must have a gain for each band, including both endpoints.
+  A 32 ms Hann window and weighted overlap-add preserve the simulated phase
+  within each transform. On a higher-rate replay the extra frequencies have
+  unity gain above the transition. Samples are scaled down together if needed
+  to avoid clipping. The track cannot excite a silent solver.
+- This is a recording-specific filter. It can convey speech content even if
+  the decoder missed words. Treat scores as sensitive, allow space for 129
+  numbers per frame at 16 kHz and remove `score.spectrum` after changing the
+  words or timing. To inspect the fit, pass `trace(event)` and look for the
+  `copy-spectrum` stage with the rate, frame and band counts. On the CLI,
+  add `--verbose` to write diagnostic JSON lines to standard error. The final
+  line gives the label source, phone and warning counts, sample rate, sample
+  count and spectral errors. It omits the words and the audio.
+
+For 3D renders, `openingDetail` (CLI `--opening-detail`) sets the number of
+subdivisions per axis within each original tract opening sample. Choose
+1 for the original sampling, 5 for a 125-fold denser integration grid or 10
+for a 1,000-fold denser grid. The solver shares centreline projections across
+the width and splits the tooth weight integral at the edges of the gap. The default is 5 at a spacing of 0.5 cm or finer and 1 on
+coarser grids. This changes how much of each cell is open. The spacing
+`dx` controls the pressure grid itself. See the [measurements and audio](case-studies/issue-230/README.md)
+and the [reproduction commands](../examples/issue-230/README.md).
+
+## Reduce background before analysis
+
+If the recording starts with background alone, supply the length of that
+interval with `noisePrefixMs` or `--noise-prefix-ms`. For example, use
+`--noise-prefix-ms 400` for a 400 ms lead-in. The interval must last at
+least 64 ms and end before the recording does. Leave the option off
+when speech begins immediately. The interval is muted with a 16 ms
+fade-in at its end. The estimator cuts out the prefix before resampling
+so speech starting at its boundary cannot enter the noise estimate.
+A soft spectral mask uses mean background power in bands spaced 31.25 Hz
+apart, measured in 64 ms windows every 16 ms. This
+helps distinguish low-frequency rumble from the first harmonic. The mask
+acts up to 8 kHz and can attenuate soft consonants. The [wind experiments](case-studies/issue-230/paths.md#a-separate-voice-and-background-test)
+include stronger, changing noise that the filter could only partly remove.
+
+All analysis and the reported copy metrics then use the cleaned estimate.
+Use a separate clean reference to test noise reduction. The optional
+`copy-background` trace reports the prefix length. No noise sample or
+prefix setting is needed to replay the score.
+
+## Offline fitting including phase
+
+For an offline reconstruction of **one take**, supply `matchPaths: true`
+or `--match-paths`. It includes its own magnitude fit and takes precedence
+over `matchSpectrum`. Verified simulator recovery needs neither filter.
+
+```sh
+voice-simulator copy speech.wav --engine js --tier wideband --match-paths \
+  --verbose --score fitted.json -o fitted.wav
+voice-simulator copy --from-score fitted.json --engine js -o replay.wav
+```
+
+This fits a changing impulse response to the simulated pressure. The
+analysis rate is the lowest of the input rate, output rate and 16 kHz.
+Quiet intervals are attenuated using a 10 ms level estimate. This cannot
+isolate a speaker from overlapping noise. The renderer uses a studio
+at 20 cm, compresses pressure with a signed square root and applies
+`score.paths.spectrum`. It adds 74 signed, delayed copies to that signal.
+`score.paths.gains` stores the extra gains as integers in units of 1/4096,
+limited to ±128 and interpolated every 76 analysis samples. Negative
+delays require lookahead. The `copy-paths` trace gives the rate, knot count
+and tap count. The peak is bounded by one. A rate conversion may round
+the last sample to the final gain row. If the track ends earlier than
+that, replay rejects the incomplete response to avoid a sudden change
+in level.
+
+The response can encode intelligible speech. Treat the score like the
+recording itself. It can exceed the size of a WAV by an order of magnitude.
+Keep the same solver, rate, voice, seed and settings for replay. Remove
+`score.paths` **before editing**. Even small pressure changes can break
+cancellation and cause loud artifacts. Never combine `score.spectrum` and
+`score.paths` in a score. See [the original and reconstructed words](case-studies/issue-230/paths.md)
+for the accuracy and limits of this method.
+
 ## Pitch and voicing
 
 The pitch tracker measures both the vibration frequency and the stretches

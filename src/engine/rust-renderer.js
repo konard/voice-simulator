@@ -306,6 +306,7 @@ export function rendererModel(head, options = {}) {
   }
   const modelOptions = {
     head,
+    openingDetail: options.openingDetail,
     dx: options.dx,
     microphone: options.microphone,
     enclosure: options.enclosure,

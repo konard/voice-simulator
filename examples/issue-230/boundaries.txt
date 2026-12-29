@@ -1,0 +1,136 @@
+# Interleaved boundaries (centiseconds from the file start) and spoken words.
+# Each line is a listening interval. A gap between lines is excluded.
+[librivox]
+18 This 69 is 89 a 96 LibriVox 168 recording. 233
+275 All 304 LibriVox 363 recordings 438 are 449 in 460 the 477 public 513 domain. 556
+628 For 639 more 666 information, 749
+781 or 814 to 826 volunteer, 902
+954 please 986 visit 1030
+1058 LibriVox 1135 dot 1183 org. 1224
+1356 Aesop's 1419 Fables. 1493
+1577 The 1585 North 1629 Wind 1669
+1695 and 1707 the 1715 Sun. 1760
+1955 A 1963 dispute 2023 arose 2082 between 2122 the 2133 North 2148 Wind 2176 and 2182 the 2193 Sun. 2259
+2316 Each 2347 claiming 2398 that 2411 he 2426 was 2440 stronger 2490 than 2507 the 2517 other. 2547
+2625 At 2639 last 2667 they 2687 agreed 2726 to 2736 try 2761 their 2782 powers 2829 upon 2848 a 2858 traveller. 2916
+2965 to 2974 see 2997 which 3026 could 3047 soonest 3096 strip 3135 him 3153 of 3163 his 3181 cloak. 3226
+3315 The 3323 North 3362 Wind 3385 had 3405 the 3415 first 3453 try. 3493
+3550 and 3568 gathering 3619 up 3630 all 3648 his 3659 force 3711 for 3720 the 3728 attack. 3782
+3825 He 3836 came 3868 whirling 3920 furiously 3998 down 4031 upon 4052 the 4064 man. 4117
+4178 and 4203 caught 4230 up 4244 his 4255 cloak. 4295
+4327 as 4343 though 4352 he 4362 would 4375 wrest 4412 it 4420 from 4440 him. 4491
+4516 by 4536 one 4560 single 4623 effort. 4658
+4757 But 4770 the 4777 harder 4815 he 4833 blew, 4872
+4899 the 4911 more 4932 closely 4979 the 4993 man 5030 wrapped 5051 it 5072 round 5093 himself. 5146
+5201 Then 5232 came 5250 the 5259 turn 5282 of 5295 the 5302 Sun. 5358
+5414 At 5430 first 5457 he 5464 beamed 5497 gently 5534 upon 5568 the 5576 traveller. 5638
+5680 who 5692 soon 5716 unclasped 5765 his 5777 cloak. 5822
+5857 and 5871 walked 5904 on 5930 with 5941 it 5948 hanging 5996 loosely 6034 about 6064 his 6076 shoulders. 6147
+6230 Then 6244 he 6257 shone 6294 forth 6318 in 6328 his 6345 full 6370 strength. 6431
+6474 and 6482 the 6496 man, 6531
+6561 before 6588 he 6596 had 6603 gone 6632 many 6653 steps, 6715
+6742 was 6760 glad 6795 to 6811 throw 6830 his 6848 cloak 6879 right 6908 off. 6937
+6971 and 6981 complete 7022 his 7038 journey 7073 more 7096 lightly 7140 clad. 7185
+7281 Persuasion 7360 is 7382 better 7421 than 7443 force. 7515
+7588 End 7633 of 7647 the 7657 North 7702 Wind 7748
+7790 and 7806 the 7815 Sun. 7866
+
+[573225]
+20 One. 97
+186 Two. 247
+323 Three. 389
+445 Four. 495
+548 Five. 598
+636 Six. 686
+739 Seven. 796
+836 Eight. 869
+934 Nine. 993
+1025 Ten. 1076
+
+[564396]
+5 It's 71
+111 gone. 199
+229 It's 257 gone! 340
+
+[855590]
+1 We 9 got 22 two 32 minutes 58 and 65 thirty 91 seconds 124 left. 168
+
+[yellow]
+55 The 75 yellow 111 fish 154 swam 183 across 223 the 238 lake. 282
+
+[apollo]
+74 It 87 would 101 once 125 again 154 carry 176 a 188
+199 boilerplate 253 Apollo 301 Command 345 and 360 Service 404 Module. 457
+
+[LJ037-0171]
+1 The 11 examination 93 and 104 testimony 171 of 179 the 189 experts 258
+296 enabled 349 the 358 Commission 409 to 421 conclude 491
+528 that 551 five 578 shots 617 may 630 have 642 been 684 fired. 737
+
+[LJ025-0076]
+0 Many 33 animals 99
+104 of 123 even 159 complex 219 structure 283 which 308 live 334 parasitically 412 within 476 others 525
+547 are 568 wholly 609 devoid 664 of 677 an 686 alimentary 765 cavity. 820
+
+[LJ001-0001]
+1 Printing, 60
+85 in 97 the 110 only 143 sense 195 with 209 which 237 we 251 are 263 at 283 present 322 concerned, 398
+443 differs 497
+509 from 530 most 565 if 580 not 602 from 621 all 666 the 678 arts 710 and 721 crafts 781 represented 854 in 866 the 881 Exhibition. 951
+
+[LJ001-0002]
+0 in 12 being 40 comparatively 126 modern. 178
+
+[LJ001-0003]
+2 For 19 although 55 the 65 Chinese 116 took 136 impressions 222
+241 from 261 wood 283 blocks 339
+376 engraved 417 in 432 relief 481
+502 for 516 centuries 567 before 599 the 610 woodcutters 682 of 694 the 705 Netherlands, 781
+820 by 831 a 842 similar 892 process. 955
+
+[LJ001-0004]
+0 produced 51 the 66 block 100 books, 152
+176 which 195 were 206 the 217 immediate 281 predecessors 366 of 375 the 385 true 415 printed 460 book. 506
+
+[LJ001-0005]
+0 the 10 invention 62 of 75 movable 119 metal 154 letters 210 in 221 the 231 middle 261 of 271 the 281 fifteenth 336 century 390
+425 may 446 justly 493 be 512 considered 575
+603 as 625 the 635 invention 684 of 700 the 710 art 729 of 743 printing. 799
+
+[LJ001-0006]
+0 And 40
+59 it 75 is 84 worth 117 mention 169 in 184 passing 241
+278 that, 313
+315 as 331 an 345 example 408 of 424 fine 462 typography. 557
+
+[LJ001-0007]
+0 the 12 earliest 72 book 110 printed 155 with 175 movable 235 types, 285
+321 the 342 Gutenberg, 405
+425 or 455
+468 forty 505 two 528 line 567 Bible 620
+636 of 650 about 685 fourteen 744 fifty 781 five. 825
+
+[LJ001-0008]
+0 has 19 never 55 been 76 surpassed. 166
+
+[LJ001-0009]
+1 Printing, 52 then, 91 for 108 our 135 purpose, 205
+240 may 253 be 269 considered 327 as 349 the 365 art 398 of 418 making 457 books 517
+543 by 572 means 605 of 622 movable 682 types. 746
+
+[LJ001-0101]
+0 It 12 is 36 discouraging 122 to 136 note 168
+173 that 186 the 196 improvement 268 of 278 the 289 last 321 fifty 361 years 410
+444 is 462 almost 511 wholly 550 confined 628
+644 to 663 Great 692 Britain. 737
+
+[LJ001-0102]
+0 Here 24 and 40 there 81 a 89 book 112 is 126 printed 171
+172 in 183 France 227 or 246 Germany 308
+310 with 329 some 353 pretension 420 to 432 good 452 taste, 509
+
+[LJ001-0103]
+0 but 25
+41 the 49 general 99 revival 164 of 174 the 182 old 214 forms 278
+305 has 326 made 356 no 375 way 410
+410 in 426 those 458 countries. 528

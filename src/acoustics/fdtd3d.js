@@ -269,7 +269,7 @@ export class Fdtd3d {
    * A `microphone` or `enclosure` switches the default output to
    * 'microphone'; a prebuilt `model` must then come from
    * buildVoxelModel(head, voxelModelOptions(options)).
-   * @param {{head?: object, teeth?: boolean, dx?: number, model?: object, output?: 'flow'|'microphone', kernel?: 'wasm'|'js', device?: object, microphone?: object, enclosure?: object}} [options]
+   * @param {{head?: object, teeth?: boolean, dx?: number, openingDetail?: 1|5|10, model?: object, output?: 'flow'|'microphone', kernel?: 'wasm'|'js', device?: object, microphone?: object, enclosure?: object}} [options]
    */
   constructor(options = {}) {
     const model =

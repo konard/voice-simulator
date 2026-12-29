@@ -716,6 +716,8 @@ Copy only your own voice, a voice you have permission to copy, or a public-domai
 
 Run `voice-simulator copy speech.wav -o copy.wav --score speech-score.json` to save simulated audio and its editable IPA score. A zero on the score’s loudness track silences airflow and voicing during replay. For short 16 kHz English recordings from a stock simulator voice, copying can recover the original prosody by verifying the input against a new waveguide render. For whispery speech, automatic fitting also compares aspiration levels after matching loudness. On waveguide tiers without refinement it rechecks syllable timing before reducing aspiration. See the [copy synthesis guide](docs/COPY-SYNTHESIS.md) for replay and options.
 
+For a public-domain example, [listen to the same short excerpt](docs/case-studies/issue-230/README.md) with and without a fitted frequency response. Compare [two reconstructed words and a test with added wind](docs/case-studies/issue-230/paths.md) using the optional `copy --match-paths` and `--noise-prefix-ms` controls. The fitted score carries information from the recording. Try the [single-reader example](examples/issue-230/README.md) to render new text without a recording.
+
 ## Recognition (speech to text)
 
 `recognize` accepts mono samples and returns IPA, text, timed words and syllables, language shares, and speech modes. Pass `segments: true` to `recognize` or `createRecognizer` to include timed phonemes as `{ ipa, start, end, confidence }`. Times are in seconds. See the [recognition API and examples](docs/RECOGNIZER.md).
@@ -796,7 +798,7 @@ only become stricter. `npm run test:heavy -- --suite lowest` measures it and
 | modes | certified | certified | certified | certified |
 | app | certified | certified | — | — |
 
-Measured at commit `afdb237` on AMD EPYC 7763 64-Core Processor. See the [report](docs/reports/lowest-settings.md).
+Measured at commit `0fc39d6` on Intel(R) Xeon(R) 6975P-C. See the [report](docs/reports/lowest-settings.md).
 <!-- prettier-ignore-end -->
 <!-- lowest-settings:end -->
 

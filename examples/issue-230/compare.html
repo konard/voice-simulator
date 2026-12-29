@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Listen word by word · Voice Simulator</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        color: #162f37;
+        background: #f3f7f8;
+        accent-color: #08735b;
+      }
+      body {
+        margin: 0;
+      }
+      main,
+      header div {
+        max-width: 58rem;
+        padding: 1.5rem;
+        margin: auto;
+      }
+      header {
+        background: linear-gradient(110deg, #102d37, #13474d);
+        color: white;
+      }
+      header small {
+        color: #8af2cd;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+      }
+      h1 {
+        font-size: clamp(1.7rem, 5vw, 2.5rem);
+        letter-spacing: -0.04em;
+        margin: 0.25rem 0;
+      }
+      h2 {
+        font-size: 1.2rem;
+        margin: 0 0 0.4rem;
+      }
+      p {
+        margin: 0.5rem 0;
+      }
+      header p {
+        color: #e1efee;
+      }
+      select,
+      button {
+        font: inherit;
+        padding: 0.45rem 0.7rem;
+        min-height: 44px;
+        border-radius: 0.45rem;
+        border: 1px solid #839391;
+        color: inherit;
+        background: white;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: #08735b;
+        background: #d9f8ec;
+      }
+      button[aria-pressed='true'],
+      #compare {
+        color: white;
+        background: #076754;
+        border-color: #076754;
+      }
+      #compare:hover {
+        background: #074c40;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #c4540b;
+        outline-offset: 2px;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        min-width: 0;
+      }
+      select {
+        display: block;
+        width: 100%;
+        margin-top: 0.25rem;
+        text-overflow: ellipsis;
+        font-weight: 400;
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+        gap: 1rem;
+      }
+      article,
+      section {
+        min-width: 0;
+        background: white;
+        padding: 1rem 1.2rem;
+        border: 1px solid #d2e0dc;
+        border-radius: 0.8rem;
+        box-shadow: 0 4px 12px #102d3708;
+        margin-top: 1rem;
+      }
+      #words {
+        display: flex;
+        gap: 0.35rem;
+        flex-wrap: wrap;
+        margin: 1rem 0;
+      }
+      #words button {
+        padding: 0.25rem 0.55rem;
+      }
+      a {
+        color: #095c51;
+      }
+      article a {
+        float: right;
+        margin-left: 0.5rem;
+      }
+      audio {
+        width: 100%;
+        display: block;
+        height: 2.6rem;
+        margin-top: 0.7rem;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      td,
+      th {
+        text-align: right;
+        padding: 0.3rem 0;
+        border-bottom: 1px solid #d2e0dc;
+      }
+      th:first-child {
+        text-align: left;
+      }
+      [hidden] {
+        display: none;
+      }
+      #metrics {
+        color: #516466;
+      }
+
+      #chooser {
+        margin-top: 0;
+      }
+      .transport,
+      .sides {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.7rem;
+      }
+      .transport {
+        border-top: 1px solid #d2e0dc;
+        padding-top: 1rem;
+        margin-top: 1rem;
+      }
+      .transport h2 {
+        margin: 0;
+        font-size: 1.45rem;
+        overflow-wrap: anywhere;
+      }
+      #compare {
+        font-weight: 700;
+        min-width: 10rem;
+      }
+      .sides {
+        margin-top: 1rem;
+      }
+      .sides button {
+        flex: 1 1 12rem;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        font-weight: 600;
+      }
+      .sides span {
+        font-weight: 400;
+        margin-left: auto;
+        font-variant-numeric: tabular-nums;
+      }
+      .sides b {
+        color: #095c51;
+        background: #d9f8ec;
+        border-radius: 50%;
+        width: 1.8rem;
+        line-height: 1.8rem;
+      }
+      #test b {
+        color: #433784;
+        background: #e9e6ff;
+      }
+      .sides button.active {
+        background: #eafbf6;
+        border-color: #076754;
+        box-shadow: inset 0 0 0 1px #076754;
+      }
+      #test.active {
+        background: #f5f3ff;
+        border-color: #433784;
+        box-shadow: inset 0 0 0 1px #433784;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: wait;
+      }
+      #status {
+        color: #415b61;
+        font-size: 0.93rem;
+        margin-bottom: 0;
+      }
+      #error {
+        color: #982a13;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 30rem) {
+        header p {
+          font-size: 0.9rem;
+          margin-bottom: 0;
+        }
+        #words {
+          margin: 0.6rem 0;
+        }
+        #words button {
+          padding: 0.25rem 0.42rem;
+        }
+        #compare {
+          width: 100%;
+        }
+        td {
+          overflow-wrap: anywhere;
+        }
+      }
+      @media (max-width: 42rem) {
+        main,
+        header div {
+          padding: 1rem;
+        }
+        .pair {
+          gap: 0.4rem;
+        }
+        article,
+        section {
+          padding: 0.8rem;
+          margin-top: 0.5rem;
+        }
+        article a {
+          float: none;
+          margin: 0;
+        }
+        table {
+          font-size: 0.82rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <small>VOICE SIMULATOR / 20 RECORDINGS</small>
+        <h1>Listen word by word</h1>
+        <p>
+          Select a word or phrase to hear the recording, then the simulation.
+          Start at low volume. Levels vary.
+        </p>
+      </div>
+    </header>
+    <main>
+      <section id="chooser" aria-label="Audio comparison">
+        <div class="pair">
+          <label>Recording<select id="clip"></select></label>
+          <label>Phrase<select id="phrase"></select></label>
+        </div>
+        <div
+          id="words"
+          role="group"
+          aria-label="Select a word or the whole phrase"
+        ></div>
+        <div class="pair">
+          <label id="also"
+            >Occurrences across recordings<select id="repeat"></select
+          ></label>
+
+          <label id="choice"
+            >Simulation for B<select id="variant">
+              <option>Text only · baseline</option>
+              <option>Fitted response · recording-guided</option>
+              <option>Articulated · text only</option>
+              <option>Pulse-driven tube · recording-guided</option>
+              <option>Narrated · text only</option>
+            </select></label
+          >
+        </div>
+        <div class="transport">
+          <h2 id="selection" aria-live="polite"></h2>
+          <button id="compare" disabled>▶ Play A then B</button>
+        </div>
+        <div class="sides">
+          <button id="hear" aria-label="A Recording · Play selection">
+            <b>A</b> Recording <span id="aTime"></span>
+          </button>
+          <button id="test" aria-label="B Text only · Play selection">
+            <b>B</b> <strong id="bName">Text only</strong>
+            <span id="bTime"></span>
+          </button>
+        </div>
+        <p id="status" role="status">
+          B uses the same English reader for every recording.
+        </p>
+        <p role="alert" id="error"></p>
+      </section>
+      <div class="pair">
+        <article>
+          <a download id="original" aria-label="Download recording">Download</a>
+          <h2>Full recording</h2>
+          <audio controls id="reference" aria-label="Full recording"></audio>
+        </article>
+        <article id="baseline">
+          <a download id="simulation" aria-label="Download simulation"
+            >Download</a
+          >
+          <h2>Full text-only simulation</h2>
+          <audio
+            controls
+            id="model"
+            aria-label="Full text-only simulation"
+          ></audio>
+        </article>
+        <article id="alternative" hidden>
+          <a
+            download
+            id="extraLink"
+            aria-label="Download articulated simulation"
+            >Download</a
+          >
+          <h2>Articulated simulation</h2>
+          <audio
+            controls
+            id="articulated"
+            aria-label="Full articulated simulation"
+          ></audio>
+        </article>
+        <article id="narration" hidden>
+          <a
+            download
+            id="narrationLink"
+            aria-label="Download narrated simulation"
+            >Download</a
+          >
+          <h2>Narrated simulation</h2>
+          <audio
+            controls
+            id="narrated"
+            aria-label="Full narrated simulation"
+          ></audio>
+        </article>
+        <article id="lattice" hidden>
+          <a download id="tubeLink" aria-label="Download tube simulation"
+            >Download</a
+          >
+          <h2>Pulse-driven tube</h2>
+          <audio controls id="tube" aria-label="Tube simulation"></audio>
+          <p>
+            Pulse timing, strength and reflections estimated from this take. No
+            output filter.
+          </p>
+        </article>
+        <article id="guided" hidden>
+          <a download id="guidedLink" aria-label="Download fitted recording"
+            >Download</a
+          >
+          <h2>Fitted response</h2>
+          <audio
+            controls
+            id="fullFit"
+            aria-label="Full recording-guided simulation"
+          ></audio>
+          <p id="guideNote"></p>
+        </article>
+      </div>
+      <section id="offline" hidden>
+        <h2>Offline renders of “book” · <span id="renderTime"></span></h2>
+        <p>
+          Each clip is under one second. These simulations use the recording’s
+          timing, pitch and level. The 3D solver uses 67,371 pressure cells. The
+          filtered version fits the recording’s spectrum in 64 rounds. The
+          fitted response uses the simulated studio and an impulse response
+          fitted to this word.
+        </p>
+        <div class="pair">
+          <label>Before filtering<audio controls id="dry"></audio></label>
+          <label>After filtering<audio controls id="filtered"></audio></label>
+        </div>
+        <label style="margin-top: 1rem"
+          >Fitted response · recording-guided<audio controls id="paths"></audio
+        ></label>
+        <p><a id="pathsLink" download>Download fitted response</a></p>
+      </section>
+      <section>
+        <h2>Recording vs. text-only baseline</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Measurement</th>
+              <th>Recording</th>
+              <th>Text only</th>
+            </tr>
+          </thead>
+          <tbody id="values"></tbody>
+        </table>
+        <p id="metrics"></p>
+        <p>
+          Recording boundaries are listening estimates. Adjacent sounds can
+          cross a cut. IPA and simulation timings come from the speech plan.
+          Pitch and formants are estimated over short windows. A dash means no
+          estimate was available.
+        </p>
+        <a id="tracks" download
+          >Download both 10 ms tracks and the syllable plan (JSON.gz)</a
+        >
+      </section>
+    </main>
+    <script src="../../dev/log/issues/230/pulls/231/data/annotations/annotations.js"></script>
+    <script src="compare.js"></script>
+  </body>
+</html>

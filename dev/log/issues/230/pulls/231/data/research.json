@@ -1,0 +1,192 @@
+[
+  {
+    "title": "A 2.5-dimensional acoustic wave solver: Modeling simplified vocal tract geometries with reduced computational load",
+    "doi": "https://doi.org/10.1121/10.0043475",
+    "publication_year": 2026
+  },
+  {
+    "title": "A STUDY OF VOCAL TRACT SHAPES USING MAGNETIC RESONANCE IMAGING AND ACOUSTIC REFLECTANCE TECHNIQUES",
+    "doi": "https://doi.org/10.25144/20325",
+    "publication_year": 2024
+  },
+  {
+    "title": "Acoustic analyses of prosodic features in speech stimuli with shifted fundamental frequency and vocal tract length",
+    "doi": "https://doi.org/10.1121/10.0045097",
+    "publication_year": 2026
+  },
+  {
+    "title": "Acoustic analysis of a vocal-tract model actuated by a robotic arm: Relationship between vocal-tract configurations and formants",
+    "doi": "https://doi.org/10.1121/10.0045404",
+    "publication_year": 2026
+  },
+  {
+    "title": "Anatomy-aware cross-speaker adaptation of complete vocal-tract acoustic-to-articulatory inversion",
+    "doi": "https://doi.org/10.48550/arxiv.2609.29766",
+    "publication_year": 2026
+  },
+  {
+    "title": "Articulatory Dynamics using Physical Vocal-tract Models",
+    "doi": "https://doi.org/10.21437/interspeech.2026-840",
+    "publication_year": 2026
+  },
+  {
+    "title": "Articulatory movements influence electromagnetic wave transmission through the vocal tract",
+    "doi": "https://doi.org/10.1109/tap.2026.3756198",
+    "publication_year": 2026
+  },
+  {
+    "title": "Coding Speech Through Vocal Tract Kinematics",
+    "doi": "https://doi.org/10.1109/jstsp.2024.3497655",
+    "publication_year": 2024
+  },
+  {
+    "title": "Deep Speech Synthesis from Multimodal Articulatory Representations",
+    "doi": "https://doi.org/10.48550/arxiv.2412.13387",
+    "publication_year": 2024
+  },
+  {
+    "title": "Design of a computational method to optimise acoustic output of the human vocal tract",
+    "doi": "https://doi.org/10.1051/aacus/2024054",
+    "publication_year": 2024
+  },
+  {
+    "title": "Estimating Vocal Tract Length from Vowel Formants: A Multi-Method Approach using Acoustic Pharyngometry",
+    "doi": "https://doi.org/10.5167/uzh-281062",
+    "publication_year": 2025
+  },
+  {
+    "title": "Evaluating Speech Articulation Synthesis with Articulatory Phoneme Recognition",
+    "doi": "https://doi.org/10.48550/arxiv.2605.20920",
+    "publication_year": 2026
+  },
+  {
+    "title": "Examining Vocal Tract Coordination in Childhood Apraxia of Speech with Acoustic-to-Articulatory Speech Inversion Feature Sets",
+    "doi": "https://doi.org/10.21437/interspeech.2024-1114",
+    "publication_year": 2024
+  },
+  {
+    "title": "Experimental Modelling of the Influence of Vocal Folds Stiffness on Acoustic Response Spectra of the Human Vocal Tract",
+    "doi": "https://doi.org/10.21495/em2025-165",
+    "publication_year": 2025
+  },
+  {
+    "title": "Experimental investigation of acoustic properties of 3D vocal and nasal tracts with yielding walls – preliminary study",
+    "doi": null,
+    "publication_year": 2025
+  },
+  {
+    "title": "Influence of vocal folds stiffness on vocal tract acoustic characteristics",
+    "doi": null,
+    "publication_year": 2024
+  },
+  {
+    "title": "Lower vocal tract articulations in Mundabli: an ultrasound and acoustic study",
+    "doi": null,
+    "publication_year": 2026
+  },
+  {
+    "title": "MODELLING OF THE INTERACTION OF THE WALLS OF THE VOCAL TRACT WITH THE ACOUSTIC PRESSURE WAVE",
+    "doi": "https://doi.org/10.25144/22363",
+    "publication_year": 2024
+  },
+  {
+    "title": "MRI2Speech: Speech Synthesis from Articulatory Movements Recorded by Real-time MRI",
+    "doi": "https://doi.org/10.1109/icassp49660.2025.10889895",
+    "publication_year": 2025
+  },
+  {
+    "title": "Modeling Vocal Tract Like Acoustic Tubes Using the Immersed Boundary Method",
+    "doi": "https://doi.org/10.21437/interspeech.2024-2087",
+    "publication_year": 2024
+  },
+  {
+    "title": "Modeling reduced speech using a simulated vocal tract and overlapping acoustic events",
+    "doi": "https://doi.org/10.1121/10.0023278",
+    "publication_year": 2023
+  },
+  {
+    "title": "Morphological and acoustic modeling of the vocal tract",
+    "doi": "https://doi.org/10.1121/10.0017356",
+    "publication_year": 2023
+  },
+  {
+    "title": "Neural Speech Decoding and Understanding Leveraging Deep Learning and Speech Synthesis",
+    "doi": null,
+    "publication_year": 2025
+  },
+  {
+    "title": "Occupational Voice Use on Vocal Fatigue, Voice Handicap, Vocal Tract Discomfort, and Acoustic and Aerodynamic Voice Parameters in Academics",
+    "doi": null,
+    "publication_year": 2026
+  },
+  {
+    "title": "Reconstructing the Vocal Tract with Differentiable Acoustic Simulation",
+    "doi": "https://doi.org/10.48550/arxiv.2609.36737",
+    "publication_year": 2026
+  },
+  {
+    "title": "Reconstruction of the Complete Vocal Tract Contour Through Acoustic to Articulatory Inversion Using Real-Time MRI Data",
+    "doi": "https://doi.org/10.21437/interspeech.2025-963",
+    "publication_year": 2025
+  },
+  {
+    "title": "Supplement dataset for \"Vocal tract configuration and acoustic transfer characteristics in mechanisms of extreme vocal styles—A pilot study\"",
+    "doi": "https://doi.org/10.5281/zenodo.18610158",
+    "publication_year": 2026
+  },
+  {
+    "title": "Synchronized Three-Dimensional Vocal-Tract Motion for Speech Synchronization via Joint-Embedding Predictive Architecture Alignment",
+    "doi": "https://doi.org/10.48550/arxiv.2607.11772",
+    "publication_year": 2026
+  },
+  {
+    "title": "The Immediate Acoustic Effect of Whistling on Vocal Tract Qualities",
+    "doi": null,
+    "publication_year": 2026
+  },
+  {
+    "title": "The historical threads of a computational model that transforms relative acoustic events into speech based on the sensitivity of the vocal tract",
+    "doi": "https://doi.org/10.1121/10.0040189",
+    "publication_year": 2025
+  },
+  {
+    "title": "Three-dimensional finite element acoustic analysis of bent vocal tracts",
+    "doi": "https://doi.org/10.1121/10.0035261",
+    "publication_year": 2024
+  },
+  {
+    "title": "Towards Speech Classification from Acoustic and Vocal Tract data in Real-time MRI",
+    "doi": "https://doi.org/10.21437/interspeech.2024-840",
+    "publication_year": 2024
+  },
+  {
+    "title": "VOCAL TRACT ACOUSTIC FUNCTIONS FOR VOICED SOUNDS",
+    "doi": "https://doi.org/10.25144/20547",
+    "publication_year": 2024
+  },
+  {
+    "title": "Validating Acoustic-to-Articulatory Inversion with Real-Time MRI: From Vocal-Tract Fidelity to Phonetic Consequences",
+    "doi": "https://doi.org/10.48550/arxiv.2611.20432",
+    "publication_year": 2026
+  },
+  {
+    "title": "Vocal Tract Acoustic Measurements for Detection of Pathological Voice Disorders",
+    "doi": "https://doi.org/10.1142/s0218126624501731",
+    "publication_year": 2024
+  },
+  {
+    "title": "Vocal tract configuration and acoustic transfer characteristics in mechanisms of extreme vocal styles—A pilot study",
+    "doi": "https://doi.org/10.1121/10.0044898",
+    "publication_year": 2026
+  },
+  {
+    "title": "Vocal-tract length estimation from vowel formants benchmarked against acoustic pharyngometry",
+    "doi": "https://doi.org/10.1121/10.0044192",
+    "publication_year": 2026
+  },
+  {
+    "title": "Voice Handicap Index, Vocal Tract Discomfort, and Acoustic and Perceptual Evaluations in Speech-Language Pathologists",
+    "doi": "https://doi.org/10.1016/j.jvoice.2023.04.017",
+    "publication_year": 2025
+  }
+]

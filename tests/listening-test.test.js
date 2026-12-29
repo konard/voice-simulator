@@ -30,6 +30,12 @@ import {
 import { decodeAudio } from '../src/audio/formats.js';
 import { powerFrames } from '../src/metrics/spectrum.js';
 import { createRandom } from '../src/random.js';
+import { readerStudy, assess } from '../examples/issue-230/evaluate.mjs';
+import {
+  audition,
+  identityStudy,
+  identityTrial,
+} from '../examples/issue-230/audition.mjs';
 import { itUnless, sandboxed } from './helpers/skip.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -58,6 +64,189 @@ const CONFIG = {
 
 const near = (actual, expected, tolerance) =>
   expect(Math.abs(actual - expected) <= tolerance).toBe(true);
+
+it('pairs all reader trials with the same text-only conditions', () => {
+  const { dir, sentences } = readSentences(
+    path.join(TEST_DIR, '..', 'issue-230', 'listening.json')
+  );
+  expect(sentences.map(({ type }) => type)).toEqual([
+    'mushra',
+    'mushra',
+    'mushra',
+    'abx',
+    'abx',
+  ]);
+  for (const { type, reference, extra } of sentences) {
+    const conditions =
+      type === 'abx'
+        ? ['guided']
+        : ['stock', 'reader', 'resonances', 'phrasing', 'layers'];
+    expect(Object.keys(extra)).toEqual(conditions);
+    for (const file of [reference, ...Object.values(extra)]) {
+      const audio = decodeAudio(readFileSync(path.join(dir, file)));
+      expect(audio.samples.length).toBeGreaterThan(audio.sampleRate);
+    }
+  }
+});
+
+itUnless(sandboxed)(
+  'pairs each fitted take with its original and a dry control',
+  () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'listening-guided-'));
+    try {
+      const config = audition(dir);
+      expect(ListeningTest.validateConfig(config)).toEqual([]);
+      expect(config.trials.length).toBe(10);
+      const read = (file) => readFileSync(path.join(dir, file));
+      for (let i = 0; i < config.trials.length; i += 2) {
+        const { conditions } = config.trials[i];
+        const match = config.trials[i + 1];
+        const reference = read(conditions.reference);
+        const dry = read(conditions.dry);
+        const fitted = read(conditions.fitted);
+        expect(read(match.a).equals(reference)).toBe(true);
+        expect(read(match.b).equals(fitted)).toBe(true);
+        expect(reference.length).toBe(dry.length);
+        expect(reference.length).toBe(fitted.length);
+        expect(reference.equals(fitted)).toBe(false);
+        expect(dry.equals(fitted)).toBe(false);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+);
+
+itUnless(sandboxed)(
+  'matches bandwidth and level across different sentences for speaker ratings',
+  () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'listening-speaker-'));
+    try {
+      const study = identityStudy();
+      expect(ListeningTest.validateConfig(study)).toEqual([]);
+      const { trials } = ListeningTest.planSession(study, 7);
+      expect(trials.length).toBe(3);
+      for (const trial of trials) {
+        expect(trial.rating).toBe('speaker');
+        expect(trial.conditions.map((c) => c.name).sort()).toEqual([
+          'articulated',
+          'narrated',
+          'reference',
+          'stock',
+        ]);
+      }
+      identityTrial(dir, 0);
+      const { reference, conditions } = study.trials[0];
+      const files = [reference, ...Object.values(conditions)].map((file) =>
+        readFileSync(path.join(dir, file))
+      );
+      for (const [i, bytes] of files.entries()) {
+        expect(files.slice(0, i).some((other) => bytes.equals(other))).toBe(
+          false
+        );
+        const audio = decodeAudio(bytes);
+        expect(audio.sampleRate).toBe(48000);
+        near(rmsDbfs(audio.samples), -26, 0.01);
+      }
+      const empty = assess(study, [], []);
+      expect(empty.ratings).toEqual([]);
+      expect(empty.statistic).toBe(null);
+      expect(empty.meetsCriterion).toBe(null);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+);
+
+it('reports speaker ratings in points with no automatic waveform verdict', () => {
+  const study = identityStudy();
+  const ratings = { reference: 95, stock: 10, articulated: 20, narrated: 30 };
+  const response = ListeningTest.buildResult({
+    test: study.id,
+    listener: 'abcd1234',
+    seed: 1,
+    headphones: true,
+    nativeLanguage: 'en',
+    trials: study.trials.map(({ id, type }) => ({
+      id,
+      type,
+      ratings,
+      order: Object.keys(ratings),
+      plays: { reference: 1, stock: 1, articulated: 1, narrated: 1 },
+      seconds: 60,
+    })),
+  });
+  const results = [['mock.json', response]];
+  const report = assess(study, [], results);
+  expect(report.ratings.length).toBe(4);
+  expect(report.statistic.mean).toBe(65);
+  expect(report.meetsCriterion).toBe(null);
+  response.trials[0].plays.narrated = 0;
+  expect(assess(study, [], results).listeners).toBe(0);
+});
+
+it('screens the ten text-only reader trials separately from guided copy tests', () => {
+  for (const type of ['abx', 'mushra']) {
+    const study = readerStudy(type);
+    expect(study.sentences.length).toBe(10);
+    for (const { id, reference, extra } of study.sentences) {
+      expect(reference).toBe(`${id.toUpperCase()}.wav`);
+      expect(extra).toEqual({ layers: `${id.toUpperCase()}-fitted.wav` });
+    }
+    const responses = Array.from({ length: 23 }, (_, i) => {
+      const trials = study.sentences.map(({ id }, j) => {
+        const trial = { id, type, seconds: 12 };
+        if (type === 'abx') {
+          return {
+            ...trial,
+            x: 'a',
+            answer: j < 5 ? 'a' : 'b',
+            correct: j < 5,
+            plays: { a: 1, b: 1, x: 1 },
+          };
+        }
+        const ratings = {
+          reference: 99,
+          layers: 80,
+          anchor35: 55,
+          anchor70: 70,
+        };
+        return {
+          ...trial,
+          ratings,
+          order: Object.keys(ratings),
+          plays: { reference: 1, layers: 1, anchor35: 1, anchor70: 1 },
+        };
+      });
+      const response = ListeningTest.buildResult({
+        test: study.id,
+        listener: i.toString(16).padStart(8, '0'),
+        seed: i,
+        headphones: true,
+        nativeLanguage: 'en',
+        trials,
+      });
+      return [ListeningTest.resultFileName(response), response];
+    });
+    const pilot = responses.slice(0, 3);
+    const results = responses.slice(3);
+    expect(assess(study, [], results).meetsCriterion).toBe(null);
+    expect(assess(study, pilot, results).meetsCriterion).toBe(type === 'abx');
+    expect(() => assess(study, pilot, responses)).toThrow();
+    results[0][1].headphones = false;
+    results[1][1].nativeLanguage = null;
+    if (type === 'mushra') {
+      for (const t of results[2][1].trials) {
+        t.ratings.reference = 50;
+      }
+    } else {
+      results[2][1].trials[0].plays.b = 0;
+    }
+    const report = assess(study, pilot, results);
+    expect(report.listeners).toBe(17);
+    expect(report.meetsCriterion).toBe(null);
+  }
+});
 
 it('loads the recording copy studies in the harness', () => {
   const abx = loadConfig(path.join(TEST_DIR, 'copy-abx.config.js'));

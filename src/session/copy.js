@@ -12,6 +12,12 @@ import {
 import { loadVoice, saveVoice } from '../voice-file.js';
 import { applyPitch, matchLoudness } from './copy-prosody.js';
 import { refineCopy, selectRefinement } from './copy-refinement.js';
+import { applyPaths, fitPaths } from './copy-paths.js';
+import {
+  applySpectrum,
+  fitSpectrum,
+  reduceBackground,
+} from './copy-spectrum.js';
 import { recoverCopySimulation } from './copy-simulation.js';
 import {
   planRecording,
@@ -20,6 +26,7 @@ import {
   toScore,
 } from './score.js';
 import { chooseSource, selectTimedSource } from './copy-source.js';
+import { useTranscript } from './copy-transcript.js';
 import { copyVoice } from './voice-session.js';
 import { warpPlan } from './warp.js';
 
@@ -121,6 +128,10 @@ function recognizeWithVoice(
 }
 
 function analyze(samples, sampleRate, options, impose) {
+  if (options.transcript !== undefined) {
+    recognitionLanguages(options.languages);
+    return useTranscript(samples, sampleRate, options);
+  }
   if (options.voice) {
     const voice = saveVoice(loadVoice(options.voice));
     return {
@@ -172,6 +183,13 @@ export function copyRecording(samples, sampleRate, options = {}) {
     throw new RangeError('copyRecording needs a nonempty recording');
   }
   validateSamples(samples);
+  if (options.noisePrefixMs !== undefined) {
+    samples = reduceBackground(samples, sampleRate, options.noisePrefixMs);
+    options.trace?.({
+      stage: 'copy-background',
+      prefixMs: options.noisePrefixMs,
+    });
+  }
   const { refineBudget = 200 } = options;
   if (!Number.isSafeInteger(refineBudget) || refineBudget < 0) {
     throw new RangeError('refineBudget must be a nonnegative integer');
@@ -234,6 +252,29 @@ function replayCopy(analyzed, samples, sampleRate, options, impose) {
   } else {
     output = renderScore(score, options);
   }
+  if (options.matchPaths && !analyzed.plan) {
+    const paths = fitPaths({ samples, sampleRate }, output);
+    score.paths = paths;
+    output.samples = applyPaths(output.samples, output.sampleRate, paths);
+    measured = undefined;
+    options.trace?.({
+      stage: 'copy-paths',
+      rate: paths.spectrum.rate,
+      knots: paths.gains.length,
+      taps: paths.gains[0].length,
+    });
+  } else if (options.matchSpectrum && !analyzed.plan) {
+    const spectrum = fitSpectrum({ samples, sampleRate }, output);
+    score.spectrum = spectrum;
+    output.samples = applySpectrum(output.samples, output.sampleRate, spectrum);
+    measured = undefined;
+    options.trace?.({
+      stage: 'copy-spectrum',
+      rate: spectrum.rate,
+      frames: spectrum.gains.length,
+      bands: spectrum.gains[0].length,
+    });
+  }
   options.profile?.('Replay');
   const { voice, recognition } = analyzed;
   const metrics = measureCopyMetrics(
@@ -248,7 +289,7 @@ function replayCopy(analyzed, samples, sampleRate, options, impose) {
 }
 
 function makeScore(
-  { voice, recognition, warnings, plan },
+  { voice, recognition, warnings, plan, transcriptPlan },
   samples,
   sampleRate,
   options,
@@ -257,17 +298,24 @@ function makeScore(
 ) {
   const modes = impose.modes ? recognition.modes : [];
   const duration = samples.length / sampleRate;
-  const render = { tier: options.tier, seed, sampleRate: options.sampleRate };
+  const render = {
+    tier: options.tier,
+    seed,
+    sampleRate: options.sampleRate,
+    openingDetail: options.openingDetail,
+  };
   let voicing;
   if (!plan) {
     const settings = scoreRenderSettings(render, options);
-    plan = planRecording(
-      recognition.ipa,
-      recognition.languages[0]?.language,
-      voice,
-      modes
-    );
-    if (impose.durations) {
+    plan =
+      transcriptPlan ??
+      planRecording(
+        recognition.ipa,
+        recognition.languages[0]?.language,
+        voice,
+        modes
+      );
+    if (impose.durations && !transcriptPlan) {
       plan = warpPlan(plan, recognition.segments ?? [], { duration });
       warnings.push(...plan.warnings);
     }

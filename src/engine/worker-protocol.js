@@ -22,8 +22,9 @@
  *   {type: 'speak', id, ipa, lang, head, seed, tier, auto, chunkSize,
  *    streamRate?, maxTier?, microphone?, room?, enclosure?, gpu?, engine?,
  *    threads?, simd?, breaths?, source?, interaction?, subglottal?,
- *    headroom?}
- *   (`breaths`, `source`, `interaction`, `subglottal` and `headroom` as in
+ *    headroom?, openingDetail?}
+ *   (`breaths`, `source`, `interaction`, `subglottal`, `headroom` and
+ *   `openingDetail` as in
  *   synthesize(); interaction is left off on WebGPU, which cannot couple
  *   the folds to the tract)
  *   (`gpu: false` keeps the 3D tiers on the CPU; otherwise they run on
@@ -252,6 +253,7 @@ function prepareTier(state, message, level, device) {
     tier.solver === 'fdtd3d'
       ? voxelModel(state, message.head, {
           dx: tier.dx,
+          openingDetail: message.openingDetail,
           microphone: message.microphone,
           enclosure: message.enclosure,
         })

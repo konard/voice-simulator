@@ -130,12 +130,16 @@ export declare function enclosureBounds(
 /** buildVoxelModel options for render options (to build or cache a model). */
 export declare function voxelModelOptions(options?: {
   dx?: number;
+  /** Subdivisions per axis for 3D tract openings (5 at dx ≤ 0.5 cm, else 1). */
+  openingDetail?: 1 | 5 | 10;
   microphone?: MicrophoneOptions;
   enclosure?: EnclosureOptions | null;
   piriform?: boolean;
   vallecula?: boolean;
 }): {
   dx: number;
+  /** Subdivisions per axis for 3D tract openings (5 at dx ≤ 0.5 cm, else 1). */
+  openingDetail?: 1 | 5 | 10;
   radiationRadius?: number;
   enclosure?: ResolvedEnclosure;
   piriform?: false;
