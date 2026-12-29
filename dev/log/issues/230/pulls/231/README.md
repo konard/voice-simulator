@@ -246,8 +246,9 @@ gzip -dc data/review-593f12fe.json.gz | jq '."draft-log"'
   pressure control. The [tube study](../../../../../../docs/case-studies/issue-230/paths.md#can-a-tube-reproduce-a-word-without-a-fitted-output-response)
   compares the two words, their wind mixtures and the first eleven passages.
   Each row reports two pulse limits and a separate straight tube fit at
-  each limit. The `*-tube.wav` downloads and [mobile player](data/player-mobile.png)
-  use the lower limit. [Playback and regression checks](data/replay-checks.log)
+  each limit. The `*-tube.wav` downloads use the lower limit. The
+  [mobile player](data/player-mobile.png) shows a later five-pulse render.
+  [Playback and regression checks](data/replay-checks.log)
   include the single-pulse recurrence, silence, word comparisons, mobile
   layout, keyboard selection, local and HTTP playback and passage seeking.
 - In the [development archive](data/paths-development.tar.gz),
@@ -324,3 +325,8 @@ rates, and a mock submission for analysis. No human responses were supplied.
   included the start of “is”. The [audio comparison](data/LJ001-0102-book-comparison.wav)
   uses the revised cut. See the [analysis](../../../../../../docs/case-studies/issue-230/paths.md#the-third-reading-of-book)
   and [reproduction commands](../../../../../../examples/issue-230/README.md#repeat-on-three-later-passages).
+- [Noise calibration checks](data/replay-checks.log#L1199) show a release
+  just outside the marked interval affecting a later tone at 22.05 kHz.
+  Cutting the prefix before rate conversion removed the effect. The
+  333 changing-wind trials, the “book” comparison and the yellow-fish
+  estimate, render and replay matched the archived results.

@@ -143,6 +143,19 @@ speaker alone in this Common Voice take. The controlled mixtures measure
 removal of the added wind. Environmental sound already present in the LJ
 recordings remains part of the reference.
 
+### Can the first speech sample affect the noise estimate?
+
+At 22.05 kHz I put a short release immediately after 64 ms of silence.
+Although the last analysis window ended at the boundary, the centred
+resampler had already mixed some of that release into the window. The
+result was a different gain on a quiet tone 96 ms later. The estimator
+now takes the prefix before resampling. [The regression](../../../tests/copy-paths.test.js)
+compares identical tails with and without the release after silent and
+low-level prefixes. It passed at five rates from 16 to 96 kHz. The
+[repeat measurements](../../../dev/log/issues/230/pulls/231/data/replay-checks.log#L1199)
+matched the published wind results and audio. This isolates a filtering
+error. It gives no estimate of the noise already in the source.
+
 ### Different wind during speech
 
 The first experiment repeats the wind after the noise-only interval.

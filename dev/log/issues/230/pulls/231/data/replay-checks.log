@@ -1195,3 +1195,216 @@ book /ˈbʊk/ tube [
   [ 'tube', 1.129856 ],
   [ 'paths', 0.38 ]
 ]
+
+Noise calibration at the first speech sample
+At fde5b8f0 with the new test only
+node --test --test-name-pattern='keeps a release' tests/copy-paths.test.js
+✖ keeps a release at the noise boundary out of the noise estimate (30.899708ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+  AssertionError [ERR_ASSERTION]: 22050 Hz, prefix level 0
+
+After cutting the prefix before resampling
+✔ keeps a release at the noise boundary out of the noise estimate (128.205834ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 246.448
+
+node experiments/issue-230-background.mjs --compare
+Matched background.log lines 1-263 byte for byte.
+node experiments/issue-230-background.mjs --compare --transfer
+Matched background.log lines 1-11 and 264-344 byte for byte.
+The comparison and filtered WAV matched the archive. SHA-256 follows.
+4196143481f4f76529a4370992c98396bcc7a20f053f5fb2e7a2f6add76fa91c  experiments/out/230/LJ001-0102-book-comparison.wav
+d53c0b98f00e2e396baa389015381b47329eec81213305d764553833cd1763f1  experiments/out/230/yellow-estimate.wav
+4196143481f4f76529a4370992c98396bcc7a20f053f5fb2e7a2f6add76fa91c  dev/log/issues/230/pulls/231/data/LJ001-0102-book-comparison.wav
+d53c0b98f00e2e396baa389015381b47329eec81213305d764553833cd1763f1  dev/log/issues/230/pulls/231/data/yellow-estimate.wav
+
+Recheck the 48 kHz original with 400 ms of noise
+node bin/voice-simulator.js copy experiments/out/230/yellow.wav --engine js --tier wideband --match-paths --voice examples/issue-230/reader.json --languages en --transcript "The yellow fish swam across the lake." --verbose --json --score experiments/out/230/cal-check.json -o experiments/out/230/cal-check.wav --noise-prefix-ms 400
+{"stage":"copy-background","prefixMs":400}
+{"stage":"copy-paths","rate":16000,"knots":769,"taps":74}
+{"stage":"copy-result","transcript":"supplied","phones":25,"warnings":0,"sampleRate":16000,"samples":58368,"lsd":0.6270714385548053,"mcd":3.732950318685915}
+{"text":"The yellow fish swam across the lake.","metrics":{"sampleRate":16000,"duration":{"reference":2.295,"test":2.295,"ratio":1},"lsd":0.6270714385548053,"mcd":3.732950318685915,"f0":{"rmseCents":0.013072666813014866,"meanCents":0.0008018729984297929,"gpe":0,"vde":0,"ffe":0,"correlation":0.99999999868164,"voicedFrames":50,"frames":228},"formants":{"frames":50,"f1":{"hz":7.2,"percent":1.498759698055909},"f2":{"hz":37.8,"percent":1.3345696907282933},"f3":{"hz":55,"percent":1.4518898614130602}},"timing":{"rmsSeconds":0,"maxSeconds":0},"dtw":{"normalizedCost":0.6265029493714097},"frames":{"reference":228,"test":228,"path":228},"timingError":343.3729733132977,"warnings":[]}}
+node bin/voice-simulator.js copy --engine js --from-score experiments/out/230/cal-check.json -o experiments/out/230/cal-replay.wav
+62e4432d53e74204701bcad96e4a528c23850985bd4e7cd067e7528617ec7add  experiments/out/230/cal-check.wav
+62e4432d53e74204701bcad96e4a528c23850985bd4e7cd067e7528617ec7add  experiments/out/230/cal-replay.wav
+62e4432d53e74204701bcad96e4a528c23850985bd4e7cd067e7528617ec7add  dev/log/issues/230/pulls/231/data/yellow-cleaner.wav
+
+node --test --test-concurrency=1 tests/{copy-paths,copy-spectrum,articulated-reader,speech-annotations,measured-speech,opening-detail,listening-test,datasets,case-study-folders}.test.js
+▶ articulated text reader
+  ✔ uses the planned closure and frication boundaries and covers missing profiles (34.047792ms)
+  ✔ keeps the control timeline and produces bounded repeatable audio from new text (215.391167ms)
+✔ articulated text reader (249.956042ms)
+▶ text-only narration
+  ✔ keeps a short aside together and splits a long clause without changing the control (24.977291ms)
+  ✔ keeps pressure and amplitude consistent across sentence boundaries (2.1365ms)
+  ✔ brings pitch movement closer to a reading with independent timing (1036.951542ms)
+✔ text-only narration (1064.236751ms)
+▶ docs/case-studies folders
+  ✔ keeps issue-N folders for issues of this repository (1.98625ms)
+  ✔ allows only known folder name patterns (0.130916ms)
+  ✔ lists every folder in the index (0.538125ms)
+✔ docs/case-studies folders (3.123959ms)
+✔ fits the first 1.5 s including block boundaries and replays from the score alone (2278.642043ms)
+✔ reconstructs both 3D word renders at 16 kHz and depends on the dry pressure (321.414958ms)
+✔ attenuates quiet pauses while retaining normal speech and silence (0.373542ms)
+✔ accepts partial knots, preserves silence and rejects malformed path controls (5.328792ms)
+✔ uses the final knot at a rounded endpoint and rejects truncated responses (3.510708ms)
+✔ uses a noise-only prefix to suppress added wind under speech on both takes (732.958208ms)
+✔ retains the vowel under stronger wind on both readings of book (9.300542ms)
+✔ keeps speech after a minimum silent prefix at different sample rates (12.112209ms)
+✔ keeps a release at the noise boundary out of the noise estimate (116.291333ms)
+✔ rejects invalid noise-only intervals before fitting a voice (0.26725ms)
+✔ reserves space for stop releases and retains warnings for infeasible timing (0.159208ms)
+▶ recording-guided copy
+  ✔ replays a calibrated score and improves the first 1.5 s of LJ Speech (1594.484459ms)
+  ✔ preserves identity through partial frames and rate changes (7.250791ms)
+  ✔ rejects invalid controls and empty transcripts (0.253917ms)
+  ✔ rejects holes in edited gains and rates outside the audio range (0.091834ms)
+✔ recording-guided copy (1602.588459ms)
+▶ speech dataset registry
+  ✔ registry is valid (2.289459ms)
+  ▶ rejects bad entries
+    ✔ rejects a missing field (0.156417ms)
+    ✔ rejects a bad id (0.045958ms)
+    ✔ rejects an unknown language (0.066875ms)
+    ✔ rejects a URL that is not https:// (0.029458ms)
+    ✔ rejects a refused licence (0.024959ms)
+    ✔ rejects redistribution with a licence other than Public-Domain or CC0-1.0 (0.032917ms)
+    ✔ rejects a duplicate id (0.046375ms)
+    ✔ rejects a null checksum (0.082ms)
+    ✔ rejects a URL of datasets/refused.json (0.123666ms)
+  ✔ rejects bad entries (0.855666ms)
+  ✔ licence gate (0.058417ms)
+✔ speech dataset registry (3.624875ms)
+▶ speech dataset downloads
+  ✔ downloads and verifies (20.699083ms)
+  ✔ resumes (6.122625ms)
+  ✔ downloads and resumes a fixed byte range (4.581916ms)
+  ✔ detects a wrong checksum (2.70175ms)
+  ✔ retries (6.645125ms)
+  ✔ refuses a download larger than maxBytes (3.010208ms)
+✔ speech dataset downloads (44.112625ms)
+▶ speech dataset rows
+  ✔ fetches rows (9.850084ms)
+✔ speech dataset rows (9.968ms)
+▶ SOVA test shard
+  ✔ fetches verified ranges without asking the viewer to scan 333 MB (2.741083ms)
+✔ SOVA test shard (2.828083ms)
+▶ SOVA dictionary prefixes
+  ✔ stops inside a literal and reads length-prefixed records (0.169667ms)
+  ✔ handles overlapping copies of each width and stops within a run (0.072958ms)
+✔ SOVA dictionary prefixes (0.283125ms)
+✔ pairs all reader trials with the same text-only conditions (9.509083ms)
+✔ pairs each fitted take with its original and a dry control (4120.764252ms)
+✔ matches bandwidth and level across different sentences for speaker ratings (1950.682918ms)
+✔ reports speaker ratings in points with no automatic waveform verdict (12.51275ms)
+✔ screens the ten text-only reader trials separately from guided copy tests (72.268625ms)
+✔ loads the recording copy studies in the harness (0.408ms)
+▶ listening test page: plan
+  ✔ validates a configuration (0.200542ms)
+  ✔ plans a session deterministically (1.647375ms)
+  ✔ carries the same mulberry32 as src/random.js (0.077125ms)
+✔ listening test page: plan (2.225667ms)
+▶ listening test page: result
+  ✔ builds an anonymous result (0.201584ms)
+  ✔ enables Next only when the trial is complete (0.081375ms)
+  ✔ makes no network calls (0.279208ms)
+✔ listening test page: result (0.659792ms)
+▶ listening test statistics
+  ✔ computes the Wilson interval (0.047958ms)
+  ✔ computes the binomial tail (1.398708ms)
+  ✔ bootstraps with a seed (6.701917ms)
+  ✔ screens a careless listener (0.918333ms)
+  ✔ analyses a synthetic study (5.076667ms)
+  ✔ scores ABX and intelligibility answers (1.374625ms)
+  ✔ generates the same twenty distinct native-script prompts on each run (1.004875ms)
+  ✔ writes semantically unpredictable sentences (0.307667ms)
+✔ listening test statistics (16.953959ms)
+▶ listening test stimuli
+  ✔ builds stimuli (380.375917ms)
+✔ listening test stimuli (380.43575ms)
+▶ listening test: choice trials
+  ✔ validates and plans a choice trial (1.27225ms)
+  ✔ keeps only the keys of a choice record (0.104083ms)
+  ✔ computes the binomial tail with a chance level (0.040916ms)
+  ✔ analyses choice answers into a confusion matrix (0.542042ms)
+✔ listening test: choice trials (2.044625ms)
+▶ listening test: emotion study
+  ✔ describes 48 emotion trials in four languages (0.1475ms)
+✔ listening test: emotion study (0.178958ms)
+▶ listening test: choice stimuli
+  ✔ builds choice stimuli with one shared gain (204.733667ms)
+✔ listening test: choice stimuli (204.783042ms)
+▶ public speech controls
+  ✔ matches every pinned audio clip byte for byte (3.2985ms)
+  ✔ matches the Bookbot transcripts and recordings in row order (3.908709ms)
+  ✔ keeps a silent source silent through pressure, filtering and room decay (46.291292ms)
+  ✔ reduces mel cepstral distance on the unseen LJ sentence (1186.798168ms)
+  ✔ reduces mel cepstral distance on a short Bookbot passage (514.573667ms)
+  ✔ renders a passage outside both calibration sets (626.71925ms)
+✔ public speech controls (2382.368167ms)
+▶ 3D opening integration
+  ✔ converges at the tract ends without adding pressure states (513.469417ms)
+  ✔ rejects unbounded subdivision counts (0.131917ms)
+✔ 3D opening integration (514.059917ms)
+✔ indexes every spoken word with the corresponding render, syllables and acoustic frames (34.031166ms)
+✔ keeps the three transfer passages separate and gives every narrated word its own clock (6.629459ms)
+✔ reduces residual spectral error on both readings of book without replacing a silent source (354.907792ms)
+✔ aligns a short simulated source with bounded clock changes and preserves silence (58.117667ms)
+✔ bounds the error of a single isolated word against two takes (234.14825ms)
+✔ scatters a single pulse and leaves the unexcited lattice silent (4.264209ms)
+✔ reconstructs “our” through the tube when the wind changes after calibration (161.527458ms)
+✔ reproduces both tube clips from pulses and reflections and checks a straight tube refit (93.894959ms)
+✔ replays a third book from the windy input and checks the order of the three audio cuts (111.186041ms)
+ℹ tests 88
+ℹ suites 19
+ℹ pass 88
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18014.587925
+
+bun test tests/copy-paths.test.js
+bun test v1.5.0 (9749a871a)
+
+tests/copy-paths.test.js:
+(pass) fits the first 1.5 s including block boundaries and replays from the score alone [1672.91ms]
+(pass) reconstructs both 3D word renders at 16 kHz and depends on the dry pressure [229.20ms]
+(pass) attenuates quiet pauses while retaining normal speech and silence [0.12ms]
+(pass) accepts partial knots, preserves silence and rejects malformed path controls [3.96ms]
+(pass) uses the final knot at a rounded endpoint and rejects truncated responses [2.89ms]
+(pass) uses a noise-only prefix to suppress added wind under speech on both takes [575.53ms]
+(pass) retains the vowel under stronger wind on both readings of book [13.59ms]
+(pass) keeps speech after a minimum silent prefix at different sample rates [8.63ms]
+(pass) keeps a release at the noise boundary out of the noise estimate [101.33ms]
+(pass) rejects invalid noise-only intervals before fitting a voice [0.26ms]
+(pass) reserves space for stop releases and retains warnings for infeasible timing [0.15ms]
+
+ 11 pass
+ 0 fail
+Ran 11 tests across 1 file. [2.67s]
+
+deno test --node-modules-dir=manual --allow-all --no-check tests/copy-paths.test.js
+running 11 tests from ./tests/copy-paths.test.js
+fits the first 1.5 s including block boundaries and replays from the score alone ... ok (2s)
+reconstructs both 3D word renders at 16 kHz and depends on the dry pressure ... ok (322ms)
+attenuates quiet pauses while retaining normal speech and silence ... ok (356µs)
+accepts partial knots, preserves silence and rejects malformed path controls ... ok (4ms)
+uses the final knot at a rounded endpoint and rejects truncated responses ... ok (2ms)
+uses a noise-only prefix to suppress added wind under speech on both takes ... ok (709ms)
+retains the vowel under stronger wind on both readings of book ... ok (8ms)
+keeps speech after a minimum silent prefix at different sample rates ... ok (8ms)
+keeps a release at the noise boundary out of the noise estimate ... ok (102ms)
+rejects invalid noise-only intervals before fitting a voice ... ok (258µs)
+reserves space for stop releases and retains warnings for infeasible timing ... ok (118µs)
+ok | 11 passed | 0 failed (3s)

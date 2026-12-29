@@ -2,6 +2,7 @@
  * The score contains gain controls only. Excitation, phase and fine structure
  * always come from the solver, including on edited scores and at other rates.
  */
+import { sliceVoiceSamples } from '../analysis/voice-features.js';
 import { resample } from '../audio/resample.js';
 import { nextPowerOfTwo } from '../metrics/spectrum.js';
 import { createFft } from '../recognition/fft.js';
@@ -173,6 +174,25 @@ function applyBands(samples, sampleRate, gains, grid) {
   return output;
 }
 
+function estimateNoise(samples, sampleRate, rate, prefixMs) {
+  // Cut before resampling. The centred low-pass filter would otherwise
+  // mix the first speech samples into the final noise window.
+  const prefix = sliceVoiceSamples(
+    samples,
+    Math.ceil((prefixMs * sampleRate) / 1000)
+  );
+  const power = energies({ samples: prefix, sampleRate }, rate, BACKGROUND);
+  const end = Math.floor(prefixMs / (BACKGROUND.hop * 1000)) - 2;
+  const noise = new Float64Array(bands(rate, BACKGROUND));
+  // Use only full 64 ms windows inside the marked interval.
+  for (let t = 2; t <= end; t++) {
+    for (let i = 0; i < noise.length; i++) {
+      noise[i] += power[t][i] / (end - 1);
+    }
+  }
+  return noise;
+}
+
 // Estimate the ambient spectrum only where the caller has identified a
 // stretch without speech. A soft spectral mask attenuates individual
 // bands and retains the recording clock.
@@ -188,15 +208,8 @@ export function reduceBackground(samples, sampleRate, prefixMs) {
       'Noise prefix must be at least 64 ms and shorter than the recording'
     );
   }
+  const noise = estimateNoise(samples, sampleRate, rate, prefixMs);
   const power = energies({ samples, sampleRate }, rate, BACKGROUND);
-  const end = Math.floor(prefixMs / (BACKGROUND.hop * 1000)) - 2;
-  const noise = new Float64Array(bands(rate, BACKGROUND));
-  // Exclude boundary windows that could include speech or zero padding.
-  for (let t = 2; t <= end; t++) {
-    for (let i = 0; i < noise.length; i++) {
-      noise[i] += power[t][i] / (end - 1);
-    }
-  }
   const gains = power.map((row, t) =>
     Array.from(row, (value, i) => {
       const local =

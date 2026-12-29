@@ -172,6 +172,32 @@ it('keeps speech after a minimum silent prefix at different sample rates', () =>
   }
 });
 
+it('keeps a release at the noise boundary out of the noise estimate', () => {
+  for (const rate of [16000, 22050, 44100, 48000, 96000]) {
+    const edge = Math.ceil(rate * 0.064);
+    const samples = new Float32Array(Math.ceil(rate * 0.22));
+    for (let i = edge; i < samples.length; i++) {
+      samples[i] = 1e-5 * Math.sin((2 * Math.PI * 710 * i) / rate);
+    }
+    // Evaluate well beyond the overlapping windows around the release.
+    // The same quiet tail should receive the same gain with either onset.
+    const tail = Math.ceil(rate * 0.16);
+    for (const floor of [0, 1e-7]) {
+      samples.fill(floor, 0, edge);
+      samples[edge] = 0;
+      const quiet = reduceBackground(samples, rate, 64);
+      samples[edge] = 0.75;
+      const loud = reduceBackground(samples, rate, 64);
+      assert.ok(
+        quiet
+          .subarray(tail)
+          .every((v, i) => Math.abs(v - loud[tail + i]) < 1e-10),
+        `${rate} Hz, prefix level ${floor}`
+      );
+    }
+  }
+});
+
 it('rejects invalid noise-only intervals before fitting a voice', () => {
   const samples = new Float32Array(800);
   for (const noisePrefixMs of [NaN, 0, 63, 100, Infinity]) {
