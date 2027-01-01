@@ -58,7 +58,7 @@ impl Gap {
 }
 
 fn gaps(input: &Observations<'_>, first: usize, last: usize, bounds: &Bounds) -> Vec<Gap> {
-    let mut gaps = Vec::new();
+    let mut gaps: Vec<Gap> = Vec::new();
     let mut row = first;
     while row < last {
         if input.speech[row] != 0 {
@@ -74,7 +74,15 @@ fn gaps(input: &Observations<'_>, first: usize, last: usize, bounds: &Bounds) ->
         } else {
             input.start + row as f64 * input.hop
         };
-        gaps.push(Gap { start, end });
+        let gap = Gap { start, end };
+        // A speech island between pauses must hold at least one phone.
+        if let Some(previous) = gaps.last_mut().filter(|previous| {
+            gap.is_pause() && previous.is_pause() && start - previous.end < MIN_PHONE_DURATION - EPS
+        }) {
+            previous.end = end;
+        } else {
+            gaps.push(gap);
+        }
     }
     gaps
 }
@@ -176,16 +184,30 @@ fn consolidate(mut candidates: Vec<(f64, u8)>, pauses: &[Gap]) -> Vec<f64> {
         }
         kept.push((time, priority));
     }
+    kept.retain(|&(time, _)| !pauses.iter().any(|gap| gap.start < time && time < gap.end));
     let mut times = Vec::with_capacity(kept.len());
-    for time in kept
-        .into_iter()
-        .map(|(time, _)| time)
-        .filter(|&time| !pauses.iter().any(|gap| gap.start < time && time < gap.end))
-    {
+    // Landmarks can survive the 15 ms merge while still being too close
+    // for a 20 ms phone. Account for skipping either or both neighbors.
+    let short = |duration| {
+        if duration < MIN_PHONE_DURATION - EPS {
+            duration
+        } else {
+            0.0
+        }
+    };
+    for (i, &(time, _)) in kept.iter().enumerate() {
         let previous = times.last().copied().unwrap_or(time);
         let duration = time - previous;
-        if duration > MAX_PHONE_DURATION + EPS && !pauses.iter().any(|gap| gap.start == previous) {
-            let parts = math::ceil(duration / MAX_PHONE_DURATION) as usize;
+        let before = if i >= 2 {
+            short(previous - kept[i - 2].0)
+        } else {
+            0.0
+        };
+        let after = kept.get(i + 1).map_or(0.0, |next| short(next.0 - time));
+        if duration + before + after > MAX_PHONE_DURATION + EPS
+            && !pauses.iter().any(|gap| gap.start == previous)
+        {
+            let parts = (math::ceil(duration / MAX_PHONE_DURATION) as usize).max(2);
             for part in 1..parts {
                 times.push(previous + part as f64 * duration / parts as f64);
             }
@@ -696,6 +718,43 @@ pub fn committed_prefix(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fills_steady_spans_at_short_landmarks() {
+        let grid = consolidate(vec![(0.0, 4), (0.015, 2), (0.405, 4)], &[]);
+        assert_eq!(grid.len(), 4);
+        assert!((grid[2] - 0.210).abs() < EPS);
+        let exact = consolidate(vec![(0.0, 4), (0.015, 2), (0.400, 4)], &[]);
+        assert_eq!(exact, vec![0.0, 0.015, 0.400]);
+    }
+
+    #[test]
+    fn merges_only_sub_phone_islands_between_pauses() {
+        let mut speech = [0; 124];
+        speech[60..62].fill(1);
+        let pause_count = |speech: &[u8]| {
+            let observations = Observations {
+                start: 0.0,
+                hop: 0.005,
+                speech,
+                classes: &[],
+                landmarks: &[],
+                values: &[],
+                variance: &[],
+                ranges: [1.0; CHANNELS],
+            };
+            let bounds = Bounds {
+                from: 0.0,
+                to: 0.62,
+                open: false,
+                locked: false,
+            };
+            gaps(&observations, 0, speech.len(), &bounds).len()
+        };
+        assert_eq!(pause_count(&speech), 1);
+        speech[62..64].fill(1);
+        assert_eq!(pause_count(&speech), 2);
+    }
 
     #[test]
     fn retains_paths_with_contrastive_length() {

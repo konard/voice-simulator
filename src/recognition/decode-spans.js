@@ -25,7 +25,19 @@ function findGaps(frames, first, last, startTime, end) {
     }
     const start = Math.max(startTime, frames.startTime + from * frames.hop);
     const stop = i + 1 === last ? end : frames.startTime + (i + 1) * frames.hop;
-    gaps.push({ start, end: stop, pause: stop - start >= 0.15 - EPSILON });
+    const pause = stop - start >= 0.15 - EPSILON;
+    const previous = gaps.at(-1);
+    // An isolated speech flag shorter than any legal phone would sever
+    // every decoding across the two mandatory pauses.
+    if (
+      pause &&
+      previous?.pause &&
+      start - previous.end < MIN_PHONE_DURATION - EPSILON
+    ) {
+      previous.end = stop;
+    } else {
+      gaps.push({ start, end: stop, pause });
+    }
   }
   return gaps;
 }
@@ -75,17 +87,28 @@ function consolidate(candidates) {
   return kept.map(({ time }) => time);
 }
 
+// A landmark can survive the 15 ms merge yet fall short of a 20 ms
+// phone. Allow the search to skip such a neighbor on either side of a
+// long span without exceeding the 400 ms maximum.
+function shortNeighbor(duration) {
+  return duration < MIN_PHONE_DURATION - EPSILON ? duration : 0;
+}
+
 function fillLongSpans(candidates, pauses) {
   const times = [];
-  for (const time of candidates) {
-    const previous = times.at(-1) ?? time;
+  for (let i = 0; i < candidates.length; i++) {
+    const time = candidates[i];
+    const previous = candidates[i - 1] ?? time;
     const duration = time - previous;
+    const extent =
+      duration +
+      shortNeighbor(previous - (candidates[i - 2] ?? previous)) +
+      shortNeighbor((candidates[i + 1] ?? time) - time);
     if (
-      duration > MAX_PHONE_DURATION + EPSILON &&
+      extent > MAX_PHONE_DURATION + EPSILON &&
       !pauses.some(({ start }) => start === previous)
     ) {
-      // A stable tract and unchanged broad class may leave no candidates.
-      const parts = Math.ceil(duration / MAX_PHONE_DURATION);
+      const parts = Math.max(2, Math.ceil(duration / MAX_PHONE_DURATION));
       for (let part = 1; part < parts; part++) {
         times.push(previous + (part * duration) / parts);
       }
