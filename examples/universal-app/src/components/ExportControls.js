@@ -18,11 +18,13 @@ function storedPreset() {
 
 /**
  * Audio file format menu with a download button for the last utterance.
- * @param {{t: object, disabled?: boolean, onDownload: (preset: string) => void}} props
+ * @param {{t: object, disabled?: boolean, onDownload: (preset: string, includeHead: boolean) => void}} props
  */
 export function ExportControls({ t, disabled, onDownload }) {
   const [preset, setPreset] = useState(storedPreset);
+  const [includeHead, setIncludeHead] = useState(false);
   const choose = (id) => {
+    setIncludeHead(false);
     setPreset(id);
     try {
       localStorage.setItem(STORAGE_KEY, id);
@@ -32,7 +34,7 @@ export function ExportControls({ t, disabled, onDownload }) {
   };
   return h(
     'div',
-    { className: 'export' },
+    { className: 'export', style: { flexWrap: 'wrap' } },
     h(
       'select',
       {
@@ -53,8 +55,27 @@ export function ExportControls({ t, disabled, onDownload }) {
     ),
     h(
       'button',
-      { type: 'button', disabled, onClick: () => onDownload(preset) },
+      {
+        type: 'button',
+        disabled,
+        onClick: () => {
+          onDownload(preset, includeHead);
+          setIncludeHead(false);
+        },
+      },
       t.download
-    )
+    ),
+    exportPreset(preset).format === 'wav' &&
+      h(
+        'label',
+        { className: 'toggle' },
+        h('input', {
+          type: 'checkbox',
+          checked: includeHead,
+          disabled,
+          onChange: (event) => setIncludeHead(event.target.checked),
+        }),
+        t.includeHead
+      )
   );
 }

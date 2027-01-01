@@ -36,6 +36,23 @@ const STRINGS = {
     quality: 'Audio quality',
     autoQuality: 'Auto: best for this device (20% headroom)',
     download: 'Download',
+    includeHead: 'Include reusable head settings in this WAV',
+    headRecovery: {
+      title: 'Recover head from WAV',
+      hint: 'Choose a WAV up to 16 MiB. Saved settings restore the simulator head. Without settings, speech gives a rough estimate. Facial proportions come from a preset. Processing stays on this device.',
+      ignore: 'Ignore saved settings and estimate from speech',
+      recipe: 'Test California presets against one English sentence (optional)',
+      recipeHint:
+        'Use default voice and listening settings, the JavaScript engine and a fixed waveguide tier. Leave seed blank for a reset preset. A match must agree at every 16-bit sample.',
+      transcript: 'Original English sentence or IPA',
+      waveform: 'Matching 16-bit waveform',
+      busy: 'Reading WAV…',
+      settings:
+        'Restored saved head settings. The file’s source is unverified.',
+      estimate: 'Estimated from speech. Assumed controls',
+      invalid:
+        'Use a valid WAV up to 16 MiB with clear voiced speech or saved settings.',
+    },
     audioFormat: 'Audio file format',
     bits: 'bit',
     float: 'float',
@@ -357,6 +374,25 @@ const STRINGS = {
     quality: 'Качество звука',
     autoQuality: 'Авто: лучшее для устройства (запас 20%)',
     download: 'Скачать',
+    includeHead:
+      'Сохранить параметры головы в WAV для повторного использования',
+    headRecovery: {
+      title: 'Восстановить голову из WAV',
+      hint: 'Выберите WAV до 16 МиБ. Сохранённые параметры восстановят модель. Без них оценка по речи приблизительна, пропорции лица берутся из шаблона. Файл обрабатывается на устройстве.',
+      ignore: 'Игнорировать сохранённые параметры и оценить по речи',
+      recipe:
+        'Сравнить с шаблонами California по одной английской фразе (необязательно)',
+      recipeHint:
+        'Используйте исходные настройки голоса и акустики, движок JavaScript и фиксированный волноводный режим. После сброса шаблона оставьте зерно пустым. Для совпадения должны совпасть все 16-битные отсчёты.',
+      transcript: 'Исходная английская фраза или МФА',
+      waveform: 'Совпадение всех 16-битных отсчётов',
+      busy: 'Чтение WAV…',
+      settings:
+        'Восстановлены параметры головы. Происхождение файла не проверено.',
+      estimate: 'Оценка по речи. Число параметров, принятых по умолчанию',
+      invalid:
+        'Нужен корректный WAV до 16 МиБ с отчётливой речью или сохранёнными параметрами.',
+    },
     audioFormat: 'Формат аудиофайла',
     bits: 'бит',
     float: 'float',

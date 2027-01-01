@@ -1,0 +1,149 @@
+/** Verify shape round trips separately from speech-only estimates. Unlicense. */
+import { describe, it, expect } from 'test-anywhere';
+import {
+  audioTierIndex,
+  textToIpa,
+  decodeWav,
+  encodeWav,
+  headModelObj,
+  presetHeadConfig,
+  randomHeadConfig,
+  synthesize,
+} from '../src/index.js';
+import {
+  embedWavHead,
+  readWavHead,
+  estimateHead,
+} from '../src/analysis/head-recovery.js';
+import { exportAudio } from '../examples/universal-app/src/engine/audio-export.js';
+
+import { createWorkerHandler } from '../src/engine/worker-protocol.js';
+import { recoverHead } from '../examples/universal-app/src/engine/recover-head.js';
+
+const transcript = 'Hello there.';
+const synthesis = { tier: 'wideband', seed: 1 };
+const generated = (head) => synthesize(transcript, { ...synthesis, head });
+
+describe('recovering a simulator head', () => {
+  it('reconstructs each California preset OBJ using only untagged PCM and a known render recipe', () => {
+    for (const preset of [
+      'californiaMale',
+      'californiaFemale',
+      'californiaBoy',
+      'californiaGirl',
+    ]) {
+      const head = presetHeadConfig(preset);
+      const { samples, sampleRate } = generated(head);
+      const wav = encodeWav(samples, sampleRate);
+      expect(readWavHead(wav)).toBe(null);
+      const result = estimateHead(decodeWav(wav).samples, sampleRate, {
+        transcript,
+        synthesis,
+      });
+      expect(result.method).toBe('waveform');
+      expect(result.preset).toBe(preset);
+      expect(headModelObj(result.head) === headModelObj(head)).toBe(true);
+    }
+  });
+  it('labels assumed geometry and rejects silence or an empty search bank', () => {
+    const { samples, sampleRate } = generated(
+      presetHeadConfig('californiaMale')
+    );
+    samples[0] = 0.5;
+    const result = estimateHead(samples, sampleRate, {
+      transcript,
+      synthesis,
+      presets: ['californiaMale'],
+    });
+    expect(result.method).toBe('estimate');
+    expect(result.assumed.includes('headWidth')).toBe(true);
+    expect(result.assumed.includes('pitch')).toBe(false);
+    expect(result.assumed.includes('vocalTractLength')).toBe(false);
+    expect(Math.abs(result.head.pitch - 124) < 30).toBe(true);
+    expect(() => estimateHead(samples, sampleRate, { presets: [] })).toThrow();
+    expect(() =>
+      estimateHead(new Float32Array(sampleRate), sampleRate)
+    ).toThrow();
+  });
+  it('opts in to reusable settings without saving extra fields or changing samples', async () => {
+    const head = randomHeadConfig(232);
+    const { samples, sampleRate } = generated(head);
+    for (const id of ['wav-16', 'wav-24', 'wav-32f']) {
+      const getFile = async (settings) =>
+        new Uint8Array(
+          await exportAudio(
+            samples.subarray(0, 1001),
+            sampleRate,
+            id,
+            undefined,
+            settings
+          ).blob.arrayBuffer()
+        );
+      const plain = await getFile();
+      const tagged = await getFile({ ...head, transcript: 'SECRET' });
+      expect(readWavHead(plain)).toBe(null);
+      expect(
+        new globalThis.TextDecoder().decode(tagged).includes('SECRET')
+      ).toBe(false);
+      const restored = readWavHead(tagged);
+      expect(restored).toEqual(head);
+      expect(headModelObj(restored) === headModelObj(head)).toBe(true);
+      expect(decodeWav(tagged).samples).toEqual(decodeWav(plain).samples);
+    }
+  });
+  it('fails closed for duplicate, truncated, oversized or modified records', () => {
+    const wav = encodeWav([0, 0.5, -0.5], 16000);
+    const tagged = embedWavHead(wav, { pitch: 175 });
+    expect(() => embedWavHead(tagged, {})).toThrow();
+    expect(() => readWavHead(tagged.subarray(0, -1))).toThrow();
+    const oversized = tagged.slice();
+    new DataView(oversized.buffer).setUint32(wav.length + 4, 0xffffffff, true);
+    expect(() => readWavHead(oversized)).toThrow();
+    for (const offset of [44, wav.length + 20]) {
+      const changed = tagged.slice();
+      changed[offset] ^= 1;
+      expect(() => readWavHead(changed)).toThrow();
+    }
+  });
+});
+
+it('matches a seeded preset from an untagged app worker download', async () => {
+  const preset = 'californiaBoy';
+  const seed = '232';
+  const head = randomHeadConfig(seed, { preset });
+  const { ipa, lang } = textToIpa(transcript, { lang: 'en', accent: 'en-US' });
+  const tier = 'wideband';
+  let samples, sampleRate;
+  const handle = createWorkerHandler((event) => {
+    if (event.type === 'start') {
+      sampleRate = event.sampleRate;
+      samples = new Float32Array(event.totalSamples);
+    } else if (event.type === 'chunk') {
+      samples.set(event.samples, event.start);
+    }
+  });
+  await handle({
+    type: 'speak',
+    id: 1,
+    ipa,
+    lang,
+    head,
+    seed,
+    engine: 'js',
+    tier: audioTierIndex(tier),
+  });
+  const file = exportAudio(samples, sampleRate);
+  const bytes = new Uint8Array(await file.blob.arrayBuffer());
+  const recipe = { transcript, tier, seed };
+  const result = recoverHead(bytes, { recipe });
+  expect(result.method).toBe('waveform');
+  expect(result.head).toEqual(head);
+  const saved = embedWavHead(bytes, { pitch: 100 });
+  expect(recoverHead(saved, { recipe }).method).toBe('settings');
+  expect(
+    recoverHead(saved, {
+      recipe: { ...recipe, transcript: '' },
+      ignoreSettings: true,
+    }).method
+  ).toBe('estimate');
+});
