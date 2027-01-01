@@ -76,8 +76,8 @@ jobs:
     timeout-minutes: 330
     concurrency:
       # Corpus limits and performance runner types can run independently.
-      group: check-${{ github.workflow }}-${{ github.ref }}-${{ inputs.suite == 'lowest' && inputs.lowest-row != '' && format('lowest-{0}', inputs.lowest-row) || inputs.suite == 'recognition' && inputs.limit != '' && format('recognition-{0}', inputs.limit) || inputs.suite == 'recognition-performance' && format('recognition-performance-{0}', inputs.recognition-runner) || inputs.suite == 'performance' && format('performance-{0}', inputs.performance-runner) || inputs.suite }}
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ github.run_id }}-${{ inputs.suite == 'lowest' && inputs.lowest-row != '' && format('lowest-{0}', inputs.lowest-row) || inputs.suite == 'recognition' && inputs.limit != '' && format('recognition-{0}', inputs.limit) || inputs.suite == 'recognition-performance' && format('recognition-performance-{0}', inputs.recognition-runner) || inputs.suite == 'performance' && format('performance-{0}', inputs.performance-runner) || inputs.suite }}
+      cancel-in-progress: false
     permissions:
       contents: read
     steps:
@@ -341,8 +341,8 @@ jobs:
     timeout-minutes: 5
     concurrency:
       # Match the heavy job so independent runs cannot cancel each other's gate.
-      group: check-${{ github.workflow }}-${{ github.ref }}-${{ inputs.suite == 'lowest' && inputs.lowest-row != '' && format('lowest-{0}', inputs.lowest-row) || inputs.suite == 'recognition' && inputs.limit != '' && format('recognition-{0}', inputs.limit) || inputs.suite == 'recognition-performance' && format('recognition-performance-{0}', inputs.recognition-runner) || inputs.suite == 'performance' && format('performance-{0}', inputs.performance-runner) || inputs.suite }}-pipeline-status
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ github.run_id }}-${{ inputs.suite == 'lowest' && inputs.lowest-row != '' && format('lowest-{0}', inputs.lowest-row) || inputs.suite == 'recognition' && inputs.limit != '' && format('recognition-{0}', inputs.limit) || inputs.suite == 'recognition-performance' && format('recognition-performance-{0}', inputs.recognition-runner) || inputs.suite == 'performance' && format('performance-{0}', inputs.performance-runner) || inputs.suite }}-pipeline-status
+      cancel-in-progress: false
     # A status function is required: without one the gate inherits the
     # implicit "every dependency succeeded" condition and is skipped in
     # exactly the runs it exists to report.
@@ -367,6 +367,7 @@ jobs:
 
       - name: Fail the run when a required job was cancelled or failed
         env:
+          REQUIRED_SUCCESS_JOBS: heavy
           NEEDS_JSON: ${{ toJSON(needs) }}
           GH_TOKEN: ${{ github.token }}
           RUN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}

@@ -9,6 +9,7 @@ branch_name="${BRANCH_NAME:-main}"
 git_remote="${GIT_REMOTE:-origin}"
 # The base repository advertises refs/pull/N/head even for fork branches.
 head_ref="${HEAD_REF:-refs/heads/${branch_name}}"
+branch_name="${head_ref#refs/heads/}"
 verbose="${PIPELINE_STATUS_VERBOSE:-0}"
 
 trace() { [ "${verbose}" = "1" ] && echo "[pipeline-status] $*" >&2 || true; }
@@ -35,12 +36,26 @@ run_is_superseded() {
 select_by_result() {
   NEEDS_JSON="${NEEDS_JSON}" WANT_RESULT="$1" node --input-type=module -e '
     const needs = JSON.parse(process.env.NEEDS_JSON);
+    if (!needs || typeof needs !== "object" || Array.isArray(needs) ||
+        !Object.keys(needs).length ||
+        Object.keys(needs).some(name => !/^[A-Za-z_][A-Za-z0-9_-]*$/.test(name))) {
+      throw new Error("Expected a nonempty needs object with valid job IDs");
+    }
     const want = process.env.WANT_RESULT;
     const matches = (result) => want === "cancelled"
       ? result === "cancelled"
       : !["success", "skipped", "cancelled"].includes(result);
     for (const [name, value] of Object.entries(needs)) {
       if (matches(value?.result)) console.log(name);
+    }
+  '
+}
+
+required_skips() {
+  node --input-type=module -e '
+    const needs = JSON.parse(process.env.NEEDS_JSON);
+    for (const job of (process.env.REQUIRED_SUCCESS_JOBS ?? "").trim().split(/\s+/).filter(Boolean)) {
+      if (!needs[job] || needs[job].result === "skipped") console.log(job);
     }
   '
 }
@@ -149,7 +164,7 @@ report_unacquired_jobs() {
   rm -f "${errors}"
   names="$(join_names "${names}")"
   [ -z "${names}" ] && return 0
-  echo "::error title=Hosted runner not acquired::${names}. GitHub could not provide a runner, so no code ran. rerun-unacquired.yml reruns them automatically (at most twice); otherwise use Re-run failed jobs."
+  echo "::error title=Hosted runner not acquired::${names}. GitHub could not provide a runner, so no code ran. rerun-unacquired.yml can retry the current run at most twice when acquisition is the only failure. Inspect other failures before any manual retry."
 }
 
 failed_lines="$(select_by_result not-success)"
@@ -160,6 +175,18 @@ cancelled="$(join_names "${cancelled_lines}")"
 echo "Failed jobs:    ${failed:-<none>}"
 echo "Cancelled jobs: ${cancelled:-<none>}"
 status=0
+if [[ -n "${STATUS_POLICY:-}" ]]; then
+  if ! selected=$(node "$script_dir/required-jobs.mjs"); then
+    echo "::error::Cannot verify the required job selection."
+    status=1
+  fi
+  export REQUIRED_SUCCESS_JOBS="${REQUIRED_SUCCESS_JOBS:-} $selected"
+fi
+skipped="$(join_names "$(required_skips)")"
+if [ -n "${skipped}" ]; then
+  echo "::error title=Required checks did not run::${skipped}"
+  status=1
+fi
 
 if [ -n "${failed}" ]; then
   echo "::error title=Pipeline failed::Failing jobs: ${failed}"

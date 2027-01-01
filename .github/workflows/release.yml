@@ -5,15 +5,16 @@ on:
     branches:
       - main
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       release_mode:
         description: 'Manual release mode'
         required: true
         type: choice
-        default: 'instant'
+        default: 'checks'
         options:
+          - checks
           - instant
           - changeset-pr
       bump_type:
@@ -50,10 +51,13 @@ jobs:
       # its incremental range.
       actions: read
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-detect-changes
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-detect-changes
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     if: github.event_name != 'workflow_dispatch'
     outputs:
+      compare-base: ${{ steps.changes.outputs.compare-base }}
+      release-metadata-changed: ${{ steps.changes.outputs.release-metadata-changed }}
+      test-input-changed: ${{ steps.changes.outputs.test-input-changed }}
       js-changed: ${{ steps.changes.outputs.js-changed }}
       docs-changed: ${{ steps.changes.outputs.docs-changed }}
       any-code-changed: ${{ steps.changes.outputs.any-code-changed }}
@@ -66,25 +70,25 @@ jobs:
       - name: Detect changes
         id: changes
         env:
-          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GITHUB_BEFORE_SHA: ${{ github.event.before }}
           GITHUB_AFTER_SHA: ${{ github.event.after }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_WORKFLOW_REF: ${{ github.workflow_ref }}
         run: node scripts/detect-code-changes.mjs
-
 
   test-compilation:
     name: Test Compilation
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-test-compilation
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-test-compilation
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     needs: [detect-changes]
     if: |
-      !cancelled() &&
-      (github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.js-changed == 'true')
+      !cancelled() && (
+        github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.js-changed == 'true' ||
+        github.event.action == 'ready_for_review' ||
+        (github.event_name == 'push' && needs.detect-changes.outputs.release-metadata-changed == 'true')
+      )
     steps:
       - uses: actions/checkout@v7
         with:
@@ -103,14 +107,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-check-file-line-limits
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-check-file-line-limits
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     needs: [detect-changes]
     if: |
-      !cancelled() &&
-      (github.event_name == 'workflow_dispatch' ||
-      needs.detect-changes.outputs.docs-changed == 'true' ||
-      needs.detect-changes.outputs.any-code-changed == 'true')
+      !cancelled() && (
+        github.event_name == 'workflow_dispatch' || needs.detect-changes.result == 'success'
+      )
     steps:
       - uses: actions/checkout@v7
         with:
@@ -131,8 +134,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-version-check
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-version-check
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     if: github.event_name == 'pull_request'
     steps:
       - uses: actions/checkout@v7
@@ -154,10 +157,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-changeset-check
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-changeset-check
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     needs: [detect-changes]
-    if: github.event_name == 'pull_request' && needs.detect-changes.outputs.any-code-changed == 'true'
+    if: |
+      !cancelled() && (
+        github.event_name == 'pull_request' && (needs.detect-changes.outputs.any-code-changed == 'true' ||
+        needs.detect-changes.outputs.release-metadata-changed == 'true')
+      )
     steps:
       - uses: actions/checkout@v7
         with:
@@ -193,15 +200,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-lint
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-lint
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     needs: [detect-changes]
     if: |
-      !cancelled() &&
-      (
-        github.event_name == 'workflow_dispatch' ||
-        needs.detect-changes.outputs.docs-changed == 'true' ||
-        needs.detect-changes.outputs.any-code-changed == 'true'
+      !cancelled() && (
+        github.event_name == 'workflow_dispatch' || needs.detect-changes.result == 'success'
       )
     steps:
       - uses: actions/checkout@v7
@@ -264,8 +268,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-test-${{ matrix.runtime }}-${{ matrix.os }}
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-test-${{ matrix.runtime }}-${{ matrix.os }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     needs:
       [
         detect-changes,
@@ -278,10 +282,10 @@ jobs:
       !cancelled() &&
       (
         needs.detect-changes.outputs.any-code-changed == 'true' ||
-        (
-          github.event_name == 'workflow_dispatch' &&
-          github.event.inputs.release_mode == 'instant'
-        )
+        needs.detect-changes.outputs.test-input-changed == 'true' ||
+        github.event.action == 'ready_for_review' ||
+        (github.event_name == 'push' && needs.detect-changes.outputs.release-metadata-changed == 'true') ||
+        (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode != 'changeset-pr')
       ) &&
       (needs.changeset-check.result == 'success' || needs.changeset-check.result == 'skipped') &&
       (needs.test-compilation.result == 'success' || needs.test-compilation.result == 'skipped') &&
@@ -397,17 +401,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-rust
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-rust
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     needs: [detect-changes]
     if: |
       !cancelled() &&
       (
         needs.detect-changes.outputs.any-code-changed == 'true' ||
-        (
-          github.event_name == 'workflow_dispatch' &&
-          github.event.inputs.release_mode == 'instant'
-        )
+        github.event.action == 'ready_for_review' ||
+        (github.event_name == 'push' && needs.detect-changes.outputs.release-metadata-changed == 'true') ||
+        (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode != 'changeset-pr')
       )
     permissions:
       contents: read
@@ -553,10 +556,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-docker-build
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-docker-build
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     needs: [detect-changes]
-    if: github.event_name == 'pull_request' && needs.detect-changes.outputs.any-code-changed == 'true'
+    if: |
+      !cancelled() && (
+        github.event_name == 'pull_request' && (needs.detect-changes.outputs.any-code-changed == 'true' || github.event.action == 'ready_for_review')
+      )
     permissions:
       contents: read
     env:
@@ -592,12 +598,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-simulation
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-simulation
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     needs: [detect-changes]
     if: |
-      !cancelled() &&
-      needs.detect-changes.outputs.any-code-changed == 'true'
+      !cancelled() && (
+        needs.detect-changes.outputs.any-code-changed == 'true' || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode != 'changeset-pr') ||
+        github.event.action == 'ready_for_review' ||
+        (github.event_name == 'push' && needs.detect-changes.outputs.release-metadata-changed == 'true')
+      )
     permissions:
       contents: read
     steps:
@@ -628,11 +637,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-validate-docs
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-validate-docs
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     needs: [detect-changes]
     if: |
-      needs.detect-changes.outputs.docs-changed == 'true'
+      !cancelled() && (
+        needs.detect-changes.outputs.docs-changed == 'true' || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode != 'changeset-pr') ||
+        github.event.action == 'ready_for_review' ||
+        (github.event_name == 'push' && needs.detect-changes.outputs.release-metadata-changed == 'true')
+      )
     steps:
       - uses: actions/checkout@v7
         with:
@@ -641,7 +654,7 @@ jobs:
       - name: Check required documentation sections
         run: bash scripts/check-required-docs.sh
 
-  # (issues #176, #181). A non-empty secret proves nothing -- an expired
+  # Verify credentials early (issues #176, #181). A non-empty secret proves nothing -- an expired
   # token is non-empty -- and a login proves authentication, not
   # authorisation, so scripts/preflight-credentials.sh probes with an
   # attempted write: a refused credential fails the run seconds in instead
@@ -712,6 +725,7 @@ jobs:
       !cancelled() &&
       github.ref == 'refs/heads/main' &&
       github.event_name == 'push' &&
+      (needs.detect-changes.outputs.any-code-changed == 'true' || needs.detect-changes.outputs.release-metadata-changed == 'true') &&
       needs.release-preflight.result == 'success' &&
       needs.lint.result == 'success' &&
       needs.test.result == 'success' &&
@@ -1251,8 +1265,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-pipeline-status
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-pipeline-status
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     if: >-
       !cancelled()
     needs:
@@ -1291,6 +1305,9 @@ jobs:
 
       - name: Fail the run when a required job was cancelled or failed
         env:
+          STATUS_POLICY: release
+          PR_ACTION: ${{ github.event.action }}
+          RELEASE_MODE: ${{ inputs.release_mode }}
           NEEDS_JSON: ${{ toJSON(needs) }}
           GH_TOKEN: ${{ github.token }}
           RUN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
