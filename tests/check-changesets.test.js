@@ -136,3 +136,22 @@ Update another package.
     }
   );
 });
+
+itUnless(sandboxed)(
+  'refuses ambiguous bumps before making a release decision',
+  () => {
+    const root = createFixture();
+    try {
+      writeFileSync(
+        path.join(root, '.changeset', 'duplicate.md'),
+        "---\n'@scope/fixture-package': minor\n'@scope/fixture-package': major\n---\n\nDuplicate entry\n"
+      );
+      const { result } = runCheckChangesets(root);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('duplicate.md');
+      expect(result.stdout).not.toContain('has_changesets=');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+);
