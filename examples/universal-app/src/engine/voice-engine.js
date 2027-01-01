@@ -906,8 +906,8 @@ export class VoiceEngine {
       Math.min(plan.duration, time - (clip?.audioAt ?? clip?.at ?? 0))
     );
     sampleState(plan, local, this.state);
-    this.state.time = local + (clip?.at ?? 0);
-    return this.state.time;
+    // Trill phase uses the local solver clock. Highlights use the whole score.
+    return local + (clip?.at ?? 0);
   }
 
   /**

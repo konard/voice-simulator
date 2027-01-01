@@ -93,6 +93,11 @@ it('replays PCM with pressure fields and renders only an edited sentence', async
   );
   engine.player.cursor = partial.timeline.words[2].start;
   assert.equal(engine.frame().speaking, true);
+  const third = partial.clips[2];
+  engine.player.cursor = third.audioAt + 0.1;
+  const frame = engine.frame();
+  assert.ok(Math.abs(frame.time - third.at - 0.1) < 1e-8);
+  assert.ok(Math.abs(frame.state.time - 0.1) < 1e-8);
   const fresh = setup();
   fresh.engine.setTier(audioTierIndex('telephone'));
   await fresh.render(edited);

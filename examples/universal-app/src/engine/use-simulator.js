@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { LodGovernor, VISUAL_TIERS } from '../../../../src/index.js';
+import {
+  AUDIO_TIERS,
+  LodGovernor,
+  VISUAL_TIERS,
+} from '../../../../src/index.js';
 import { paintHighlight } from '../components/highlight.js';
 import { HeadViewer } from '../viewer/head-viewer.js';
 import { VoiceEngine } from './voice-engine.js';
@@ -154,14 +158,27 @@ export function useSimulator(settings) {
     });
   }, [allowGpu, engineName]);
 
+  // The editor may change while the worker is still speaking an older head.
+  const activeHead =
+    status.phase === 'speaking'
+      ? (engineRef.current?.job?.head ?? settings.head)
+      : settings.head;
   const meshLod = VISUAL_TIERS[visual.level].meshLod;
   useEffect(() => {
     const viewer = viewerRef.current;
-    return viewer?.setHead(settings.head, meshLod, () => {
+    return viewer?.setHead(activeHead, meshLod, () => {
       warmupRef.current = WARMUP_FRAMES;
-      viewer.update({ state: {}, field: null, animateMouth: false });
+      const frame = frameRef.current;
+      viewer.update({
+        state: frame?.state ?? {},
+        field: frame?.field,
+        plan: frame?.plan,
+        tier: AUDIO_TIERS[engineRef.current?.status.audioLevel],
+        animateMouth: settingsRef.current.animateMouth,
+        showCells: settingsRef.current.showField,
+      });
     });
-  }, [settings.head, meshLod, webglError]);
+  }, [activeHead, meshLod, webglError]);
 
   useEffect(() => {
     viewerRef.current?.setListening(settings.listening);
@@ -208,6 +225,8 @@ export function useSimulator(settings) {
         const tier = VISUAL_TIERS[governor.level];
         viewer.update({
           state: frame.state,
+          plan: frame.plan,
+          tier: AUDIO_TIERS[engine.status.audioLevel],
           field: frame.field,
           animateMouth: current.animateMouth,
           showCells: tier.field && current.showField,
