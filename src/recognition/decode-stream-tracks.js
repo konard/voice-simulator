@@ -143,7 +143,7 @@ function mergeTracks(output, section, frames, copied) {
 }
 
 export function createDecodeTracks(frames, pitch, options, language) {
-  const { renderedSeeds = false } = options;
+  const renderedSeeds = Boolean(options.renderedSeeds);
   let voice = options.voice ? normalizeHeadConfig(options.voice) : DEFAULT_HEAD;
   let section = null;
   let combined = null;

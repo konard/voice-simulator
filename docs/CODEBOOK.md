@@ -161,8 +161,10 @@ for the current accuracy.
 For `audioToIpa` and `createIpaDecoder`, set `renderedSeeds: true` to compare
 speech with waveguide-rendered spectra. This trades startup time per voice
 for a closer spectral match on some recordings. The default keeps LPC
-lookup. Both choices use the whisper table for whispered frames.
-[Compare the two searches](case-studies/issue-232/decoding.md#comparing-acoustic-models)
+lookup. Use `renderedSeeds: 'tuned'` to also select search weights calibrated
+on the rendered model with `node scripts/tune-decoder.mjs --rendered`.
+All choices use the whisper table for whispered frames.
+[Compare the searches](case-studies/issue-232/decoding.md#comparing-acoustic-models)
 before using this option with rescoring.
 
 `audioToIpa(samples, sampleRate, { voice, language: 'en', nbest: 5 })` scores inverted articulation and broad sound classes against the synthesizer's phone templates. Provide a head as `voice` or leave it out to fit the head from the recording. A single `language` or several `languages` selects text-derived phone transitions for `en`, `ru`, `hi` and `zh`. With neither option the decoder uses the full IPA inventory and zero transition costs.

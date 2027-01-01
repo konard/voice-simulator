@@ -29,7 +29,13 @@ it('uses the requested spectral model in batch, parallel and streaming IPA', asy
   const options = { voice: DEFAULT_HEAD, language: 'en', whisper: false };
   const rendered = { ...options, renderedSeeds: true };
   const original = audioToIpa(samples, sampleRate, options);
-  const reference = middleCandidates(audioToIpa(samples, sampleRate, rendered));
+  const baseline = audioToIpa(samples, sampleRate, rendered);
+  const reference = middleCandidates(baseline);
+  const tuned = { ...options, renderedSeeds: 'tuned' };
+  const weighted = audioToIpa(samples, sampleRate, tuned);
+  // Only path selection changes. Keep the acoustic observations identical.
+  assert.deepEqual(middleCandidates(weighted), reference);
+  assert.ok(weighted.nbest[0].cost < baseline.nbest[0].cost);
   assert.notDeepEqual(middleCandidates(original), reference);
   // Whispered frames must retain their specialized table even when the
   // normal LPC batch has been skipped.
@@ -50,4 +56,11 @@ it('uses the requested spectral model in batch, parallel and streaming IPA', asy
   }
   stream.flush();
   assert.deepEqual(middleCandidates(stream.result()), reference);
+  const paired = await audioToIpaParallel(samples, sampleRate, tuned, null);
+  assert.deepEqual(paired.nbest, weighted.nbest);
+  const live = createIpaDecoder(sampleRate, { ...tuned, maxSeconds: 1 });
+  live.push(samples);
+  live.flush();
+  assert.deepEqual(middleCandidates(live.result()), reference);
+  assert.ok(live.result().nbest[0].cost < stream.result().nbest[0].cost);
 });

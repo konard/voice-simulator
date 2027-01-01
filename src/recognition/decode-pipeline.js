@@ -10,6 +10,7 @@ import { decoderLanguage, decoderTemplates } from './decode-model.js';
 import { pathArcs } from './decode-search.js';
 import { prepareDecode } from './decode-spans.js';
 import { DECODE_WEIGHTS } from './decode-weights.js';
+import { DECODE_WEIGHTS as RENDERED_WEIGHTS } from './rendered-decode-weights.js';
 import { trackBatchFormants } from './formants.js';
 import {
   analyzeFrameHops,
@@ -87,7 +88,8 @@ export function decoderSettings(sampleRate, options) {
     nbest,
     lattice: options.lattice ?? true,
     whisper: decoderWhisperSpans(whisper),
-    weights: DECODE_WEIGHTS,
+    weights:
+      options.renderedSeeds === 'tuned' ? RENDERED_WEIGHTS : DECODE_WEIGHTS,
     rate: workingRate(
       sampleRate,
       options.rate === undefined
@@ -245,7 +247,7 @@ function prepareAnalysis(
     landmarks,
     voice,
     codebook,
-    renderedSeeds: options.renderedSeeds ?? false,
+    renderedSeeds: Boolean(options.renderedSeeds),
   };
 }
 
