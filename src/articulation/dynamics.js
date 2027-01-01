@@ -200,6 +200,64 @@ function sampleInput(targets, frameRate, frameCount, fallback, workspace) {
 }
 
 /**
+ * Exact motion for tau² y'' + 2 tau y' + y = a + b t. On each target
+ * use superposition of the initial velocity (scaled by tau), step error
+ * and ramp response, with h in time constants. Carry both states across
+ * boundaries, even for gestures that fall between two control frames.
+ */
+function criticalMotion(targets, tau, frameRate, count, fallback, workspace) {
+  const values = new Float32Array(count);
+  if (!count || !targets.length) {
+    return values.fill(fallback);
+  }
+  const { a, b } = targetCoefficients(targets, fallback, workspace);
+  const period = 1 / frameRate;
+  const decay = Math.exp(-period / tau);
+  const last = targets.length - 1;
+  let index = 0;
+  // Anticipation can collapse initial windows to zero duration.
+  while (index < last && targets[index].end <= 0) {
+    index++;
+  }
+  let position = a[index];
+  let velocity = 0;
+  let time = 0;
+  values[0] = position;
+  for (let frame = 1; frame < count; frame++) {
+    const sample = frame * period;
+    do {
+      const end = index === last ? Infinity : targets[index].end;
+      const next = Math.min(sample, end);
+      if (next > time) {
+        const h = (next - time) / tau;
+        const factor =
+          next === sample && time === (frame - 1) * period
+            ? decay
+            : Math.exp(-h);
+        const slope = b[index] * tau;
+        const error = a[index] + b[index] * time - position;
+        const impulse = h * factor;
+        const step = 1 - factor - impulse;
+        // Avoid cancellation for very short, steep ramps.
+        const ramp =
+          h < 0.001
+            ? h ** 3 * (1 / 6 - h / 12 + h ** 2 / 40)
+            : h - 2 + 2 * factor + impulse;
+        position += error * step + velocity * impulse + slope * ramp;
+        velocity =
+          error * impulse + velocity * (factor - impulse) + slope * step;
+        time = next;
+      }
+      if (next === end) {
+        index++;
+      }
+    } while (time < sample);
+    values[frame] = position;
+  }
+  return values;
+}
+
+/**
  * Trajectory of one articulator that approaches its targets.
  * @param {{value: number, start: number, end: number, strength?: number}[]} targets
  *   Contiguous targets in time order; times in seconds.
@@ -224,6 +282,16 @@ export function approachTargets(
   const shifted = anticipate(targets, options.lead ?? 0, options, workspace);
   const frameCount =
     options.frameCount ?? Math.ceil((targets.at(-1)?.end ?? 0) * frameRate) + 1;
+  if (order === 2 && timeConstant > 0) {
+    return criticalMotion(
+      shifted,
+      timeConstant,
+      frameRate,
+      frameCount,
+      options.fallback ?? 0,
+      workspace
+    );
+  }
   const values = sampleInput(
     shifted,
     frameRate,
@@ -232,17 +300,6 @@ export function approachTargets(
     workspace
   );
   const alpha = 1 - Math.exp(-1 / (timeConstant * frameRate));
-  if (order === 2) {
-    // The usual case, both filters in one pass.
-    let first = values[0];
-    let second = first;
-    for (let frame = 0; frame < frameCount; frame++) {
-      first += alpha * (values[frame] - first);
-      second += alpha * (first - second);
-      values[frame] = second;
-    }
-    return values;
-  }
   for (let pass = 0; pass < order; pass++) {
     let state = values[0];
     for (let frame = 0; frame < frameCount; frame++) {

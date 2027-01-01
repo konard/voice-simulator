@@ -102,7 +102,7 @@ export const VELUM_LEAD = 0.08;
  * at the boundary between two sounds.
  */
 const HALF_STEP = 1.68;
-/** Limits of the time constants for the fit (seconds). */
+const tongue = (tau) => articulator(tau, HALF_STEP * tau + 0.001);
 const TIME_CONSTANT_MIN = 0.005;
 const TIME_CONSTANT_MAX = 0.08;
 
@@ -132,12 +132,13 @@ export const ARTICULATORS = Object.freeze({
   rounding: articulator(0.02, ROUNDING_LEAD, [0.05, 0.25]),
   rhotic: articulator(0.025),
   palatalization: articulator(0.02),
-  lipAmount: articulator(0.01),
+  // Lip and tongue timing calibration in issue-232/motion.md.
+  lipAmount: articulator(0.01, 0.019),
   lipArea: articulator(0.006),
-  tongueAmount: articulator(0.012),
-  tongueArea: articulator(0.006),
-  tongueLocation: articulator(0.012),
-  tongueWidth: articulator(0.012),
+  tongueAmount: tongue(0.012),
+  tongueArea: tongue(0.006),
+  tongueLocation: tongue(0.012),
+  tongueWidth: tongue(0.012),
   velum: articulator(0.022, VELUM_LEAD, [0.03, 0.15]),
   voicing: articulator(0.008),
   aspiration: articulator(0.01),
