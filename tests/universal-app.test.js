@@ -67,7 +67,19 @@ describe('universal React example app', () => {
     expect(protocolSource).toContain('createRenderer');
     expect(protocolSource).toContain('prepareUtterance');
     expect(viewerSource).toContain("from 'three'");
-    expect(viewerSource).toContain('tractShape(state, this.head)');
+    expect(viewerSource).toContain(
+      'playbackShape(state, plan?.head ?? this.head, tier)'
+    );
+    for (const panel of [
+      'Monitor',
+      'Instrument',
+      'Microphones',
+      'HeadScan',
+      'Broadcast',
+      'HeadRecovery',
+    ]) {
+      expect(appSource).toContain(`h(${panel},`);
+    }
   });
 
   it('keeps the browser bundle free of the Node HTTP server', () => {

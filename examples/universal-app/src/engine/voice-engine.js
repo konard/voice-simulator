@@ -507,6 +507,8 @@ export class VoiceEngine {
       text: request.text,
       timeline,
       utterance: id,
+      reused: 0,
+      clips: clips.length,
       underruns: 0,
       switches: 0,
       rendering: null,
@@ -588,6 +590,9 @@ export class VoiceEngine {
 
   #finish(job) {
     job.finished = true;
+    if (job.reused) {
+      this.#emit({ reused: job.reused });
+    }
     if (!job.clips || job.reused !== job.clips.length) {
       this.#countOverloads(job, false);
     } else {

@@ -2,6 +2,8 @@ import { createElement as h, memo, useEffect, useRef, useState } from 'react';
 import { UiView } from '@link-foundation/ui/react';
 import {
   DEFAULT_LAYOUT,
+  LAYOUTS,
+  PALETTES,
   WORKSPACE_LABELS,
   movePanel,
   navigationSource,
@@ -12,6 +14,10 @@ const KEY = 'voice-simulator.layout';
 
 function initialLayout() {
   try {
+    const preset = new URLSearchParams(window.location.search).get('layout');
+    if (Object.hasOwn(LAYOUTS, preset)) {
+      return LAYOUTS[preset];
+    }
     return readLayout(JSON.parse(globalThis.localStorage.getItem(KEY)));
   } catch {
     return DEFAULT_LAYOUT;
@@ -42,6 +48,47 @@ function Settings({ layout, labels, update, close }) {
         { type: 'button', onClick: close, 'aria-label': labels.close },
         '×'
       )
+    ),
+    h(
+      'fieldset',
+      { className: 'layout-presets' },
+      h('legend', null, labels.layout),
+      Object.entries(LAYOUTS).map(([name, preset]) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            key: name,
+            onClick: () => update(preset),
+          },
+          labels[name]
+        )
+      )
+    ),
+    h(
+      'label',
+      { className: 'field' },
+      labels.palette,
+      h(
+        'select',
+        {
+          value: layout.palette,
+          onChange: (e) => update({ ...layout, palette: e.target.value }),
+        },
+        PALETTES.map((id) => h('option', { key: id, value: id }, labels[id]))
+      )
+    ),
+    h(
+      'label',
+      { className: 'field' },
+      `${labels.width} · ${layout.width}%`,
+      h('input', {
+        type: 'range',
+        min: 35,
+        max: 65,
+        value: layout.width,
+        onChange: (e) => update({ ...layout, width: e.target.valueAsNumber }),
+      })
     ),
     ['compact', 'right'].map((key) =>
       h(
@@ -111,11 +158,18 @@ const Navigation = memo(({ layout, labels, edit }) => {
   );
 });
 
-/** Keep the viewer and all seven panels mounted during navigation and reordering. */
+/** Keep the viewer and all panels mounted during navigation and reordering. */
 export function Workspace({ panels, stage, locale }) {
   const [layout, setLayout] = useState(initialLayout);
   const [editing, edit] = useState(false);
   const labels = WORKSPACE_LABELS[locale];
+  useEffect(() => {
+    const { dataset } = document.documentElement;
+    dataset.palette = layout.palette;
+    return () => {
+      delete dataset.palette;
+    };
+  }, [layout.palette]);
   const update = (next) => {
     setLayout(next);
     try {
@@ -133,7 +187,13 @@ export function Workspace({ panels, stage, locale }) {
       : null,
     h(
       'div',
-      { className: `workspace${layout.right ? ' right' : ''}` },
+      {
+        className: `workspace${layout.right ? ' right' : ''}`,
+        style: {
+          '--viewer-fr': `${layout.width}fr`,
+          '--controls-fr': `${100 - layout.width}fr`,
+        },
+      },
       stage,
       h(
         'div',

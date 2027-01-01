@@ -3,10 +3,10 @@ import { PRESET_GROUPS } from '../voice-presets.js';
 
 export { initialPreset } from '../voice-presets.js';
 
-export function PresetSelect({ preset, t, onChange }) {
+export function PresetSelect({ id = 'head-preset', preset, t, onChange }) {
   return h(
     'label',
-    { className: 'seed', htmlFor: 'head-preset' },
+    { className: 'seed', htmlFor: id },
     h('span', null, t.preset),
     h(
       'select',

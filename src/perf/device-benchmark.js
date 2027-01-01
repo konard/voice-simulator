@@ -16,7 +16,7 @@ import { benchmarkRenderer } from './benchmark.js';
 import { AUDIO_TIERS, BASE_AUDIO_LEVEL, audioTierIndex } from './lod.js';
 
 /** Version of the procedure below: add 1 whenever it changes. */
-export const BENCHMARK_VERSION = 1;
+export const BENCHMARK_VERSION = 2;
 
 /** Samples rendered per block. */
 const BLOCK = 512;

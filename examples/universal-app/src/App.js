@@ -1,5 +1,6 @@
 import {
   createElement as h,
+  Fragment,
   useCallback,
   useEffect,
   useMemo,
@@ -23,6 +24,13 @@ import {
 import { ExportControls } from './components/ExportControls.js';
 import { AcousticsSettings } from './components/AcousticsSettings.js';
 import { useLexicons } from './components/Lexicon.js';
+import { HeadRecovery } from './components/HeadRecovery.js';
+import { HeadScan } from './components/HeadScan.js';
+import { Microphones } from './components/Microphones.js';
+import { Broadcast } from './components/Broadcast.js';
+import { Instrument } from './components/Instrument.js';
+import './components/instrument.css';
+import { Monitor } from './components/Monitor.js';
 import { Workspace } from './components/Workspace.js';
 import {
   AnatomyControls,
@@ -314,12 +322,13 @@ function AudioDownload({ simulator, copyVoiceActive, copyConsent, t }) {
       !copyConsent &&
       (copyVoiceActive ||
         simulator.engineRef.current?.recordingRequiresCopyConsent),
-    onDownload: (preset) => {
+    onDownload: (preset, includeHead) => {
       if (copyVoiceActive && !copyConsent) {
         return;
       }
       const file = simulator.engineRef.current?.exportAudio(preset, {
         copyConsent,
+        includeHead,
       });
       if (file) {
         download(file.blob, file.fileName);
@@ -359,78 +368,10 @@ function SpeechActions({
   );
 }
 
-function SpeakPanel({
-  speech,
-  setSpeech,
-  simulator,
-  onSpeak,
-  onStop,
-  copyVoiceActive,
-  copyConsent,
-  t,
-}) {
-  const lexicon = useLexicons();
-  const transcription = useMemo(
-    () =>
-      transcribe(
-        speech.text,
-        speech.lang,
-        speech.accent,
-        speech.voice,
-        lexicon
-      ),
-    [speech.text, speech.lang, speech.accent, speech.voice, lexicon]
-  );
-  const speaking = simulator.status.phase === 'speaking';
-  const update = (patch) => setSpeech({ ...speech, ...patch });
+function SpeechOptions({ speech, update, transcription, t }) {
   return h(
-    'form',
-    {
-      className: 'panel speak-panel',
-      onSubmit: (event) => {
-        event.preventDefault();
-        onSpeak();
-      },
-    },
-    h(
-      'label',
-      { className: 'field', htmlFor: 'speech-text' },
-      h('span', null, t.text),
-      h('textarea', {
-        id: 'speech-text',
-        rows: 3,
-        maxLength: 2000,
-        value: speech.text,
-        onChange: (event) => update({ text: event.target.value }),
-      })
-    ),
-    h(SpeechActions, {
-      speaking,
-      onStop,
-      transcription,
-      simulator,
-      copyVoiceActive,
-      copyConsent,
-      t,
-    }),
-    h(SamplePicker, {
-      onPick: (language) =>
-        update({ text: language.sample, lang: language.code }),
-    }),
-    h(
-      'p',
-      { className: 'ipa', lang: 'und-fonipa' },
-      h('span', null, `${t.ipa} [${transcription.lang}]`),
-      h('bdi', null, transcription.error ?? `/${transcription.ipa}/`)
-    ),
-    h(SpokenText, {
-      key: simulator.status.utterance,
-      rootRef: simulator.spokenRef,
-      text: simulator.status.text ?? '',
-      lang: simulator.status.lang,
-      timeline: simulator.status.timeline,
-      t,
-    }),
+    Fragment,
+    null,
     h(
       'div',
       { className: 'row' },
@@ -475,7 +416,126 @@ function SpeakPanel({
         onChange: (tier) => update({ tier }),
       }),
       h(AccentSelect, { transcription, onChange: update, t })
+    )
+  );
+}
+
+function SpeakPanel({
+  preset,
+  onPreset,
+  locale,
+  speech,
+  setSpeech,
+  simulator,
+  onSpeak,
+  onStop,
+  copyVoiceActive,
+  copyConsent,
+  t,
+}) {
+  const lexicon = useLexicons();
+  const transcription = useMemo(
+    () =>
+      transcribe(
+        speech.text,
+        speech.lang,
+        speech.accent,
+        speech.voice,
+        lexicon
+      ),
+    [speech.text, speech.lang, speech.accent, speech.voice, lexicon]
+  );
+  const speaking = simulator.status.phase === 'speaking';
+  const update = (patch) => setSpeech({ ...speech, ...patch });
+  return h(
+    'form',
+    {
+      className: 'panel speak-panel',
+      onSubmit: (event) => {
+        event.preventDefault();
+        onSpeak();
+      },
+    },
+    h(
+      'div',
+      { className: 'quick-voice' },
+      h(PresetSelect, { id: 'speech-preset', preset, t, onChange: onPreset }),
+      h(
+        'div',
+        {
+          className: 'voice-shorthand',
+          role: 'group',
+          'aria-label': t.presetGroups.california,
+        },
+        [
+          'californiaMale',
+          'californiaFemale',
+          'californiaBoy',
+          'californiaGirl',
+        ].map((name) =>
+          h(
+            'button',
+            {
+              type: 'button',
+              key: name,
+              'aria-pressed': name === preset,
+              onClick: () => onPreset(name),
+            },
+            t.presets[name].split(' · ').at(-1)
+          )
+        )
+      )
     ),
+    h(
+      'label',
+      { className: 'field', htmlFor: 'speech-text' },
+      h('span', null, t.text),
+      h('textarea', {
+        id: 'speech-text',
+        rows: 3,
+        maxLength: 2000,
+        value: speech.text,
+        onChange: (event) => update({ text: event.target.value }),
+      })
+    ),
+    h(SpeechActions, {
+      speaking,
+      onStop,
+      transcription,
+      simulator,
+      copyVoiceActive,
+      copyConsent,
+      t,
+    }),
+    simulator.status.reused > 0
+      ? h(
+          'small',
+          { className: 'replay-note', role: 'status' },
+          locale === 'ru'
+            ? 'Повторно использовано фрагментов'
+            : 'Reused from the last renders',
+          ` · ${simulator.status.reused} / ${simulator.status.clips}`
+        )
+      : null,
+    h(SamplePicker, {
+      onPick: (language) =>
+        update({ text: language.sample, lang: language.code }),
+    }),
+    h(
+      'p',
+      { className: 'ipa', lang: 'und-fonipa' },
+      h('span', null, `${t.ipa} [${transcription.lang}]`),
+      h('bdi', null, transcription.error ?? `/${transcription.ipa}/`)
+    ),
+    h(SpokenText, {
+      key: simulator.status.utterance,
+      rootRef: simulator.spokenRef,
+      text: simulator.status.text ?? '',
+      lang: simulator.status.lang,
+      timeline: simulator.status.timeline,
+      t,
+    }),
+    h(SpeechOptions, { speech, update, transcription, t }),
     h(VoiceSettings, {
       settings: speech.voice,
       onChange: (voice) => update({ voice }),
@@ -568,6 +628,7 @@ function EditorPanel({
         t.exportObj
       )
     ),
+    h(HeadRecovery, { t, onHead }),
     h(HeadEditor, {
       head,
       preset,
@@ -724,6 +785,59 @@ function useEditableHead() {
   };
 }
 
+function studioPanels({
+  simulator,
+  locale,
+  head,
+  copyConsent,
+  copiedVoice,
+  onSpeak,
+  onPlay,
+}) {
+  return {
+    monitor: h(Monitor, {
+      frameRef: simulator.frameRef,
+      engineRef: simulator.engineRef,
+      head,
+      locale,
+    }),
+    instrument: h(Instrument, {
+      locale,
+      onPlay,
+      onStop: () => simulator.engineRef.current?.stop(),
+    }),
+    broadcast: h(
+      'section',
+      { className: 'panel capture' },
+      h(Broadcast, {
+        engineRef: simulator.engineRef,
+        viewerRef: simulator.viewerRef,
+        locale,
+        onSpeak,
+        disabled:
+          !copyConsent &&
+          (Boolean(copiedVoice) ||
+            simulator.engineRef.current?.recordingRequiresCopyConsent),
+      }),
+      h(Microphones, { locale }),
+      h(HeadScan, { locale })
+    ),
+  };
+}
+
+function useStudioSimulator(speech, listening, head) {
+  const debug = useMemo(debugMode, []);
+  return useSimulator({
+    listening,
+    head,
+    mode: speech.mode,
+    animateMouth: speech.animateMouth,
+    showField: speech.showField,
+    tier: speech.tier === 'auto' ? null : audioTierIndex(speech.tier),
+    debug,
+  });
+}
+
 export function App() {
   const locale = useMemo(() => detectLocale(), []);
   const t = strings(locale);
@@ -745,28 +859,29 @@ export function App() {
   const [speech, setSpeech] = useState(() => initialSpeech(locale));
   const [acoustics, setAcoustics] = useState(() => ({ ...DEFAULT_ACOUSTICS }));
   const listening = useMemo(() => listeningSettings(acoustics), [acoustics]);
-  const debug = useMemo(debugMode, []);
-  const simulator = useSimulator({
-    listening,
-    head,
-    mode: speech.mode,
-    animateMouth: speech.animateMouth,
-    showField: speech.showField,
-    tier: speech.tier === 'auto' ? null : audioTierIndex(speech.tier),
-    debug,
-  });
+  const simulator = useStudioSimulator(speech, listening, head);
 
   useEffect(() => {
     document.documentElement.lang = locale;
     document.title = t.title;
   }, [locale, t.title]);
 
-  const speak = (next, voice = copiedVoice, nextHead = head) =>
+  const changePreset = (next) => {
+    setPreset(next);
+    changeSeed(seed || createSeed(), next);
+  };
+  const speak = (
+    next,
+    voice = copiedVoice,
+    nextHead = head,
+    performance = {}
+  ) =>
     simulator.engineRef.current?.speak({
       ...speechRequest(next, voice),
       head: nextHead,
       seed: voice ? '' : seed,
       ...listening,
+      ...performance,
     });
   const speakBack = (text, lang) => {
     const next = { ...speech, text, lang };
@@ -783,6 +898,9 @@ export function App() {
       stage: h(Stage, { simulator, mode: speech.mode, t, locale }),
       panels: {
         speak: h(SpeakPanel, {
+          preset,
+          onPreset: changePreset,
+          locale,
           speech,
           setSpeech,
           simulator,
@@ -791,6 +909,15 @@ export function App() {
           copyConsent,
           onSpeak: () => speak(speech),
           onStop: () => simulator.engineRef.current?.stop(),
+        }),
+        ...studioPanels({
+          simulator,
+          locale,
+          head,
+          copyConsent,
+          copiedVoice,
+          onSpeak: () => speak(speech),
+          onPlay: (request) => speak(speech, copiedVoice, head, request),
         }),
         face: h(CharacterPanel, {
           simulator,
@@ -809,10 +936,7 @@ export function App() {
           onAdjust: adjustHead,
           exportDisabled: Boolean(copiedVoice && !copyConsent),
           onSeed: changeSeed,
-          onPreset: (next) => {
-            setPreset(next);
-            changeSeed(seed || createSeed(), next);
-          },
+          onPreset: changePreset,
         }),
         acoustics: h(AcousticsSettings, {
           acoustics,
