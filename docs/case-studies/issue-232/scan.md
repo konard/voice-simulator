@@ -41,9 +41,21 @@ node native/points.mjs /private/path/take.json 12 > frame.ply
 
 Coordinates follow the depth raster with positive Z away from the camera. No world tracking, camera pose, surface fusion or internal airway measurement is present. A moving head produces different coordinate frames. Register surfaces and check calibration against a known target before estimating dimensions. These scans do not automatically change the synthesizer.
 
+## Export synchronized audio locally
+
+From the example directory, choose a new private output folder.
+
+```sh
+node native/export-audio.mjs /private/path/take.json /private/path/channels
+```
+
+Each recorded route channel becomes a mono `channel-N.wav` beginning at scan time zero. The exporter rounds timestamps to the nearest sample and fills leading and internal gaps with silence. In `timing.json`, each gap has a zero-based `start` and length in `frames`. A gap can indicate a delayed start or dropped audio. Its cause and any missing tail after the final packet are unknown.
+
+The helper accepts a fixed interleaved signed integer or floating-point PCM format. It rejects malformed, overlapping or unsupported packets before writing. Limits are 32 MiB of JSON, 8192 packets of up to one second each, 8–192 kHz, eight channels, ten seconds and three million samples across channels. For programmatic use, `scanAudio(scan)` in `native/scan-audio.mjs` returns `{ timing, wavs }`.
+
 ## Verification
 
-Run `node --test tests/head-scan.test.js` from the repository root to test template integration, sample alignment, missing pixels and projection. Run the portable timing test from the example directory with Swift installed.
+Run `node --test tests/head-scan.test.js tests/head-scan-audio.test.js` from the repository root to test template integration, sample alignment, channel separation, missing pixels and projection. Run the portable timing test from the example directory with Swift installed.
 
 ```sh
 swiftc native/ScanData.swift native/ScanDataTest.swift -o /tmp/scan-test
