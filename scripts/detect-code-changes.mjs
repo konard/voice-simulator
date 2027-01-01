@@ -259,7 +259,12 @@ function getChangedRecords() {
         after,
         process.env.GITHUB_REPOSITORY
       );
-      range = [green ?? before, after];
+      // Hosted pushes must prove the comparison base passed. An empty
+      // history or unavailable API cannot establish that the previous tip
+      // was tested. Local invocations can supply an explicit Git range.
+      if (green || !process.env.GITHUB_REPOSITORY) {
+        range = [green ?? before, after];
+      }
     }
   } else {
     range = ['HEAD^1', 'HEAD'];

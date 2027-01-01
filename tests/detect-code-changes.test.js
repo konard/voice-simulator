@@ -354,7 +354,7 @@ describe('detect-code-changes file types', () => {
   });
 });
 
-// A pull request can carry several commits, and a superseded run may never
+// A failed code change can precede a docs-only commit in the same history.
 function createMultiCommitFixture() {
   const root = mkdtempSync(path.join(tmpdir(), 'detect-code-changes-push-'));
 
@@ -413,6 +413,30 @@ describe('detect-code-changes event ranges', () => {
       }
     }
   );
+  for (const response of ['exit 1', "echo '[]'", 'echo invalid']) {
+    itUnless(sandboxed, noPosixShell)(
+      `checks the whole tree when successful push discovery returns ${response}`,
+      () => {
+        const { root, codeSha, headSha } = createMultiCommitFixture();
+        try {
+          writeFileSync(path.join(root, 'gh'), `#!/bin/sh\n${response}\n`, {
+            mode: 0o755,
+          });
+          const { outputs, result } = runDetectCodeChanges(root, 'push', {
+            GITHUB_REPOSITORY: 'example/demo',
+            PATH: `${root}:${process.env.PATH}`,
+            GITHUB_BEFORE_SHA: codeSha,
+            GITHUB_AFTER_SHA: headSha,
+          });
+          expect(result.status).toBe(0);
+          expect(outputs).toContain('js-changed=true');
+          expect(outputs).toContain('any-code-changed=true');
+        } finally {
+          rmSync(root, { recursive: true, force: true });
+        }
+      }
+    );
+  }
   for (const before of ['event base', 'git object missing', 'new branch']) {
     itUnless(sandboxed)(
       `checks cumulative changes when the push has ${before}`,
