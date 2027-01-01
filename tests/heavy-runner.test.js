@@ -449,6 +449,33 @@ describe('heavy test isolation', () => {
 });
 
 describe('copy suite evidence', () => {
+  it('rejects invalid measurements even when other rows meet the median', async () => {
+    const { voiceFitGates } =
+      await import('./heavy/helpers/voice-fit-report.js');
+    const errors = {
+      vocalTractLength: 0,
+      pitch: 0,
+      speechRate: 0,
+      tenseness: 0,
+      breathiness: 0,
+    };
+    const row = { transcript: true, covered: true, errors };
+    for (const invalid of [NaN, Infinity, null]) {
+      const gates = voiceFitGates({
+        synthetic: [
+          row,
+          row,
+          { ...row, errors: { ...errors, pitch: invalid } },
+        ],
+        golden: [
+          { id: 'a', transcript: true, distance: 1, presetDistance: invalid },
+        ],
+      });
+      expect(
+        gates.filter(({ passed }) => !passed).map(({ metric }) => metric)
+      ).toEqual(['median pitch error', 'a distance']);
+    }
+  });
   it('rejects incomplete, invalid and late CPU measurements', async () => {
     const { assertCopyResults } = await import('../scripts/check-app-copy.mjs');
     const normal = {
@@ -463,7 +490,9 @@ describe('copy suite evidence', () => {
     expect(() => assertCopyResults([normal])).toThrow();
     for (const patch of [
       { elapsed: NaN },
+      { elapsed: -1 },
       { longest: NaN },
+      { longest: -1 },
       { elapsed: 20001 },
       { stable: false },
       { longest: 101 },

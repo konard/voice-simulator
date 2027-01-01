@@ -149,8 +149,7 @@ describe('voice copy fit', () => {
       }
     }
     expect(golden.length > 0).toBe(true);
-    for (const row of golden) {
-      expect(row.distance <= row.presetDistance).toBe(true);
-    }
+    const gates = voiceFitGates({ synthetic: [], golden });
+    expect(gates.filter((gate) => !gate.passed)).toEqual([]);
   });
 });

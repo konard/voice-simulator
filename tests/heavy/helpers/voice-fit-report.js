@@ -1,7 +1,14 @@
 /** Measured voice-fit gates and tables, shared with report archival. Unlicense. */
 import { isReviewed } from '../../helpers/golden.js';
 
+export function validDistance(value) {
+  return Number.isFinite(value) && value >= 0;
+}
+
 function median(values) {
+  if (!values.every(validDistance)) {
+    return NaN;
+  }
   const sorted = [...values].sort((a, b) => a - b);
   return (
     (sorted[Math.floor((sorted.length - 1) / 2)] +
@@ -54,7 +61,10 @@ export function voiceFitGates({ synthetic, golden }) {
       measured: row.distance,
       limit: row.presetDistance,
       comparison: '<=',
-      passed: row.distance <= row.presetDistance,
+      passed:
+        validDistance(row.distance) &&
+        validDistance(row.presetDistance) &&
+        row.distance <= row.presetDistance,
     });
   }
   return gates;
