@@ -65,8 +65,12 @@ describe('workflow selection', () => {
       older = 'c'.repeat(40),
       newer = 'd'.repeat(40);
     const run = (cmd, args) => {
-      if (cmd === 'gh') return JSON.stringify([head, newer, older]);
-      if (args[2] === newer) throw new Error('not an ancestor');
+      if (cmd === 'gh') {
+        return JSON.stringify([head, newer, older]);
+      }
+      if (args[2] === newer) {
+        throw new Error('not an ancestor');
+      }
       return '';
     };
     expect(greenBase('release', before, head, 'owner/repo', run)).toBe(older);

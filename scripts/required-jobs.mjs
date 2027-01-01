@@ -8,6 +8,80 @@ function flag(outputs, key) {
   return value === 'true';
 }
 
+function securityJobs(needs, pr) {
+  const jobs = ['codeql', 'dependency-graph', 'npm-audit'];
+  const graph = needs['dependency-graph']?.outputs;
+  if (flag(graph, 'enabled')) {
+    if (graph.state !== 'enabled') {
+      throw new Error('Inconsistent graph state');
+    }
+    if (pr) {
+      jobs.push('dependency-review');
+    }
+  } else if (!pr || graph.state !== 'disabled') {
+    throw new Error('Unconfirmed dependency graph decision');
+  }
+  return jobs;
+}
+
+function manualJobs(jobs, env) {
+  jobs.push('test-compilation');
+  if (env.RELEASE_MODE === 'changeset-pr') {
+    jobs.push('changeset-pr');
+  } else if (['checks', 'instant'].includes(env.RELEASE_MODE)) {
+    jobs.push('test', 'rust', 'simulation', 'validate-docs');
+    if (env.RELEASE_MODE === 'instant') {
+      jobs.push('instant-release');
+    }
+  } else {
+    throw new Error('Unknown release mode');
+  }
+}
+
+function changeJobs(jobs, needs, env) {
+  const event = env.GITHUB_EVENT_NAME;
+  const outputs = needs['detect-changes']?.outputs;
+  const code = flag(outputs, 'any-code-changed');
+  const metadata = flag(outputs, 'release-metadata-changed');
+  const inputs = flag(outputs, 'test-input-changed');
+  const full =
+    env.PR_ACTION === 'ready_for_review' || (event === 'push' && metadata);
+  jobs.push('detect-changes');
+  if (flag(outputs, 'js-changed') || full) {
+    jobs.push('test-compilation');
+  }
+  if (flag(outputs, 'docs-changed') || full) {
+    jobs.push('validate-docs');
+  }
+  const native = code || full;
+  if (native || inputs) {
+    jobs.push('test');
+  }
+  if (native) {
+    jobs.push('rust', 'simulation');
+  }
+
+  publicationJobs(jobs, event, native, code || metadata);
+}
+
+function publicationJobs(jobs, event, native, publishable) {
+  if (event === 'pull_request') {
+    jobs.push('version-check');
+    if (native) {
+      jobs.push('docker-build');
+    }
+    if (publishable) {
+      jobs.push('changeset-check');
+    }
+  } else if (event === 'push') {
+    if (publishable) {
+      jobs.push('release');
+    }
+  } else {
+    throw new Error('Unknown release event');
+  }
+}
+
 // Check the jobs actually selected for this event independently of their
 // workflow conditions. A skipped job has no failing steps for GitHub to see.
 export function requiredJobs(needs, env) {
@@ -15,45 +89,16 @@ export function requiredJobs(needs, env) {
   const pr = event === 'pull_request';
   const manual = event === 'workflow_dispatch';
   if (env.STATUS_POLICY === 'security') {
-    const jobs = ['codeql', 'dependency-graph', 'npm-audit'];
-    const graph = needs['dependency-graph']?.outputs;
-    if (flag(graph, 'enabled')) {
-      if (graph.state !== 'enabled')
-        throw new Error('Inconsistent graph state');
-      if (pr) jobs.push('dependency-review');
-    } else if (!pr || graph.state !== 'disabled') {
-      throw new Error('Unconfirmed dependency graph decision');
-    }
-    return jobs;
+    return securityJobs(needs, pr);
   }
-  if (env.STATUS_POLICY !== 'release') throw new Error('Unknown status policy');
+  if (env.STATUS_POLICY !== 'release') {
+    throw new Error('Unknown status policy');
+  }
   const jobs = ['release-preflight', 'lint', 'check-file-line-limits'];
   if (manual) {
-    jobs.push('test-compilation');
-    if (env.RELEASE_MODE === 'changeset-pr') jobs.push('changeset-pr');
-    else if (['checks', 'instant'].includes(env.RELEASE_MODE)) {
-      jobs.push('test', 'rust', 'simulation', 'validate-docs');
-      if (env.RELEASE_MODE === 'instant') jobs.push('instant-release');
-    } else throw new Error('Unknown release mode');
+    manualJobs(jobs, env);
   } else {
-    const outputs = needs['detect-changes']?.outputs;
-    const code = flag(outputs, 'any-code-changed');
-    const metadata = flag(outputs, 'release-metadata-changed');
-    const inputs = flag(outputs, 'test-input-changed');
-    const full =
-      env.PR_ACTION === 'ready_for_review' || (event === 'push' && metadata);
-    jobs.push('detect-changes');
-    if (flag(outputs, 'js-changed') || full) jobs.push('test-compilation');
-    if (flag(outputs, 'docs-changed') || full) jobs.push('validate-docs');
-    if (code || full || inputs) jobs.push('test');
-    if (code || full) jobs.push('rust', 'simulation');
-    if (pr) {
-      jobs.push('version-check');
-      if (code || full) jobs.push('docker-build');
-      if (code || metadata) jobs.push('changeset-check');
-    } else if (event === 'push') {
-      if (code || metadata) jobs.push('release');
-    } else throw new Error('Unknown release event');
+    changeJobs(jobs, needs, env);
   }
   if (
     ['release', 'instant-release'].some(
