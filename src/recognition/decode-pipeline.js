@@ -507,17 +507,25 @@ export function resultOf(
   const formatted = (segments) =>
     wrapWhisperIpa(segments, whisperModeSpans(segments, spans));
   const prefixCost = prefix.reduce((sum, { cost }) => sum + cost, 0);
-  const nbest = search.paths.map((path) => {
+  const nbest = [];
+  for (const path of search.paths) {
     const segments = annotate(
       prefix.concat(segmentsOf(path, times, templates, language))
     );
-    return {
-      ipa: formatted(segments),
+    const ipa = formatted(segments);
+    // Whisper cues can map two different stops to the same final IPA.
+    // Search paths are cheapest first. Keep that timing and normalize
+    // confidence only over distinct readings (at most ten).
+    if (spans.length && nbest.some((reading) => reading.ipa === ipa)) {
+      continue;
+    }
+    nbest.push({
+      ipa,
       cost: prefixCost + path.cost,
       confidence: 0,
       segments,
-    };
-  });
+    });
+  }
   if (!nbest.length && prefix.length) {
     nbest.push({
       ipa: formatted(prefix),
