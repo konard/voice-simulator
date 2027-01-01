@@ -8,11 +8,21 @@ import {
 } from '../src/index.js';
 import {
   audioWindow,
+  audioTime,
   audioReadings,
   foldCycle,
   scoreRows,
   reviewState,
 } from '../examples/universal-app/src/components/monitor-data.js';
+
+import {
+  analyzeFrame,
+  updateHistory,
+  HISTORY,
+  vowelPoint,
+  pitchLine,
+  FLOOR_DB,
+} from '../examples/universal-app/src/components/monitor-analysis.js';
 
 describe('playback monitor', () => {
   it('reads the trailing window across chunks without including future samples', () => {
@@ -74,11 +84,59 @@ describe('playback monitor', () => {
         { plan: second, at: first.duration, audioAt },
       ],
     };
-    const time = audioAt + 0.12;
-    const expected = sampleState(second, time - audioAt);
-    expect(reviewState(job, time)).toEqual({ ...expected, time });
+    const time = first.duration + 0.12;
+    const expected = sampleState(second, time - first.duration);
+    expect(reviewState(job, time)).toEqual(expected);
+    expect(Math.abs(audioTime(job, time) - audioAt - 0.12) < 1e-10).toBe(true);
     expect(
       scoreRows(job.plan, job.clips).every((row) => !row.d.includes('NaN'))
     ).toBe(true);
+  });
+});
+
+describe('audio plots', () => {
+  const rate = 16000;
+  const tone = Float32Array.from(
+    { length: rate * 3 },
+    (_, i) => 0.5 * Math.sin((2 * Math.PI * 250 * i) / rate)
+  );
+  const all = { frequency: true, period: true, vowels: true };
+  it('locates a known tone and preserves the one-sided amplitude in dBFS', () => {
+    const { bands, pitch } = analyzeFrame(tone.subarray(0, 640), rate, all);
+    const peak = Math.max(...bands);
+    expect(Math.abs(peak + 6.0206) < 0.01).toBe(true);
+    expect(bands.indexOf(peak)).toBe(8);
+    expect(Math.abs(pitch - 250) < 1).toBe(true);
+  });
+  it('leaves gaps on silence, unvoiced pitch and absent or out-of-range formants', () => {
+    const quiet = analyzeFrame(new Float32Array(640), rate, all);
+    expect(Math.max(...quiet.bands)).toBe(FLOOR_DB);
+    expect(quiet.pitch).toBe(0);
+    expect(vowelPoint(quiet.formants)).toBe(null);
+    expect(vowelPoint([500, 4500])).toBe(null);
+    expect(vowelPoint([750, 1000])).toEqual({ x: 240, y: 70 });
+    const d = pitchLine([{ pitch: 100 }, quiet, { pitch: 200 }, null]);
+    expect(d.match(/M/g).length).toBe(2);
+  });
+  it('backfills a bounded history, reuses overlap and drops future frames on rewind', () => {
+    const job = { sampleRate: rate, chunks: [{ start: 0, samples: tone }] };
+    const cache = new Map();
+    const onlySpectrum = { frequency: true };
+    let result = updateHistory(cache, job, 2, onlySpectrum);
+    expect(result.pending).toBe(true);
+    expect(cache.size).toBe(3);
+    for (let i = 0; i < HISTORY && result.pending; i++) {
+      result = updateHistory(cache, job, 2, onlySpectrum);
+    }
+    expect(result.pending).toBe(false);
+    expect(cache.size).toBe(HISTORY);
+    const previous = result.frames.at(-1);
+    expect(previous.pitch).toBe(0);
+    result = updateHistory(cache, job, 2.04, onlySpectrum);
+    expect(cache.size).toBe(HISTORY);
+    expect(result.frames.at(-2)).toBe(previous);
+    result = updateHistory(cache, job, 0.04, onlySpectrum);
+    expect(cache.size).toBe(1);
+    expect(result.frames.filter(Boolean).length).toBe(1);
   });
 });

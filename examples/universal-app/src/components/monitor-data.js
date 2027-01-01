@@ -126,22 +126,24 @@ export function path(values, width, baseline, scale, limit = 640) {
 }
 
 // Multi-sentence jobs store timing in the top-level plan and articulation
-// in independent clips. Match the engine's sample-aligned boundaries.
+// in independent clips. The score and playback cursor use plan time.
 export function clipAt(job, time) {
-  return (
-    job.clips?.findLast((clip) => (clip.audioAt ?? clip.at) <= time) ??
-    job.clips?.[0]
-  );
+  return job.clips?.findLast((clip) => clip.at <= time) ?? job.clips?.[0];
 }
 
 export function reviewState(job, time) {
   const clip = clipAt(job, time);
-  const state = sampleState(
-    clip?.plan ?? job.plan,
-    time - (clip?.audioAt ?? clip?.at ?? 0)
+  const plan = clip?.plan ?? job.plan;
+  return sampleState(
+    plan,
+    Math.max(0, Math.min(plan.duration, time - (clip?.at ?? 0)))
   );
-  state.time = time;
-  return state;
+}
+
+// Each clip is rounded independently to whole audio samples.
+export function audioTime(job, time) {
+  const clip = clipAt(job, time);
+  return clip?.audioAt === undefined ? time : clip.audioAt + (time - clip.at);
 }
 
 export function scoreRows(plan, clips) {

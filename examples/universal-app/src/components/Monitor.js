@@ -2,12 +2,14 @@ import { createElement as h, useEffect, useMemo, useState, memo } from 'react';
 import { tractShape, noseShape } from '../../../../src/index.js';
 import {
   audioReadings,
+  audioTime,
   reviewState,
   clipAt,
   foldCycle,
   path,
   scoreRows,
 } from './monitor-data.js';
+import { AudioPlots, audioViews } from './AudioPlots.js';
 import './monitor.css';
 
 const labels = {
@@ -15,6 +17,10 @@ const labels = {
     options: 'Choose views',
     score: 'Gestural score',
     waveform: 'Output',
+    spectrum: 'Spectrum',
+    spectrogram: 'Spectrogram',
+    pitch: 'Measured pitch',
+    vowels: 'Vowel space',
     tube: 'Vocal tract',
     folds: 'Vocal folds',
     meters: 'Articulation',
@@ -55,6 +61,10 @@ const labels = {
     options: 'Выбор графиков',
     score: 'Артикуляционная партитура',
     waveform: 'Звук',
+    spectrum: 'Спектр',
+    spectrogram: 'Спектрограмма',
+    pitch: 'Измеренный тон',
+    vowels: 'Гласные',
     tube: 'Речевой тракт',
     folds: 'Голосовые складки',
     meters: 'Артикуляция',
@@ -92,7 +102,7 @@ const labels = {
     time: 'с',
   },
 };
-const views = ['meters', 'waveform', 'score', 'tube', 'folds'];
+const views = ['meters', 'waveform', 'score', 'tube', 'folds', ...audioViews];
 const speeds = [50, 100, 200, 500];
 const storageKey = 'voice-monitor';
 function readOptions() {
@@ -312,7 +322,7 @@ function db(value) {
 }
 function Waveform({ cursor, t }) {
   const { job, time, state } = cursor;
-  const data = audioReadings(job, time, state.voicing > 0.5);
+  const data = audioReadings(job, audioTime(job, time), state.voicing > 0.5);
   if (!data) {
     return h('small', null, t.noAudio);
   }
@@ -530,6 +540,14 @@ export function Monitor({ frameRef, engineRef, head, locale }) {
         'folds',
         h(Folds, { shape, head: activeHead, phase, t, speed: options.speed })
       )
-    )
+    ),
+    audioViews.some((id) => !options.hidden.includes(id)) &&
+      h(AudioPlots, {
+        job: cursor.job,
+        time: audioTime(cursor.job, time),
+        hidden: options.hidden,
+        card,
+        t,
+      })
   );
 }
