@@ -50,6 +50,23 @@ describe('continuous articulator motion', () => {
     expect(Math.abs(values[10] - (ramp(2) - ramp(1)))).toBeLessThan(1e-7);
   });
 
+  it('does not inject velocity when a free ramp collapses to roundoff', () => {
+    // Equivalent boundaries expressed as a duration and as summed intervals.
+    const end = 0.1 + 0.2;
+    for (const rate of [200, 1000]) {
+      const values = approachTargets(
+        [
+          { start: 0, end: 0.3, value: 0 },
+          { start: 0.3, end, value: 0, strength: 0 },
+          { start: end, end: 0.4, value: 1 },
+        ],
+        0.03,
+        rate
+      );
+      expect(Math.abs(values[0.33 * rate] - response(1))).toBeLessThan(1e-7);
+    }
+  });
+
   it('gives the same sampled gestures at shared times across control rates', () => {
     const ordinary = planUtterance('iʃaputa', {
       frameRate: 200,

@@ -237,8 +237,12 @@ function criticalMotion(targets, tau, frameRate, count, fallback, workspace) {
         const slope = b[index] * tau;
         const error = a[index] + b[index] * time - position;
         const impulse = h * factor;
-        const step = 1 - factor - impulse;
-        // Avoid cancellation for very short, steep ramps.
+        // Nearly coincident boundaries can leave an extremely steep ramp.
+        // Its slope multiplies both responses, including the velocity term.
+        const step =
+          h < 0.001
+            ? h ** 2 * (1 / 2 - h / 3 + h ** 2 / 8)
+            : 1 - factor - impulse;
         const ramp =
           h < 0.001
             ? h ** 3 * (1 / 6 - h / 12 + h ** 2 / 40)
