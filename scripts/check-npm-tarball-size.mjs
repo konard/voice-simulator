@@ -9,26 +9,37 @@ export const MAX_TARBALL_BYTES = 157 * 1024 * 1024;
 const quote = (value) =>
   JSON.stringify(String(value)).replaceAll(':', '\\u003a');
 
+function validPackFile(file) {
+  return (
+    typeof file?.path === 'string' &&
+    Number.isSafeInteger(file.size) &&
+    file.size >= 0
+  );
+}
+
+function normalizePackReport(report) {
+  if (Array.isArray(report)) {
+    return report;
+  }
+  return report && typeof report === 'object' ? Object.values(report) : [];
+}
+
 export function validatePackReport(report, budget = MAX_TARBALL_BYTES) {
   if (!Number.isSafeInteger(budget) || budget <= 0) {
     throw new Error('Tarball budget must be a positive integer');
   }
-  if (!Array.isArray(report) || !report.length) {
+  const packages = normalizePackReport(report);
+  if (!packages.length) {
     throw new Error('npm pack produced no package reports');
   }
   const failures = [];
-  for (const pack of report) {
+  for (const pack of packages) {
     if (
-      !Number.isSafeInteger(pack.size) ||
+      !Number.isSafeInteger(pack?.size) ||
       pack.size <= 0 ||
       !Array.isArray(pack.files) ||
       !pack.files.length ||
-      pack.files.some(
-        (file) =>
-          typeof file.path !== 'string' ||
-          !Number.isSafeInteger(file.size) ||
-          file.size < 0
-      )
+      !pack.files.every(validPackFile)
     ) {
       throw new Error('npm pack produced malformed size or file evidence');
     }
@@ -46,17 +57,30 @@ export function validatePackReport(report, budget = MAX_TARBALL_BYTES) {
   if (failures.length) {
     throw new Error(failures.join('\n'));
   }
-  return report;
+  return packages;
 }
 
-export function checkNpmTarballSize({ cwd = '.', run = execFileSync } = {}) {
-  const output = run('npm', ['pack', '--dry-run', '--json'], {
-    cwd,
-    encoding: 'utf8',
-    maxBuffer: 16 * 1024 * 1024,
-    env: { ...process.env, npm_config_loglevel: 'silent' },
-    shell: process.platform === 'win32',
-  });
+export function checkNpmTarballSize({
+  cwd = '.',
+  run = execFileSync,
+  destination,
+} = {}) {
+  const output = run(
+    'npm',
+    [
+      'pack',
+      ...(destination ? ['--pack-destination', destination] : ['--dry-run']),
+      '--json',
+      '--foreground-scripts=false',
+    ],
+    {
+      cwd,
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
+      env: { ...process.env, npm_config_loglevel: 'silent' },
+      shell: process.platform === 'win32',
+    }
+  );
   const reports = validatePackReport(JSON.parse(output));
   for (const pack of reports) {
     console.log(

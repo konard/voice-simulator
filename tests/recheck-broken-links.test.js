@@ -249,6 +249,24 @@ describe('re-check requests', () => {
     expect(result.recovered).toEqual(['https://a.example/x']);
   });
 
+  it('keeps GET 404 and unchecked URL fragments unresolved even if HEAD would pass', async () => {
+    const calls = [];
+    const result = await recheckUnanswered(
+      ['https://a.example/missing', 'https://a.example/page#absent'],
+      {
+        accept: '200..=299',
+        userAgent: 'lychee',
+        fetchImpl: async (url, { method }) => {
+          calls.push([url, method]);
+          return { status: method === 'HEAD' ? 200 : 404 };
+        },
+      }
+    );
+    expect(calls).toEqual([['https://a.example/missing', 'GET']]);
+    expect(result.recovered).toEqual([]);
+    expect(result.stillBroken.length).toBe(2);
+  });
+
   it('sends the request the way lychee was configured to', async () => {
     let seen;
     await recheckUnanswered(['https://a.example/x'], {
@@ -261,7 +279,7 @@ describe('re-check requests', () => {
     });
 
     expect(seen.url).toBe('https://a.example/x');
-    expect(seen.init.method).toBe('HEAD');
+    expect(seen.init.method).toBe('GET');
     expect(seen.init.headers['user-agent']).toBe('my-checker/2.0');
   });
 });
@@ -270,7 +288,7 @@ function writeReport(dir, entries) {
   const reportPath = path.join(dir, 'out.md');
   writeFileSync(
     reportPath,
-    `# Link Checker Report\n\n| Errors | ${entries.length} |\n\n## Errors per input\n\n${entries.join('\n')}\n`
+    `# Link Checker Report\n\n| Total | ${entries.length} |\n| Errors | ${entries.length} |\n\n## Errors per input\n\n${entries.join('\n')}\n`
   );
   return reportPath;
 }
@@ -378,9 +396,11 @@ describe('re-check step end to end', () => {
   );
 
   itUnless(sandboxed)(
-    'releases the gate when a cached 503 recovers with a fresh success',
+    'releases the gate when a duplicate cached 503 recovers with a fresh success',
     async () => {
+      let requests = 0;
       const server = createServer((request, response) => {
+        requests++;
         response.writeHead(200);
         response.end();
       });
@@ -390,6 +410,7 @@ describe('re-check step end to end', () => {
       const dir = mkdtempSync(path.join(tmpdir(), 'recheck-'));
       try {
         const reportPath = writeReport(dir, [
+          `- [503] <http://127.0.0.1:${port}/slow> | Error (cached)`,
           `- [503] <http://127.0.0.1:${port}/slow> | Error (cached)`,
         ]);
         const recoveredPath = path.join(dir, 'recovered.txt');
@@ -404,6 +425,10 @@ describe('re-check step end to end', () => {
         });
 
         expect(code).toBe(0);
+        expect(requests).toBe(1);
+        expect(readFileSync(recoveredPath, 'utf8')).toBe(
+          `http://127.0.0.1:${port}/slow\n`
+        );
         expect(readFileSync(outputPath, 'utf8')).toContain(
           'all_recovered=true'
         );

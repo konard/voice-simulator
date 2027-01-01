@@ -1,0 +1,32 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /.github/actions/artifact-transport
+      - /examples/universal-app
+      - /examples/universal-app/compat/temp-rimraf
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: cargo
+    directories:
+      - /
+      - /experiments/issue-24/bench
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

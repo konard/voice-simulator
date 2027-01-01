@@ -130,6 +130,7 @@ function gate(criterion, observed, target, min = false) {
   console.log('decoder', criterion, observed);
   checkBlockedGate({
     criterion: `issue 66: ${criterion}`,
+    values: [observed],
     passed: min ? observed >= target : observed <= target,
     measured: `${observed.toFixed(6)}, required ${min ? 'at least' : 'at most'} ${target}`,
     action:
@@ -188,6 +189,11 @@ function loadCases(sampleRate, knownLanguage, language) {
         templates,
         search
       );
+      for (const { start, end } of segments) {
+        assert.ok(
+          Number.isFinite(start) && Number.isFinite(end) && end >= start
+        );
+      }
       const phones = plannedPhones(plan);
       const reference = phones.map(({ ipa }) => ipa);
       const readings = nbest.map(
@@ -376,8 +382,9 @@ for (const [preset, voice] of Object.entries(DECODER_VOICES)) {
       first += Number(isRight(result.ipa));
       topFive += Number(result.nbest.some(({ ipa }) => isRight(ipa)));
     }
-    gate(`${preset} vowel top five`, topFive / vowels.length, 0.9, true);
-    gate(`${preset} vowel first`, first / vowels.length, 0.6, true);
+    console.log('decoder vowel top five and first', preset, topFive, first);
+    assert.ok(topFive / vowels.length >= 0.9);
+    assert.ok(first / vowels.length >= 0.6);
   });
 }
 
@@ -607,13 +614,28 @@ for (const [language, sentences] of Object.entries(DECODE_SENTENCES)) {
   }
 }
 
+function checkStreamError(excess) {
+  assert.ok(
+    Number.isFinite(excess) && excess <= 0.05,
+    `Stream PER above batch must be at most 0.05, got ${excess}`
+  );
+}
+
+it('accepts a lower streaming error rate and enforces its upper limit', () => {
+  checkStreamError(-0.01);
+  checkStreamError(0.05);
+  for (const excess of [0.051, NaN, -Infinity]) {
+    assert.throws(() => checkStreamError(excess));
+  }
+});
+
 it('stream fixes phonemes in time', () => {
   assert.equal(streamingResults.length, 32);
   const latest = Math.max(...streamingResults.map((result) => result.latest));
   const excess = mean(streamingResults.map((result) => result.excess));
   console.log('decoder streaming max delay and extra PER', latest, excess);
   assert.ok(latest <= 0.55, `Stream commitment took ${latest} seconds`);
-  gate('stream PER above batch', excess, 0.05);
+  checkStreamError(excess);
 });
 
 it('stays within the CPU budget', () => {
@@ -660,10 +682,16 @@ it('stays within the CPU budget', () => {
     console.log('decode rtf', decodeTime, rate);
     console.log('audioToIpa rtf', full, rate);
     console.log('audioToIpa first call and fitted rtf', cold, fitted, rate);
-    assert.ok(Math.max(full, cold, fitted) <= 1);
-    gate(`decode RTF at ${rate} Hz`, decodeTime, 0.05);
-    gate(`warm audioToIpa RTF at ${rate} Hz`, full, 0.35);
-    gate(`first call RTF at ${rate} Hz`, cold, 0.35);
-    gate(`fitted voice RTF at ${rate} Hz`, fitted, 0.65);
+    for (const [stage, elapsed, limit] of [
+      ['decode', decodeTime, 0.05],
+      ['warm audioToIpa', full, 0.35],
+      ['first call', cold, 0.35],
+      ['fitted voice', fitted, 0.65],
+    ]) {
+      assert.ok(
+        elapsed >= 0 && elapsed <= limit,
+        `${stage} RTF at ${rate} Hz must be in [0, ${limit}], got ${elapsed}`
+      );
+    }
   }
 });

@@ -18,6 +18,7 @@ import {
 } from '../../src/index.js';
 import { loadGolden } from '../helpers/golden.js';
 import { heavyLimit, writeReport } from './helpers/report.js';
+import { validDistance } from './helpers/voice-fit-report.js';
 
 const thresholds = JSON.parse(
   readFileSync(new URL('./copy-thresholds.json', import.meta.url), 'utf8')
@@ -44,24 +45,20 @@ it('copies the golden set', async () => {
   );
   const failures = rows.filter(
     ({ f0, timingError, mcd }) =>
-      f0.rmseCents === null ||
+      !validDistance(f0.rmseCents) ||
       f0.rmseCents > thresholds.f0RmseCents ||
-      f0.vde === null ||
+      !validDistance(f0.vde) ||
       f0.vde > thresholds.voicingError ||
-      timingError === null ||
+      !validDistance(timingError) ||
       timingError > thresholds.timingErrorMs ||
+      !validDistance(mcd) ||
       mcd > thresholds.mcdDb
   );
-  assert.deepEqual(
-    failures.map(({ id, tier, f0, timingError, mcd }) => ({
-      id,
-      tier,
-      rmseCents: f0.rmseCents,
-      voicingError: f0.vde,
-      timingError,
-      mcd,
-    })),
-    []
+  assert.ok(rows.length > 0, 'No golden measurements');
+  assert.equal(
+    failures.length,
+    0,
+    `${failures.length} of ${rows.length} golden measurements failed. See copy-synthesis.json. First failure: ${JSON.stringify(failures[0])}`
   );
 });
 
@@ -121,6 +118,12 @@ it('refinement helps', async () => {
     ...rows.map(({ id, base, refined }) => `| ${id} | ${base} | ${refined} |`),
   ];
   writeReport('copy-refinement', lines.join('\n'), { rows, improved });
+  assert.ok(
+    rows.every(
+      ({ base, refined }) => validDistance(base) && validDistance(refined)
+    ),
+    'Invalid spectral distance in copy-refinement.json'
+  );
   assert.ok(
     (rows.length - improved) / rows.length <= thresholds.refinementMissRate,
     `${improved}/${rows.length} recordings improved`

@@ -1,0 +1,166 @@
+238	closed	Runner recovery can ignore an independent Pipeline Status step failure
+237	closed	Release change detection can skip failed code after a docs-only push to main
+236	closed	PyPI release gate accepts unrelated HTTP 200 metadata as the requested version
+235	closed	Verify Codecov uploader signer trust on fresh Linux runners
+234	closed	Bind new release tags to the packaged commit when main advances
+233	closed	Distinguish assigned hosted test runners timing out with no recorded steps
+232	closed	CodeQL probes python2 on a Python 3-only runner despite explicit interpreter settings
+231	closed	Runner recovery accepts fewer jobs than total_count and can miss a mixed failure
+230	closed	Workflows status gate accepts skipped mandatory checks
+229	closed	Lychee retry accepts a truncated report when only one of two errors recovers
+224	closed	Dependabot health can report success on malformed pull state or missing author
+223	closed	Change detection counts generated .gitkeep draft markers as code
+222	closed	Reject invalid PREFLIGHT_MODE values before running release checks
+221	closed	Pipeline status accepts an empty needs object as a successful run
+220	closed	Reject failed stored CodeQL analyses even when the upload and local report checks succeed
+219	closed	Dependency review annotates unchanged dependencies during lock format changes
+218	closed	Reject malformed or mismatched GitHub release receipts before skipping publication
+217	closed	Distinguish retired multi-ecosystem groups in Dependabot health reports
+216	closed	Runner recovery can restart an obsolete release run after a newer push
+215	closed	Check the locked CI credential scanner for new Secretlint releases
+214	closed	Avoid the pipx setuptools warning in the pedantic Zizmor audit
+211	closed	Address all 25 open issues in link-foundation/python-ai-driven-development-pipeline-template
+210	closed	Dependency graph probe accepts malformed comparison records as enabled
+209	closed	Manifest verification counts a descriptor annotation as a published architecture
+208	closed	Docker Hub preflight misreads proxy headers and passes release with an unverified target
+207	closed	File-size check rejects exactly 1,000 lines when a source ends with a newline
+200	closed	Address all 7 open issues in link-foundation/python-ai-driven-development-pipeline-template
+199	closed	Retry transient npm registry failures in CI installs
+198	closed	Fail release preflight when Docker Hub rejects configured credentials with HTTP 401
+197	closed	Isolate pipx storage for the pedantic zizmor audit
+196	closed	A GitHub prerelease can skip stable release recovery
+195	closed	Catch-all Actions group can hide new Dependabot updates while a group PR is open
+194	closed	Fail CodeQL coverage checks on interpreter errors outside SARIF
+192	closed	Update minimatch in the artifact transport action
+190	closed	Address all 4 open issues in link-foundation/python-ai-driven-development-pipeline-template
+189	closed	Dependency graph probe can skip security review after an inconclusive API response
+188	closed	CodeQL TRAP cache still has multiple writers on repeated nonscheduled runs
+187	closed	uv.lock-only dependency changes bypass the any-code classifier
+186	closed	Avoid building the editable package in the dependency-audit bootstrap
+183	closed	Address all 11 open issues in link-foundation/python-ai-driven-development-pipeline-template
+182	closed	Pre-commit hooks never run in CI, and Markdown-only pushes skip lint, so hygiene violations land on main green
+181	closed	Scheduled CodeQL writes the TRAP cache for an unchanged main SHA; the save collides with the push run's key
+180	closed	No automatic rerun for jobs GitHub never assigned a runner ("not acquired"); JS and Rust templates have one
+179	closed	A failed dependency audit must block release creation and publication
+178	closed	Use a supported Python build for CodeQL on Ubuntu 26.04
+177	closed	Docs-only main push can report green while the preceding failed test remains
+173	closed	Keep default-branch checks for each commit and preserve manual runs
+172	closed	Preserve Lychee URLs verbatim in Wayback lookups
+171	closed	Wayback API outages are reported as missing snapshots
+170	closed	Link recovery marks a GET 404 healthy when HEAD returns 200
+169	closed	One transient GitHub API failure fails CI jobs: gh helpers do not retry (5xx, connection reset, "unexpected end of JSON input")
+167	closed	Address all 2 open issues in link-foundation/python-ai-driven-development-pipeline-template
+166	closed	JavaScript-only CI helper changes produce no-code outputs and skip release checks
+165	closed	Scriv changelog creator overwrites unrelated fragments by selecting the newest mtime
+163	closed	Pages retry can adopt an earlier upload from the same source commit
+161	closed	Address all 8 open issues in link-foundation/python-ai-driven-development-pipeline-template
+160	closed	Artifact-action development lock fails npm audit for picomatch single-branch ReDoS
+159	closed	Release formatter corrupts literal escapes in code examples before updating notes
+158	closed	npm audit succeeds after Git fails to enumerate lockfiles
+157	closed	Manual changelog fragment creation silently overwrites an earlier entry in the same second
+156	closed	CI: failed Git comparisons become successful no-code change outputs
+155	closed	Four networked npm installs run without a step budget, and the budget invariant counts only *_BUDGET_SECONDS env lines
+154	closed	Secrets scan installs the deprecated @secretlint/secretlint-rule-preset-recommend 13.1.0, and the lockfile hides the deprecation: move to secretlint 14
+153	closed	run-with-budget-warning.sh loses its ::warning/::error annotations when the command's stderr ends without a newline
+151	closed	Update all dependencies in all languages to their latest versions
+149	closed	Dependabot pull requests cannot pass: tests hard-code the action versions Dependabot updates (#135 stuck)
+147	closed	Address all 3 open issues in link-foundation/python-ai-driven-development-pipeline-template
+146	closed	No distribution size gate before PyPI upload: an oversized wheel or sdist fails with `400 File too large` only at the end of a release
+145	closed	CI gates: the release push's rebase retry is unreachable, PR-only jobs write caches that evict main's, non-Python helpers skip the size check, and lychee is verified only against its own release
+144	closed	ShellCheck job prints a pipx "already on your PATH" warning on every run
+142	closed	Address all 2 open issues in link-foundation/python-ai-driven-development-pipeline-template
+141	closed	Broken Link Checker fails without a broken link when the lychee download hits one transient error (lychee-action has no retry)
+140	closed	Cancel superseded read-only checks on main while preserving active writers
+138	closed	Address all 2 open issues in link-foundation/python-ai-driven-development-pipeline-template
+137	closed	SARIF gate accepts CodeQL extraction errors with successful invocation
+136	closed	Classify internal commit_refs_rules push errors as bounded transient failures
+133	closed	Address all 3 open issues in link-foundation/python-ai-driven-development-pipeline-template
+132	closed	The npm lock of `.github/actions/artifact` is never audited; two open advisories ship in the action bundle
+131	closed	Broken Link Checker never runs on a schedule, and its lychee cache is discarded as "too old" on almost every run
+130	closed	Pages deployment fails on a single transient HTTP 500: actions/deploy-pages@v5 never retries creating the deployment
+128	closed	Artifact SDK build still installs deprecated glob 10 through archiver-utils
+126	closed	Address all 6 open issues in link-foundation/python-ai-driven-development-pipeline-template
+125	closed	Artifact downloads emit DEP0005 through the v8 ZIP extractor
+124	closed	Release changelog extraction treats version headings inside fenced examples as release boundaries
+123	closed	Missing lychee report is reported as all_archived=true and exit 0
+122	closed	Security terminal gate can pass while the separate CodeQL check reports findings
+121	closed	CodeQL emits diff-limit warnings for PRs touching 300 or more files
+120	closed	Retry transient artifact transport failures without rerunning validated tests
+118	closed	Address all 14 open issues in link-foundation/python-ai-driven-development-pipeline-template
+117	closed	check-pipeline-status.sh resolves fork PR heads via refs/heads/<head_ref>: a fork's main excuses unexplained cancellations, other fork branches fail closed
+116	closed	run-with-budget-warning.sh terminates commands up to a second before their budget: bash SECONDS is compared with -ge
+115	closed	Standalone shell scripts are never shellchecked: append_summary drops the release-preflight verdict (SC2034)
+114	closed	actions/deploy-pages@v5 prints the punycode DEP0040 deprecation on every Pages deployment
+113	closed	auto-release does not wait for validate-docs/changelog/docker-build; bump_type has no default (HTTP 422); lychee cache never persisted
+112	closed	Dependency Review fails every PR when the Dependency graph is disabled: a repository setting no commit can fix
+111	closed	release.yml dist upload uses if-no-files-found: warn, so an empty dist/ passes the build and fails later in publish
+110	closed	Pedantic zizmor pass runs without a token: "running in offline mode by default" on every run, and the online audits are skipped
+109	closed	mypy warns "--strict-concatenate is deprecated" on every lint run: replace strict_concatenate with extra_checks
+108	closed	Release preflight reports PyPI 422 as "no verdict", so main fails with "verified nothing (1 unknown)" instead of naming the missing trusted publisher
+107	closed	detect-code-changes does not count shell scripts (.sh) as code, so a script-only PR skips the checks
+106	closed	links.yml './**/*.html' glob makes lychee warn "No files found for this input source" on every run; checkout and setup-python are a major behind
+105	closed	queue: max was removed as unsupported, but GitHub documents it: restore it on writer jobs and ignore the actionlint message until rhysd/actionlint#654
+104	closed	Changeset check fails every Dependabot PR: exempt PRs authored by dependabot[bot]
+102	closed	zizmor reproduce command misses .github/dependabot.yml that the action audits
+100	closed	validate_changeset.py misses a new fragment that replaces a pending one: --find-renames pairs them as a rename
+98	closed	Address all 3 open issues in link-foundation/python-ai-driven-development-pipeline-template
+96	closed	A PyPI lag over ~100 s leaves the release permanently red: the smoke test is the only wait, the gate checks the tag, and the publish has no skip-existing
+95	closed	min-confidence: medium hides 22 template-injection findings in release.yml, and secretlint is installed unpinned
+94	closed	Git default-branch hint still printed in docs.yml, security.yml and workflows.yml
+93	closed	Changelog validator returns success with source changes and no fragment, contrary to its documented exit contract
+91	closed	Address all 2 open issues in link-foundation/python-ai-driven-development-pipeline-template
+90	closed	Broken Link Checker: github.com 503 throttling is treated as a final broken link (false positive)
+89	closed	CI: pin Ubuntu 24.04 before ubuntu-latest migrates to Ubuntu 26 (26 uses; js#193 equivalent)
+87	closed	Address all 2 open issues in link-foundation/python-ai-driven-development-pipeline-template
+86	closed	Update download-artifact v7 to eliminate Node DEP0005 release warning
+85	closed	Manual release writes changelog heading `patch`/`minor`/`major` instead of the released version
+83	closed	Address all 3 open issues in link-foundation/python-ai-driven-development-pipeline-template
+82	closed	Text a pull request wrote is printed to the CI log unbracketed, so a changeset quoting `##[error]` annotates the run — and can also switch off command processing or mask arbitrary text
+81	closed	`run-with-budget-warning.sh` reports a command as finished while its own children keep running, and the survivors hold the step open until `timeout-minutes` cancels the job
+80	closed	`check-pipeline-status.sh` excuses every cancellation in a superseded run, including jobs whose `cancel-in-progress` is `false` and which no supersede could have reached
+78	closed	Link checker relies on --max-retries, which cannot cover a connection reset during connect: a healthy URL fails the run
+77	closed	`release.yml` first exercises PyPI trusted publishing and `DOCKERHUB_TOKEN` at publish time, up to 85 capped minutes into the run, so a misconfigured publisher costs the whole build (no `release-preflight` job)
+76	closed	The zizmor job leaves `version:` at its default and documents a version the action cannot install; `zizmor-action@v0.6.2`'s `latest` is frozen at 1.29.0
+75	closed	`.github/zizmor.yml` declares `'*': hash-pin`, but the actionlint container is pinned by tag; `unpinned-uses` only covers *action* references and the `unpinned-images` audit that covers container references is Pedantic-persona
+74	closed	CI/CD: prove the release can be published before building it (preflight credentials on main)
+73	closed	version_and_commit.py: git push to main has no rebase-retry, so any concurrent write ends the release after the version bump is committed
+72	closed	Principle 12 is unimplemented: no job reads any documentation file, and check_file_size.py skips .md entirely
+71	closed	actionlint is pinned to 1.7.7: it cannot report a `paths:` filter that silently matches nothing, and rejects runner labels GitHub already provides
+70	closed	simulate-fresh-merge.sh: one transient git fetch failure fails the whole job
+69	closed	check-pipeline-status.sh is wired into release.yml only, and cannot tell a superseded run from a timeout on main
+68	closed	audit_dependencies.py audits pip itself (false positive) and swallows the advisory table on the run that finds something
+67	closed	release.yml reads the version with a table-blind grep: a `version` key in any other pyproject.toml table breaks the release step
+66	closed	docker/build-push-action writes to the default GitHub Actions cache scope, so separate builds overwrite each other and crowd out actions/cache entries
+64	closed	workflows.yml runs actionlint but not zizmor: 17 checkouts persist credentials and pypa/gh-action-pypi-publish@release/v1 is unpinned
+62	closed	release.yml still has the unsupported queue: max concurrency key (fixed in rust#113 and js#117)
+60	closed	`timeout-minutes` alone lets a slow job report `cancelled` instead of `failed`, and no step in the pipeline owns a deadline
+58	closed	Add continuous vulnerability auditing for resolved Python dependencies
+55	closed	Template publishes single-architecture Docker images (no linux/arm64)
+54	closed	Broken link workflow passes when dead URLs have archives
+50	closed	release.yml: a job killed by timeout-minutes is reported as 'cancelled', so timeouts silently pass CI
+49	closed	Port the links.yml broken-link checker from the JS template (no link validation in CI)
+48	closed	Add CI security scanning: CodeQL (code + GitHub Actions workflows) and dependency-review
+45	closed	Changelog check interpolates `github.base_ref` into a shell body, and can never fail
+44	closed	Pin mypy below 2.0 while the template targets Python 3.9
+42	closed	Harden workflow_dispatch inputs and separate check/write concurrency
+40	closed	CI: excluded paths bypass change detection on direct pushes
+35	closed	CI: contradictory always() && !cancelled() guards, no Docker PR gate, missing fresh-merge simulation and secrets scan
+34	closed	codecov/codecov-action pinned to deprecated @v4 (current is v7)
+33	closed	release.yml has no top-level permissions: block, so jobs inherit the default GITHUB_TOKEN scope
+32	closed	Upgrade setup-python and Codecov actions for Node 24 runners
+28	closed	Suppress Git default-branch checkout warning in release workflow
+27	closed	Gate Codecov upload to avoid hidden coverage failures
+26	closed	Make GitHub Pages deployment opt-in until Pages is configured
+24	closed	Add warning threshold annotations to file size check
+21	closed	Support multi-language monorepos: auto-detect layout, namespace release tags/titles, badge the artifact
+20	closed	Release pipeline lacks an install-from-package smoke test (indexing check is not enough)
+18	closed	Manual release can be skipped after workflow_dispatch skips detect-changes
+16	closed	Cap generated GitHub release notes before release creation
+12	closed	docs.yml: bump outdated GitHub Actions (checkout@v4, upload-pages-artifact@v3, deploy-pages@v4) to match the rest of the template fleet
+11	closed	CI: release.yml uses outdated action versions, lacks timeout-minutes on every job, and uses literal cancel-in-progress: true
+9	closed	Track parity for browser-commander preview-regeneration pattern
+8	closed	Add GitHub Pages docs deployment workflow (parity with JS/Rust templates)
+6	closed	create_github_release.py sets release title to bare "v${version}" and never adds a PyPI badge
+4	closed	Apply best practices from https://github.com/link-foundation/js-ai-driven-development-pipeline-template/pull/18
+3	closed	Переписать схему, которая в корне schemas.py с учетом pydantic
+1	closed	Make similar template to https://github.com/link-foundation/js-ai-driven-development-pipeline-template by for Python

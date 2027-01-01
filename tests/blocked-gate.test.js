@@ -5,6 +5,7 @@ import { checkBlockedGate } from './helpers/blocked-gate.js';
 
 const gate = {
   criterion: 'sd below 5',
+  values: [5.9],
   measured: 'got 5.9',
   action: 'the author decides',
 };
@@ -41,6 +42,41 @@ describe('blocked acceptance criteria', () => {
       expect(() => checkBlockedGate({ ...gate, passed: false, env })).toThrow(
         'Blocked acceptance criterion "sd below 5": got 5.9. Human action required: the author decides'
       );
+    }
+  });
+
+  it('rejects invalid measurements even if the comparison passes or PR warnings are enabled', () => {
+    for (const env of [{}, { BLOCKED_GATES: 'warn' }]) {
+      for (const passed of [true, false]) {
+        for (const values of [
+          undefined,
+          [],
+          [0.8, NaN, 0.1],
+          [undefined],
+          [null],
+          ['0'],
+          [Infinity],
+          [-Infinity],
+          [-1],
+        ]) {
+          expect(() =>
+            checkBlockedGate({ ...gate, values, passed, env, log: () => {} })
+          ).toThrow('Invalid measurement');
+        }
+      }
+    }
+  });
+
+  it('rejects missing comparison results before applying PR warning policy', () => {
+    for (const passed of [undefined, 'false', 0]) {
+      expect(() =>
+        checkBlockedGate({
+          ...gate,
+          passed,
+          env: { BLOCKED_GATES: 'warn' },
+          log: () => {},
+        })
+      ).toThrow('Invalid comparison');
     }
   });
 

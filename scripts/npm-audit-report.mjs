@@ -24,7 +24,7 @@
  * fails closed.
  */
 import { spawnSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export const SEVERITIES = ['info', 'low', 'moderate', 'high', 'critical'];
@@ -87,6 +87,18 @@ function vulnerabilitiesOf(report) {
         `npm audit reference-only cycle has no advisory evidence: ${name}`
       );
     }
+  }
+  const counts = report.metadata?.vulnerabilities;
+  if (
+    report.auditReportVersion !== 2 ||
+    counts?.total !== vulnerabilities.length ||
+    SEVERITIES.some(
+      (level) =>
+        counts[level] !==
+        vulnerabilities.filter((v) => v.severity === level).length
+    )
+  ) {
+    throw new Error('Missing or inconsistent npm audit v2 severity summary');
   }
   return vulnerabilities;
 }
@@ -295,7 +307,16 @@ export function report(stdout, options = {}) {
       cause: error,
     });
   }
-  return render(classify(collectAdvisories(parsed), options), options);
+  const advisories = collectAdvisories(parsed);
+  const total = parsed.metadata.dependencies?.total;
+  if (
+    !Number.isSafeInteger(total) ||
+    total < 0 ||
+    (total === 0 && (advisories.length || options.nonEmptyLock))
+  ) {
+    throw new Error('Missing or empty npm dependency scan');
+  }
+  return render(classify(advisories, options), options);
 }
 
 function runAudit(run, options) {
@@ -311,7 +332,11 @@ function runAudit(run, options) {
       `npm audit execution failed (${audit.signal || `exit ${audit.status}`})`
     );
   }
-  const result = report(audit.stdout, options);
+  const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+  const result = report(audit.stdout, {
+    ...options,
+    nonEmptyLock: Object.keys(lock.packages ?? {}).some(Boolean),
+  });
   if (audit.status === 1 && result.annotations.length === 0) {
     throw new Error('npm audit exited 1 without advisory evidence');
   }

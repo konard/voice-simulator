@@ -112,6 +112,7 @@ describe('fitVoice', () => {
     const sd = result.parameters.pitch.sd;
     checkBlockedGate({
       criterion: 'issue 63, reports uncertainty: sd of pitch is below 5 Hz',
+      values: [sd],
       passed: sd < 5,
       measured: `head A gives ${sd.toFixed(3)} Hz under the specified 1.4826 * MAD / sqrt(frames / 20)`,
       action:

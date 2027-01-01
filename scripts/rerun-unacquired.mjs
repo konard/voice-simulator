@@ -18,7 +18,7 @@
  *     rerun, and rerunning cannot turn that run green);
  *   - the run already reached its attempt limit, was rerun by someone else,
  *     or a newer run of the same workflow, branch and event exists.
- *   Status gates (`Pipeline Status`) fail because of the jobs they need, so
+ *   Status gates (`Pipeline Status`) may fail because of the jobs they need, so
  *   their own failure does not block the rerun; it is rerun as a dependent.
  * - `report` (scripts/check-pipeline-status.sh): prints the unacquired jobs
  *   of the current attempt, one name per line. JOBS_JSON (a jobs API
@@ -30,49 +30,165 @@ import { describe, githubApi } from './github-api.mjs';
 
 export const GATE_JOBS = ['Pipeline Status'];
 export const MAX_ATTEMPTS = 3;
-const FAILED = new Set(['failure', 'cancelled', 'timed_out']);
+const PASSED = new Set(['success', 'skipped', 'neutral']);
 
-/** A job GitHub gave up on before any runner picked it up. */
-export function isUnacquired(job) {
+function neverStarted(job) {
   return (
     (job?.conclusion === 'cancelled' || job?.conclusion === 'failure') &&
-    !job.runner_name &&
-    (job.steps ?? []).length === 0
+    [null, 0].includes(job.runner_id) &&
+    [null, ''].includes(job.runner_name) &&
+    Array.isArray(job.steps) &&
+    job.steps.length === 0
   );
+}
+
+// Cancellation alone is ambiguous. Only trust GitHub's check-run message.
+export function isUnacquired(job) {
+  return (
+    neverStarted(job) &&
+    Array.isArray(job.annotations) &&
+    job.annotations.some(
+      ({ message }) =>
+        typeof message === 'string' &&
+        /^The job was not acquired by Runner of type hosted even after multiple attempts\.?$/i.test(
+          message.trim()
+        )
+    )
+  );
+}
+
+function failedGateStep(job) {
+  if (job.conclusion !== 'failure' || !Array.isArray(job.steps)) {
+    return false;
+  }
+  const failed = job.steps.filter(
+    (step) => !['success', 'skipped'].includes(step.conclusion)
+  );
+  return (
+    failed.length === 1 &&
+    failed[0].conclusion === 'failure' &&
+    failed[0].name ===
+      'Fail the run when a required job was cancelled or failed'
+  );
+}
+
+function aggregateFailure(job) {
+  return (
+    failedGateStep(job) &&
+    Array.isArray(job.annotations) &&
+    job.annotations.some(
+      ({ message }) =>
+        typeof message === 'string' &&
+        /^(?:Failing jobs: |.+\. No supersede accounts for these cancellations;|.+\. GitHub could not provide a runner, so no code ran\.)/.test(
+          message
+        )
+    )
+  );
+}
+
+function assignedWithoutSteps(job) {
+  return (
+    ['cancelled', 'failure', 'timed_out'].includes(job.conclusion) &&
+    Number.isSafeInteger(job.runner_id) &&
+    job.runner_id > 0 &&
+    job.runner_group_name === 'GitHub Actions' &&
+    /^GitHub Actions \d+$/.test(job.runner_name) &&
+    Array.isArray(job.steps) &&
+    job.steps.length === 0
+  );
+}
+
+async function confirmAcquisitionFailures(request, repository, jobs) {
+  const results = jobs.map((job) => ({ ...job }));
+  for (const job of results.filter(
+    (j) => neverStarted(j) || assignedWithoutSteps(j) || failedGateStep(j)
+  )) {
+    const id = job.check_run_url?.match(/\/check-runs\/(\d+)$/)?.[1];
+    job.annotations = [];
+    if (!id) {
+      continue;
+    }
+    for (let page = 1; ; page++) {
+      job.annotations = await request(
+        'GET',
+        `/repos/${repository}/check-runs/${id}/annotations?per_page=100&page=${page}`
+      );
+      if (
+        !Array.isArray(job.annotations) ||
+        job.annotations.length < 100 ||
+        isUnacquired(job) ||
+        aggregateFailure(job)
+      ) {
+        break;
+      }
+    }
+  }
+  return results;
 }
 
 /**
  * Split the failed jobs of one attempt.
  * @returns {{unacquired: string[], failed: string[]}} `failed` are the jobs
- *   that ran and failed, other than status gates.
+ *   that block rerunning, including unrelated cancellations.
  */
 export function classifyJobs(jobs, { gateJobs = GATE_JOBS } = {}) {
   const unacquired = [];
   const failed = [];
+  const assignedTimeouts = [];
   for (const job of jobs) {
     if (isUnacquired(job)) {
       unacquired.push(job.name);
-    } else if (FAILED.has(job.conclusion) && !gateJobs.includes(job.name)) {
+    } else if (
+      !PASSED.has(job.conclusion) &&
+      (!gateJobs.includes(job.name) || !aggregateFailure(job))
+    ) {
+      if (
+        assignedWithoutSteps(job) &&
+        job.annotations?.some(
+          (a) =>
+            a.annotation_level === 'failure' &&
+            /^The job has exceeded the maximum execution time of [\dhms]+\.?$/.test(
+              a.message
+            )
+        )
+      ) {
+        assignedTimeouts.push(job.name);
+      }
       failed.push(job.name);
     }
   }
-  return { unacquired, failed };
+  return { unacquired, failed, assignedTimeouts };
 }
 
-/** Every job of one run attempt, following pagination. */
-export async function listJobs(request, { repository, runId, attempt }) {
-  const jobs = [];
-  for (let page = 1; ; page++) {
-    const body = await request(
-      'GET',
-      `/repos/${repository}/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=100&page=${page}`
-    );
-    const batch = body?.jobs ?? [];
-    jobs.push(...batch);
-    if (batch.length < 100 || jobs.length >= (body.total_count ?? 0)) {
-      return jobs;
+async function completeList(request, path, key) {
+  const records = [];
+  const ids = new Set();
+  let total;
+  for (let page = 1; page <= 100; page++) {
+    const body = await request('GET', `${path}per_page=100&page=${page}`);
+    const batch = body?.[key];
+    total ??= body?.total_count;
+    checkPage(total, body, batch, records, key);
+    for (const item of batch) {
+      if (!Number.isSafeInteger(item?.id) || item.id <= 0 || ids.has(item.id)) {
+        throw new Error(`Invalid or duplicate id in ${key}`);
+      }
+      ids.add(item.id);
+      records.push(item);
+    }
+    if (records.length === total) {
+      return records;
     }
   }
+  throw new Error(`Pagination limit exceeded for ${key}`);
+}
+
+export function listJobs(request, { repository, runId, attempt }) {
+  return completeList(
+    request,
+    `/repos/${repository}/actions/runs/${runId}/attempts/${attempt}/jobs?`,
+    'jobs'
+  );
 }
 
 /** Why the run must be left alone, or '' when it can be rerun. */
@@ -87,25 +203,36 @@ async function reasonToSkip(request, repository, run, maxAttempts) {
     'GET',
     `/repos/${repository}/actions/runs/${run.id}`
   );
-  if (current.status !== 'completed' || current.run_attempt > run.run_attempt) {
+  if (
+    current.status !== 'completed' ||
+    current.run_attempt !== run.run_attempt ||
+    current.head_sha !== run.head_sha
+  ) {
     return `the run was already rerun (attempt ${current.run_attempt}, ${current.status})`;
   }
-  if (!run.head_branch || !run.workflow_id) {
-    return '';
+  if (
+    !run.head_branch ||
+    !run.workflow_id ||
+    !run.event ||
+    !Number.isFinite(Date.parse(run.created_at)) ||
+    !run.head_sha ||
+    !Number.isSafeInteger(run.run_attempt) ||
+    run.run_attempt < 1 ||
+    !Number.isSafeInteger(run.run_number)
+  ) {
+    return 'missing run identity';
   }
   const query = new URLSearchParams({
     branch: run.head_branch,
     event: run.event,
-    per_page: '1',
+    created: `>=${run.created_at}`,
   });
-  const { workflow_runs: latest = [] } = await request(
-    'GET',
-    `/repos/${repository}/actions/workflows/${run.workflow_id}/runs?${query}`
+  const latest = await completeList(
+    request,
+    `/repos/${repository}/actions/workflows/${run.workflow_id}/runs?${query}&`,
+    'workflow_runs'
   );
-  if (latest[0] && latest[0].id > run.id) {
-    return `newer run ${latest[0].id} of ${run.head_branch} supersedes it`;
-  }
-  return '';
+  return checkLatest(latest, run);
 }
 
 /**
@@ -130,11 +257,20 @@ export async function rerunUnacquired({
       runId: run.id,
       attempt: run.run_attempt,
     });
-    ({ unacquired, failed } = classifyJobs(jobs, { gateJobs }));
+    const checked = await confirmAcquisitionFailures(request, repository, jobs);
+    const classification = classifyJobs(checked, { gateJobs });
+    ({ unacquired, failed } = classification);
+    if (classification.assignedTimeouts.length) {
+      log(
+        `Assigned hosted runner timed out with no recorded steps. Inspect manually: ${classification.assignedTimeouts.join(
+          ', '
+        )}`
+      );
+    }
     if (unacquired.length === 0) {
-      reason = 'every failed job ran on a runner';
+      reason = 'no confirmed hosted runner acquisition failure';
     } else if (failed.length > 0) {
-      reason = `${failed.join(', ')} failed after running steps; fix them and push`;
+      reason = `${failed.join(', ')} failed or was cancelled for another reason`;
     }
   }
   if (unacquired.length > 0) {
@@ -167,6 +303,13 @@ export async function reportUnacquired(env, request) {
           attempt: env.GITHUB_RUN_ATTEMPT || '1',
         }),
       };
+  if (!env.JOBS_JSON) {
+    body.jobs = await confirmAcquisitionFailures(
+      request,
+      env.GITHUB_REPOSITORY,
+      body.jobs
+    );
+  }
   return body.jobs.filter(isUnacquired).map((job) => job.name);
 }
 
@@ -222,4 +365,44 @@ if (
     }
     process.exitCode = 1;
   });
+}
+
+function checkPage(total, body, batch, records, key) {
+  if (
+    !Number.isSafeInteger(total) ||
+    total < 0 ||
+    total !== body?.total_count ||
+    !Array.isArray(batch) ||
+    batch.length !== Math.min(100, total - records.length)
+  ) {
+    throw new Error(`Incomplete or inconsistent ${key}`);
+  }
+}
+
+function checkLatest(latest, run) {
+  for (const candidate of latest) {
+    if (
+      candidate.head_branch !== run.head_branch ||
+      candidate.workflow_id !== run.workflow_id ||
+      candidate.event !== run.event ||
+      !Number.isSafeInteger(candidate.run_number)
+    ) {
+      return 'ambiguous workflow listing';
+    }
+    if (candidate.run_number > run.run_number) {
+      return `newer run ${candidate.id} of ${run.head_branch} supersedes it`;
+    }
+  }
+  const newest = latest.filter(
+    (candidate) => candidate.run_number === run.run_number
+  );
+  if (
+    newest.length !== 1 ||
+    newest[0].id !== run.id ||
+    newest[0].head_sha !== run.head_sha ||
+    newest[0].run_attempt !== run.run_attempt
+  ) {
+    return 'cannot confirm latest run';
+  }
+  return '';
 }

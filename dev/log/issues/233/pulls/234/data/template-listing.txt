@@ -1,0 +1,13 @@
+Listings 1
+file:///tmp/v233/js/scripts/artifact-transport.mjs:103
+    throw new Error(`Required artifacts not found: ${pattern}`);
+          ^
+
+Error: Required artifacts not found: bundle
+    at downloadArtifactsWithRetry (file:///tmp/v233/js/scripts/artifact-transport.mjs:103:11)
+    at async file:///tmp/gh-issue-solver-1798817802842/experiments/issue-233-artifact-listing.mjs:17:3
+
+Node.js v26.15.1
+Artifact transport failed (Required artifacts not found: bundle); retry 1/2 in 5s
+Downloaded 42
+Listings 2

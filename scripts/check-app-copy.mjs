@@ -424,14 +424,24 @@ export async function checkAppCopy({
 }
 
 export function assertCopyResults(results) {
+  assert.deepEqual(
+    results.map(({ rate }) => rate),
+    [1, 6],
+    'Both CPU rates must run'
+  );
   const failures = [];
   for (const { rate, stable, elapsed, longest, requests, status } of results) {
-    if (!stable || elapsed > RECORDING_MS) {
+    if (
+      !stable ||
+      !Number.isFinite(elapsed) ||
+      elapsed < 0 ||
+      elapsed > RECORDING_MS
+    ) {
       failures.push(
         `CPU ×${rate} did not reach stable within ${SECONDS} s. Last status: ${status}`
       );
     }
-    if (longest > 100) {
+    if (!Number.isFinite(longest) || longest < 0 || longest > 100) {
       failures.push(
         `CPU ×${rate} main-thread task took ${longest} ms (limit: 100 ms)`
       );

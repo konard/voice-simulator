@@ -1,5 +1,8 @@
-import { describe, it, expect } from 'test-anywhere';
 import { readFileSync } from 'node:fs';
+import { publishWithRetry } from '../scripts/publish-retry.mjs';
+import assert from 'node:assert/strict';
+import { checkNpmVersion } from '../scripts/wait-for-npm.mjs';
+import { describe, it, expect } from 'test-anywhere';
 
 import {
   buildPackageMetadataUrl,
@@ -32,7 +35,10 @@ describe('npm registry package version checks', () => {
       {
         fetchFn: async (url, options) => {
           request = { url, options };
-          return jsonResponse(200, { version: '1.2.3' });
+          return jsonResponse(200, {
+            name: '@scope/real-package',
+            version: '1.2.3',
+          });
         },
       }
     );
@@ -42,18 +48,48 @@ describe('npm registry package version checks', () => {
     expect(request.options.headers['cache-control']).toBe('no-cache');
   });
 
-  it('returns false for missing versions without throwing', async () => {
-    const isPublished = await isPackageVersionPublished(
-      '@scope/real-package',
-      '9.9.9',
-      {
-        fetchFn: async () => jsonResponse(200, { version: '1.2.3' }),
-      }
-    );
-
-    expect(isPublished).toBe(false);
+  it('rejects missing, malformed and mismatched identities', async () => {
+    for (const body of [
+      null,
+      {},
+      { version: '1' },
+      { name: 'other', version: '1' },
+      { name: 'pkg', version: '2' },
+      'bad',
+    ]) {
+      const fetchFn = async (url, { signal }) => {
+        assert.ok(signal);
+        return body === 'bad'
+          ? new globalThis.Response('{')
+          : globalThis.Response.json(body);
+      };
+      await assert.rejects(isPackageVersionPublished('pkg', '1', { fetchFn }));
+      expect((await checkNpmVersion('pkg', '1', { fetchFn })).status).toBe(
+        'unknown'
+      );
+    }
   });
-
+  it('checks immutable integrity after a lost response without repeating the write', async () => {
+    const check = (integrity) =>
+      isPackageVersionPublished('fixture', '1', {
+        integrity: 'expected',
+        fetchFn: () =>
+          globalThis.Response.json({
+            name: 'fixture',
+            version: '1',
+            dist: { integrity },
+          }),
+      });
+    await assert.rejects(check('different'), /integrity/);
+    await assert.rejects(check(undefined), /integrity/);
+    const result = await publishWithRetry({
+      publish: () => ({ success: false, error: new Error('ECONNRESET') }),
+      verify: () => check('expected'),
+      sleepFn: () => {},
+    });
+    assert.equal(result.success, true);
+    assert.equal(result.publishAttempts, 1);
+  });
   it('treats package 404 as an expected unpublished result', async () => {
     const isPublished = await isPackageVersionPublished(
       '@scope/missing-package',

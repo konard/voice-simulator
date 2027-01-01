@@ -16,7 +16,7 @@ const report = (results = []) => ({
     },
   ],
 });
-function check(reports) {
+function check(reports, interpreter) {
   const root = mkdtempSync(join(tmpdir(), 'sarif-gate-'));
   try {
     for (const [index, data] of reports.entries()) {
@@ -25,11 +25,14 @@ function check(reports) {
         typeof data === 'string' ? data : JSON.stringify(data)
       );
     }
-    return spawnSync(
-      'node',
-      [resolve('scripts/check-codeql-results.mjs'), root],
-      { encoding: 'utf8' }
-    );
+    const args = [resolve('scripts/check-codeql-results.mjs'), root];
+    if (interpreter !== undefined) {
+      args.push(root);
+      if (interpreter !== null) {
+        writeFileSync(join(root, 'interpret.log'), interpreter);
+      }
+    }
+    return spawnSync('node', args, { encoding: 'utf8' });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -87,10 +90,28 @@ describe('CodeQL local result gate', () => {
       }
     );
   }
+  itUnless(sandboxed)(
+    'rejects failed path export even when SARIF is clean',
+    () => {
+      for (const log of [
+        null,
+        '',
+        '[ERROR] export failed',
+        'While processing path-problem rule test got a node that does not appear in graph: missing',
+      ]) {
+        assert.notEqual(check([report()], log).status, 0);
+      }
+      assert.equal(check([report()], '[INFO] Done').status, 0);
+    }
+  );
   it('makes full analysis and the strict result gate prerequisites of terminal success', () => {
     const workflow = readFileSync('.github/workflows/security.yml', 'utf8');
     assert.match(workflow, /CODEQL_ACTION_DIFF_INFORMED_QUERIES: 'false'/);
     assert.match(workflow, /output: codeql-results/);
+    assert.match(
+      workflow,
+      /check-codeql-results.mjs codeql-results "\$RUNNER_TEMP\/codeql-interpreter"/
+    );
     assert.ok(
       workflow.indexOf('scripts/check-codeql-results.mjs') >
         workflow.indexOf('github/codeql-action/analyze@v4')

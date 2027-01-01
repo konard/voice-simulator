@@ -17,7 +17,10 @@ export default async function* heavyReporter(source) {
     const { data } = event;
     yield `${JSON.stringify({
       type: event.type,
-      file: data.file ?? null,
+      // A framework wrapper can be the declaration site for every test.
+      file: data.entryFile ?? data.file ?? null,
+      skipped: data.skip !== undefined || data.todo !== undefined,
+      suite: data.details?.type === 'suite',
       name: data.name ?? null,
       nesting: data.nesting ?? 0,
       line: data.line ?? null,

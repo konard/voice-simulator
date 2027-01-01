@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="deno test" tests="1" failures="0" errors="0" time="0.006">
+    <testsuite name="./experiments/issue-233-fixtures/gpu-a.test.js" tests="1" disabled="1" errors="0" failures="0">
+        <testcase name="not ready" classname="./experiments/issue-233-fixtures/gpu-a.test.js" time="0.000" line="1" col="11">
+            <skipped/>
+        </testcase>
+    </testsuite>
+</testsuites>

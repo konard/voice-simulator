@@ -9,12 +9,12 @@ const quote = (value) =>
     .replaceAll('::', '\\u003a\\u003a')
     .replaceAll('##[', '##\\u005b');
 
-function reportsIn(directory) {
+function filesIn(directory, pattern) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const file = join(directory, entry.name);
     return entry.isDirectory()
-      ? reportsIn(file)
-      : entry.isFile() && /\.sarif(?:\.json)?$/.test(entry.name)
+      ? filesIn(file, pattern)
+      : entry.isFile() && pattern.test(entry.name)
         ? [file]
         : [];
   });
@@ -120,12 +120,53 @@ function checkReport(file) {
   });
 }
 
-export function checkCodeqlResults(directory, log = console.error) {
-  const files = reportsIn(directory);
+function interpreterDiagnostics(directory, problems) {
+  // CodeQL may emit export errors to the interpreter log without adding
+  // them to SARIF or failing the CLI invocation.
+  const errorLevel =
+    /^\s*(?:\d{4}-\d{2}-\d{2}T\S+\s+)?(?:\[[^\]\r\n]+\]\s*)*\[?(?:ERROR|FATAL|SEVERE)(?:\]|:|\s)/iu;
+  const missingPathNode =
+    /While processing path-problem rule .*got .* node that does not appear in graph:/u;
+  const logs = filesIn(directory, /\.log$/i).sort();
+  if (!logs.length) {
+    problems.push(`No CodeQL interpreter logs in ${quote(directory)}`);
+  }
+  for (const log of logs) {
+    let text;
+    try {
+      text = readFileSync(log, 'utf8');
+    } catch (error) {
+      problems.push(
+        `Unreadable CodeQL interpreter log: ${quote(log)}: ${quote(error.message)}`
+      );
+      continue;
+    }
+    if (!text.trim()) {
+      problems.push(`Empty CodeQL interpreter log: ${quote(log)}`);
+    }
+    for (const [index, line] of text.split(/\r?\n/).entries()) {
+      if (errorLevel.test(line) || missingPathNode.test(line)) {
+        problems.push(
+          `CodeQL interpreter error: ${quote(log)}:${index + 1}: ${quote(line)}`
+        );
+      }
+    }
+  }
+}
+
+export function checkCodeqlResults(
+  directory,
+  log = console.error,
+  interpreter
+) {
+  const files = filesIn(directory, /\.sarif(?:\.json)?$/i);
   if (!files.length) {
     throw new Error(`Missing CodeQL SARIF reports: ${directory}`);
   }
   const failures = [];
+  if (interpreter) {
+    interpreterDiagnostics(interpreter, failures);
+  }
   for (const file of files) {
     try {
       failures.push(...checkReport(file));
@@ -150,7 +191,7 @@ if (
 ) {
   try {
     console.log(
-      `CodeQL result gate: ${checkCodeqlResults(process.argv[2] || 'codeql-results')} clean report(s)`
+      `CodeQL result gate: ${checkCodeqlResults(process.argv[2] || 'codeql-results', console.error, process.argv[3])} clean report(s)`
     );
   } catch (error) {
     console.error(quote(error.message));

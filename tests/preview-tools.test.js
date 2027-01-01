@@ -28,8 +28,23 @@ describe('preview container environment', () => {
       contents: 'read',
     });
     expect(writer.needs).toContain('preview-tools');
+    expect(writer.needs).toContain('wasm-build');
+    expect(
+      writer.steps.some(
+        (step) =>
+          step.with?.pattern === 'voice-simulator-wasm' &&
+          step.with.path === 'src/engine'
+      )
+    ).toBe(true);
     expect(workflow.jobs['pipeline-status'].needs).toContain('preview-tools');
     for (const job of [tools, writer]) {
+      expect(
+        job.steps.some(
+          (step) =>
+            step.uses === 'actions/setup-node@v7' &&
+            step.with['node-version'] === '24.x'
+        )
+      ).toBe(true);
       const commands = job.steps.map((step) => step.run);
       expect(
         commands.indexOf('bash scripts/setup-preview-gh.sh')
@@ -92,7 +107,7 @@ describe('preview container environment', () => {
       const shim = join(directory, 'download.sh');
       writeFileSync(
         shim,
-        `curl() { printf 'invalid archive' > "\${@: -1}"; }\ntar() { echo 'unexpected extraction'; }\nexport -f curl tar\n${installer}`
+        `uname() { if [[ "$1" == -s ]]; then echo Linux; else echo x86_64; fi; }\ncurl() { printf 'invalid archive' > "\${@: -1}"; }\ntar() { echo 'unexpected extraction'; }\nexport -f curl tar\n${installer}`
       );
       const pathFile = join(directory, 'paths');
       writeFileSync(pathFile, '');

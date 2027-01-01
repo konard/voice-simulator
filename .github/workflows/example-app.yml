@@ -2,7 +2,7 @@ name: Example app
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'examples/universal-app/**'
       - 'src/**'
@@ -25,6 +25,7 @@ on:
       - 'rust-toolchain.toml'
       - 'crates/**'
       - 'scripts/check-desktop-compat.mjs'
+      - 'scripts/check-desktop-payload.sh'
       - 'scripts/deploy-pages.mjs'
       - 'scripts/github-api.mjs'
       - '.github/workflows/example-app.yml'
@@ -56,6 +57,7 @@ on:
       - 'rust-toolchain.toml'
       - 'crates/**'
       - 'scripts/check-desktop-compat.mjs'
+      - 'scripts/check-desktop-payload.sh'
       - 'scripts/deploy-pages.mjs'
       - 'scripts/github-api.mjs'
       - '.github/workflows/example-app.yml'
@@ -86,8 +88,8 @@ jobs:
     # build). The steps own budgets below; this cap is the backstop.
     timeout-minutes: 10
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-wasm-build
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-wasm-build
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -121,8 +123,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-web-build
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-web-build
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     # check-pages.sh and configure-pages read the Pages API, which answers
     # a request it does not authorise with the same 404 as a disabled site,
     # so the read is granted explicitly.
@@ -240,8 +242,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-desktop-package-${{ matrix.os }}
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-desktop-package-${{ matrix.os }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     strategy:
       fail-fast: false
       matrix:
@@ -280,8 +282,7 @@ jobs:
           npm run example:desktop:package
           for attempt in {1..30}; do
             echo "Waiting for the packaged app (attempt ${attempt}/30)"
-            if [[ -d examples/universal-app/out ]] &&
-              [[ -n "$(find examples/universal-app/out -mindepth 1 -print -quit)" ]]; then
+            if bash scripts/check-desktop-payload.sh; then
               find examples/universal-app/out -maxdepth 2 -mindepth 1 -print
               exit 0
             fi
@@ -306,8 +307,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-android-build
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-android-build
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -363,8 +364,8 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 30
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-ios-build
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-ios-build
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -405,8 +406,8 @@ jobs:
       image: mcr.microsoft.com/playwright@sha256:b0ab6f3cb99aa7803adbc14d9027ec1785fc6e433b97e134e0f8fe61683b6b53 # v1.59.1-noble
     timeout-minutes: 5
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-preview-tools
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-preview-tools
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     permissions:
       contents: read
     defaults:
@@ -418,13 +419,18 @@ jobs:
           persist-credentials: false
       - name: Trust the checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+
       - name: Install pinned GitHub CLI
         run: bash scripts/setup-preview-gh.sh
       - name: Check preview container tools
         run: bash scripts/check-preview-tools.sh
 
   preview-regen:
-    needs: [preview-tools]
+    needs: [preview-tools, wasm-build]
     name: Regenerate Preview Images
     runs-on: ubuntu-24.04
     container:
@@ -464,14 +470,32 @@ jobs:
       - name: Trust the checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+
       - name: Install pinned GitHub CLI
         run: bash scripts/setup-preview-gh.sh
 
       - name: Check preview container tools
         run: bash scripts/check-preview-tools.sh
 
-      - name: Install example app dependencies
-        run: npm ci --prefix examples/universal-app --no-audit --no-fund
+      - name: Verify the engine matches the current main checkout
+        run: |
+          if ! git diff --quiet "$GITHUB_SHA" HEAD -- crates Cargo.toml Cargo.lock rust-toolchain.toml scripts/build-wasm.mjs; then
+            echo "::error::Engine inputs changed. Regenerate previews from the latest main commit."
+            exit 1
+          fi
+
+      - name: Download the WebAssembly engine
+        uses: ./.github/actions/artifact-transport
+        env:
+          NODE_OPTIONS: --pending-deprecation --throw-deprecation
+        with:
+          mode: download
+          pattern: voice-simulator-wasm
+          path: src/engine
 
       # Deliberately installed outside the lockfile: these tools are only used
       # by this preview-image job and both versions are pinned exactly.
@@ -589,8 +613,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-pipeline-status
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-pipeline-status
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     # A status function is required: without one the gate inherits the
     # implicit "every dependency succeeded" condition and is skipped in
     # exactly the runs it exists to report.
@@ -610,6 +634,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      checks: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -622,6 +647,12 @@ jobs:
 
       - name: Fail the run when a required job was cancelled or failed
         env:
+          REQUIRED_SUCCESS_JOBS: >-
+            wasm-build web-build desktop-package preview-tools
+            ${{ github.event_name == 'push' && 'pages-deploy preview-regen' || '' }}
+            ${{ github.event_name == 'workflow_dispatch' && 'preview-regen' || '' }}
+            ${{ github.event_name == 'workflow_dispatch' && vars.EXAMPLE_APP_ENABLE_ANDROID_BUILD == 'true' && 'android-build' || '' }}
+            ${{ github.event_name == 'workflow_dispatch' && vars.EXAMPLE_APP_ENABLE_IOS_BUILD == 'true' && 'ios-build' || '' }}
           NEEDS_JSON: ${{ toJSON(needs) }}
           GH_TOKEN: ${{ github.token }}
           RUN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}

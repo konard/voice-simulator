@@ -92,6 +92,13 @@ describe('waitForVersionOnRegistry', () => {
 });
 
 describe('isAlreadyPublishedError', () => {
+  it('ignores Changesets counts when classifying publication failures', () => {
+    const summary = '0 packages are already published.';
+    expect(isAlreadyPublishedError(`${summary}\nnpm error 403`)).toBe(false);
+    expect(
+      isAlreadyPublishedError(`${summary}\nnpm error code EPUBLISHCONFLICT`)
+    ).toBe(true);
+  });
   it('detects publish conflicts', () => {
     expect(
       isAlreadyPublishedError(
@@ -121,6 +128,20 @@ describe('isAlreadyPublishedError', () => {
       )
     ).toBe(true);
   });
+});
+
+it('verifies a lost publish response before any second write', async () => {
+  let writes = 0;
+  const result = await publishWithRetry({
+    publish: async () => {
+      writes++;
+      return { success: false, error: new Error('ECONNRESET') };
+    },
+    verify: async () => true,
+    sleepFn: noSleep,
+  });
+  expect(writes).toBe(1);
+  expect(result.success).toBe(true);
 });
 
 describe('publishWithRetry', () => {
@@ -247,7 +268,9 @@ describe('publishWithRetry', () => {
     expect(result.success).toBe(true);
     expect(publishes).toBe(3);
   });
+});
 
+describe('publish error classification', () => {
   it('fails fast on non-retryable publish errors', async () => {
     let publishes = 0;
     const authError = new Error('ENEEDAUTH');
@@ -255,7 +278,11 @@ describe('publishWithRetry', () => {
     const result = await publishWithRetry({
       publish: async () => {
         publishes++;
-        return { success: false, error: authError, output: 'ENEEDAUTH' };
+        return {
+          success: false,
+          error: authError,
+          output: '0 packages are already published.\nENEEDAUTH',
+        };
       },
       verify: async () => true,
       sleepFn: noSleep,

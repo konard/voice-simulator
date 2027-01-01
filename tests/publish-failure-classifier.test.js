@@ -73,6 +73,9 @@ describe('publish failure classifier', () => {
 
     expect(guidance).toContain('@scope/pkg');
     expect(guidance).toContain('NPM_TOKEN');
+    expect(guidance).toContain('Allowed actions → npm publish');
+    expect(guidance).toContain('granular');
+    expect(guidance).not.toContain('classic');
     expect(guidance).toContain('NODE_AUTH_TOKEN');
     expect(guidance.toLowerCase()).toContain('trusted publish');
     expect(guidance).toContain('https://docs.npmjs.com/trusted-publishers');

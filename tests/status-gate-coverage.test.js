@@ -1,10 +1,16 @@
 import { describe, it, expect } from 'test-anywhere';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
-import { itUnless, sandboxed } from './helpers/skip.js';
+import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
 
 const scriptPath = fileURLToPath(
   new URL('../scripts/check-status-gate-covers-all-jobs.mjs', import.meta.url)
@@ -26,6 +32,33 @@ function writeWorkflow(dir, name, lines) {
   writeFileSync(filePath, lines.join('\n'));
   return filePath;
 }
+
+itUnless(sandboxed)('accepts comments and wrapped needs lists', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'gate-coverage-'));
+  try {
+    for (const needs of [
+      [
+        '    needs: # checks',
+        '      - a # fast',
+        '',
+        '      # next',
+        '      - b',
+      ],
+      ['    needs: [a, # fast', '      b]'],
+    ]) {
+      const file = writeWorkflow(dir, 'coverage.yml', [
+        'jobs:',
+        '  a:',
+        '  b:',
+        '  pipeline-status:',
+        ...needs,
+      ]);
+      expect(runChecker([file]).status).toBe(0);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 describe('check-status-gate-covers-all-jobs.mjs', () => {
   itUnless(sandboxed)(
@@ -162,14 +195,9 @@ describe('check-status-gate-covers-all-jobs.mjs', () => {
 
     expect(workflow).toContain('check-status-gate-covers-all-jobs.mjs');
 
-    for (const name of [
-      'release.yml',
-      'links.yml',
-      'security.yml',
-      'workflows.yml',
-      'example-app.yml',
-      'heavy.yml',
-    ]) {
+    for (const name of readdirSync('.github/workflows').filter((file) =>
+      /\.ya?ml$/.test(file)
+    )) {
       expect(workflow).toContain(`.github/workflows/${name}`);
     }
   });
@@ -181,9 +209,10 @@ describe('check-status-gate-covers-all-jobs.mjs shipped coverage', () => {
     () => {
       const expectedJobs = {
         'links.yml': 'covers all 1 other job(s).',
-        'security.yml': 'covers all 4 other job(s).',
+        'security.yml': 'covers all 5 other job(s).',
         'workflows.yml': 'covers all 6 other job(s).',
         'example-app.yml': 'covers all 8 other job(s).',
+        'rerun-unacquired.yml': 'covers all 1 other job(s).',
         'heavy.yml': 'covers all 1 other job(s).',
       };
 
@@ -196,3 +225,22 @@ describe('check-status-gate-covers-all-jobs.mjs shipped coverage', () => {
     }
   );
 });
+
+itUnless(sandboxed, noPosixShell)(
+  'requires a successful decision on eligible recovery runs, including when a runner timed out',
+  async () => {
+    const { parse } = await import('yaml');
+    const file = '.github/workflows/rerun-unacquired.yml';
+    const { jobs } = parse(readFileSync(file, 'utf8'));
+    const gate = jobs['pipeline-status'];
+    expect(gate.if).toBe(`always() && ${jobs.rerun.if}`);
+    expect(gate.permissions).toEqual({});
+    expect(gate.steps[0].env.RESULT).toBe('${{ needs.rerun.result }}');
+    for (const result of ['success', 'failure', 'cancelled', 'skipped', '']) {
+      const child = spawnSync('bash', ['-c', gate.steps[0].run], {
+        env: { ...process.env, RESULT: result },
+      });
+      expect(child.status).toBe(result === 'success' ? 0 : 1);
+    }
+  }
+);

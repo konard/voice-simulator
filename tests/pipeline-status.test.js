@@ -91,6 +91,8 @@ function runGate(needs, extraEnv = {}) {
     encoding: 'utf8',
     env: {
       ...env,
+      GITHUB_EVENT_NAME: 'pull_request',
+      GITHUB_EVENT_PATH: 'tests/fixtures/synchronize.json',
       NEEDS_JSON: JSON.stringify(needs),
       ...extraEnv,
     },
@@ -109,13 +111,27 @@ const unacquiredJobs = JSON.stringify({
     {
       name: 'test (macos-15, node)',
       conclusion: 'cancelled',
+      runner_id: 0,
       runner_name: '',
+      annotations: [
+        {
+          message:
+            'The job was not acquired by Runner of type hosted even after multiple attempts.',
+        },
+      ],
       steps: [],
     },
     {
       name: 'test (macos-15, bun)',
       conclusion: 'failure',
+      runner_id: null,
       runner_name: null,
+      annotations: [
+        {
+          message:
+            'The job was not acquired by Runner of type hosted even after multiple attempts.',
+        },
+      ],
       steps: [],
     },
   ],
@@ -371,7 +387,7 @@ describe('pipeline status gate in every workflow', () => {
 
       if (
         !gate.includes(
-          '    permissions:\n      actions: read\n      contents: read\n'
+          '    permissions:\n      actions: read\n      contents: read\n      checks: read\n'
         )
       ) {
         problems.push(`${name}: gate lacks actions: read`);
@@ -502,7 +518,7 @@ describe('pipeline status supersede detection', () => {
         writeFileSync(
           file,
           workflow.replaceAll(
-            'cancel-in-progress: true',
+            "cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}",
             "cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}"
           )
         );
@@ -628,6 +644,45 @@ describe('effective job cancellation policy reader', () => {
       } finally {
         rmSync(root, { recursive: true, force: true });
       }
+    }
+  );
+});
+
+describe('required jobs', () => {
+  itUnless(sandboxed, noPosixShell)(
+    'rejects empty needs and missing or skipped mandatory checks',
+    () => {
+      for (const needs of [
+        {},
+        { lint: { result: 'success' } },
+        { test: { result: 'skipped' } },
+      ]) {
+        expect(runGate(needs, { REQUIRED_SUCCESS_JOBS: 'test' }).status).toBe(
+          1
+        );
+      }
+      expect(
+        runGate(
+          { test: { result: 'success' }, release: { result: 'skipped' } },
+          { REQUIRED_SUCCESS_JOBS: 'test' }
+        ).status
+      ).toBe(0);
+    }
+  );
+
+  itUnless(sandboxed, noPosixShell)(
+    'does not excuse a main timeout when another push arrives',
+    () => {
+      const result = runGate(
+        { lint: { result: 'cancelled' } },
+        {
+          GITHUB_EVENT_NAME: 'push',
+          RUN_SHA: 'old',
+          BRANCH_HEAD_SHA: 'new',
+          WORKFLOW_FILE: '.github/workflows/release.yml',
+        }
+      );
+      expect(result.status).toBe(1);
     }
   );
 });
