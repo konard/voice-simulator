@@ -14,6 +14,7 @@ import {
   addValue,
   quantile,
   medianSd,
+  statisticsResult,
   tableInverse,
   copyState,
 } from '../src/analysis/voice-fit-statistics.js';
@@ -92,6 +93,37 @@ it('uses only through the right neighbour of the first qualifying YIN minimum', 
   expect(result.aperiodicity < 1e-12).toBe(true);
   expect(Number.isFinite(scratch[41])).toBe(true);
   expect(Number.isNaN(scratch[42])).toBe(true);
+});
+
+it('uses voiced duration for pitch uncertainty across live and batch hops', () => {
+  // Each block covers 200 ms with the same symmetric empirical distribution.
+  // The third case pools two blocks with different hops across a state save.
+  const append = (state, hop) => {
+    for (let i = 0; i < Math.round(0.2 / hop); i++) {
+      addValue(state, 'f0', i % 2 === 0 ? 100 : 200);
+      state.voicedFrames++;
+      state.voicedSeconds += hop;
+    }
+    return state;
+  };
+  const reading = (state) =>
+    statisticsResult(state, { parts: ['pitch'] }).parameters;
+  const batch = append(emptyState(), 0.005);
+  const live = append(emptyState(), 0.01);
+  const pooled = append(copyState(live), 0.005);
+  for (const [state, frames, blocks] of [
+    [batch, 40, 2],
+    [live, 20, 2],
+    [pooled, 60, 4],
+  ]) {
+    const { pitch, pitchRange } = reading(state);
+    const rangeSd = reading(batch).pitchRange.sd * Math.sqrt(2 / blocks);
+    expect(Math.abs(pitchRange.sd - rangeSd)).toBeLessThan(1e-9);
+    expect(pitch.frames).toBe(frames);
+    expect(pitch.value).toBe(150);
+    const expected = (1.4826 * 50) / Math.sqrt(blocks);
+    expect(Math.abs(pitch.sd - expected)).toBeLessThan(1e-9);
+  }
 });
 
 describe('voice fitting numerics', () => {

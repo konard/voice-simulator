@@ -442,6 +442,17 @@ function pitchReading(state, features, f0Sd, head, options) {
     ? { range, pitch: features.f0, pitchSd: f0Sd }
     : { range, pitch, pitchSd: (f0Sd * pitch) / features.f0 };
 }
+function pitchUncertainty(state) {
+  // medianSd assumes 20 frames of 5 ms per independent observation.
+  // Live sessions use 10 ms hops, and resumed states can contain both.
+  // Every voiced frame contributes an f0, so use its total coverage here.
+  // Keep the histogram primitive and the reported frame count unchanged.
+  const ticks = Math.round(state.voicedSeconds / 0.005);
+  return (
+    medianSd(state, 'f0') * (ticks ? Math.sqrt(state.voicedFrames / ticks) : 1)
+  );
+}
+
 export class NoVoicedSpeechError extends Error {
   constructor() {
     super('No voiced speech found in the recording');
@@ -496,10 +507,11 @@ export function statisticsResult(state, options = {}) {
     Math.sqrt(tractSd ** 2 + (text.spread * tract) ** 2),
     count('dF')
   );
+  const f0Sd = pitchUncertainty(state);
   const { range, pitch, pitchSd } = pitchReading(
     state,
     features,
-    sd('f0'),
+    f0Sd,
     head,
     options
   );
@@ -512,7 +524,7 @@ export function statisticsResult(state, options = {}) {
     'pitch',
     'pitchRange',
     range ?? features.f0Range * PITCH_RANGE_FACTOR,
-    (((sd('f0') / features.f0) * 12) / Math.LN2) * rangeFactor,
+    (((f0Sd / features.f0) * 12) / Math.LN2) * rangeFactor,
     count('f0')
   );
   const breathiness = cppBreathiness(quantile(state, 'cpp'), features.f0);
