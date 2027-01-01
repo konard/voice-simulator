@@ -17,7 +17,14 @@ function renderRecipe({ transcript, seed, ipa, tier }) {
       : textToIpa(transcript, { lang: 'en', accent: 'en-US', markup: false })
           .ipa,
     headSeed: seed || undefined,
-    synthesis: { ipa: true, lang: 'en', seed, tier, engine: 'js' },
+    synthesis: {
+      physics: 'continuous',
+      ipa: true,
+      lang: 'en',
+      seed,
+      tier,
+      engine: 'js',
+    },
   };
 }
 

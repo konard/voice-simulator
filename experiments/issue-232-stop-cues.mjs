@@ -7,6 +7,7 @@ function inspect(voice, rate, vowel, stop) {
     seed: 8,
     solver: 'waveguide',
     engine: 'js',
+    physics: 'continuous',
   });
   const { energy, gravity, zcr, speech, count } = analyzeFrames(samples, rate);
   for (let t = 5; t < count - 4; t++) {

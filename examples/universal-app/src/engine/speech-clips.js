@@ -79,6 +79,7 @@ export function planSpeech(transcription, request) {
       ipa: true,
       head: request.head,
       instrument: request.instrument,
+      physics: request.physics,
       lang: language,
       articulationOffsets: request.articulationOffsets,
       breaths: Boolean(request.breaths),
@@ -104,7 +105,12 @@ export function planSpeech(transcription, request) {
     timeline.duration += plan.duration;
   }
   return {
-    plan: { head: clips[0].plan.head, segments, duration: timeline.duration },
+    plan: {
+      physics: clips[0].plan.physics,
+      head: clips[0].plan.head,
+      segments,
+      duration: timeline.duration,
+    },
     timeline,
     clips,
   };

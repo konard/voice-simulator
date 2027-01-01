@@ -159,6 +159,7 @@ export function prepareUtterance(text, options = {}) {
   const { transcription, accent } = transcribe(text, options);
   const head = offsetHead(baseHead, accent?.articulation);
   const planOptions = {
+    physics: options.physics,
     head: baseHead,
     language: transcription.lang,
     accent: accent ?? undefined,

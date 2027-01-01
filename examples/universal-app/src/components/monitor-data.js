@@ -69,7 +69,7 @@ export function audioReadings(job, time, voiced) {
 // Display one representative LF period. Integrate the LF derivative,
 // remove residual end drift and normalize to the model's mean aperture.
 // This is an illustration driven by the plan, not a solver probe.
-export function foldCycle(shape, head) {
+export function foldCycle(shape, head, balanced = true) {
   const { glottis: g } = shape;
   const chink = head.glottalChink ?? 0;
   const mean = glottalArea(g, head.breathiness, chink, head);
@@ -79,7 +79,8 @@ export function foldCycle(shape, head) {
       Math.max(0, head.tenseness + g.tension - 0.5 * g.aspiration * g.voicing)
     ),
     head.breathiness,
-    head.breathinessRd
+    head.breathinessRd,
+    balanced
   );
   const count = 96;
   const area = new Float64Array(count + 1);

@@ -9,7 +9,7 @@ import {
 import { estimateHead } from '../src/analysis/head-recovery.js';
 
 const transcript = 'Hello there.';
-const synthesis = { tier: 'wideband', seed: 1 };
+const synthesis = { physics: 'continuous', tier: 'wideband', seed: 1 };
 for (const preset of [
   'californiaMale',
   'californiaFemale',

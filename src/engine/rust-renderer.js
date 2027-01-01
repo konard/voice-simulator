@@ -250,7 +250,9 @@ export function rendererConfig(settings) {
     values[C.MICROPHONE_Y] = listening.target[1];
     values[C.MICROPHONE_Z] = listening.target[2];
   }
-  values[C.SOURCE] = settings.source === 'folds' ? 1 : 0;
+  // 0 retains the original LF pulse. 2 selects the flow-balanced pulse.
+  values[C.SOURCE] =
+    settings.source === 'folds' ? 1 : settings.physics === 'continuous' ? 2 : 0;
   values[C.INTERACTION] = settings.interaction ? 1 : 0;
   values[C.SUBGLOTTAL] = settings.subglottal !== false ? 1 : 0;
   values[C.LENGTH_SCALE] = settings.lengthScale ?? 1;
@@ -429,6 +431,7 @@ export class FramePlanner {
       lengthScale: lengthScaleOf(this.solver, options),
       levelOffsetDb: options.levelOffsetDb,
       source: options.source,
+      physics: plan.physics,
       interaction: options.interaction,
       subglottal: options.subglottal,
     });

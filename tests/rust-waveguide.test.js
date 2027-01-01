@@ -271,6 +271,17 @@ describe('Rust waveguide and output (issue 22)', () => {
     globalThis.console.log(`waveguide error ${measured}`);
     expect(measured < 1e-9).toBe(true);
   });
+  it('renders the continuous gestures and balanced LF source on both engines', async () => {
+    const engine = await loadRustEngine();
+    const { plan, renderOptions } = prepareUtterance('Hello world.', {
+      seed: 1,
+      tier: 'minimal',
+      physics: 'continuous',
+    });
+    const expected = renderPlan(plan, { ...renderOptions, engine: 'js' });
+    const actual = renderPlanRust(engine, plan, renderOptions);
+    expect(error(actual, expected)).toBeLessThan(1e-4);
+  });
   for (const [label, sampleRate, bandLimit] of [
     ['wide', 22050, undefined],
     ['band-limited', 8000, 3400],

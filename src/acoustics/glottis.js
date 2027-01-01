@@ -190,7 +190,8 @@ export function noiseBreathiness(breathiness, breath = 0, harsh = 0) {
 export function lfParameters(
   tenseness,
   breathiness = BREATHINESS_REFERENCE,
-  rdSlope = BREATHINESS_RD
+  rdSlope = BREATHINESS_RD,
+  balanced = true
 ) {
   const rd = Math.min(
     2.7,
@@ -206,6 +207,21 @@ export function lfParameters(
   const ta = ra;
   const tp = 1 / (2 * rg);
   const te = tp + tp * rk;
+  // Keep the original LF approximation for bit-identical classic renders.
+  if (!balanced) {
+    const epsilon = 1 / ta;
+    const shift = Math.exp(-epsilon * (1 - te));
+    const delta = 1 - shift;
+    const returnIntegral =
+      ((1 / epsilon) * (shift - 1) + (1 - te) * shift) / delta;
+    const upperIntegral = (te - tp) / 2 - returnIntegral;
+    const omega = Math.PI / tp;
+    const sine = Math.sin(omega * te);
+    const y = (-Math.PI * sine * upperIntegral) / (tp * 2);
+    const alpha = Math.log(y) / (tp / 2 - te);
+    const e0 = -1 / (sine * Math.exp(alpha * te));
+    return { rd, alpha, e0, epsilon, shift, delta, te, ta, omega };
+  }
   // The return derivative must start with slope 1 / ta. Newton from the
   // infinite-tail rate approaches the positive root (zero is spurious).
   const tail = 1 - te;
@@ -275,6 +291,7 @@ export class Glottis {
     this.chinkTime = chinkTimeConstant(this.chink);
     this.lungPressure = options.lungPressure ?? DEFAULT_LUNG_PRESSURE;
     const head = options.head ?? {};
+    this.balanced = options.balanced !== false;
     this.rdSlope = head.breathinessRd ?? BREATHINESS_RD;
     this.breathGain = head.breathGain ?? BREATH_GAIN;
     this.breathExponent = head.breathExponent ?? BREATH_EXPONENT;
@@ -295,7 +312,12 @@ export class Glottis {
     this.falsettoSmoothed = 0;
     this.intensity = 0;
     this.pulseTenseness = this.tenseness;
-    this.pulse = lfParameters(this.tenseness, this.breathiness, this.rdSlope);
+    this.pulse = lfParameters(
+      this.tenseness,
+      this.breathiness,
+      this.rdSlope,
+      this.balanced
+    );
     this.noiseModulation = 0;
     this.effortKey = 0;
     this.effortGain = 1;
@@ -378,7 +400,12 @@ export class Glottis {
         this.pulseGain = 1 - source.creakPulseGain * creak;
       }
     }
-    this.pulse = lfParameters(tenseness, this.breathiness, this.rdSlope);
+    this.pulse = lfParameters(
+      tenseness,
+      this.breathiness,
+      this.rdSlope,
+      this.balanced
+    );
   }
 
   /**
@@ -434,7 +461,8 @@ export class Glottis {
     this.pulse = lfParameters(
       this.pulseTenseness,
       this.breathiness,
-      this.rdSlope
+      this.rdSlope,
+      this.balanced
     );
   }
 

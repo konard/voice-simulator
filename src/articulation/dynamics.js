@@ -282,7 +282,7 @@ export function approachTargets(
   const shifted = anticipate(targets, options.lead ?? 0, options, workspace);
   const frameCount =
     options.frameCount ?? Math.ceil((targets.at(-1)?.end ?? 0) * frameRate) + 1;
-  if (order === 2 && timeConstant > 0) {
+  if (order === 2 && !options.classic && timeConstant > 0) {
     return criticalMotion(
       shifted,
       timeConstant,
@@ -300,6 +300,17 @@ export function approachTargets(
     workspace
   );
   const alpha = 1 - Math.exp(-1 / (timeConstant * frameRate));
+  if (order === 2) {
+    // The usual case, both filters in one pass.
+    let first = values[0];
+    let second = first;
+    for (let frame = 0; frame < frameCount; frame++) {
+      first += alpha * (values[frame] - first);
+      second += alpha * (first - second);
+      values[frame] = second;
+    }
+    return values;
+  }
   for (let pass = 0; pass < order; pass++) {
     let state = values[0];
     for (let frame = 0; frame < frameCount; frame++) {

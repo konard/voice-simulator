@@ -422,8 +422,8 @@ function Tube({ shape, head, t }) {
   );
 }
 
-function Folds({ head, shape, phase, t, speed }) {
-  const { area, flow } = foldCycle(shape, head);
+function Folds({ head, shape, phase, t, speed, balanced }) {
+  const { area, flow } = foldCycle(shape, head, balanced);
   const index = Math.round(phase * (area.length - 1));
   const gap = Math.min(38, area[index] * 1.6);
   return h(
@@ -547,7 +547,14 @@ export function Monitor({ frameRef, engineRef, head, locale }) {
       card('tube', h(Tube, { shape, head: activeHead, t })),
       card(
         'folds',
-        h(Folds, { shape, head: activeHead, phase, t, speed: options.speed })
+        h(Folds, {
+          shape,
+          balanced: plan.physics === 'continuous',
+          head: activeHead,
+          phase,
+          t,
+          speed: options.speed,
+        })
       )
     ),
     audioViews.some((id) => !options.hidden.includes(id)) &&

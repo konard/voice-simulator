@@ -57,6 +57,7 @@ function setup() {
 
 const input = {
   text: 'Hi. One. Yes.',
+  physics: 'continuous',
   mode: 'both',
   head: {},
   seed: '1',
@@ -75,6 +76,8 @@ it('replays PCM with pressure fields and renders only an edited sentence', async
   engine.player.cursor = original.plan.duration + 1;
   engine.frame();
   assert.equal(original.fields[0].field, null);
+  assert.equal(original.plan.physics, 'continuous');
+  assert.equal(posted[0].physics, 'continuous');
   assert.deepEqual(original.plan.head, original.clips[0].plan.head);
   engine.player.cursor = 0;
   const replay = await render({ ...input, mode: 'sound' });

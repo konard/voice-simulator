@@ -537,6 +537,7 @@ export class VoiceEngine {
       engine: request.engine ?? this.engineName,
       breaths: Boolean(request.breaths),
       source: request.source,
+      physics: request.physics,
       instrument: request.instrument,
       interaction: request.interaction,
       subglottal: request.subglottal,

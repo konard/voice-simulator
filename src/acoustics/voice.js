@@ -120,8 +120,9 @@ const WHISPER_NOISE_Q = 0.4;
 const SOURCES = new Map([
   [
     'lf',
-    (head, seed) =>
+    (head, seed, balanced) =>
       new Glottis({
+        balanced,
         seed,
         tenseness: head.tenseness,
         breathiness: head.breathiness,
@@ -443,7 +444,7 @@ export class VoiceRenderer {
     this.solver.setNose?.(noseShape(this.head).areas);
     this.#prepareInteraction(options);
     this.vowelCorrections = VOWEL_TABLES.get(options.solver ?? 'waveguide');
-    this.glottis = source(this.head, seed);
+    this.glottis = source(this.head, seed, plan.physics === 'continuous');
     this.#builtinSolver = BUILTIN_SOLVERS.has(factory);
     this.#prepareTract(options);
     this.noise = new NoiseSources(seed);

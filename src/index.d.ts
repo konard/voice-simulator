@@ -409,6 +409,7 @@ export interface Timeline {
 }
 
 export interface Plan {
+  physics?: 'classic' | 'continuous';
   tokens: object[];
   segments: object[];
   head: HeadConfig;
@@ -515,6 +516,8 @@ export interface RenderOptions {
 export type GPUDeviceLike = object;
 
 export interface SynthesizeOptions {
+  /** Exact gesture dynamics and flow-balanced LF pulses. Defaults to classic for PCM compatibility. */
+  physics?: 'classic' | 'continuous';
   lang?: 'auto' | LanguageCode;
   articulationOffsets?: ArticulationOffsets;
   /** Accent of the language (code, region such as "GB", {code, strength} or definition). */
@@ -1094,6 +1097,7 @@ export declare const TRACT_SECTIONS: number;
 export declare function planUtterance(
   ipa: string | object[],
   options?: {
+    physics?: 'classic' | 'continuous';
     head?: HeadConfig;
     articulationOffsets?: ArticulationOffsets;
     language?: string;

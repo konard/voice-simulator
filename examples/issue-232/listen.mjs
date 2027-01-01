@@ -15,6 +15,7 @@ import { loadVoice } from '../../src/voice-file.js';
 const dir = 'dev/log/issues/232/pulls/235/listen';
 const settings = {
   tier: 'wideband',
+  physics: 'continuous',
   engine: 'js',
   source: 'lf',
   lang: 'en',

@@ -51,8 +51,14 @@ describe('continuous articulator motion', () => {
   });
 
   it('gives the same sampled gestures at shared times across control rates', () => {
-    const ordinary = planUtterance('iʃaputa', { frameRate: 200 });
-    const fine = planUtterance('iʃaputa', { frameRate: 1000 });
+    const ordinary = planUtterance('iʃaputa', {
+      frameRate: 200,
+      physics: 'continuous',
+    });
+    const fine = planUtterance('iʃaputa', {
+      frameRate: 1000,
+      physics: 'continuous',
+    });
     let maximum = 0;
     for (let frame = 0; frame < ordinary.frameCount - 1; frame++) {
       const time = frame / ordinary.frameRate;

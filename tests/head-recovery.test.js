@@ -21,7 +21,7 @@ import { createWorkerHandler } from '../src/engine/worker-protocol.js';
 import { recoverHead } from '../examples/universal-app/src/engine/recover-head.js';
 
 const transcript = 'Hello there.';
-const synthesis = { tier: 'wideband', seed: 1 };
+const synthesis = { physics: 'continuous', tier: 'wideband', seed: 1 };
 const generated = (head) => synthesize(transcript, { ...synthesis, head });
 
 describe('recovering a simulator head', () => {
@@ -131,6 +131,7 @@ it('matches a seeded preset from an untagged app worker download', async () => {
     seed,
     engine: 'js',
     tier: audioTierIndex(tier),
+    physics: 'continuous',
   });
   const file = exportAudio(samples, sampleRate);
   const bytes = new Uint8Array(await file.blob.arrayBuffer());

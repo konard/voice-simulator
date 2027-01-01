@@ -285,6 +285,9 @@ const STRINGS = {
     voiceSettings: {
       title: 'Speech settings',
       accentLevel: 'Accent strength',
+      physics: 'Motion and pulse',
+      continuous: 'Continuous motion and balanced flow',
+      classic: 'Classic simulation',
       source: 'Voice source',
       sources: {
         lf: 'Glottal pulse model (LF)',
@@ -623,6 +626,9 @@ const STRINGS = {
     voiceSettings: {
       title: 'Настройки речи',
       accentLevel: 'Сила акцента',
+      physics: 'Движение и импульс',
+      continuous: 'Плавное движение и баланс потока',
+      classic: 'Классическая симуляция',
       source: 'Источник голоса',
       sources: {
         lf: 'Модель голосового импульса (LF)',
