@@ -18,6 +18,8 @@ Every link in the tables opens a mono WAV. Start with the human recording, then 
 
 The [motion](motion.md) and [physics](physics.md) revisions together reduced pitch error on this sentence but increased mel-cepstral distance. The comparison cannot attribute a change to either revision alone. The fitted reading ends 0.92 s earlier than the recording. The stock voice has lower pitch error than either fitted reading.
 
+To hear the fixed reader in the studio, paste the sentence in **Speak**, choose the model under **Motion and pulse** and open **English narration**. Use **Read with the narrator**. Repeating the same reading reuses the completed take. Chromium exported the same WAV bytes as the continuous example above.
+
 The last two readings continue [PR 231](../issue-230/README.md) with the [reader profile](../../../examples/issue-230/reader.json), pooled [phone envelopes](../../../examples/issue-230/envelopes.json) and both physics settings. They render at 24 kHz and resample to 16 kHz. The classic model has lower pitch error and spectral distances for this reader. This reversal shows why one sentence and one model are inadequate for ranking the solvers. Compared with the first three rows, narration changes the voice, phrasing, rate and filtering together, so the improvement cannot be credited to the physical model alone.
 
 ## Same words in five voices

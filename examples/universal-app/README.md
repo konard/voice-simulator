@@ -58,6 +58,10 @@ outside the fit.
   to reproduce a particular voice. A seed alone retains the earlier unrestricted range.
 - **Motion and pulse** defaults to continuous motion and balanced airflow.
   Select **Classic simulation** to use the library's default model.
+- In **Speak**, open **English narration** and choose **Read with the narrator**
+  to hear a fixed experimental reader with either physics setting. This uses
+  the [LJ Speech profile](../../docs/case-studies/issue-232/listen.md) for
+  that take. It provides audio and articulation without pressure fields.
 - **Replay last take** plays the completed recording even after editing the text.
   **Speak** reuses cached audio and pressure fields. With ordinary speech,
   editing a pause-delimited phrase preserves other phrases in the cache.
