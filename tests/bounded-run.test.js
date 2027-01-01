@@ -20,8 +20,13 @@ function traceProbe(pid, state) {
 }
 
 function isAlive(pid) {
+  // A single procfs observation supplies both existence and state.
+  if (process.platform === 'linux') {
+    return linuxTaskAlive(pid);
+  }
   try {
     process.kill(pid, 0);
+    return true;
   } catch (error) {
     traceProbe(pid, error.code);
     if (error.code === 'ESRCH') {
@@ -32,7 +37,6 @@ function isAlive(pid) {
     }
     throw error;
   }
-  return process.platform !== 'linux' || linuxTaskAlive(pid);
 }
 
 function linuxTaskAlive(pid, read = readFileSync) {
@@ -99,7 +103,8 @@ describe('fixture process exit', () => {
 // like cmd.exe starting npx: only a tree kill ends both.
 const PARENT = `
 const { spawn } = require('node:child_process');
-const grandchild = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
+// Outlast the entire assertion window even if the kill fails.
+const grandchild = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 15000)'], {
   stdio: 'inherit',
 });
 console.log('grandchild ' + grandchild.pid);
