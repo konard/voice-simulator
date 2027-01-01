@@ -57,6 +57,8 @@ for ((poll=0; poll<500; poll++)); do
       ready=true
     elif [ ! -f "$root/matching.finished" ]; then
       exit 96
+    elif [ "\${BUN_QUEUE_WORKERS:-2}" = 3 ] && [ ! -f "$root/chunk2.started" ]; then
+      ready=false
     elif [ "$role" = modes ]; then
       [ -f "$root/chunk1.started" ] && ready=true
     elif [ "$role" = chunk1 ]; then
@@ -140,7 +142,13 @@ describe('Runtime suite scheduling', () => {
               await runBounded(
                 'bash',
                 [...launcher, 'bash', command, runtime, root, failing],
-                { timeout: HANG_GUARD_MS }
+                {
+                  timeout: HANG_GUARD_MS,
+                  env: {
+                    ...process.env,
+                    BUN_QUEUE_WORKERS: failing === 'chunk2' ? '3' : '2',
+                  },
+                }
               );
             } catch (error) {
               if (error.timedOut || !Number.isInteger(error.code)) {

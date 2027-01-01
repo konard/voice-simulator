@@ -33,7 +33,7 @@ if [ "${runtime}" = bun ]; then
   # competing with ordinary files on macOS/Windows. Run matching alone
   # first. Keep ordinary processes: Bun's native parallel workers can lose
   # subprocess exit notifications on macOS (oven-sh/bun#45483).
-  # Two workers then pull work from a queue: mode recognition first (64-76s
+  # Two workers (three on Ubuntu CI) then pull work from a queue: mode recognition first (64-76s
   # alone, 215s on a slow macOS runner), then eight --shard chunks of the
   # remaining files. A fixed split into two shards depended on the file
   # list: adding one file moved the slow files into shard 2/2, which ran
@@ -62,6 +62,10 @@ if [ "${runtime}" = bun ]; then
   first_pid=$!
   queue_worker &
   second_pid=$!
+  if [ "${BUN_QUEUE_WORKERS:-2}" = 3 ]; then
+    queue_worker &
+    third_pid=$!
+  fi
 elif [ "${runtime}" = node ]; then
   # Each of the six 40-render matchVoice tests takes 25-40s on Node
   # (spec item 10), and Node runs one file's tests sequentially. In one
@@ -104,6 +108,9 @@ fi
 # Reap every child even when a preceding phase has failed.
 wait "${first_pid}" || status=$?
 wait "${second_pid}" || status=$?
+if [ "${runtime}" = bun ] && [ "${BUN_QUEUE_WORKERS:-2}" = 3 ]; then
+  wait "${third_pid}" || status=$?
+fi
 if [ "${runtime}" != bun ]; then
   wait "${rest_pid}" || status=$?
 fi

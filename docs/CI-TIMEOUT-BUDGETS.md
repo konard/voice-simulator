@@ -118,7 +118,7 @@ neither of which was involved in the original failure.
 
 | Job                              | Backstop | Step budgets                                                                                                                                                                                         |
 | -------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `test`                           | 15 min   | Node.js 300s, Bun 500s, Deno 300s                                                                                                                                                                    |
+| `test`                           | 15 min   | Node.js 600s, Bun 600s, Deno 600s                                                                                                                                                                    |
 | `rust`                           | 17 min   | toolchain install 90s, `cargo fmt` 30s, `cargo check` 60s, `cargo clippy` 60s, `cargo doc` 60s, `cargo test` 90s, wasm build 90s, CLI build 60s, parity and engine tests 90s, package file check 30s |
 | `docker-build`                   | 30 min   | image build 20 min                                                                                                                                                                                   |
 | `docker-publish-config`          | 45 min   | npm availability wait 1800s                                                                                                                                                                          |
@@ -147,3 +147,13 @@ Publishing and Docker's availability wait allow 1800 seconds for the default
 The regression derives the polling duration from the scripts and compares it
 with every workflow call site's step budget. The release backstops also leave
 the existing 30% headroom for setup and sequential install/publish/smoke budgets.
+
+### Runtime scheduling
+
+Each runtime has a 600 second suite budget and warns at 420 seconds.
+Matching is CPU bound. Bun runs it alone to protect its individual test deadlines,
+then uses three processes on Ubuntu to share recognition modes and eight chunks.
+Two workers finished at 423 seconds in run 52422146566. The default outside CI
+remains two. The queue uses separate processes because Bun parallel workers can
+lose child exit notifications (oven-sh/bun#45483). Node and Deno split matching
+by test name, and Node measures device speed after the other workers finish.
