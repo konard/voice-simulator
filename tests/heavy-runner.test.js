@@ -18,6 +18,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import { parse } from 'yaml';
+import { summarizeJunit } from '../scripts/run-heavy.mjs';
 import { heavyLimit, writeReport } from './heavy/helpers/report.js';
 import { itUnless, sandboxed } from './helpers/skip.js';
 
@@ -168,6 +169,46 @@ describe('run-heavy.mjs', () => {
       expect(result.status).toBe(0);
       expect(result.output).toContain('suite copy: no test files');
     });
+  });
+
+  itUnless(sandboxed)(
+    'requires an executed test in each selected CI file',
+    () => {
+      withTemporaryDir((dir) => {
+        const args = ['--suite', 'copy', '--dir', dir, '--out', dir];
+        const strict = { REQUIRE_HEAVY_RESULTS: '1' };
+        writeFileSync(path.join(dir, 'copy-empty.test.js'), '');
+        writeFileSync(
+          path.join(dir, 'copy-skipped.test.js'),
+          `
+        import { describe, test } from 'node:test';
+        describe('group', () => {
+          test.skip('missing');
+          test.todo('later');
+        });
+      `
+        );
+        writeFileSync(path.join(dir, 'copy-real.test.js'), PASSING_TEST);
+        const result = runHeavy(args, strict);
+        expect(result.status).toBe(1);
+        const rows = summaryRows(dir).join('\n');
+        expect(rows).toContain('| copy-empty.test.js | no result |');
+        expect(rows).toContain('| copy-skipped.test.js | no result |');
+        expect(rows).toContain('| copy-real.test.js | pass |');
+      });
+    }
+  );
+
+  it('does not count ignored or missing Deno cases as executed tests', () => {
+    const file = path.resolve('gpu-a.test.js');
+    const report = (disabled, cases) =>
+      summarizeJunit(
+        [file],
+        `<testsuite name="./gpu-a.test.js" tests="1" disabled="${disabled}" failures="0" errors="0">${cases}</testsuite>`
+      )[0].result;
+    expect(report(1, '<testcase><skipped/></testcase>')).toBe('no result');
+    expect(report(0, '')).toBe('no result');
+    expect(report(0, '<testcase time="0.01"/>')).toBe('pass');
   });
 
   itUnless(sandboxed)('runs only the chosen suite and writes a summary', () => {
