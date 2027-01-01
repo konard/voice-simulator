@@ -97,9 +97,10 @@ function fitPulse(h) {
 }
 function localPitch(frames, o) {
   const f0 = new Float32Array(frames.count);
-  const length = Math.round(
-    Math.max(frames.window, 1.5 / o.minF0) * frames.rate
-  );
+  // As in pitch.js, retain two periods of overlap at the longest lag.
+  // With 1.5 periods the Hann correction amplifies edge noise and long
+  // multiples of the true period often win over the fundamental.
+  const length = Math.round(Math.max(frames.window, 3 / o.minF0) * frames.rate);
   const correlate = o.pitch ? null : correlationPlan(length);
   const firstLag = Math.ceil(frames.rate / o.maxF0);
   const lastLag = Math.floor(frames.rate / o.minF0);

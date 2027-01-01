@@ -1,7 +1,7 @@
 //! The Liljencrants-Fant (LF) vocal fold source: a port of
 //! `src/acoustics/glottis.js`.
 //!
-//! Parity class B: the pulse uses `exp`, `sin`, `ln` and `pow` of
+//! Parity class B: the pulse uses `exp`, `sin`, `cos` and `pow` of
 //! [`crate::math`], which may round differently from V8. The random draws
 //! and the order of every other operation are those of the JavaScript code.
 
@@ -148,6 +148,10 @@ pub fn lf_parameters(tenseness: f64, breathiness: f64) -> LfPulse {
 /// [`lf_parameters`] with the change of Rd per unit of breathiness
 /// `rd_slope` (`head.breathinessRd`).
 pub fn lf_parameters_at(tenseness: f64, breathiness: f64, rd_slope: f64) -> LfPulse {
+    pulse_at(tenseness, breathiness, rd_slope, true)
+}
+
+fn pulse_at(tenseness: f64, breathiness: f64, rd_slope: f64, balanced: bool) -> LfPulse {
     let rd = min(
         2.7,
         max(
@@ -161,15 +165,50 @@ pub fn lf_parameters_at(tenseness: f64, breathiness: f64, rd_slope: f64) -> LfPu
     let ta = ra;
     let tp = 1.0 / (2.0 * rg);
     let te = tp + tp * rk;
-    let epsilon = 1.0 / ta;
-    let shift = math::exp(-epsilon * (1.0 - te));
+    if !balanced {
+        let epsilon = 1.0 / ta;
+        let shift = math::exp(-epsilon * (1.0 - te));
+        let delta = 1.0 - shift;
+        let return_integral = ((1.0 / epsilon) * (shift - 1.0) + (1.0 - te) * shift) / delta;
+        let upper_integral = (te - tp) / 2.0 - return_integral;
+        let omega = PI / tp;
+        let sine = math::sin(omega * te);
+        let y = (-PI * sine * upper_integral) / (tp * 2.0);
+        let alpha = math::ln(y) / (tp / 2.0 - te);
+        let e0 = -1.0 / (sine * math::exp(alpha * te));
+        return LfPulse {
+            rd,
+            alpha,
+            e0,
+            epsilon,
+            shift,
+            delta,
+            te,
+            ta,
+            omega,
+        };
+    }
+    // Match the positive return-rate root and zero cycle integral in glottis.js.
+    let tail = 1.0 - te;
+    let mut epsilon = 1.0 / ta;
+    for _ in 0..6 {
+        let end = math::exp(-epsilon * tail);
+        epsilon -= (epsilon * ta + end - 1.0) / (ta - tail * end);
+    }
+    let shift = math::exp(-epsilon * tail);
     let delta = 1.0 - shift;
-    let return_integral = ((1.0 / epsilon) * (shift - 1.0) + (1.0 - te) * shift) / delta;
-    let upper_integral = (te - tp) / 2.0 - return_integral;
+    let return_integral = -1.0 / epsilon + (tail * shift) / delta;
     let omega = PI / tp;
     let sine = math::sin(omega * te);
-    let y = (-PI * sine * upper_integral) / (tp * 2.0);
-    let alpha = math::ln(y) / (tp / 2.0 - te);
+    let cosine = math::cos(omega * te);
+    let mut alpha = 0.0;
+    for _ in 0..8 {
+        let decay = math::exp(-alpha * te);
+        let balance = (omega * (cosine - decay)) / sine - alpha
+            + return_integral * (alpha * alpha + omega * omega);
+        let slope = (omega * te * decay) / sine - 1.0 + 2.0 * alpha * return_integral;
+        alpha -= balance / slope;
+    }
     let e0 = -1.0 / (sine * math::exp(alpha * te));
     LfPulse {
         rd,
@@ -260,6 +299,8 @@ pub struct GlottisOptions {
     pub chink: f64,
     /// Lung pressure (Pa) when the control gives none.
     pub lung_pressure: f64,
+    /// Balance the LF derivative over a full period.
+    pub balanced: bool,
     /// Change of Rd per unit of breathiness (`head.breathinessRd`).
     pub breathiness_rd: f64,
     /// Gain of the breath noise (`head.breathGain`).
@@ -288,6 +329,7 @@ impl GlottisOptions {
             aspiration_level: 1.0,
             chink: 0.0,
             lung_pressure: DEFAULT_LUNG_PRESSURE,
+            balanced: true,
             breathiness_rd: BREATHINESS_RD,
             breath_gain: BREATH_GAIN,
             breath_exponent: BREATH_EXPONENT,
@@ -339,6 +381,7 @@ pub struct Glottis {
     // `breathiness ** breathExponent` of the head breathiness.
     breath_power: f64,
     breath_exponent: f64,
+    balanced: bool,
     rd_slope: f64,
     breath_gain: f64,
     chink_noise: f64,
@@ -386,15 +429,17 @@ impl Glottis {
             pulse_gain: 1.0,
             falsetto_smoothed: 0.0,
             intensity: 0.0,
-            pulse: lf_parameters_at(
+            pulse: pulse_at(
                 options.tenseness,
                 options.breathiness,
                 options.breathiness_rd,
+                options.balanced,
             ),
             pulse_tenseness: options.tenseness,
             noise_modulation: 0.0,
             breath_power: math::pow(options.breathiness, options.breath_exponent),
             breath_exponent: options.breath_exponent,
+            balanced: options.balanced,
             rd_slope: options.breathiness_rd,
             breath_gain: options.breath_gain,
             chink_noise: options.chink_noise,
@@ -476,7 +521,7 @@ impl Glottis {
                 self.pulse_gain = 1.0 - phonation::CREAK_PULSE_GAIN * creak;
             }
         }
-        self.pulse = lf_parameters_at(tenseness, self.breathiness, self.rd_slope);
+        self.pulse = pulse_at(tenseness, self.breathiness, self.rd_slope, self.balanced);
     }
 
     /// `saveState()`: the cycle state in the order of
@@ -521,7 +566,12 @@ impl Glottis {
         self.tilt_input = state[source_state::TILT_INPUT];
         self.tilt_middle = state[source_state::TILT_MIDDLE];
         self.tilt_output = state[source_state::TILT_OUTPUT];
-        self.pulse = lf_parameters_at(self.pulse_tenseness, self.breathiness, self.rd_slope);
+        self.pulse = pulse_at(
+            self.pulse_tenseness,
+            self.breathiness,
+            self.rd_slope,
+            self.balanced,
+        );
     }
 
     fn open_tract_strength(&mut self, control: &GlottalControl) -> f64 {
@@ -744,6 +794,20 @@ mod tests {
         let peak = lf_waveform(&pulse, pulse.te);
         assert!((peak + 1.0).abs() < 1e-9, "peak {peak}");
         assert_eq!(lf_waveform(&pulse, 0.0), 0.0);
+    }
+
+    #[test]
+    fn pulse_balances_flow_and_preserves_return_slope() {
+        let count = 65_536;
+        for i in 0..=24 {
+            let pulse = lf_parameters(0.1 + f64::from(i) / 30.0, 0.2);
+            let integral = (0..count)
+                .map(|n| lf_waveform(&pulse, (f64::from(n) + 0.5) / f64::from(count)))
+                .sum::<f64>()
+                / f64::from(count);
+            assert!(integral.abs() < 1e-8);
+            assert!((pulse.epsilon * pulse.ta / pulse.delta - 1.0).abs() < 1e-12);
+        }
     }
 
     #[test]

@@ -197,6 +197,7 @@ impl<'a> Common<'a> {
             return Err(RenderError::Config);
         }
         let mut glottis_options = GlottisOptions::new(seed(header[config::GLOTTIS_SEED])?);
+        glottis_options.balanced = header[config::SOURCE] == 2.0;
         glottis_options.pitch = finite(header[config::PITCH])?;
         glottis_options.tenseness = finite(header[config::TENSENESS])?;
         glottis_options.breathiness = settings.breathiness;

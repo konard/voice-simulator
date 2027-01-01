@@ -12,6 +12,7 @@ import { decoderLanguage, decoderTemplates } from './decode-model.js';
 import { pathArcs } from './decode-search.js';
 import { prepareDecode } from './decode-spans.js';
 import { DECODE_WEIGHTS } from './decode-weights.js';
+import { DECODE_WEIGHTS as RENDERED_WEIGHTS } from './rendered-decode-weights.js';
 import { trackBatchFormants } from './formants.js';
 import {
   analyzeFrameHops,
@@ -89,7 +90,8 @@ export function decoderSettings(sampleRate, options) {
     nbest,
     lattice: options.lattice ?? true,
     whisper: decoderWhisperSpans(whisper),
-    weights: DECODE_WEIGHTS,
+    weights:
+      options.renderedSeeds === 'tuned' ? RENDERED_WEIGHTS : DECODE_WEIGHTS,
     rate: workingRate(
       sampleRate,
       options.rate === undefined
@@ -100,6 +102,7 @@ export function decoderSettings(sampleRate, options) {
     language: measure(options.profile, 'Decoder setup', () =>
       decoderLanguage(options)
     ),
+    calibrated: options.renderedSeeds === undefined,
     alignmentCache: new WeakMap(),
     multilingual: options.languages?.length > 1,
     articulationOffsets: options.articulationOffsets,
@@ -249,6 +252,7 @@ function prepareAnalysis(
     landmarks,
     voice,
     codebook,
+    renderedSeeds: Boolean(options.renderedSeeds),
   };
 }
 
@@ -265,6 +269,7 @@ function finishAnalysis(analysis, profile, query) {
   } = analysis;
   const articulation = measure(profile, 'Inversion', () =>
     invertArticulation(spectralFrames, {
+      renderedSeeds: analysis.renderedSeeds,
       equalize: false,
       voice,
       pitch,
@@ -297,6 +302,11 @@ export function analyzeForDecode(
   );
   const { spectralFrames, codebook, voice } = analysis;
   const { kernels, profile } = settings;
+  // Rendered spectra replace the normal LPC queries. Inversion can still
+  // query the whisper table directly for mixed-phonation recordings.
+  if (analysis.renderedSeeds) {
+    return finishAnalysis(analysis, profile);
+  }
   const query = measure(profile, 'Codebook search', () =>
     codebookQueries(spectralFrames, codebook, voice, kernels, profile)
   );
@@ -319,6 +329,9 @@ export async function analyzeForDecodeParallel(
     frontEnd
   );
   const { spectralFrames, codebook, voice } = analysis;
+  if (analysis.renderedSeeds) {
+    return finishAnalysis(analysis, settings.profile);
+  }
   const query = await codebookQueriesParallel(
     spectralFrames,
     codebook,
@@ -344,6 +357,7 @@ export function prepareIpaDecode(
   );
   const { whisperSpans = [] } = analysis;
   if (
+    settings.calibrated &&
     // An explicit span between sample centres has no acoustic effect.
     !whisperSpans.some(
       ({ start, end }) =>
@@ -529,17 +543,25 @@ export function resultOf(
   const formatted = (segments) =>
     wrapWhisperIpa(segments, whisperModeSpans(segments, spans));
   const prefixCost = prefix.reduce((sum, { cost }) => sum + cost, 0);
-  const nbest = search.paths.map((path) => {
+  const nbest = [];
+  for (const path of search.paths) {
     const segments = annotate(
       prefix.concat(segmentsOf(path, times, templates, language))
     );
-    return {
-      ipa: formatted(segments),
+    const ipa = formatted(segments);
+    // Whisper cues can map two different stops to the same final IPA.
+    // Search paths are cheapest first. Keep that timing and normalize
+    // confidence only over distinct readings (at most ten).
+    if (spans.length && nbest.some((reading) => reading.ipa === ipa)) {
+      continue;
+    }
+    nbest.push({
+      ipa,
       cost: prefixCost + path.cost,
       confidence: 0,
       segments,
-    };
-  });
+    });
+  }
   if (!nbest.length && prefix.length) {
     nbest.push({
       ipa: formatted(prefix),

@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'test-anywhere';
 import { HEAD_PARAMETERS, HEAD_PRESET_NAMES } from '../src/index.js';
 import {
+  initialPreset,
+  PRESET_GROUPS,
+} from '../examples/universal-app/src/voice-presets.js';
+import {
   detectLocale,
   parameterLabel,
   strings,
@@ -41,6 +45,23 @@ describe('example app i18n', () => {
       Object.keys(english.accents).sort()
     );
     expect(strings('xx')).toBe(english);
+  });
+
+  it('defaults to California and preserves shared voices', () => {
+    expect(initialPreset('')).toBe('californiaMale');
+    expect(initialPreset('?preset=unknown')).toBe('californiaMale');
+    expect(initialPreset('?seed=abc')).toBe('any');
+    for (const name of HEAD_PRESET_NAMES) {
+      expect(initialPreset(`?seed=abc&preset=${name}`)).toBe(name);
+    }
+    expect(Object.values(PRESET_GROUPS).flat().sort()).toEqual(
+      [...HEAD_PRESET_NAMES].sort()
+    );
+    for (const locale of ['en', 'ru']) {
+      for (const key of Object.keys(PRESET_GROUPS)) {
+        expect(typeof strings(locale).presetGroups[key]).toBe('string');
+      }
+    }
   });
 
   it('labels every head parameter and parameter group', () => {

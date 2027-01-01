@@ -51,6 +51,8 @@ export interface FrameSet {
   order: number;
   /** Width of `mel`. */
   melBands: number;
+  /** Pre-emphasis applied to mel energies and LPC. Older frame sets omit it. */
+  preEmphasis?: number;
   /** Width of `cepstrum`. */
   cepstra: number;
   /** Rows allocated: ceil(maxSeconds / hop). */

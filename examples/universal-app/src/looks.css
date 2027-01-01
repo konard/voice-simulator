@@ -1,0 +1,139 @@
+/* Mission, Matrix and Amber from konard.github.io/src/ui/palettes.lino.
+   Pair light and dark ink via light-dark so theme preferences remain intact. */
+:root[data-palette='mission'] {
+  --glow: light-dark(#0c8478, #7efcf6);
+  --base: light-dark(#edf7f9, #06090d);
+  --card: light-dark(#fff, #0a1018);
+  --type: light-dark(#060a0e, #eef6f6);
+}
+:root[data-palette='matrix'] {
+  --glow: light-dark(#16863c, #3dff7a);
+  --base: light-dark(#e9f7f1, #010702);
+  --card: light-dark(#fff, #020c04);
+  --type: light-dark(#010702, #e6ffe9);
+  --frame: 3px;
+}
+:root[data-palette='amber'] {
+  --glow: light-dark(#966e1c, #ffd273);
+  --base: light-dark(#f5f5f1, #0c0904);
+  --card: light-dark(#fff, #151008);
+  --type: light-dark(#0d0a05, #fff8e9);
+}
+:root[data-palette='glass'] {
+  --glow: light-dark(#6154ad, #b8baff);
+  --base: light-dark(#f1f2fc, #0a0916);
+  --card: light-dark(#ffffffdc, #16172cda);
+  --type: light-dark(#171932, #f2f2ff);
+  --frame: 18px;
+}
+@supports (color: light-dark(black, white)) {
+  :root[data-palette]:not([data-palette='classic']) {
+    --canvas: var(--base);
+    --surface: var(--card);
+    --ink: var(--type);
+    --accent: color-mix(in srgb, var(--glow) 88%, var(--type));
+    --accent-ink: light-dark(#fff, #0a1018);
+    --muted: color-mix(in srgb, var(--type) 68%, var(--base));
+    --accent-soft: color-mix(in srgb, var(--glow) 11%, transparent);
+    --line: color-mix(in srgb, var(--type) 19%, var(--base));
+    --stage-top: color-mix(in srgb, var(--glow) 7%, var(--base));
+    --stage-bottom: color-mix(in srgb, var(--glow) 15%, var(--base));
+  }
+}
+:root[data-palette='glass'] body {
+  background:
+    radial-gradient(ellipse at 45% 25%, var(--accent-soft), transparent 60%),
+    var(--canvas);
+  background-attachment: fixed;
+}
+:root[data-palette='glass'] .panel {
+  backdrop-filter: blur(10px);
+}
+:root[data-palette='matrix'] .stage {
+  background:
+    radial-gradient(var(--line) 1px, transparent 1px) 0 0/16px 16px,
+    var(--stage-top);
+}
+:root[data-palette='matrix'] .eyebrow,
+:root[data-palette='matrix'] .workspace-nav {
+  font-family: ui-monospace, monospace;
+}
+.studio .panel,
+.studio .stage,
+.studio .vm-card {
+  border-radius: var(--frame, 12px);
+}
+.layout-settings .field {
+  margin-block: 12px;
+}
+.layout-settings input[type='range'] {
+  accent-color: var(--accent);
+}
+.layout-presets {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  grid-template-columns: 1fr 1fr;
+}
+.layout-presets legend {
+  margin-bottom: 6px;
+}
+.quick-voice,
+.voice-shorthand {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.quick-voice {
+  justify-content: space-between;
+}
+.quick-voice .seed {
+  flex: 1 1 12rem;
+}
+.quick-voice .seed select {
+  min-width: 0;
+}
+.quick-voice .seed span {
+  color: var(--muted);
+}
+.voice-shorthand {
+  flex: 1 1 auto;
+}
+.voice-shorthand button {
+  flex: 1 1 auto;
+  padding-inline: 8px;
+  font-size: 0.87rem;
+}
+.voice-shorthand button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.replay-note {
+  color: var(--accent);
+}
+.workspace-nav ui-button:last-child {
+  position: sticky;
+  right: 0;
+  background: var(--canvas);
+}
+@media (min-width: 821px) {
+  .workspace {
+    grid-template-columns: minmax(0, var(--viewer-fr)) minmax(
+        360px,
+        var(--controls-fr)
+      );
+  }
+  .workspace.right {
+    grid-template-columns: minmax(360px, var(--controls-fr)) minmax(
+        0,
+        var(--viewer-fr)
+      );
+  }
+  .studio .stage {
+    min-height: clamp(320px, 62dvh, 730px);
+  }
+}

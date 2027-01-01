@@ -1,0 +1,115 @@
+synthetic 16000 {
+  neutral: 1,
+  vowel: 30,
+  nasalVowel: 31,
+  consonant: 172,
+  mixture: 1102,
+  perturbed: 2259,
+  randomVowel: 1405
+}
+{
+  model: 'lpc',
+  inversionMs: 79.5689169999996,
+  height: 0.30471955946227325,
+  backness: 0.29958366964470096,
+  mcd: 39.97918568982412,
+  equalized: 2.0491632775582795
+}
+{
+  model: 'rendered',
+  inversionMs: 556.3557920000003,
+  height: 0.10598409110916221,
+  backness: 0.08003953144580071,
+  mcd: 28.59356821493364,
+  equalized: 2.023506139404114
+}
+{
+  model: 'rendered',
+  inversionMs: 61.72941699999956,
+  height: 0.10598409110916221,
+  backness: 0.08003953144580071,
+  mcd: 28.59356821493364,
+  equalized: 2.023506139404114
+}
+{
+  model: 'calibrated',
+  inversionMs: 122.90587499999947,
+  height: 0.07757125560038793,
+  backness: 0.060846880372895235,
+  mcd: 30.081387044513754,
+  equalized: 1.9660280101989238
+}
+synthetic 8000 {
+  neutral: 1,
+  vowel: 30,
+  nasalVowel: 31,
+  consonant: 172,
+  mixture: 1102,
+  perturbed: 2259,
+  randomVowel: 1405
+}
+{
+  model: 'lpc',
+  inversionMs: 41.45658300000014,
+  height: 0.342750758016115,
+  backness: 0.3384158860904401,
+  mcd: 42.35485912719515,
+  equalized: 2.4120178836357407
+}
+{
+  model: 'rendered',
+  inversionMs: 526.866833,
+  height: 0.11622795046922417,
+  backness: 0.13782989094343795,
+  mcd: 27.567300802208194,
+  equalized: 2.230997238341745
+}
+{
+  model: 'rendered',
+  inversionMs: 64.54350000000068,
+  height: 0.11622795046922417,
+  backness: 0.13782989094343795,
+  mcd: 27.567300802208194,
+  equalized: 2.230997238341745
+}
+{
+  model: 'calibrated',
+  inversionMs: 112.17445800000041,
+  height: 0.09875512667052198,
+  backness: 0.07179009872867831,
+  mcd: 32.655147663669645,
+  equalized: 2.181086268127
+}
+en-01 16000 {
+  neutral: 1,
+  vowel: 30,
+  nasalVowel: 31,
+  consonant: 172,
+  mixture: 1100,
+  perturbed: 2258,
+  randomVowel: 1408
+}
+{
+  model: 'lpc',
+  inversionMs: 42.00783300000012,
+  mcd: 60.66296499899643,
+  equalized: 2.9275464201865695
+}
+{
+  model: 'rendered',
+  inversionMs: 488.0787499999999,
+  mcd: 57.602638763696014,
+  equalized: 2.9254603134284713
+}
+{
+  model: 'rendered',
+  inversionMs: 39.843459000000166,
+  mcd: 57.602638763696014,
+  equalized: 2.9254603134284713
+}
+{
+  model: 'calibrated',
+  inversionMs: 70.28337499999998,
+  mcd: 55.888939951654564,
+  equalized: 2.780770416346984
+}

@@ -7,7 +7,8 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
-import { HEAD_PARAMETERS } from '../src/head-config.js';
+import { synthesize } from '../src/synthesize.js';
+import { HEAD_PARAMETERS, randomHeadConfig } from '../src/head-config.js';
 import { encodeWav } from '../src/audio/wav.js';
 import {
   DEFAULT_LAYOUT,
@@ -143,10 +144,79 @@ async function checkHighlightColors(panel) {
   assert.deepEqual(colors.last, colors.inactive);
 }
 
+async function checkWavOptIn(page) {
+  const box = page.getByLabel(t.includeHead);
+  const replay = page.getByRole('button', { name: t.replay, exact: true });
+  const speak = async (text) => {
+    await page.locator('#speech-text').fill(text);
+    await page.locator('#workspace-speak button[type=submit]').click();
+    await replay.waitFor();
+  };
+  await page.selectOption('#speech-tier', 'telephone');
+  await speak('One.');
+  await page.selectOption('#audio-export', 'wav-24');
+  await box.check();
+  await page.selectOption('#speech-preset', 'californiaGirl');
+  await speak('Two.');
+  assert.equal(await box.isChecked(), false);
+  assert.equal(await page.inputValue('#audio-export'), 'wav-24');
+}
+
+async function checkWaveformSelection(page) {
+  const seed = '232';
+  const preset = 'californiaBoy';
+  const text = 'Hello there.';
+  const { samples, sampleRate } = synthesize(text, {
+    lang: 'en',
+    accent: 'en-US',
+    tier: 'wideband',
+    seed,
+    physics: 'continuous',
+    head: randomHeadConfig(seed, { preset }),
+    engine: 'js',
+  });
+  const labels = t.headRecovery;
+  await page.getByText(labels.title, { exact: true }).first().click();
+  const file = page.getByLabel(labels.title, { exact: true });
+  const group = file.locator('..');
+  await group.getByLabel(t.copyConsent).check();
+  await group.getByText(labels.recipe, { exact: true }).click();
+  await group.getByLabel(t.seed, { exact: true }).fill(seed);
+  const wav = {
+    name: 'untagged.wav',
+    mimeType: 'audio/wav',
+    buffer: Buffer.from(encodeWav(samples, sampleRate)),
+  };
+  await group.getByLabel(labels.presetOnly).check();
+  await file.setInputFiles(wav);
+  await group.getByText(labels.template, { exact: false }).waitFor();
+  assert.equal(await page.locator('#speech-preset').inputValue(), preset);
+  assert.equal(await page.locator('#head-seed').inputValue(), seed);
+  await page.selectOption('#speech-preset', 'californiaGirl');
+  await group.getByLabel(labels.transcript).fill(text);
+  await file.setInputFiles({
+    ...wav,
+    buffer: Buffer.from(encodeWav(samples, sampleRate, { bitDepth: 24 })),
+  });
+  await group.getByText(labels.waveform, { exact: false }).waitFor();
+  assert.equal(await page.locator('#head-preset').inputValue(), preset);
+  assert.equal(await page.locator('#speech-preset').inputValue(), preset);
+  assert.equal(await page.locator('#head-seed').inputValue(), seed);
+}
+
 // Exercise the installed React adapter outside the timed capture. A valid
 // navigation document alone does not guarantee that the buttons emit actions.
 export async function checkWorkspace(page) {
   const labels = WORKSPACE_LABELS.en;
+  const voice = page.locator('#speech-preset');
+  const editor = page.locator('#head-preset');
+  const initial = await voice.inputValue();
+  await voice.selectOption('californiaGirl');
+  assert.equal(await editor.inputValue(), 'californiaGirl');
+  await checkWaveformSelection(page);
+  await checkWavOptIn(page);
+  await editor.selectOption(initial);
+  assert.equal(await voice.inputValue(), initial);
   const nav = page.getByRole('navigation', { name: labels.navigation });
   const button = (root, name) =>
     root.getByRole('button', { name, exact: true });
@@ -161,7 +231,9 @@ export async function checkWorkspace(page) {
   await button(nav, labels.settings).click();
   await dialog.getByLabel(labels.compact).check();
   await dialog.getByLabel(labels.right).check();
-  await button(dialog, `${labels.up} · ${labels.face}`).click();
+  for (let i = DEFAULT_LAYOUT.order.indexOf('face'); i > 0; i--) {
+    await button(dialog, `${labels.up} · ${labels.face}`).click();
+  }
   await button(dialog, labels.close).click();
   await page.reload();
   await page.locator('.studio.compact .workspace.right').waitFor();

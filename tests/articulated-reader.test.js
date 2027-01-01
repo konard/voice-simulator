@@ -104,6 +104,16 @@ describe('text-only narration', () => {
     assert.deepEqual(pauses(narrativePlan(list), list.words), ['coffee', 'or']);
     assert.equal(narrativePlan({ ...list, words: [] }), list.plan);
   });
+  it('retains the requested physical model when rephrasing English', () => {
+    const prepared = prepareUtterance('Tea, coffee, or cake?', {
+      lang: 'en',
+      head,
+      physics: 'continuous',
+    });
+    const plan = narrativePlan(prepared);
+    assert.notEqual(plan, prepared.plan);
+    assert.equal(plan.physics, 'continuous');
+  });
   it('keeps pressure and amplitude consistent across sentence boundaries', () => {
     const plan = narrativePlan(prepare('We read. We sang.'));
     const { lungPressure, loudness, f0 } = plan.channels;

@@ -126,10 +126,11 @@ export function readArticulated(
   text,
   head,
   envelopes,
-  { narration = false } = {}
+  { narration = false, physics } = {}
 ) {
   const draft = readWithResonances(text, head, undefined, {
     correction: 0,
+    physics,
     breathing: true,
     ...(narration ? narrated : articulated),
   });
@@ -145,6 +146,8 @@ export function readArticulated(
     : shapeGesture(draft, envelopes, 0.78, 3, { profiles, adjust });
   return {
     ...inStudio(audio, 20),
+    plan: draft.plan,
+    ipa: draft.ipa,
     timeline: utteranceTimeline(draft.plan, {
       words: draft.words,
       language: 'en',

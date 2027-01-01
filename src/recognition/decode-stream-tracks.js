@@ -45,7 +45,13 @@ function pitchWindow(pitch, frames, first) {
   };
 }
 
-function trackSection(frames, pitch, first, voice, silent = false) {
+function trackSection(
+  frames,
+  pitch,
+  first,
+  voice,
+  { renderedSeeds, silent = false }
+) {
   const input = frameWindow(frames, first);
   const part = pitchWindow(pitch, input, first);
   const formants = createFormantTracker(input, {
@@ -53,6 +59,7 @@ function trackSection(frames, pitch, first, voice, silent = false) {
     vocalTractLength: voice.vocalTractLength,
   });
   const inversion = createArticulationInverter(input, {
+    renderedSeeds,
     equalize: false,
     voice,
     pitch: part,
@@ -137,6 +144,7 @@ function mergeTracks(output, section, frames, copied) {
 }
 
 export function createDecodeTracks(frames, pitch, options, language) {
+  const renderedSeeds = Boolean(options.renderedSeeds);
   let voice = options.voice ? normalizeHeadConfig(options.voice) : DEFAULT_HEAD;
   let section = null;
   let combined = null;
@@ -182,7 +190,7 @@ export function createDecodeTracks(frames, pitch, options, language) {
     mergeTracks(combined, section, frames, copied);
     fit(latestSpeech + 1);
     changes.push({ time: first * frames.hop, voice });
-    section = trackSection(frames, pitch, first, voice);
+    section = trackSection(frames, pitch, first, voice, { renderedSeeds });
     copied = 0;
   }
 
@@ -210,7 +218,10 @@ export function createDecodeTracks(frames, pitch, options, language) {
           }
           fit(scanned);
         }
-        section = trackSection(frames, pitch, 0, voice, firstSpeech < 0);
+        section = trackSection(frames, pitch, 0, voice, {
+          renderedSeeds,
+          silent: firstSpeech < 0,
+        });
         changes.push({ time: 0, voice });
       }
       if (

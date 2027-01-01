@@ -71,6 +71,10 @@ export class AudioPlayer {
   replaceContext() {
     const old = this.context;
     this.context = this.createContext();
+    // A single unity-gain output for worklet and buffer playback. Recorders
+    // can tap this even in the middle of an already scheduled utterance.
+    this.output = this.context.createGain?.();
+    this.output?.connect(this.context.destination);
     this.clock = null;
     if (old && old.state !== 'closed') {
       Promise.resolve(old.close?.()).catch(() => {});
@@ -167,7 +171,7 @@ export class AudioPlayer {
     buffer.copyToChannel(samples, 0);
     const source = context.createBufferSource();
     source.buffer = buffer;
-    source.connect(context.destination);
+    source.connect(this.output ?? context.destination);
     source.onended = () => this.sources.delete(source);
     source.start(this.origin + offset);
     this.sources.add(source);

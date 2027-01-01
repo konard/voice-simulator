@@ -118,7 +118,7 @@ export class WorkletPlayer extends AudioPlayer {
         numberOfOutputs: 1,
         outputChannelCount: [1],
       });
-      node.connect(context.destination);
+      node.connect(this.output ?? context.destination);
       this.node = node;
       this.resets = 0;
       if (this.isolated()) {

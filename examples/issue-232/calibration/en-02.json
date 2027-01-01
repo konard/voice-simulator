@@ -1,0 +1,22 @@
+{
+  "format": "voice-simulator/voice",
+  "version": 1,
+  "name": "Acoustic fit · en-02",
+  "preset": "californiaMale",
+  "anatomy": {
+    "vocalTractLength": 15.47609783016265
+  },
+  "folds": {
+    "pitch": 95.76032806985737,
+    "tenseness": 0.8250000000000004,
+    "breathiness": 0.37774172882453716,
+    "jitter": 1.7279813580929035,
+    "shimmer": 12.456395096302442
+  },
+  "articulation": {
+    "speechRate": 1.1857967530286773
+  },
+  "expression": {
+    "pitchRange": 4.198128065287043
+  }
+}

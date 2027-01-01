@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { LodGovernor, VISUAL_TIERS } from '../../../../src/index.js';
+import {
+  AUDIO_TIERS,
+  LodGovernor,
+  VISUAL_TIERS,
+} from '../../../../src/index.js';
 import { paintHighlight } from '../components/highlight.js';
 import { HeadViewer } from '../viewer/head-viewer.js';
 import { VoiceEngine } from './voice-engine.js';
@@ -89,6 +93,27 @@ function useBenchmarkLongTasks(engineRef, answeredAt) {
   return longTasks;
 }
 
+function useHeadViewer(containerRef) {
+  const viewerRef = useRef(null);
+  const [webglError, setWebglError] = useState(false);
+  useEffect(() => {
+    let viewer = null;
+    try {
+      viewer = new HeadViewer(containerRef.current);
+    } catch {
+      setWebglError(true);
+      return undefined;
+    }
+    viewerRef.current = viewer;
+    return () => {
+      viewer.dispose();
+      viewerRef.current = null;
+    };
+  }, [containerRef]);
+
+  return { viewerRef, webglError };
+}
+
 /**
  * Owns the voice engine, the 3D viewer and the animation loop. Settings are
  * read through a ref so the loop never restarts while the user edits them.
@@ -101,13 +126,12 @@ export function useSimulator(settings) {
   const engineRef = useRef(null);
   // Latest animation frame, for views with their own loop (CharacterPanel).
   const frameRef = useRef(null);
-  const viewerRef = useRef(null);
   const settingsRef = useRef(settings);
   const warmupRef = useRef(WARMUP_FRAMES);
   settingsRef.current = settings;
   const [status, setStatus] = useState({ phase: 'idle', loads: [] });
   const [visual, setVisual] = useState({ level: 2, load: 0 });
-  const [webglError, setWebglError] = useState(false);
+  const { viewerRef, webglError } = useHeadViewer(containerRef);
 
   useEffect(() => {
     const engine = new VoiceEngine({ onChange: setStatus });
@@ -125,21 +149,6 @@ export function useSimulator(settings) {
   const longTasks = useBenchmarkLongTasks(engineRef, status.benchmark?.to);
 
   useEffect(() => {
-    let viewer = null;
-    try {
-      viewer = new HeadViewer(containerRef.current);
-    } catch {
-      setWebglError(true);
-      return undefined;
-    }
-    viewerRef.current = viewer;
-    return () => {
-      viewer.dispose();
-      viewerRef.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
     engineRef.current?.setTier(settings.tier);
   }, [settings.tier]);
 
@@ -154,22 +163,31 @@ export function useSimulator(settings) {
     });
   }, [allowGpu, engineName]);
 
+  // The editor may change while the worker is still speaking an older head.
+  const activeHead =
+    status.phase === 'speaking'
+      ? (engineRef.current?.job?.head ?? settings.head)
+      : settings.head;
   const meshLod = VISUAL_TIERS[visual.level].meshLod;
   useEffect(() => {
     const viewer = viewerRef.current;
-    return viewer?.setHead(settings.head, meshLod, () => {
+    return viewer?.setHead(activeHead, meshLod, () => {
       warmupRef.current = WARMUP_FRAMES;
-      viewer.update({ state: {}, field: null, animateMouth: false });
+      const frame = frameRef.current;
+      viewer.update({
+        state: frame?.state ?? {},
+        field: frame?.field,
+        plan: frame?.plan,
+        tier: AUDIO_TIERS[engineRef.current?.status.audioLevel],
+        animateMouth: settingsRef.current.animateMouth,
+        showCells: settingsRef.current.showField,
+      });
     });
-  }, [settings.head, meshLod, webglError]);
+  }, [activeHead, meshLod, webglError]);
 
   useEffect(() => {
     viewerRef.current?.setListening(settings.listening);
   }, [settings.listening, webglError]);
-
-  useEffect(() => {
-    viewerRef.current?.setCells(status.cells ? engineRef.current?.cells : null);
-  }, [status.cells, status.solver]);
 
   useEffect(() => {
     const governor = new LodGovernor({
@@ -203,11 +221,19 @@ export function useSimulator(settings) {
       if (!viewer || current.mode === 'sound') {
         return;
       }
+      // Two successive 3D grids can have the same solver and different
+      // voxel coordinates. Switch the grid with its first pressure frame.
+      const cells = engine.cells ?? null;
+      if (viewer.cells !== cells) {
+        viewer.setCells(cells);
+      }
       const began = performance.now();
       if (frame.speaking || wasSpeaking) {
         const tier = VISUAL_TIERS[governor.level];
         viewer.update({
           state: frame.state,
+          plan: frame.plan,
+          tier: AUDIO_TIERS[engine.status.audioLevel],
           field: frame.field,
           animateMouth: current.animateMouth,
           showCells: tier.field && current.showField,

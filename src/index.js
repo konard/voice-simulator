@@ -548,6 +548,11 @@ export {
   saveVoice,
   voiceSchema,
 } from './voice-file.js';
+export {
+  embedWavHead,
+  readWavHead,
+  estimateHead,
+} from './analysis/head-recovery.js';
 export { analyzeVoice } from './analysis/voice-features.js';
 export {
   MATCH_TEXT,

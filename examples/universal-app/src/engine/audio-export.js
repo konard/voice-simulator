@@ -3,6 +3,7 @@
  * header, players cannot tell its rate or sample type.
  */
 
+import { embedWavHead } from '../../../../src/analysis/head-recovery.js';
 import { audioFormat, encodeAudio } from '../../../../src/index.js';
 
 export const EXPORT_PRESETS = Object.freeze(
@@ -47,19 +48,24 @@ export function exportLabel(preset, t) {
  * @param {number} sampleRate
  * @param {string} [id] Preset id (default 16-bit WAV).
  * @param {string} [baseName]
+ * @param {object} [head] Include reusable settings in WAV only.
  * @returns {{blob: Blob, fileName: string}}
  */
 export function exportAudio(
   samples,
   sampleRate,
   id = DEFAULT_EXPORT,
-  baseName = 'voice-simulator'
+  baseName = 'voice-simulator',
+  head
 ) {
   const preset = exportPreset(id);
   const format = audioFormat(preset.format);
   const bytes = encodeAudio(samples, sampleRate, preset);
   return {
-    blob: new Blob([bytes], { type: format.mimeType }),
+    blob: new Blob(
+      [head && preset.format === 'wav' ? embedWavHead(bytes, head) : bytes],
+      { type: format.mimeType }
+    ),
     fileName: `${baseName}.${format.extension}`,
   };
 }

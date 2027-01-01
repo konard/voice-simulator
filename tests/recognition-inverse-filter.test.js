@@ -261,6 +261,25 @@ describe('batch glottal inverse filter', () => {
   });
 });
 
+// Count gross pitch errors only on jointly voiced frames. The reliability
+// test below independently guards the number of usable source measurements.
+function checkLocalPitch(plan, frames, f0) {
+  let joint = 0;
+  let errors = 0;
+  for (let t = 0; t < frames.count; t++) {
+    const row = Math.round(t * frames.hop * plan.frameRate);
+    if (f0[t] > 0 && plan.channels.voicing[row] > 0.5) {
+      joint++;
+      if (Math.abs(f0[t] / plan.channels.f0[row] - 1) > 0.2) {
+        errors++;
+      }
+    }
+  }
+  console.log(`inverse local pitch gross errors ${errors}/${joint}`);
+  expect(joint).toBeGreaterThan(100);
+  expect(errors / joint).toBeLessThan(0.1);
+}
+
 describe('inverse filter integration', () => {
   it('works on synthetic speech with local and supplied pitch', () => {
     for (const rate of [16000, 8000]) {
@@ -282,6 +301,9 @@ describe('inverse filter integration', () => {
           expect(voiced > 0).toBe(true);
           if (rate === 16000) {
             expect(reliable / voiced >= 0.6).toBe(true);
+            if (!pitch) {
+              checkLocalPitch(out.plan, frames, result.f0);
+            }
           }
         }
       }

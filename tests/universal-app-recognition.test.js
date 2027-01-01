@@ -456,6 +456,7 @@ describe('recognition settings (issue 170)', () => {
     expect(voiceOptions(DEFAULT_VOICE_SETTINGS)).toEqual({
       weakForms: true,
       breaths: false,
+      physics: 'continuous',
       source: 'lf',
       interaction: undefined,
       subglottal: undefined,
@@ -472,6 +473,7 @@ describe('recognition settings (issue 170)', () => {
     ).toEqual({
       weakForms: true,
       breaths: false,
+      physics: 'continuous',
       source: 'folds',
       interaction: true,
       subglottal: false,

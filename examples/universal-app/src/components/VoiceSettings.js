@@ -99,6 +99,16 @@ export function VoiceSettings({ settings, onChange, t }) {
       onChange: (accentLevel) => update({ accentLevel }),
     }),
     h(SettingSelect, {
+      id: 'voice-physics',
+      label: strings.physics,
+      value: settings.physics,
+      options: [
+        { value: 'continuous', label: strings.continuous },
+        { value: 'classic', label: strings.classic },
+      ],
+      onChange: (physics) => update({ physics }),
+    }),
+    h(SettingSelect, {
       id: 'voice-source',
       label: strings.source,
       value: settings.source,

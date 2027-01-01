@@ -154,6 +154,7 @@ export function readWithResonances(
     oversample = true,
     phrasing,
     narration,
+    physics,
     source,
     interaction,
     subglottal,
@@ -168,6 +169,7 @@ export function readWithResonances(
     lang: 'en',
     tier: 'wideband',
     engine: 'js',
+    physics,
     source,
     interaction,
     subglottal,
@@ -206,6 +208,7 @@ export function readWithResonances(
     ...shape(audio, strength),
     plan: draft.plan,
     words: draft.words,
+    ipa: prepared.ipa,
   };
   const filtered = correction
     ? applyReaderResponse(shaped, { ...table, strength: correction })

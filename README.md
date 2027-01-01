@@ -1,8 +1,8 @@
 # voice-simulator
 
-A physical 3D voice simulator. There are no recordings and no samples: text is transcribed to IPA, turned into a smooth articulation plan, and every sound is a pressure wave travelling through the 3D shape of a parametric low-poly head (vocal tract, nasal cavity, lips and the air in front of the mouth).
+A physical voice simulator. Text becomes IPA and a moving vocal tract. A waveguide or 3D pressure solver generates the audio from a parametric head. Try the [California voices, live views, recording and WAV recovery](docs/case-studies/issue-232/README.md) or [play the voice instrument](docs/VOICE-INSTRUMENT.md).
 
-![Voice simulator workspace](docs/screenshots/issue-83/desk.png)
+[![Voice simulator workspace](dev/log/issues/232/pulls/235/data/after.png)](examples/universal-app/README.md)
 
 ## Features
 
@@ -284,12 +284,11 @@ names)` a whole utterance, and `vrmVowelBinds(gltfJson)` reads the morph
   (`loadVoice`, `saveVoice`, `schemas/voice.schema.json`); it names a
   preset and keeps only the values that differ from it; it may name an
   `accent` too. A broken file reports every problem at once.
-- **Speaker presets**: `male`, `female`, `child`, `child5`, `teenMale`,
-  `teenFemale`, `elderlyMale`, `elderlyFemale` and the singing voices
-  `bass`, `baritone`, `tenor`, `alto`, `mezzo` and `soprano`, with f0 and
-  formants fitted to the men's, women's and children's means of
-  Hillenbrand et al. (1995), and a posterior glottal chink (`glottalChink`)
-  that gives women and children their measured spectral tilt.
+- The studio starts with `californiaMale`. Try `californiaFemale`, `californiaBoy`, `californiaGirl`, `animeSpark`, `animeHero` or `noirNarrator`.
+  Use `?preset=californiaGirl&seed=1` for a repeatable voice. A seed alone keeps the original unrestricted range.
+- Other presets include `male`, `female`, `child`, `child5`, `teenMale`, `teenFemale`, `elderlyMale`, `elderlyFemale`,
+  `bass`, `baritone`, `tenor`, `alto`, `mezzo` and `soprano`. The original speaker groups use f0 and formant means
+  from Hillenbrand et al. (1995) and a posterior glottal chink (`glottalChink`) to model spectral tilt.
 - **Copy a voice**: `fitVoice` estimates parameters and uncertainties; `matchVoice` analyses a recording (f0, formants,
   vocal-tract length, H1-H2, HNR, speaking rate) and searches for the head that sounds most like it; in the app, upload a file or record yourself.
 - **Microphone and room**: place the microphone anywhere around the head
@@ -1125,8 +1124,8 @@ The [test-anywhere](https://github.com/link-foundation/test-anywhere) framework 
 The app has its own `package.json` and lockfile so React, three.js, Electron
 and Capacitor stay out of the library package.
 
-See [examples/universal-app/README.md](examples/universal-app/README.md) for
-local web, desktop, Android, and iOS testing instructions.
+The [app guide](examples/universal-app/README.md) covers local web, desktop, Android and iOS testing.
+The studio uses `physics: 'continuous'`. The library defaults to `'classic'` to preserve existing renders.
 
 ### Code Quality
 

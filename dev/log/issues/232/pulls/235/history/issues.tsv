@@ -1,0 +1,236 @@
+number	kind	state	merged_at	sub_issues	title
+235	pr	open	-	-	[WIP] Make sure we can do even better than chimera.audio in all aspects
+234	pr	open	-	-	Fix CI detection, process cleanup, required checks and release verification
+233	issue	open	-	0	Check for all false positives, false negatives, warnings and errors in CI/CD and fix them all
+232	issue	open	-	0	Make sure we can do even better than chimera.audio in all aspects
+231	pr	closed	2026-12-29T01:04:54Z	-	Refine 3D tract simulation and test English narration on unseen speech
+230	issue	closed	-	0	Our solution is fake
+229	issue	closed	-	0	Gap: Measure spectral, pitch, formant and timing distance to real speech
+228	issue	closed	-	0	Gap: More natural than other network-free synthesisers (isolated sounds)
+227	issue	closed	-	0	Gap: More natural than other network-free synthesisers (zh)
+226	issue	closed	-	0	Gap: People cannot tell the voice from a recording (zh)
+225	issue	closed	-	0	Gap: More natural than other network-free synthesisers (hi)
+224	issue	closed	-	0	Gap: People cannot tell the voice from a recording (hi)
+223	issue	closed	-	0	Gap: More natural than other network-free synthesisers (ru)
+222	issue	closed	-	0	Gap: People cannot tell the voice from a recording (ru)
+221	issue	closed	-	0	Gap: More natural than other network-free synthesisers (en)
+220	issue	closed	-	0	Gap: People cannot tell the voice from a recording (en)
+219	issue	closed	-	0	Gap: Report every number with its script, data and commit
+218	issue	closed	-	0	Gap: Measure RTF, time to first sound and benchmark cost
+217	issue	closed	-	0	Gap: Recover the original text in every language, mode and tier
+216	issue	closed	-	0	Gap: Measure synthetic parameter recovery and real copy distance
+215	issue	closed	-	0	Gap: Measure language identification including mixed speech
+214	issue	closed	-	0	Gap: Measure phoneme, syllable, word and character error rates
+213	issue	closed	-	0	Gap: Measure naturalness in blind comparisons
+212	issue	closed	-	0	Gap: Measure intelligibility with people and the recogniser
+211	issue	closed	-	0	Gap: Run expensive checks manually and keep PR checks fast
+210	issue	closed	-	0	Gap: Use all available cores and run on one core
+209	issue	closed	-	0	Gap: Adapt precision mid-utterance without clicks or gaps
+208	issue	closed	-	0	Gap: Select precision with a silent background startup benchmark
+207	issue	closed	-	0	Gap: Keep a JavaScript reference and fallback
+206	issue	closed	-	0	Gap: Ship the Rust core in the browser, CLI and server
+205	issue	closed	-	0	Gap: Reproduce real words, timing, melody and voice quality
+204	issue	closed	-	0	Gap: Use the fitted voice for synthesis and follow the speaker
+203	issue	closed	-	0	Gap: Refine both estimates until stable
+202	issue	closed	-	0	Gap: Invert the fitted voice to recover movements and phonemes
+201	issue	closed	-	0	Gap: Fit the head, folds and articulation habits
+200	issue	closed	-	0	Gap: Copy a voice in several mutually refining passes
+199	issue	closed	-	0	Gap: Highlight every syllable as it is recognised
+198	issue	closed	-	0	Gap: Recognise and mark the same modes the simulator produces
+197	issue	closed	-	0	Gap: Return timed IPA, language and text from recordings or a microphone
+196	issue	closed	-	0	Gap: Highlight every syllable as it is spoken
+195	issue	closed	-	0	Gap: Model the physical voice source and tract in 1D and 3D
+194	issue	closed	-	0	Gap: Produce every common speech mode
+193	issue	closed	-	0	Gap: Support the blind-test naturalness goal with published numbers
+192	issue	closed	-	0	Gap: Speech people cannot distinguish from a real recording
+191	pr	closed	2026-12-28T08:20:23Z	-	Publish the voice quality evaluation and extend physical voice fitting and editing
+190	pr	closed	2026-11-28T05:12:44Z	-	Certify the 8 kHz app speech round trip
+189	pr	closed	2026-11-28T04:01:34Z	-	Certify 8 kHz speech modes on one core
+188	pr	closed	2026-11-28T03:10:50Z	-	Reduce memory use and preserve telephone copy controls
+187	pr	closed	2026-11-28T01:34:18Z	-	Make 8 kHz realtime voice sessions converge within the single-core budget
+186	pr	closed	2026-11-28T01:00:14Z	-	Fit telephone voices in real time on JavaScript and scalar Rust
+185	pr	closed	2026-11-28T02:11:48Z	-	Certify 8 kHz streaming recognition on one core
+184	pr	closed	2026-11-28T04:46:51Z	-	Speed up single-core 8 kHz recognition
+183	pr	closed	2026-11-28T14:16:03Z	-	Fit the full lowest-settings matrix within the memory budget
+182	pr	closed	2026-11-26T13:57:39Z	-	Recognise "Hello world." at the telephone and wideband tiers (spoken-word prior)
+181	issue	closed	-	0	Recognition: "Hello world." is not recognised back at any tier ("Her no world." at 8 kHz)
+180	issue	closed	-	0	Lowest settings: app is failed at 8 kHz on one core (quality)
+179	issue	closed	-	0	Lowest settings: modes is failed at 8 kHz on one core (js-1)
+178	issue	closed	-	0	Lowest settings: copy is failed at 8 kHz on one core (quality)
+177	issue	closed	-	0	Lowest settings: session is failed at 8 kHz on one core (quality, js-1, rust-1)
+176	issue	closed	-	0	Lowest settings: voice-fit is failed at 8 kHz on one core (quality, js-1, rust-1)
+175	issue	closed	-	0	Lowest settings: streaming is failed at 8 kHz on one core (quality, js-1, rust-1)
+174	issue	closed	-	0	Lowest settings: recognition is failed at 8 kHz on one core (js-1, rust-1)
+173	issue	closed	-	0	Lowest settings: no row fits in 256 MB at 8 kHz (memory)
+172	pr	closed	2026-11-26T04:05:41Z	-	Lowest-settings certification: 8 kHz and one core
+171	pr	closed	2026-11-25T17:11:19Z	-	Fix live speech recognition: word decoder in the stream, noise gate, settings and noise baseline
+170	issue	closed	-	0	Speech recognition does not work
+169	pr	closed	2026-11-25T14:58:28Z	-	Align the audio-only round-trip mode gate with the voice-baseline contract
+168	issue	closed	-	0	Align the audio-only round-trip mode gate with the voice-baseline contract
+167	pr	closed	2026-11-21T17:27:17Z	-	Add live voice copying to the universal app
+166	pr	closed	2026-11-21T18:43:16Z	-	Add copy synthesis and editable recording scores
+165	pr	closed	2026-11-20T22:03:51Z	-	Add streaming multi-pass voice sessions and offline voice copying
+164	pr	closed	2026-11-21T01:59:56Z	-	Run recognition in scalar Rust and parallel workers
+163	pr	closed	2026-11-20T23:16:22Z	-	Benchmark recognition on public recordings
+162	pr	closed	2026-11-24T22:28:47Z	-	Benchmark synthetic speech round trips and recognise words with a Gaussian HMM
+161	pr	closed	2026-11-20T19:39:24Z	-	Add live speech recognition to the universal app
+160	pr	closed	2026-11-20T12:36:09Z	-	Keep waveguide IPA rescoring from raising golden-set phone error
+159	pr	closed	2026-11-20T10:51:01Z	-	Restore IPA decoding across steady speech gaps
+158	pr	closed	2026-11-20T11:17:13Z	-	Add batch and streaming speech recognition to the library, CLI and HTTP API
+157	pr	closed	2026-11-20T13:19:13Z	-	Recognise whispered speech in batch and streaming decoders
+156	pr	closed	2026-11-20T09:22:49Z	-	Recognise tones, stress and sentence type
+155	issue	closed	-	0	Waveguide IPA rescoring raises golden-set phone error
+154	pr	closed	2026-11-20T08:56:40Z	-	Add analysis-by-synthesis rescoring for timed IPA
+153	issue	closed	-	0	Articulatory IPA decoder exceeds both golden-set error targets
+152	pr	closed	2026-11-20T07:24:23Z	-	Add experimental timed IPA decoding from articulatory tracks
+151	pr	closed	2026-11-19T15:30:58Z	-	Track golden-set inversion render-back against the 9 dB target (target blocked)
+150	issue	closed	-	0	Acoustic inversion render-back averages 62.398 dB on the golden set
+149	pr	closed	2026-11-19T15:31:00Z	-	Add batch and streaming acoustic-to-articulatory inversion
+148	pr	closed	2026-11-17T14:14:43Z	-	feat: Recognize speech modes and acoustic emotion
+147	pr	closed	2026-11-17T10:55:53Z	-	Identify IPA languages and decode mixed speech
+146	pr	closed	2026-11-18T14:07:21Z	-	feat: Add resumable voice fitting and accuracy reports
+145	pr	closed	2026-11-17T10:01:44Z	-	Complete Rust engine parity and enforce feature coverage
+144	pr	closed	2026-11-17T09:11:13Z	-	Decode IPA into text in English, Russian, Hindi and Mandarin
+143	pr	closed	2026-11-17T07:15:45Z	-	Generate articulatory codebooks from the simulator
+142	pr	closed	2026-11-17T12:50:00Z	-	Add experimental syllable nuclei, landmarks and broad classes
+141	pr	closed	2026-11-17T07:48:46Z	-	Add batch glottal inverse filtering and LF source measures (#61)
+140	pr	closed	2026-11-17T08:27:39Z	-	Formant tracker (#60)
+139	pr	closed	2026-11-16T21:07:23Z	-	Robust pitch and voicing tracker (#59)
+138	pr	closed	2026-11-16T17:29:55Z	-	Paralinguistic sounds: breaths, laughter, sighs, coughs and hesitations made by the voice (#56)
+137	pr	closed	2026-11-16T15:34:24Z	-	Emotions and attitudes: presets, dimensions and choice listening trials
+136	pr	closed	2026-11-16T16:27:33Z	-	Russian stress: lexicon of stems and forms, homographs by context, ё restoration (#48)
+135	pr	closed	2026-11-16T12:30:24Z	-	Phonation types: breathy, creaky, pressed, lax, falsetto and harsh voice
+134	pr	closed	2026-11-16T13:01:25Z	-	Whisper: a half-open glottis noise source, raised F1, longer and quieter speech (#53)
+133	pr	closed	2026-11-16T14:30:49Z	-	Performance tracking: real-time factor per tier in CI (#31)
+132	pr	closed	2026-11-16T16:28:04Z	-	Change the audio tier in the middle of an utterance while streaming (#29)
+131	pr	closed	2026-11-16T15:06:41Z	-	Silent load-time device benchmark that sets the precision (#28)
+130	pr	closed	2026-11-16T08:50:12Z	-	Vocal effort and loudness dynamics (#52)
+129	pr	closed	2026-11-16T09:49:31Z	-	Intonation models per language: sentence types, focus and Russian contours (#51)
+128	pr	closed	2026-11-16T08:07:35Z	-	Rust engine in a background worker as the default, JavaScript as the fallback (#25)
+127	pr	closed	2026-11-16T09:19:46Z	-	Multicore 3D solver with a single-core fallback: thread team, threads build, performance-threads (#24)
+126	pr	closed	2026-11-16T07:24:50Z	-	Streaming analysis front end: createFft, LPC, createResampler and createFrameAnalyzer (#58)
+125	pr	closed	2026-11-16T06:37:15Z	-	Accents: regional and foreign accents as data for every language
+124	pr	closed	2026-11-16T05:47:27Z	-	Speech markup: an SSML subset, inline tags and voice-quality symbols in IPA
+123	pr	closed	2026-11-16T04:59:50Z	-	Tone model with pitch targets, the neutral tone and tone coarticulation (#49)
+122	pr	closed	2026-11-16T06:17:23Z	-	Pronunciation lexicons at scale from permissive sources (#47)
+121	pr	closed	2026-11-16T03:37:13Z	-	Expanded voice configuration: 137 grouped head parameters, voice files, presets and an editor
+120	pr	closed	2026-11-15T21:54:28Z	-	Port the 3D FDTD solver to Rust with WebAssembly SIMD
+119	pr	closed	2026-11-15T22:03:21Z	-	Explicit jaw, larynx height and lip protrusion articulators
+118	pr	closed	2026-11-15T20:01:05Z	-	Rule-based segment duration model per language
+117	pr	closed	2026-11-15T19:35:40Z	-	Source-tract interaction and the subglottal tract (folds, opt-in)
+116	pr	closed	2026-11-15T20:03:14Z	-	Fix CI/CD false positives, false negatives, warnings and errors (issue 115)
+115	issue	closed	-	0	Check for all false positives, false negatives, warnings and errors in CI/CD and fix them all
+114	pr	closed	2026-11-15T18:11:50Z	-	Articulator dynamics and coarticulation: targets, critically damped approach, leads and resistance (fit rejected at 3.1 % held-out gain)
+113	pr	closed	2026-11-15T16:43:29Z	-	Rust waveguide renderer: glottis, waveguide, losses and voice renderer in WebAssembly (1.5–2.0× faster, max diff 1.7e-18)
+112	pr	closed	2026-11-15T14:14:30Z	-	2D acoustic solver fdtd2d between the waveguide and 3D: sheet model, NoseLine, VOWEL_CORRECTIONS_2D, no 'enhanced' tier (13.22 vs 10.20 dB)
+111	pr	closed	2026-11-15T15:20:27Z	-	Frequency-dependent losses in the 1D solver: viscothermal loss filters, yielding walls, radiation baffle (bandwidth error 34.7 → 23.7 %)
+110	pr	closed	2026-11-15T14:44:29Z	-	Physically based turbulence noise: frication, aspiration and bursts
+109	pr	closed	2026-11-15T13:37:49Z	-	Physical vocal-fold source driven by lung pressure: two-mass model, source: 'folds', --source
+108	pr	closed	2026-11-15T11:43:19Z	-	Run the WebGPU solver in CI: suite gpu in Deno with a software adapter, REQUIRE_GPU, describeGpuDevice
+107	pr	closed	2026-11-15T13:39:32Z	-	AudioWorklet playback with a ring buffer: worklet-shared/worklet-port player, stream resampler, Rust resampler port
+106	pr	closed	2026-11-15T12:34:16Z	-	Narrow-band tiers: telephone (8 kHz), narrowband (11.025 kHz) and wideband (16 kHz), band-limited, below minimal
+105	pr	closed	2026-11-15T11:09:05Z	-	Baseline quality report against real recordings
+104	pr	closed	2026-11-15T09:48:28Z	-	Rust workspace and WebAssembly build pipeline
+103	pr	closed	2026-11-15T08:45:15Z	-	Listening-test harness: MUSHRA, ABX and intelligibility
+102	pr	closed	2026-11-15T07:44:52Z	-	Objective speech metrics and a compare command (issue 18)
+101	pr	closed	2026-11-15T08:09:18Z	-	Golden set of public-domain recordings with transcripts and IPA
+100	pr	closed	2026-11-15T06:48:35Z	-	Fix the red Heavy checks ref and the Example app run on main (issue 14 follow-up)
+99	pr	closed	2026-11-15T02:59:34Z	-	Speech dataset registry and fetcher with checksums and a licence gate (issue 16)
+98	pr	closed	2026-11-14T23:51:36Z	-	Join Russian prepositions and particles to the word they lean on (issue 86)
+97	pr	closed	2026-11-14T23:29:33Z	-	Speak English function words in their weak form inside a phrase (issue 85)
+96	pr	closed	2026-11-14T23:04:50Z	-	Conserve flow through the velar port and match the 3D nasal murmur to the waveguide (issue 84)
+95	pr	closed	2026-11-14T22:48:59Z	-	Highlight the parts of numbers and dates and show what is spoken
+94	pr	closed	2026-11-14T21:56:34Z	-	Hindi yes/no questions with क्या rise; question words fall in any position
+93	pr	closed	2026-11-14T22:30:24Z	-	Read English heteronyms as fits the sentence (issue 44)
+92	pr	closed	2026-11-14T21:41:45Z	-	Speak Mandarin erhua as one r-coloured syllable
+91	pr	closed	2026-11-14T22:48:18Z	-	Mandarin third tone dips before it rises (issue 42)
+90	pr	closed	2026-11-14T22:03:39Z	-	Make breathiness change the measured noise level
+89	pr	closed	2026-11-14T21:00:51Z	-	Policy check: no neural networks, permissive licences only (issue 15)
+88	pr	closed	2026-11-15T02:59:36Z	-	Manually started workflow Heavy checks for expensive tests (issue 14)
+87	pr	closed	2026-11-14T20:47:08Z	-	Move template case studies to docs/case-studies/template-issue-N (issue 13)
+86	issue	closed	-	0	Russian prepositions and particles are read as separate stressed words
+85	issue	closed	-	0	English function words are spoken as full stressed words
+84	issue	closed	-	0	Nasal consonants are about four times louder in the 3D solver
+83	issue	closed	-	0	State-of-the-art evaluation and public report
+82	issue	closed	-	0	Rust parity for everything added after the port
+81	issue	closed	-	0	Lowest-settings certification: 8 kHz and one core
+80	issue	closed	-	0	App: copy a voice while the person keeps speaking
+79	issue	closed	-	0	Copy synthesis: reproduce a real recording
+78	issue	closed	-	0	Multi-pass voice session: fit, invert, stabilise, keep recognising
+77	issue	closed	-	0	Recognition in Rust and on several cores with a single-core fallback
+76	issue	closed	-	0	Recognition benchmark on public recordings
+75	issue	closed	-	0	Round-trip tests: text to audio to text in the heavy workflow
+74	issue	closed	-	0	App: recognition from the microphone and files with live syllable highlighting
+73	issue	closed	-	0	Recognition API, command and server route with streaming results
+72	issue	closed	-	0	Recognise whispered speech
+71	issue	closed	-	0	Recognise loudness, whisper, voice quality and emotion
+70	issue	closed	-	0	Recognise tones, stress and sentence type
+69	issue	closed	-	0	Language identification and mixed-language speech from IPA
+68	issue	closed	-	0	IPA to text per language
+67	issue	closed	-	0	Analysis-by-synthesis rescoring
+66	issue	closed	-	0	Decode articulation into IPA with times
+65	issue	closed	-	0	Acoustic-to-articulatory inversion (pass 2)
+64	issue	closed	-	0	Articulatory codebook generated by the simulator
+63	issue	closed	-	0	Voice configuration fit on real speakers (pass 1)
+62	issue	closed	-	0	Syllable nuclei, landmarks and broad sound classes
+61	issue	closed	-	0	Glottal inverse filtering and source parameters
+60	issue	closed	-	0	Formant tracker
+59	issue	closed	-	0	Robust pitch and voicing tracker
+58	issue	closed	-	0	Streaming analysis front end
+57	issue	closed	-	0	Accents beyond English and foreign accents
+56	issue	closed	-	0	Paralinguistic sounds: breaths, laughter, sighs and hesitations
+55	issue	closed	-	0	Emotions and attitudes
+54	issue	closed	-	0	Phonation types: breathy, creaky, pressed and falsetto
+53	issue	closed	-	0	Whisper
+52	issue	closed	-	0	Vocal effort and loudness dynamics
+51	issue	closed	-	0	Intonation models per language: sentence types, focus and Russian contours
+50	issue	closed	-	0	Speech markup: an SSML subset, inline tags and voice-quality symbols in IPA
+49	issue	closed	-	0	Tone model with targets, the neutral tone and tone coarticulation
+48	issue	closed	-	0	Russian stress is wrong outside the small dictionary and for homographs
+47	issue	closed	-	0	Pronunciation lexicons at scale from permissive sources
+46	issue	closed	-	0	Expanded numbers and dates are highlighted as one word
+45	issue	closed	-	0	Hindi yes/no questions that start with क्या get a falling contour
+44	issue	closed	-	0	English heteronyms are always read the same way
+43	issue	closed	-	0	Mandarin erhua is spoken as a separate syllable
+42	issue	closed	-	0	Mandarin third tone is spoken as a plain rise because the dip is dropped
+41	issue	closed	-	0	Expanded voice configuration: voice files, groups, presets and an editor
+40	issue	closed	-	0	Explicit jaw, larynx height and lip protrusion articulators
+39	issue	closed	-	0	Rule-based segment duration model per language
+38	issue	closed	-	0	Articulator dynamics and coarticulation calibrated on real data
+37	issue	closed	-	0	2D acoustic tier between the waveguide and 3D
+36	issue	closed	-	0	Frequency-dependent losses in the 1D solver
+35	issue	closed	-	0	Physically based turbulence noise: frication, aspiration and bursts
+34	issue	closed	-	0	Source-tract interaction and the subglottal tract
+33	issue	closed	-	0	Physical vocal-fold model driven by lung pressure
+32	issue	closed	-	0	`breathiness` hardly changes the measured noise level
+31	issue	closed	-	0	Performance tracking: real-time factor per tier in CI
+30	issue	closed	-	0	Run the WebGPU solver in CI
+29	issue	closed	-	0	Change quality in the middle of an utterance while streaming
+28	issue	closed	-	0	Silent load-time device benchmark that sets the precision
+27	issue	closed	-	0	AudioWorklet playback with a ring buffer
+26	issue	closed	-	0	Narrow-band tiers: 8, 11.025 and 16 kHz
+25	issue	closed	-	0	Rust engine in a background worker as the default, JavaScript as the fallback
+24	issue	closed	-	0	Multicore 3D solver with a single-core fallback
+23	issue	closed	-	0	Port the 3D FDTD solver to Rust with WebAssembly SIMD
+22	issue	closed	-	0	Port the waveguide, the glottal source and the voice renderer to Rust
+21	issue	closed	-	0	Rust workspace and WebAssembly build pipeline
+20	issue	closed	-	0	Listening-test harness: MUSHRA, ABX and intelligibility
+19	issue	closed	-	0	Baseline quality report against real recordings
+18	issue	closed	-	0	Objective speech metrics and a `compare` command
+17	issue	closed	-	0	Golden set of public-domain recordings with transcripts and IPA
+16	issue	closed	-	0	Speech dataset registry and fetcher with checksums and a licence gate
+15	issue	closed	-	0	Policy check: no neural networks, permissive licences only
+14	issue	closed	-	0	Manually triggered workflow for expensive checks
+13	issue	closed	-	0	Template case studies occupy `docs/case-studies/issue-N` folders
+12	pr	closed	2026-11-14T19:27:59Z	-	State of the art without neural networks: new vision, roadmap, case study and 74 planned issues
+11	issue	closed	-	0	We need to make quality of the system state of the art
+10	pr	closed	2026-10-18T17:39:33Z	-	Improve quality: full 3D acoustics by default, anatomy checked against MRI and atlases, female and child voices
+9	issue	closed	-	0	We need to improve quality
+8	pr	closed	2026-10-18T06:17:50Z	-	Fix CI/CD false positives, false negatives, warnings and errors (issue 7)
+7	issue	closed	-	0	Check for all false positives, false negatives, warnings and errors in CI/CD and fix them all
+6	pr	closed	2026-10-18T04:28:19Z	-	Increase precision: faster identical 3D audio, early overload detection, teeth and tongue, microphone and room, presets, voice matching, audio formats, accents, punctuation and word highlighting
+5	issue	closed	-	0	Increase precision where possible
+4	pr	closed	2026-10-17T14:59:02Z	-	Fix CI/CD false positives, false negatives, warnings and errors
+3	issue	closed	-	0	Check for all false positives, false negatives, warnings and errors in CI/CD and fix them all
+2	pr	closed	2026-10-17T09:30:28Z	-	Voice simulator prototype: physical 3D voice synthesis with IPA for en/ru/hi/zh, LOD, library, CLI, server, Docker and web app
+1	issue	closed	-	0	Initial prototype

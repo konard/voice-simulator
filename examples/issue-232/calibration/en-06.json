@@ -1,0 +1,22 @@
+{
+  "format": "voice-simulator/voice",
+  "version": 1,
+  "name": "Acoustic fit · en-06",
+  "preset": "californiaBoy",
+  "anatomy": {
+    "vocalTractLength": 13.685474940722344
+  },
+  "folds": {
+    "pitch": 200,
+    "tenseness": 0.9250000000000006,
+    "breathiness": 0.4440179206526455,
+    "jitter": 2.5800118209206575,
+    "shimmer": 7.180265121581899
+  },
+  "articulation": {
+    "speechRate": 1.2335223189400482
+  },
+  "expression": {
+    "pitchRange": 7.241770912620153
+  }
+}

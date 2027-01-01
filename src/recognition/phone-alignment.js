@@ -56,8 +56,11 @@ function costs(obs, frames, from, n) {
       }
     }
   }
-  // Apply the same distance limit as inversion to the speech frames.
-  if (!speech || error / speech > 110) {
+  // The inversion cutoff is for a single frame. Sustained mismatch
+  // also makes the simulator's duration priors unreliable. Allow twice
+  // the rounded-up maximum *mean* speech distance on the tuning set
+  // (10.13 across both rates, experiments/issue-232-alignment.mjs).
+  if (!speech || error / speech > 22) {
     return null;
   }
   return Object.fromEntries(symbols.map((s, i) => [s, rows[i]]));

@@ -1,0 +1,127 @@
+{
+  "settings": {
+    "tier": "wideband",
+    "engine": "js",
+    "source": "lf",
+    "lang": "en",
+    "seed": 1
+  },
+  "clips": [
+    {
+      "id": "reference",
+      "text": "The yellow fish swam across the lake.",
+      "sha256": "1694ac9d385ab6836e0fdf9addd84f32645a1b4407bcc83aa1423a8babb19f3c",
+      "seconds": 3.648,
+      "results": [
+        {
+          "name": "californiaMale",
+          "physics": "continuous",
+          "sha256": "ac2b8bdef3780d2c4b8723211cd178aceccf1cb6a9ee544f9652e7fee4777340",
+          "seconds": 2.841375,
+          "lsd": 14.693248095329167,
+          "mcd": 82.50124956494007,
+          "pitchRmseCents": 452.39640381350773,
+          "relativeL2": 1.436454661736679
+        },
+        {
+          "name": "californiaFemale",
+          "physics": "continuous",
+          "sha256": "52751097905c33199a281d88506e32cc1b6d560a46b65e9bd68c8b87ac3729ec",
+          "seconds": 2.8948125,
+          "lsd": 14.172394153616057,
+          "mcd": 83.77552924690465,
+          "pitchRmseCents": 1472.0722786138242,
+          "relativeL2": 1.7082812574713784
+        },
+        {
+          "name": "californiaBoy",
+          "physics": "continuous",
+          "sha256": "897168fb0521a8a90d2a8b9cc7851f49b8bc2bb358d46e904d468642d23397e5",
+          "seconds": 3.07,
+          "lsd": 14.848579146481987,
+          "mcd": 93.63119157735049,
+          "pitchRmseCents": 1438.2905334908914,
+          "relativeL2": 1.7179741046302148
+        },
+        {
+          "name": "californiaGirl",
+          "physics": "continuous",
+          "sha256": "87cd3b8ff4f9d3b2656ac4f56dae62c471f636cd39e4f4c4a06c056c14eb1011",
+          "seconds": 2.950625,
+          "lsd": 14.94461769704141,
+          "mcd": 83.84987588998388,
+          "pitchRmseCents": 1643.395169921701,
+          "relativeL2": 1.6807125721206777
+        },
+        {
+          "name": "animeSpark",
+          "physics": "continuous",
+          "sha256": "23bd81a6ad68ee8e2103f1b80367875b2ba75008204ae26e2a9df1b310c3b84f",
+          "seconds": 2.44625,
+          "lsd": 14.234485600323273,
+          "mcd": 82.80802183900315,
+          "pitchRmseCents": 1748.354456599664,
+          "relativeL2": 1.7962510399774114
+        }
+      ]
+    },
+    {
+      "id": "LJ001-0043",
+      "text": "A further development of the Roman letter took place at Venice.",
+      "sha256": "e954928069e0a2e648f7dcec4dd386c67ca53b2361f621906bc4e807444199f5",
+      "seconds": 3.8964625850340138,
+      "results": [
+        {
+          "name": "venice-before",
+          "physics": "classic",
+          "sha256": "2b0a2a3ab790802cb134f4f9dd1102e88396961bdac06987b31acf832d7ea17f",
+          "seconds": 2.9744375,
+          "lsd": 10.808614575711763,
+          "mcd": 60.8274985763844,
+          "pitchRmseCents": 624.7708322672333,
+          "relativeL2": 1.7276589755227676
+        },
+        {
+          "name": "venice-after",
+          "physics": "continuous",
+          "sha256": "187f2ae9e377413695c01a8ac048bb32af5cec4cdf1575b6ff60cc09d4c9fa2c",
+          "seconds": 2.9744375,
+          "lsd": 10.809448651830058,
+          "mcd": 61.742673475526516,
+          "pitchRmseCents": 589.1309202202187,
+          "relativeL2": 1.7128874819627975
+        },
+        {
+          "name": "venice-stock",
+          "physics": "continuous",
+          "sha256": "e2fad75b46eaa50d4756ecd6db4a3928fd0c47023e676d9804b3b9c42695df9b",
+          "seconds": 4.6160625,
+          "lsd": 11.08608814143184,
+          "mcd": 63.46806414893292,
+          "pitchRmseCents": 536.6080050763279,
+          "relativeL2": 1.9991734645013957
+        },
+        {
+          "name": "venice-narrated-classic",
+          "physics": "classic",
+          "sha256": "f230ff7f04fbbc5d2300401253ba9f0182815ecce69884b83db59e70a5f88642",
+          "seconds": 4.4301875,
+          "lsd": 8.462727177233266,
+          "mcd": 42.416091752551374,
+          "pitchRmseCents": 532.9670627418988,
+          "relativeL2": 1.3345920294486275
+        },
+        {
+          "name": "venice-narrated",
+          "physics": "continuous",
+          "sha256": "39ac5053e00ab0bbd21ca3947e412b4cb07f8988a543e3004ba35c1c48d989fc",
+          "seconds": 4.4301875,
+          "lsd": 8.534392069166472,
+          "mcd": 43.076130785524214,
+          "pitchRmseCents": 756.2907645796779,
+          "relativeL2": 1.3347233935781087
+        }
+      ]
+    }
+  ]
+}

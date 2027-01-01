@@ -102,6 +102,37 @@ it('keeps interrupted telephone whispers together without bridging periodic spee
   ).toBe(2);
 });
 
+it('separates weak voice from two short whispered runs with continuous motion', () => {
+  const options = {
+    lang: 'ru',
+    tier: 'telephone',
+    physics: 'continuous',
+    head: 'random',
+    preset: 'male',
+    seed: 1,
+    markup: true,
+  };
+  function analyze(text) {
+    const { samples, sampleRate } = synthesize(text, options);
+    const frames = analyzeFrames(samples, sampleRate, { hop: 0.01 });
+    const pitch = trackPitch(frames);
+    const classify = () => findWhisper(samples, sampleRate, frames, pitch);
+    return { frames, classify };
+  }
+  expect(analyze('Привет, как дела?').classify()).toEqual([]);
+  const { frames, classify } = analyze(
+    '[whisper]Съешь же ещё этих мягких французских булок, да выпей чаю.[/whisper]'
+  );
+  const runs = whisperSpeechRuns(frames);
+  expect(runs.length).toBe(4);
+  const spans = classify();
+  expect(spans.length).toBe(1);
+  expect(spans[0].start).toBe(runs[0].start);
+  expect(spans[0].end).toBe(runs.at(-1).end);
+  frames.periodicity.fill(1, runs[1].from, runs[1].to);
+  expect(classify().length).toBe(2);
+});
+
 it('joins wideband whisper runs across silent stop closures', () => {
   const { samples, sampleRate, timeline } = synthesize(
     '[whisper]Съешь же ещё этих мягких французских булок, да выпей чаю.[/whisper]',

@@ -170,7 +170,14 @@ export type HeadPresetName =
   | 'tenor'
   | 'alto'
   | 'mezzo'
-  | 'soprano';
+  | 'soprano'
+  | 'californiaMale'
+  | 'californiaFemale'
+  | 'californiaBoy'
+  | 'californiaGirl'
+  | 'animeSpark'
+  | 'animeHero'
+  | 'noirNarrator';
 export interface HeadPreset {
   label: string;
   /** The preset a derived speaker type starts from (issue 41). */
