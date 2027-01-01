@@ -15,6 +15,16 @@ failed preflight and the Node, Bun and Deno tests. The release job was skipped.
 [#234](https://github.com/konard/voice-simulator/pull/234) tracks CI and release verification.
 These results concern that merge only.
 
+After the snapshot, [PR #247](https://github.com/konard/voice-simulator/pull/247)
+added calibrated phone alignment and offline spectral correction. With
+that merge, the [synthetic decoder tests](decoding.md#remaining-acceptance-criteria)
+and [24 corrected renderings](inversion-gates.md#human-recordings) passed.
+The corrected renders require spectral information from the original
+recording. The new human recognition measurements still exceed both
+limits in #153. On [main at `a2aaf43f`](https://github.com/konard/voice-simulator/actions/runs/53214217712),
+the remaining strict release failure on all three runtimes was the pitch
+uncertainty check below.
+
 Reproduce the two API queries below. Keep entries through #235, including
 closed items. The checks extract retains the two run IDs above. Status
 and titles may change after the snapshot.
@@ -105,7 +115,7 @@ speaker-independent accuracy. The Rust parity suite now includes a
 ## Remaining evidence by issue
 
 The table traces related follow-ups. Numbers refer to their linked historical
-runs. No corpus or listener study was repeated for this inventory.
+runs. The updated inversion and decoding results above supersede those rows. No listener study was repeated.
 
 | Issues                                | What was delivered                                                                                                                                                                                       | What is unresolved                                                                                                                                                                                                                                                                                                                                                              |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

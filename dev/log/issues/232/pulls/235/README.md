@@ -17,7 +17,8 @@ to its implementation, tests and outstanding measurements.
 ## Listening and regression data
 
 - [WAVs, transcripts, hashes and scores](listen/metrics.json) and [listening guide with provenance](../../../../../../docs/case-studies/issue-232/listen.md).
-- [Reconstruction error on 24 recordings](data/golden-inversion.json) and [control substitutions on synthetic speech](data/channel-errors.jsonl). The [strict verification](../../../../../../docs/case-studies/issue-232/inversion-gates.md#human-recordings) still fails.
+- [Controls alone](data/golden-inversion.json), [corrected reconstruction on 24 recordings](data/golden-calibrated.json) and [control substitutions on synthetic speech](data/channel-errors.jsonl). The [strict verification](../../../../../../docs/case-studies/issue-232/inversion-gates.md#human-recordings) passed with the recording's spectral envelope. [Paired measurements](data/inversion-calibrated.txt) isolate the effect of the correction on a synthetic sentence and one recording.
+- [Calibration distances](data/alignment.jsonl) and [recognition comparisons](data/decode.jsonl) with the four [search options](../../../../../../docs/case-studies/issue-232/decoding.md#comparing-acoustic-models).
 - [Calibration and transfer by reader](calibration/transfer.csv), [pitch uncertainty](history/pitch-truth.jsonl) and [local inverse-filter results](history/inverse-filter.txt).
 - Reproduce the deployed view with [the Pages preview seed](https://konard.github.io/voice-simulator/?seed=preview) on the base commit. For the local view follow the [app instructions](../../../../../../examples/universal-app/README.md) and open `?preset=californiaBoy&seed=232`. The screenshots below use Chromium at 1440 × 960.
 

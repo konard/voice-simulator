@@ -11,7 +11,15 @@ track the error on public-domain human voices.
 
 ## Change
 
-Direct batch and fixed-lag inversion now default to `renderedSeeds: true`.
+The default follows [PR 247](https://github.com/konard/voice-simulator/pull/247).
+At 8 and 16 kHz it uses [simulator calibration](../../CODEBOOK.md#acoustic-to-articulatory-inversion)
+for large codebooks. Offline reconstruction at the analysis rate can also
+apply a spectral correction measured from the original recording every 10 ms.
+Omit the correction with `articulationPlan(track, { equalize: false })` to
+measure the controls on their own.
+
+Choose `renderedSeeds: true` to compare a second observation model in batch
+or fixed-lag inversion.
 The host renders only the phonetic seed rows at the supplied head's nominal
 pitch. For the default head this took 234 rows of a 5,000-row book. Each
 60 ms steady waveguide render provides five overlapping windows at 25–45 ms.
@@ -43,23 +51,39 @@ rendered search excludes interpolated and random rows and bypasses the
 analytical formant score. References use the recording's analysis
 pre-emphasis and fall back to 0.97 for older frames that omit it.
 Use `renderedSeeds: false` for the original full-table LPC/formant search.
-The [IPA decoder](decoding.md#comparing-acoustic-models) defaults to LPC and
-allows both choices. Budgeted copy refinement retains LPC. Whispers
+The [IPA decoder](decoding.md#comparing-acoustic-models) also allows both
+choices alongside calibrated alignment. Whispers
 retain their existing specialized search. The cache holds up to two analysis
 configurations per codebook array and includes the full voice in its key.
 
 ## Recovery checks
 
 Run `node --test --test-concurrency=1 tests/recognition-inversion{,-seeds}.test.js`
-in Bash. In strict mode 16 of 17 checks passed, including the gain invariance
-and fallback check at 11,025 Hz. Steady vowels, sentence channels and lip
-closure now fail CI on regression even on pull requests. All twelve stop
-tests used the default head at 16 kHz across classic and continuous motion
-with seeds 1 and 8.
+in Bash. All 19 checks passed with strict assertions, including the gain
+invariance and LPC comparison at 11,025 Hz. In addition to the calibrated
+closure test, twelve stop cases exercise rendered seeds at 16 kHz across
+classic and continuous motion with seeds 1 and 8.
 
-Run `node experiments/issue-232-inversion.mjs --sentence` to compare both
-searches on identical audio from the default classic source. See the
-[measurements](../../../dev/log/issues/232/pulls/235/data/inversion.txt).
+Run `node experiments/issue-232-inversion.mjs --sentence` to compare the
+three searches on identical audio from the default classic source. The
+[paired results](../../../dev/log/issues/232/pulls/235/data/inversion-calibrated.txt)
+include both controls alone (`mcd`) and corrected audio (`equalized`).
+
+| Calibrated search                  |    16 kHz |     8 kHz |
+| ---------------------------------- | --------: | --------: |
+| Height / backness RMS              | .078/.061 | .099/.072 |
+| Controls alone, MCD (dB)           |     30.08 |     32.66 |
+| With spectral correction, MCD (dB) |      1.97 |      2.18 |
+| Maximum allowed MCD (dB)           |         5 |         6 |
+
+The corrected output passes. The inferred controls alone miss both limits.
+The default model recovered 30/31 and 27/31 steady vowels for the male
+and female heads, respectively. Lip closure measured 0.937 in “apa” and
+zero in “ata” and “aka”. Stream agreement was 99.99%.
+
+The [earlier comparison](../../../dev/log/issues/232/pulls/235/data/inversion.txt)
+at `e445122d` used controls alone. The two explicit options reproduce its
+sentence errors.
 
 | Check                                | LPC search     | Rendered seeds   | Required         |
 | ------------------------------------ | -------------- | ---------------- | ---------------- |
@@ -69,16 +93,16 @@ searches on identical audio from the default classic source. See the
 | Lip amount in apa, ata, aka          | —              | ≥.9997/.000/.000 | >.5 only for apa |
 | Sentence MCD, 16 and 8 kHz           | 39.98/42.35 dB | 28.59/27.57 dB   | ≤5/6 dB          |
 
-Stream agreement measured 99.28%. Warm inversion ran at 0.0103 and 0.0124
-times audio duration at 16 and 8 kHz. The sentence render-back check still
-fails. Recovered broad tongue positions alone leave substantial differences
+With rendered seeds, stream agreement measured 99.28%. Warm inversion ran at 0.0103 and 0.0124
+times audio duration at 16 and 8 kHz. Recovered broad tongue positions alone leave substantial differences
 in constriction, nasal coupling, timing and excitation.
 
 ## Which controls account for the remaining error?
 
 Run `node experiments/issue-232-channel-errors.mjs` for the
 [two-rate diagnostics](../../../dev/log/issues/232/pulls/235/data/channel-errors.jsonl).
-After inference, substitute groups of controls from the original plan
+After inversion with rendered seeds and correction disabled, substitute
+groups of controls from the original plan
 and render the same sentence again. These substitutions require the
 answer key and only diagnose sensitivity. They are excluded from the
 accuracy checks.
@@ -102,36 +126,42 @@ one sentence and one estimator. They set no lower bound on achievable error.
 ## Human recordings
 
 `node experiments/issue-232-inversion.mjs` compares the first public-domain
-LibriVox fixture, en-01, against both paths with the same default head,
-pitch and formants. MCD fell from 60.663 to 57.603 dB. Inversion alone took
-38 ms for the original path, 479 ms with initial seed rendering and 34 ms
-with reuse. These are local timings for one 3.115 s recording.
+LibriVox fixture, en-01, against all three paths with the same default head,
+pitch and formants. Controls alone gave 60.663 dB with LPC, 57.603 dB with
+rendered seeds and 55.889 dB with calibration. Applying the correction to
+the calibrated result gave 2.781 dB.
 
-For a broader comparison run this strict test from the repository root.
-It writes a report before failing the 9 dB gate.
+Run this strict test from the repository root to fit each speaker and
+measure reconstruction of 24 recordings.
 
 ```sh
 node --test --test-concurrency=1 tests/heavy/recognition-inversion.test.js
 ```
 
-The [new measurements](../../../dev/log/issues/232/pulls/235/data/golden-inversion.json)
+The [corrected renders](../../../dev/log/issues/232/pulls/235/data/golden-calibrated.json)
+at `f2648733` averaged 3.677 dB. Every recording met the 9 dB target. The
+renderer uses its own source and phase, but matching 40 bands per window
+depends on the target audio. This cannot measure the realism of a newly
+generated sentence or prove recovery of physical geometry.
+
+These results and the [earlier controls-only measurements](../../../dev/log/issues/232/pulls/235/data/golden-inversion.json)
 at `ec69ec5a` use one head fitted on **all** available recordings for each
 of ten LibriVox readers. This tests reconstruction of the fitting material.
 [Transfer to unseen text](calibration.md) is a separate experiment. Match
 each row by utterance ID to the [historical report](../../reports/recognition-inversion.md).
 Each language has six recordings. The averages weight recordings equally.
 
-| Language | Earlier MCD (dB) | Current MCD (dB) | Improved | Below constant spectrum |
-| -------- | ---------------: | ---------------: | -------: | ----------------------: |
-| English  |           63.193 |           60.220 |        5 |                       4 |
-| Russian  |           60.487 |           60.275 |        4 |                       4 |
-| Hindi    |           53.444 |           53.368 |        3 |                       5 |
-| Mandarin |           65.871 |           65.502 |        3 |                       4 |
-| All      |           60.749 |           59.841 |       15 |                      17 |
+| Language | Earlier MCD (dB) | Rendered seeds (dB) | Improved | Below constant spectrum |
+| -------- | ---------------: | ------------------: | -------: | ----------------------: |
+| English  |           63.193 |              60.220 |        5 |                       4 |
+| Russian  |           60.487 |              60.275 |        4 |                       4 |
+| Hindi    |           53.444 |              53.368 |        3 |                       5 |
+| Mandarin |           65.871 |              65.502 |        3 |                       4 |
+| All      |           60.749 |              59.841 |       15 |                      17 |
 
 Mean error fell for eight readers and rose for two. The largest decrease
 was 9.805 dB on en-06 and the largest increase was 8.331 dB on en-02.
 The constant spectrum uses each recording's own mean cepstrum and scored
-61.041 dB on average. None of the 24 renderings met 9 dB. The original
+61.041 dB on average. None of the 24 earlier renderings met 9 dB. The original
 [metric scale](../issue-150/README.md) is unchanged. This comparison
 spans revisions and cannot isolate the effect of the search alone.
