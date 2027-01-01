@@ -1,25 +1,25 @@
 {
   baseline: '5e353a83d38284d269853caf3f15225419ae681b',
-  revision: '5c29a824d8c4dd5c4a95e0fac0149f52f6997903',
-  paths: 4617,
-  local: 3618
+  revision: '7a9b4759c3e3966d386152cf1a6077a578a35208',
+  paths: 4614,
+  local: 3615
 }
 js all {
   identical: 134,
-  'local-only': 3334,
+  'local-only': 3331,
   'template-only': 313,
   different: 150
 }
 js pipeline { 'local-only': 89, different: 67, identical: 52, 'template-only': 12 }
 rust all {
-  'local-only': 3589,
+  'local-only': 3586,
   'template-only': 369,
   different: 27,
   identical: 2
 }
 rust pipeline { 'local-only': 180, 'template-only': 84, different: 26, identical: 2 }
 python all {
-  'local-only': 3594,
+  'local-only': 3591,
   different: 22,
   'template-only': 335,
   identical: 2
