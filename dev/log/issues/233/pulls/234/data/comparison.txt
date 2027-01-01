@@ -1,27 +1,27 @@
 {
   baseline: '5e353a83d38284d269853caf3f15225419ae681b',
-  revision: 'e8ed1bb48a10331d2dbbc99c96303015ff336402',
-  paths: 4570,
-  local: 3571
+  revision: '820f618c1e76c7f7377a67fc8e7c3bcaf6722be1',
+  paths: 4574,
+  local: 3575
 }
 js all {
-  identical: 131,
-  'local-only': 3287,
+  identical: 134,
+  'local-only': 3291,
   'template-only': 313,
-  different: 153
+  different: 150
 }
-js pipeline { 'local-only': 88, different: 69, identical: 50, 'template-only': 12 }
+js pipeline { 'local-only': 89, different: 67, identical: 52, 'template-only': 12 }
 rust all {
-  'local-only': 3542,
+  'local-only': 3546,
   'template-only': 369,
   different: 27,
   identical: 2
 }
-rust pipeline { 'local-only': 179, 'template-only': 84, different: 26, identical: 2 }
+rust pipeline { 'local-only': 180, 'template-only': 84, different: 26, identical: 2 }
 python all {
-  'local-only': 3547,
+  'local-only': 3551,
   different: 22,
   'template-only': 335,
   identical: 2
 }
-python pipeline { 'local-only': 183, different: 22, 'template-only': 55, identical: 2 }
+python pipeline { 'local-only': 184, different: 22, 'template-only': 55, identical: 2 }
