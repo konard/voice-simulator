@@ -6,7 +6,7 @@
 #
 # The library has no runtime dependencies, so only bin/ and src/ are copied.
 # node:24-alpine, pinned by digest.
-FROM node:24-alpine@sha256:44fce696f38ba8c987c4db89954051000bbd05ffd8d8659ba15ed4a8602e937f
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080
