@@ -380,3 +380,44 @@ describe('heavy test isolation', () => {
     );
   });
 });
+
+describe('copy suite evidence', () => {
+  it('rejects incomplete, invalid and late CPU measurements', async () => {
+    const { assertCopyResults } = await import('../scripts/check-app-copy.mjs');
+    const normal = {
+      rate: 1,
+      stable: true,
+      elapsed: 20000,
+      longest: 100,
+      requests: [],
+    };
+    const slow = { ...normal, rate: 6 };
+    assertCopyResults([normal, slow]);
+    expect(() => assertCopyResults([normal])).toThrow();
+    for (const patch of [
+      { elapsed: NaN },
+      { longest: NaN },
+      { elapsed: 20001 },
+      { stable: false },
+      { longest: 101 },
+      { requests: ['unexpected'] },
+    ]) {
+      expect(() =>
+        assertCopyResults([normal, { ...slow, ...patch }])
+      ).toThrow();
+    }
+  });
+  it('requires Chromium for manual copy checks and defaults tracing off', () => {
+    const workflow = parse(readFileSync('.github/workflows/heavy.yml', 'utf8'));
+    const step = workflow.jobs.heavy.steps.find(
+      ({ name }) => name === 'Run heavy checks'
+    );
+    expect(step.env.REQUIRE_COPY_BROWSER).toContain(
+      "inputs.suite == 'copy' || inputs.suite == 'all'"
+    );
+    expect(
+      workflow.on.workflow_dispatch.inputs['copy-diagnostics'].default
+    ).toBe(false);
+    expect(step.env.COPY_DIAGNOSTICS).toContain('inputs.copy-diagnostics');
+  });
+});

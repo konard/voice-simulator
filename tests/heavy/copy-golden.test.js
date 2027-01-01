@@ -44,24 +44,20 @@ it('copies the golden set', async () => {
   );
   const failures = rows.filter(
     ({ f0, timingError, mcd }) =>
-      f0.rmseCents === null ||
+      !Number.isFinite(f0.rmseCents) ||
       f0.rmseCents > thresholds.f0RmseCents ||
-      f0.vde === null ||
+      !Number.isFinite(f0.vde) ||
       f0.vde > thresholds.voicingError ||
-      timingError === null ||
+      !Number.isFinite(timingError) ||
       timingError > thresholds.timingErrorMs ||
+      !Number.isFinite(mcd) ||
       mcd > thresholds.mcdDb
   );
-  assert.deepEqual(
-    failures.map(({ id, tier, f0, timingError, mcd }) => ({
-      id,
-      tier,
-      rmseCents: f0.rmseCents,
-      voicingError: f0.vde,
-      timingError,
-      mcd,
-    })),
-    []
+  assert.ok(rows.length > 0, 'No golden measurements');
+  assert.equal(
+    failures.length,
+    0,
+    `${failures.length} of ${rows.length} golden measurements failed. See copy-synthesis.json. First failure: ${JSON.stringify(failures[0])}`
   );
 });
 
