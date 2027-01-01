@@ -29,6 +29,7 @@ import process from 'node:process';
  *   passed: boolean,
  *   values: number[],
  *   measured: string,
+ *   warnThrough?: number, maximum known miss for a single lower-is-better reading
  *   action: string,
  *   env?: Record<string, string|undefined>,
  *   log?: (message: string) => void,
@@ -41,6 +42,7 @@ export function checkBlockedGate({
   passed,
   values,
   measured,
+  warnThrough,
   action,
   env = process.env,
   log = console.warn,
@@ -65,6 +67,16 @@ export function checkBlockedGate({
     `Blocked acceptance criterion "${criterion}": ${measured}. ` +
     `Human action required: ${action}`;
   if (env.BLOCKED_GATES === 'warn') {
+    if (
+      warnThrough !== undefined &&
+      (values.length !== 1 ||
+        !Number.isFinite(warnThrough) ||
+        values[0] > warnThrough)
+    ) {
+      throw new Error(
+        `${message}. Measurement regressed beyond ${warnThrough}`
+      );
+    }
     log(`::warning title=Blocked acceptance criterion::${message}`);
     return 'warned';
   }

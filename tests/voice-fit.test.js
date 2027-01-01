@@ -109,12 +109,30 @@ describe('fitVoice', () => {
     // on this fixture; its own intonation gives 5.95 Hz, and 5.08 Hz even
     // with the planned f0 on the same frames (experiments/issue-63/
     // pitch-truth.mjs). See tests/helpers/blocked-gate.js.
-    const sd = result.parameters.pitch.sd;
+    // Independently expand this small fixture's histogram. A falsely low
+    // result (e.g. counting every frame as independent) must also fail CI.
+    const { sd, frames } = result.parameters.pitch;
+    const pitches = result.state.histograms.f0.flatMap((n, i) =>
+      Array(n).fill(50 * 2 ** (i / 48))
+    );
+    expect(frames).toBe(pitches.length);
+    const median = (sorted) =>
+      (sorted[Math.floor((frames - 1) / 2)] + sorted[Math.floor(frames / 2)]) /
+      2;
+    const centre = median(pitches);
+    const mad = median(
+      pitches.map((hz) => Math.abs(hz - centre)).sort((x, y) => x - y)
+    );
+    expect(Math.abs(sd - (1.4826 * mad) / Math.sqrt(frames / 20)) < 1e-9).toBe(
+      true
+    );
     checkBlockedGate({
       criterion: 'issue 63, reports uncertainty: sd of pitch is below 5 Hz',
       values: [sd],
       passed: sd < 5,
-      measured: `head A gives ${sd.toFixed(3)} Hz under the specified 1.4826 * MAD / sqrt(frames / 20)`,
+      // PRs can only defer the already measured miss (main run 53214217712).
+      warnThrough: 5.948061,
+      measured: `head A gives ${sd.toFixed(6)} Hz from ${frames} voiced frames under the specified 1.4826 * MAD / sqrt(frames / 20)`,
       action:
         'the issue author changes the SD formula, the fixture of head A or the 5 Hz gate in issue 63, then this check becomes a plain assertion',
     });

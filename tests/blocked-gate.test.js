@@ -80,6 +80,21 @@ describe('blocked acceptance criteria', () => {
     }
   });
 
+  it('does not let a known PR miss conceal a regression', () => {
+    const check = (reading) =>
+      checkBlockedGate({
+        ...gate,
+        passed: reading < 5,
+        values: [reading],
+        warnThrough: 5.9,
+        env: { BLOCKED_GATES: 'warn' },
+        log: () => {},
+      });
+    expect(check(4.9)).toBe('passed');
+    expect(check(5.9)).toBe('warned');
+    expect(() => check(5.91)).toThrow('regressed');
+  });
+
   it('only warns with BLOCKED_GATES=warn', () => {
     const logged = [];
     expect(
