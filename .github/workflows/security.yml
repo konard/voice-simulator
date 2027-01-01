@@ -183,8 +183,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        directory:
-          ['.', examples/universal-app, .github/actions/artifact-transport]
+        directory: ['.', examples/universal-app, scripts/artifact-transport]
     steps:
       - uses: actions/checkout@v7
         with:

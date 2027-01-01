@@ -93,12 +93,12 @@ describe('npm audit report', () => {
 
   it('keeps a green high gate but names the moderate advisory it accepted', () => {
     const result = report(moderate, {
-      directory: '.github/actions/artifact-transport',
+      directory: 'scripts/artifact-transport',
     });
     expect(result.failed).toBe(false);
     expect(result.annotations.length).toBe(1);
     expect(result.annotations[0]).toMatch(
-      /^::warning title=npm audit \(\.github\/actions\/artifact-transport\)::GHSA-g3hv-75wg-m249 \[moderate\]/
+      /^::warning title=npm audit \(scripts\/artifact-transport\)::GHSA-g3hv-75wg-m249 \[moderate\]/
     );
     expect(result.annotations[0]).toContain('accepted, this job fails at high');
     expect(result.summary).toContain('| moderate |');

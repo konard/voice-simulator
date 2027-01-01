@@ -15,7 +15,7 @@ updates:
   - package-ecosystem: npm
     directories:
       - /
-      - /.github/actions/artifact-transport
+      - /scripts/artifact-transport
       - /examples/universal-app
       - /examples/universal-app/compat/temp-rimraf
     schedule:

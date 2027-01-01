@@ -31,6 +31,7 @@ on:
       - '.github/workflows/example-app.yml'
       - '.github/actions/artifact-transport/**'
       - 'scripts/artifact-transport.mjs'
+      - 'scripts/artifact-transport/**'
       - 'scripts/artifact-files.mjs'
   push:
     branches:
@@ -63,6 +64,7 @@ on:
       - '.github/workflows/example-app.yml'
       - '.github/actions/artifact-transport/**'
       - 'scripts/artifact-transport.mjs'
+      - 'scripts/artifact-transport/**'
       - 'scripts/artifact-files.mjs'
   workflow_dispatch:
 

@@ -19,6 +19,7 @@ on:
       - 'scripts/github-api.mjs'
       - 'scripts/check-artifact-archive.mjs'
       - 'scripts/artifact-transport.mjs'
+      - 'scripts/artifact-transport/**'
       - 'scripts/artifact-files.mjs'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -37,6 +38,7 @@ on:
       - 'scripts/github-api.mjs'
       - 'scripts/check-artifact-archive.mjs'
       - 'scripts/artifact-transport.mjs'
+      - 'scripts/artifact-transport/**'
       - 'scripts/artifact-files.mjs'
   workflow_dispatch:
 
@@ -228,7 +230,7 @@ jobs:
           node-version: '24.x'
 
       - name: Install pinned artifact dependencies
-        run: npm ci --prefix .github/actions/artifact-transport --ignore-scripts --no-audit --no-fund
+        run: npm ci --prefix scripts/artifact-transport --ignore-scripts --no-audit --no-fund
 
       - name: Exercise actual SDK archive dependencies
         run: node --pending-deprecation --throw-deprecation scripts/check-artifact-archive.mjs

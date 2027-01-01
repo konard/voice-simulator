@@ -31,9 +31,7 @@ runs:
   steps:
     - name: Install pinned artifact SDK
       shell: bash
-      env:
-        ACTION_DIRECTORY: ${{ github.action_path }}
-      run: npm ci --prefix "$ACTION_DIRECTORY" --ignore-scripts --no-audit --no-fund
+      run: npm ci --prefix scripts/artifact-transport --ignore-scripts --no-audit --no-fund
     # Runner artifact credentials are supplied only to the JavaScript action.
     - name: Transfer artifact
       id: transport

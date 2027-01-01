@@ -214,11 +214,17 @@ it('covers project locks and container tooling in weekly dependency updates', as
   };
   expect(directories('github-actions')).toContain('/');
   expect(directories('docker')).toContain('/');
+  // The hosted updater can resolve these packages but rejects the resulting
+  // PR under .github (dependabot/dependabot-core#15237).
+  for (const directory of directories('npm')) {
+    expect(directory).not.toMatch(/^\/\.github(?:\/|$)/);
+    expect(existsSync(join('.', directory, 'package.json'))).toBe(true);
+  }
   expect(directories('npm').sort()).toEqual([
     '/',
-    '/.github/actions/artifact-transport',
     '/examples/universal-app',
     '/examples/universal-app/compat/temp-rimraf',
+    '/scripts/artifact-transport',
   ]);
   expect(directories('cargo').sort()).toEqual([
     '/',

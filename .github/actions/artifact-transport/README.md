@@ -14,13 +14,13 @@ common root used for multi-pattern uploads.
 
 Downloads use the SDK's documented `skipDecompress` option and pass the digest
 recorded at upload time as `expectedHash`, so the SDK still verifies every
-downloaded archive. `zip.js` 2.24.0 then extracts it. The SDK's own reader,
+downloaded archive. `zip.js` then extracts it. The SDK's own reader,
 unzip-stream, constructs deprecated `Buffer` instances; zip.js has no runtime
 dependencies and supports ZIP64 and streamed decompression.
 
 ## Adapter inventory
 
-`extract.mjs` implements the download/extraction adapter. All behavior used by
+`scripts/artifact-transport/extract.mjs` implements the download/extraction adapter. All behavior used by
 this action is implemented and tested:
 
 | Contract                                  | Implementation and verification                                                                                                                                                                                                      |
@@ -35,7 +35,7 @@ Password-protected or split archives are not produced by this action and are
 outside its contract. Concurrent untrusted modification of the destination is
 not supported; jobs own their output directories.
 
-Run `npm ci --prefix .github/actions/artifact-transport --ignore-scripts`, then
+Run `npm ci --prefix scripts/artifact-transport --ignore-scripts`, then
 `node --pending-deprecation --throw-deprecation scripts/check-artifact-archive.mjs`.
 The probe exercises the real archive dependencies, glob exclusions, ZIP64,
 binary/empty/nested files, traversal, CRC failure, symlinks and cleanup. The

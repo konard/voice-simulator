@@ -277,13 +277,10 @@ describe('artifact evidence and downloads', () => {
 
 describe('artifact transport integration requirement', () => {
   it('keeps symlink discovery and required link reports wired through the action', () => {
-    const entry = readFileSync(
-      '.github/actions/artifact-transport/index.mjs',
-      'utf8'
-    );
+    const entry = readFileSync('scripts/artifact-transport/index.mjs', 'utf8');
     assert.match(entry, /artifactSearch\(input\)/);
     const search = readFileSync(
-      '.github/actions/artifact-transport/search.mjs',
+      'scripts/artifact-transport/search.mjs',
       'utf8'
     );
     assert.match(search, /follow: true/);
