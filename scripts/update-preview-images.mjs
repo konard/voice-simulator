@@ -29,7 +29,7 @@
 /* global document, window, Worker, MessageEvent, Image */
 
 import { spawn } from 'node:child_process';
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -121,18 +121,8 @@ function runNpm(args, cwd) {
 }
 
 async function ensureExampleAppBuild() {
-  // The example app keeps its own lockfile under examples/universal-app so a
-  // top-level `npm ci` does not install vite/react. Make sure it is present
-  // before invoking `vite build`.
-  const distHasIndex = await stat(
-    path.resolve(exampleAppDistDir, 'index.html')
-  ).catch(() => null);
-  if (!distHasIndex) {
-    await runNpm(['ci'], exampleAppRoot).catch(async () => {
-      // `npm ci` requires package-lock.json to match. Fall back to install.
-      await runNpm(['install', '--no-audit', '--no-fund'], exampleAppRoot);
-    });
-  }
+  // Use the app lockfile even when a previous build left a dist directory.
+  await runNpm(['ci', '--no-audit', '--no-fund'], exampleAppRoot);
   await runNpm(['run', 'build'], exampleAppRoot);
 }
 

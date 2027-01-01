@@ -418,13 +418,18 @@ jobs:
           persist-credentials: false
       - name: Trust the checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+
       - name: Install pinned GitHub CLI
         run: bash scripts/setup-preview-gh.sh
       - name: Check preview container tools
         run: bash scripts/check-preview-tools.sh
 
   preview-regen:
-    needs: [preview-tools]
+    needs: [preview-tools, wasm-build]
     name: Regenerate Preview Images
     runs-on: ubuntu-24.04
     container:
@@ -464,14 +469,32 @@ jobs:
       - name: Trust the checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+
       - name: Install pinned GitHub CLI
         run: bash scripts/setup-preview-gh.sh
 
       - name: Check preview container tools
         run: bash scripts/check-preview-tools.sh
 
-      - name: Install example app dependencies
-        run: npm ci --prefix examples/universal-app --no-audit --no-fund
+      - name: Verify the engine matches the current main checkout
+        run: |
+          if ! git diff --quiet "$GITHUB_SHA" HEAD -- crates Cargo.toml Cargo.lock rust-toolchain.toml scripts/build-wasm.mjs; then
+            echo "::error::Engine inputs changed. Regenerate previews from the latest main commit."
+            exit 1
+          fi
+
+      - name: Download the WebAssembly engine
+        uses: ./.github/actions/artifact-transport
+        env:
+          NODE_OPTIONS: --pending-deprecation --throw-deprecation
+        with:
+          mode: download
+          pattern: voice-simulator-wasm
+          path: src/engine
 
       # Deliberately installed outside the lockfile: these tools are only used
       # by this preview-image job and both versions are pinned exactly.
