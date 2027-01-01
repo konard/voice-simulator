@@ -261,6 +261,7 @@ function finishAnalysis(analysis, profile, query) {
   } = analysis;
   const articulation = measure(profile, 'Inversion', () =>
     invertArticulation(spectralFrames, {
+      renderedSeeds: false,
       voice,
       pitch,
       formants,

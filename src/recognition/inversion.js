@@ -141,6 +141,7 @@ function createInverter(frames, options, batch) {
       history,
       head,
       query: options.query,
+      renderedSeeds: options.renderedSeeds ?? true,
     });
   const smoother = createTractSmoother(track, book, steps, path);
   const source = createSourceEstimator(frames, pitch, track, batch);

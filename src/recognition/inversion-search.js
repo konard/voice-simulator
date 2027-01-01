@@ -1,4 +1,5 @@
 /** Candidate scoring and temporal search for acoustic inversion. Unlicense. */
+import { createSeedMatcher } from './inversion-templates.js';
 import { CHANNELS } from '../articulation/plan.js';
 import { CODEBOOK_CHANNELS, frameEnvelope } from './codebook.js';
 import { L0 } from './codebook-features.js';
@@ -78,10 +79,13 @@ function localCost(row, t, envelopeCost, frames, formants, book) {
 
 function scoreSpeech(
   t,
-  { frames, formants, book, k, scratch, candidates, query }
+  { frames, formants, book, k, scratch, candidates, query, match }
 ) {
   const { width, count, index, cost } = candidates;
-  if (query) {
+  const rendered = match && !frames.whisper?.[t];
+  if (rendered) {
+    match(t, scratch.query);
+  } else if (query) {
     query(t, scratch.query);
   } else {
     frameEnvelope(frames, t, book, scratch);
@@ -92,14 +96,9 @@ function scoreSpeech(
   for (let j = 0; j < k && scratch.query.index[j] >= 0; j++) {
     const row = scratch.query.index[j];
     index[start + j] = row;
-    cost[start + j] = localCost(
-      row,
-      t,
-      scratch.query.cost[j],
-      frames,
-      formants,
-      book
-    );
+    cost[start + j] = rendered
+      ? scratch.query.cost[j]
+      : localCost(row, t, scratch.query.cost[j], frames, formants, book);
     count[t]++;
     if (best < 0 || cost[start + j] < cost[start + best]) {
       best = j;
@@ -181,7 +180,7 @@ export function createTractSearch(
   book,
   settings,
   steps,
-  { candidates, history, head, query }
+  { candidates, history, head, query, renderedSeeds }
 ) {
   const table = book.articulation;
   const weights = transitionWeights(steps, 1);
@@ -199,6 +198,7 @@ export function createTractSearch(
     formants,
     book,
     k: settings.candidates,
+    match: renderedSeeds && createSeedMatcher(book, head, frames),
     scratch,
     candidates,
     query,
@@ -210,6 +210,35 @@ export function createTractSearch(
     history
   );
   let bestSpeech = -1;
+  let closedUntil = -1;
+  const lookback = Math.max(1, Math.round(0.02 / frames.hop));
+  const lips = seeds.filter((row) => table[row * TRACT_WIDTH + 5] > 127);
+  // Some stop closures remain flagged as speech: the high-pass tail is
+  // strongly autocorrelated. A steep loss of energy and few crossings at
+  // onset support a lip seal. End it on the first rise or after 25 ms.
+  function closure(t) {
+    const { energy, gravity, rate, zcr, hop } = frames;
+    if (
+      !lips.length ||
+      t < lookback ||
+      gravity[t] >= 70 ||
+      frames.whisper?.[t] ||
+      energy[t] > energy[t - 1]
+    ) {
+      closedUntil = -1;
+      return false;
+    }
+    if (
+      gravity[t - 1] >= 70 &&
+      energy[t - lookback] - energy[t] > 25 &&
+      energy[t - 1] - energy[t] > 12 &&
+      zcr[t - 1] * rate < 250 &&
+      gravity[t - 1] < 550
+    ) {
+      closedUntil = t + Math.ceil(0.025 / hop);
+    }
+    return t < closedUntil;
+  }
   let quietBook;
 
   return {
@@ -217,10 +246,22 @@ export function createTractSearch(
       context.book = frames.whisper?.[t]
         ? (quietBook ??= whisperCodebook(book, head))
         : book;
-      bestSpeech = scoreSpeech(t, context);
+      if (context.match && closure(t) && bestSpeech >= 0) {
+        const rows = nearestClosures(bestSpeech, lips, table, weights).slice(
+          0,
+          settings.candidates
+        );
+        const start = t * candidates.width;
+        candidates.count[t] = rows.length;
+        candidates.index.set(rows, start);
+        candidates.cost.fill(1, start, start + rows.length);
+      } else {
+        bestSpeech = scoreSpeech(t, context);
+      }
       search.step(t);
     },
     gap(first, end, closure, scored) {
+      closedUntil = -1;
       const rows = closure
         ? nearestClosures(bestSpeech, seeds, table, weights)
         : [];

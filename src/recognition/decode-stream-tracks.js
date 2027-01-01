@@ -53,6 +53,7 @@ function trackSection(frames, pitch, first, voice, silent = false) {
     vocalTractLength: voice.vocalTractLength,
   });
   const inversion = createArticulationInverter(input, {
+    renderedSeeds: false,
     voice,
     pitch: part,
     formants: formants.track,
