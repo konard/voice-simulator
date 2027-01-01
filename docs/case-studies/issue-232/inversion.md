@@ -9,7 +9,7 @@ The simulator can restore its own head settings or search a finite bank of known
 3. In **Recover head from WAV**, confirm you have permission and open the optional California comparison. Enter the original text, select the same language, tier and physics mode and enter the original seed, leaving it empty for a reset preset. Select the downloaded file. If a dictionary supplied a different pronunciation, enter the original displayed IPA and check IPA.
 4. The app identifies a waveform match or reports an estimate. Inspect the updated model or export OBJ. To try estimation alone, clear the sentence and load the same file again.
 
-The UI tests the four California voices on the JavaScript waveguide with default voice and listening settings. **Include all other named presets** expands the search. Ordinary text uses the same phrase boundaries as **Speak**. A match selects that preset and seed in both editors. Adaptive tier changes, different engines, pronunciation changes, custom voices, effects or processing the WAV can defeat matching. The library accepts other synthesis options and preset lists.
+The UI tests the four California voices on the JavaScript waveguide with default voice and listening settings. **Include all other named presets** expands the search. **Cancel** stops the worker and leaves the current voice intact. Ordinary text uses the same phrase boundaries as **Speak**. A match selects that preset and seed in both editors. Adaptive tier changes, different engines, pronunciation changes, custom voices, effects or processing the WAV can defeat matching. The library accepts other synthesis options and preset lists.
 
 ## Three distinct results
 

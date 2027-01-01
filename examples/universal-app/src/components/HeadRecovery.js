@@ -100,11 +100,22 @@ function Recipe({ t, recipe, update, busy }) {
   );
 }
 
+function recoveryStatus(t, { method, preset, assumed }) {
+  const labels = t.headRecovery;
+  if (method === 'waveform') {
+    return `${labels.waveform} · ${t.presets[preset]}`;
+  }
+  if (method === 'estimate') {
+    return `${labels.estimate} · ${assumed.length}`;
+  }
+  return labels[method];
+}
+
 export function HeadRecovery({ t, onHead }) {
   const labels = t.headRecovery;
   const [allowed, setAllowed] = useState(false);
   const [ignoreSettings, setIgnoreSettings] = useState(false);
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState({});
   const [recipe, setRecipe] = useState({
     transcript: '',
     seed: '',
@@ -116,16 +127,21 @@ export function HeadRecovery({ t, onHead }) {
   });
   const active = useRef(null);
   useEffect(() => () => active.current?.terminate(), []);
-  const busy = status === labels.busy;
+  const busy = status.method === 'busy';
+  function cancel() {
+    active.current?.terminate();
+    active.current = null;
+    setStatus({});
+  }
   function load(file) {
     if (!allowed || !file || busy) {
       return;
     }
     if (file.size > 16 * 1024 * 1024) {
-      setStatus(labels.invalid);
+      setStatus({ method: 'invalid' });
       return;
     }
-    setStatus(labels.busy);
+    setStatus({ method: 'busy' });
     const finish = ({ head, method, assumed, preset }) => {
       active.current?.terminate();
       active.current = null;
@@ -137,13 +153,7 @@ export function HeadRecovery({ t, onHead }) {
           seed: method === 'waveform' ? recipe.seed : '',
         });
       }
-      setStatus(
-        method === 'waveform'
-          ? `${labels.waveform} · ${t.presets[preset]}`
-          : method === 'estimate'
-            ? `${labels.estimate} · ${assumed.length}`
-            : labels[method]
-      );
+      setStatus({ method, preset, assumed });
     };
     try {
       const worker = new Worker(
@@ -188,6 +198,7 @@ export function HeadRecovery({ t, onHead }) {
         event.target.value = '';
       },
     }),
-    h('p', { role: 'status' }, status)
+    busy && h('button', { type: 'button', onClick: cancel }, t.cancel),
+    h('p', { role: 'status' }, recoveryStatus(t, status))
   );
 }
