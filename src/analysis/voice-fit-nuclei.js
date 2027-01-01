@@ -62,7 +62,9 @@ export function countNuclei(state, input, sampleRate, frames, options = {}) {
   }
   const from = previous.length ? previous.length / sampleRate - NUCLEI_HOLD : 0;
   const end = combined.length / sampleRate - NUCLEI_HOLD;
-  let committed = 0,
+  // Only a same-rate carry can remeasure the previous pending interval.
+  // Otherwise its last estimate is final and must survive this update.
+  let committed = previous.length ? 0 : (state.landmarks?.pending ?? 0),
     pending = 0;
   for (const { time } of findLandmarks(analysed).nuclei) {
     if (time >= from) {
