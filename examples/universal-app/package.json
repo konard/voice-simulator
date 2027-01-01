@@ -85,6 +85,6 @@
       "rimraf": "file:../../compat/temp-rimraf"
     },
     "minimatch@>=7 <11": "^11.0.4",
-    "glob@>=9 <=14.0.1": "^14.0.2"
+    "glob@>=9": "15.0.21"
   }
 }
