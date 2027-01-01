@@ -396,6 +396,8 @@ jobs:
       - name: Run tests (Deno)
         if: matrix.runtime == 'deno'
         shell: bash
+        env:
+          DENO_JOBS: 3
         run: bash scripts/run-with-budget-warning.sh 600 "Deno test suite" bash scripts/run-runtime-tests.sh deno
 
   rust:

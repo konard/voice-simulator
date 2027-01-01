@@ -157,3 +157,8 @@ Two workers finished at 423 seconds in run 52422146566. The default outside CI
 remains two. The queue uses separate processes because Bun parallel workers can
 lose child exit notifications (oven-sh/bun#45483). Node and Deno split matching
 by test name, and Node measures device speed after the other workers finish.
+
+Deno uses three workers for the remaining Ubuntu files. In run 53163001599
+the two matching processes finished at 103 and 118 seconds. With only two
+workers for the remaining files, those took 422 seconds and left two cores
+unused for most of the run. Other runners keep the two-worker default.
