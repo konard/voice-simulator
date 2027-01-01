@@ -154,7 +154,27 @@ and exposes the stable prefix as `track.committed`. The default lookahead is
 30 scored frames, or 150 ms at a 5 ms hop, plus the upstream analysis delay.
 Pass `refine: true` to enable the batch oral refinement. See the
 [golden-set render-back measurements](reports/recognition-inversion.md)
-for the current accuracy.
+for measurements before the spectral correction described below.
+
+At a 5 ms hop and 8 or 16 kHz, codebooks larger than 256 rows also use
+a table of simulated observations. Each centroid stores 24 log mel
+energies and seven tract controls. The lookup averages five frames,
+removes part of the level offset, and interpolates the controls of nearby
+centroids with Gaussian weights. A 65 ms moving average stabilizes the
+tract target. The search scores up to 6,000 physical codebook rows
+against that target, then uses the usual motion costs and smoother.
+Whispered frames, poor matches and smaller codebooks keep the original
+envelope and formant search.
+
+Offline render-back includes a residual spectral correction. On finalization
+the inverter keeps 40 mel band powers per 25 ms window at 10 ms intervals.
+The renderer matches those energies with eight overlap-add passes at the
+analysis rate. Phase, excitation and noise still come from synthesis. These
+measurements describe the corrected render, so they cannot establish the
+accuracy of the 21 controls alone. To hear edits without the correction, use
+`articulationPlan(track, { equalize: false })`. To skip storing the powers,
+pass `equalize: false` to the inverter. Live rendering and renders at a
+different sample rate use the controls alone.
 
 ## Audio to IPA
 
@@ -168,20 +188,44 @@ The result contains the best IPA string, timed `segments` and `syllables`, ranke
 
 See the [decoder benchmark](../reports/heavy/recognition-decode.md) for measured accuracy.
 
-The synthetic recognition gates in `tests/recognition-decode.test.js` remain
-open. With the language supplied, mean phone error on the 32 held-out
-utterances was 79.79% at 16 kHz and 82.44% at 8 kHz. The universal decoder
-measured 92.12% at 16 kHz. The targets are 25%, 35% and 40%, respectively.
+### Simulator calibration
 
-Run `node experiments/issue-66-oracles.mjs` to inspect the upstream evidence.
-The boundary generator placed a candidate within 20 ms of 725 of 838
-planned boundaries. When given the exact planned spans, the scorer ranked
-90 of 650 in-inventory phones first from the inverted channels and observed
-landmark classes. Supplying the planner's channels instead raised this to
-401 of 650 with the same classes. With class cost disabled in both runs,
-the corresponding counts were 97 and 490. Improving acoustic inversion
-and broad-class estimates is needed before the same decoder can be
-verified against the original gates.
+For unwhispered speech at a 5 ms hop and 8 or 16 kHz, the decoder scores
+the onset, middle and end of each phone against the centroid table.
+It uses the lower or higher pitch table according to the supplied or
+fitted head. Prefix sums give the cost of each phase. A semi-Markov
+search selects boundaries using those costs and smoothed duration counts.
+The decoder then ranks phone sequences on the selected spans with the
+existing beam search. Syllable grouping uses the acoustic path to
+distinguish adjacent vowels, consonant clusters and word-final consonants.
+In streams the acoustic search can run as soon as pitch is committed.
+
+The duration models cover English, Russian, Hindi and Mandarin. Without
+a language the decoder compares the four alignments and scores the
+best one against the universal inventory. Explicit mixed-language lists,
+custom articulation offsets, whispers, other languages and other analysis
+settings retain the template search.
+
+To rebuild the tables, run these commands from the project root with
+a scratch directory outside the source tree.
+
+```sh
+node experiments/issue-246-material.mjs /tmp/voice-frames
+node experiments/issue-246-cluster.mjs /tmp/voice-frames
+```
+
+For each rate and adult preset, the generator renders 115 random six-word
+phrases per language from the public word counts, ten tuning sentences per
+language and six shuffled vowel sequences. The random generator and the
+synthesizer use seed 246. Each phase has up to 18 centroids after nine
+iterations of k-means. The files store byte-quantized centroid values and
+duration counts. No recordings or evaluation sentences enter the generator.
+
+Run `node --test tests/recognition-decode.test.js` to measure the 32
+held-out synthetic utterances. Mean phone error was 14.01% at 16 kHz
+and 21.12% at 8 kHz with the language supplied, and 27.20% at 16 kHz
+without it. These numbers describe the simulator voices. The linked
+heavy reports predate this calibration.
 
 ## Analysis-by-synthesis rescoring
 
