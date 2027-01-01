@@ -37,6 +37,7 @@ import { open } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 
+import { formatJson } from './format-json.mjs';
 import { isSovaTest, sovaPage, sovaRanges } from './sova-rows.mjs';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -455,38 +456,7 @@ export function problemsExitCode(problems) {
   return problems.length === 0 ? EXIT.ok : EXIT.usage;
 }
 
-/**
- * Writes JSON the way Prettier formats it: objects one key per line, arrays
- * of plain values on one line when they fit in 80 columns.
- */
-export function formatJson(value, indent = '') {
-  const inner = `${indent}  `;
-  if (Array.isArray(value)) {
-    if (value.length === 0) {
-      return '[]';
-    }
-    if (value.every((item) => item === null || typeof item !== 'object')) {
-      const flat = `[${value.map((item) => JSON.stringify(item)).join(', ')}]`;
-      if (indent.length + flat.length <= 60) {
-        return flat;
-      }
-    }
-    const items = value.map((item) => `${inner}${formatJson(item, inner)}`);
-    return `[\n${items.join(',\n')}\n${indent}]`;
-  }
-  if (isObject(value)) {
-    const keys = Object.keys(value);
-    if (keys.length === 0) {
-      return '{}';
-    }
-    const items = keys.map(
-      (key) =>
-        `${inner}${JSON.stringify(key)}: ${formatJson(value[key], inner)}`
-    );
-    return `{\n${items.join(',\n')}\n${indent}}`;
-  }
-  return JSON.stringify(value);
-}
+export { formatJson };
 
 // ---------------------------------------------------------------------------
 // Downloads
