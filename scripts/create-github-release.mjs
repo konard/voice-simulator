@@ -10,7 +10,8 @@
  *   js-root: JavaScript package root directory (auto-detected if not specified)
  */
 
-import { spawnSync } from 'node:child_process';
+import { publicRelease } from './github-release-state.mjs';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -214,13 +215,39 @@ function getGhExitDescription(result) {
   return 'unknown exit status';
 }
 
-export function createRelease({ payload, repository, spawn = spawnSync }) {
+export function createRelease({
+  payload,
+  repository,
+  spawn = spawnSync,
+  target = execFileSync('git', ['rev-parse', 'HEAD'], {
+    encoding: 'utf8',
+  }).trim(),
+}) {
+  if (!/^[a-f0-9]{40}$/.test(target)) {
+    throw new Error('Invalid packaged commit');
+  }
+  const data = JSON.parse(payload);
+  const verifyTag = () => {
+    // Keep path separators literal. Windows batch wrappers interpret %2 as
+    // a positional argument, so encoding the prefix can corrupt the ref.
+    const ref = `refs/tags/${encodeURIComponent(data.tag_name)}`;
+    const result = spawn(
+      'gh',
+      ['api', `repos/${repository}/commits/${ref}`, '--jq', '.sha'],
+      { encoding: 'utf8' }
+    );
+    if (result.status !== 0 || result.stdout?.trim() !== target) {
+      throw new Error(
+        `Release tag does not resolve to packaged commit ${target}`
+      );
+    }
+  };
   const result = spawn(
     'gh',
     ['api', `repos/${repository}/releases`, '-X', 'POST', '--input', '-'],
     {
       encoding: 'utf8',
-      input: payload,
+      input: JSON.stringify({ ...data, target_commitish: target }),
     }
   );
 
@@ -229,13 +256,39 @@ export function createRelease({ payload, repository, spawn = spawnSync }) {
   }
 
   if (result.status === 0) {
+    if (!publicRelease(JSON.parse(result.stdout), data.tag_name)) {
+      throw new Error(
+        `GitHub did not publish a public release for ${data.tag_name}`
+      );
+    }
+    verifyTag();
     return { alreadyExists: false };
   }
 
   const output = formatGhOutput(result);
 
   if (/already_exists/i.test(output)) {
-    return { alreadyExists: true };
+    const tag = data.tag_name;
+    const existing = spawn(
+      'gh',
+      ['api', `repos/${repository}/releases/tags/${encodeURIComponent(tag)}`],
+      { encoding: 'utf8' }
+    );
+    let published = false;
+    try {
+      published =
+        existing.status === 0 &&
+        publicRelease(JSON.parse(existing.stdout), tag);
+    } catch {
+      // Unverifiable collisions need the same manual check as staged pages.
+    }
+    if (published) {
+      verifyTag();
+      return { alreadyExists: true };
+    }
+    throw new Error(
+      `Verify and publish ${tag} on GitHub, clear draft and prerelease flags for stable versions, then rerun the release.`
+    );
   }
 
   const details = output ? `:\n${output}` : '';
@@ -286,7 +339,12 @@ export function main({
       tag,
       version: normalizedVersion,
     });
-    const result = createRelease({ payload, repository, spawn });
+    const result = createRelease({
+      payload,
+      repository,
+      spawn,
+      target: env.PACKAGED_COMMIT,
+    });
 
     if (result.alreadyExists) {
       stdout(`GitHub release already exists: ${tag}. Skipping creation.`);

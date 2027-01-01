@@ -752,6 +752,7 @@ jobs:
       checks: write
       id-token: write
     outputs:
+      should_release: ${{ steps.check_release.outputs.should_release }}
       published: ${{ steps.publish.outputs.published }}
       published_version: ${{ steps.publish.outputs.published_version }}
     steps:
@@ -863,6 +864,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PACKAGE_VERSION: ${{ steps.publish.outputs.published_version }}
           REPOSITORY: ${{ github.repository }}
+          PACKAGED_COMMIT: ${{ steps.publish.outputs.packaged_commit }}
         run: node scripts/create-github-release.mjs --release-version "$PACKAGE_VERSION" --repository "$REPOSITORY"
 
       - name: Format GitHub release notes
@@ -1000,6 +1002,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PACKAGE_VERSION: ${{ steps.publish.outputs.published_version }}
           REPOSITORY: ${{ github.repository }}
+          PACKAGED_COMMIT: ${{ steps.publish.outputs.packaged_commit }}
         run: node scripts/create-github-release.mjs --release-version "$PACKAGE_VERSION" --repository "$REPOSITORY"
 
       - name: Format GitHub release notes

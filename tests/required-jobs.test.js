@@ -41,6 +41,48 @@ describe('workflow selection', () => {
     expect(jobs).not.toContain('instant-release');
     expect(jobs).not.toContain('changeset-pr');
   });
+  it('rejects a successful release that silently missed publication', () => {
+    const env = {
+      STATUS_POLICY: 'release',
+      GITHUB_EVENT_NAME: 'workflow_dispatch',
+      RELEASE_MODE: 'instant',
+    };
+    const check = (outputs) =>
+      requiredJobs(
+        {
+          'instant-release': { result: 'success', outputs },
+          'docker-publish-config': { outputs: { enabled: 'false' } },
+        },
+        env
+      );
+    expect(() => check({})).toThrow();
+    expect(() => check({ published: 'true' })).toThrow();
+    expect(check({ published: 'true', published_version: '1.2.3' })).toContain(
+      'docker-publish-config'
+    );
+  });
+  it('distinguishes a verified no-op on main from missing release outputs', () => {
+    const outputs = {
+      'any-code-changed': 'true',
+      'test-input-changed': 'false',
+      'release-metadata-changed': 'false',
+      'js-changed': 'true',
+      'docs-changed': 'false',
+    };
+    const check = (decision) =>
+      requiredJobs(
+        {
+          'detect-changes': { outputs },
+          release: { result: 'success', outputs: decision },
+        },
+        { STATUS_POLICY: 'release', GITHUB_EVENT_NAME: 'push' }
+      );
+    expect(() => check({})).toThrow();
+    expect(() => check({ should_release: 'true' })).toThrow();
+    expect(check({ should_release: 'false' })).not.toContain(
+      'docker-publish-config'
+    );
+  });
   it('requires a confirmed graph decision before skipping review', () => {
     const env = {
       STATUS_POLICY: 'security',

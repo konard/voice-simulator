@@ -83,6 +83,24 @@ function publicationJobs(jobs, event, native, publishable) {
   }
 }
 
+function verifyPublication(needs) {
+  for (const id of ['release', 'instant-release']) {
+    if (needs[id]?.result !== 'success') {
+      continue;
+    }
+    const { outputs } = needs[id];
+    const expected =
+      id === 'instant-release' || flag(outputs, 'should_release');
+    if (expected) {
+      if (!flag(outputs, 'published') || !outputs.published_version?.trim()) {
+        throw new Error(`Missing publication evidence from ${id}`);
+      }
+    } else if (outputs.published) {
+      throw new Error('Unexpected publication after a no-op decision');
+    }
+  }
+}
+
 // Check the jobs actually selected for this event independently of their
 // workflow conditions. A skipped job has no failing steps for GitHub to see.
 export function requiredJobs(needs, env) {
@@ -101,6 +119,7 @@ export function requiredJobs(needs, env) {
   } else {
     changeJobs(jobs, needs, env);
   }
+  verifyPublication(needs);
   if (
     ['release', 'instant-release'].some(
       (id) => needs[id]?.outputs?.published === 'true'
