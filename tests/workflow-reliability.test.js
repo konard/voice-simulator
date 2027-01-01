@@ -818,7 +818,12 @@ describe('npm publish token bootstrap', () => {
       const job = getJobBlock(workflow, jobName);
 
       expect(job).toContain('node scripts/publish-to-npm.mjs');
-      expect(job).toContain('NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}');
+      expect(job).toContain(
+        "NODE_AUTH_TOKEN: ${{ needs.release-preflight.outputs.bootstrap == 'true' && secrets.NPM_TOKEN || '' }}"
+      );
+      expect(job).toContain(
+        'PACKAGED_COMMIT: ${{ steps.publish.outputs.packaged_commit }}'
+      );
     });
   }
 });

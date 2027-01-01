@@ -184,7 +184,9 @@ describe('release-preflight probe behaviour (offline, curl stub)', () => {
       );
 
       expect(code).toBe(0);
-      expect(stdout).toContain('npm OIDC package exchange verified');
+      expect(stdout).toContain(
+        'npm OIDC identity and package mapping verified'
+      );
       expect(readFileSync(join(fixtures, 'requests'), 'utf8')).toContain(
         'audience=npm%3Aregistry.npmjs.org'
       );
@@ -310,9 +312,36 @@ describe('release-preflight probe behaviour (offline, curl stub)', () => {
 
 describe('release-preflight npm token diagnostics', () => {
   itUnless(sandboxed)(
-    'fails in release mode when npm rejects the token',
+    'prefers a valid OIDC mapping over an expired bootstrap token',
     async () => {
       const fixtures = makeFixtures({ whoamiStatus: 401 });
+      try {
+        const { code, stdout } = await runPreflight(
+          {
+            PREFLIGHT_MODE: 'release',
+            ACTIONS_ID_TOKEN_REQUEST_URL: OIDC_URL,
+            NPM_TOKEN: 'stub-expired-token',
+          },
+          fixtures
+        );
+        expect(code).toBe(0);
+        expect(stdout).toContain('Allowed actions → npm publish');
+        expect(readFileSync(join(fixtures, 'summary'), 'utf8')).toContain(
+          'direct-publish authorization remains unverified'
+        );
+        expect(readFileSync(join(fixtures, 'requests'), 'utf8')).not.toContain(
+          '/whoami'
+        );
+        expect(existsSync(join(fixtures, 'outputs'))).toBe(false);
+      } finally {
+        rmSync(fixtures, { recursive: true, force: true });
+      }
+    }
+  );
+  itUnless(sandboxed)(
+    'fails in release mode when npm rejects the selected fallback token',
+    async () => {
+      const fixtures = makeFixtures({ exchangeStatus: 404, whoamiStatus: 401 });
       const { code, stdout } = await runPreflight(
         {
           PREFLIGHT_MODE: 'release',
@@ -363,7 +392,9 @@ describe('npm OIDC package exchange regression', () => {
           fixtures
         );
         expect(code).toBe(1);
-        expect(stdout).not.toContain('npm OIDC package exchange verified');
+        expect(stdout).not.toContain(
+          'npm OIDC identity and package mapping verified'
+        );
         expect(stdout).not.toContain('private-fixture');
       }
     );
@@ -384,7 +415,9 @@ describe('npm OIDC package exchange regression', () => {
           fixtures
         );
         expect(code).toBe(1);
-        expect(stdout).not.toContain('npm OIDC package exchange verified');
+        expect(stdout).not.toContain(
+          'npm OIDC identity and package mapping verified'
+        );
       }
     );
   }
@@ -429,7 +462,12 @@ describe('npm OIDC package exchange regression', () => {
       );
       expect(code).toBe(0);
       expect(stdout).toContain('bootstrap');
-      expect(stdout).not.toContain('npm OIDC package exchange verified');
+      expect(readFileSync(join(fixtures, 'outputs'), 'utf8')).toContain(
+        'bootstrap=true'
+      );
+      expect(stdout).not.toContain(
+        'npm OIDC identity and package mapping verified'
+      );
     }
   );
   for (const [packageStatus, expected] of [
@@ -439,7 +477,7 @@ describe('npm OIDC package exchange regression', () => {
         'npm has no package voice-simulator yet',
         'Add an NPM_TOKEN repository secret',
         'https://github.com/acme/widget/settings/secrets/actions',
-        'add a trusted publisher for acme/widget, workflow release.yml, at https://www.npmjs.com/package/voice-simulator/access',
+        'add a trusted publisher for acme/widget, workflow release.yml, with Allowed actions → npm publish at https://www.npmjs.com/package/voice-simulator/access',
       ],
     ],
     [

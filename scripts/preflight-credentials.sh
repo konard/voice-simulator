@@ -95,10 +95,10 @@ explain_npm_exchange_404() {
   status="${status##*"$NEWLINE"}"
   case "$status" in
     404)
-      bad "npm has no package ${name} yet, and npm configures trusted publishing only for published packages. Add an NPM_TOKEN repository secret (a granular token allowed to publish ${name}) at ${secrets} for the first release, then add a trusted publisher for ${repo}, workflow release.yml, at ${access} and delete the secret"
+      bad "npm has no package ${name} yet, and npm configures trusted publishing only for published packages. Add an NPM_TOKEN repository secret (a short-lived granular token scoped to ${name} with read and write access to publish and stage, and Bypass 2FA if required) at ${secrets} for the first release, then add a trusted publisher for ${repo}, workflow release.yml, with Allowed actions → npm publish at ${access} and delete the secret"
       ;;
     200)
-      bad "npm rejected the OIDC exchange for ${name} (404): add a trusted publisher for ${repo}, workflow release.yml, at ${access}"
+      bad "npm rejected the OIDC exchange for ${name} (404): add a trusted publisher for ${repo}, workflow release.yml, with Allowed actions → npm publish at ${access}"
       ;;
     *)
       bad "npm rejected the OIDC exchange for ${name} (404) and the package lookup answered ${status:-no status}: add a trusted publisher at ${access}, or an NPM_TOKEN repository secret at ${secrets} if the package was never published"
@@ -111,12 +111,12 @@ check_npm_oidc() {
   local package response status payload jwt separator='?'
   if [ -z "$request_token" ]; then
     bad 'npm OIDC request token is missing'
-    return
+    return 1
   fi
   package=$(node -e 'import("./scripts/js-paths.mjs").then(async p=>{const i=await import("./scripts/package-info.mjs");process.stdout.write(encodeURIComponent(i.readPackageInfo({jsRoot:p.parseJsRootConfig()}).name))}).catch(()=>process.exit(1))' 2>/dev/null)
   if [ -z "$package" ]; then
     bad 'npm OIDC package metadata could not be read'
-    return
+    return 1
   fi
   [[ "$oidc_url" == *'?'* ]] && separator='&'
   response=$(http -H "Authorization: Bearer $request_token" "${oidc_url}${separator}audience=npm%3Aregistry.npmjs.org")
@@ -124,12 +124,12 @@ check_npm_oidc() {
   payload="${response%"${NEWLINE}"*}"
   if [ "$status" != '200' ]; then
     unknown "npm OIDC JWT request answered ${status:-no status}; publishing remains unverified"
-    return
+    return 1
   fi
   jwt=$(printf '%s' "$payload" | json_string value)
   if [ -z "$jwt" ]; then
     bad 'npm OIDC JWT response is malformed'
-    return
+    return 1
   fi
   response=$(http -X POST -H "Authorization: Bearer $jwt" \
     "$NPM_REGISTRY/-/npm/v1/oidc/token/exchange/package/$package")
@@ -138,7 +138,12 @@ check_npm_oidc() {
   case "$status" in
     200 | 201)
       if printf '%s' "$payload" | json_string token >/dev/null; then
-        ok 'npm OIDC package exchange verified (returned token discarded)'
+        ok 'npm OIDC identity and package mapping verified (returned token discarded)'
+        echo '::notice title=npm direct-publish authorization unverified::Confirm Allowed actions → npm publish in the package trusted publisher settings.'
+        if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          echo 'npm direct-publish authorization remains unverified. Confirm **Allowed actions → npm publish** in the package trusted publisher settings.' >> "$GITHUB_STEP_SUMMARY"
+        fi
+        return 0
       else
         bad 'npm OIDC package exchange response is malformed'
       fi
@@ -157,6 +162,7 @@ check_npm_oidc() {
       unknown "npm OIDC package exchange answered ${status:-no status}; publishing remains unverified"
       ;;
   esac
+  return 1
 }
 
 check_npm() {
@@ -165,7 +171,9 @@ check_npm() {
 
   printf 'npm:\n'
   if [ -n "$oidc_url" ]; then
-    check_npm_oidc "$oidc_url"
+    if check_npm_oidc "$oidc_url"; then
+      return 0
+    fi
   elif [ -z "$token" ]; then
     unknown 'npm OIDC trusted publishing is not available (the job needs id-token: write)'
   fi
@@ -204,6 +212,10 @@ check_npm() {
           const login = String(process.argv[1] || "").toLowerCase();
           process.exit(maintainers.length === 0 || maintainers.includes(login) ? 0 : 1);
         ' "$login"; then
+        if ! echo "bootstrap=true" >> "${GITHUB_OUTPUT:-/dev/null}"; then
+          bad 'could not select the npm bootstrap token for the publish job'
+          return 0
+        fi
         ok "npm accepted NPM_TOKEN (logged in as ${login})"
       else
         bad "npm accepted NPM_TOKEN, but account '${login}' is not a maintainer of this package -- the publish would fail"

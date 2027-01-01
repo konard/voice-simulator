@@ -1144,21 +1144,13 @@ The release workflow uses [Changesets](https://github.com/changesets/changesets)
 5. **Optional Docker Hub publishing**: When configured, waits for the exact npm version and tags the Docker image with that version
 6. **GitHub releases**: Auto-created with formatted release notes
 
-> **First release of a brand-new package**: OIDC trusted publishing cannot
-> create a package that does not exist yet (the first publish fails with
-> `E404`, because a trusted publisher can only be configured for an existing
-> package). To bootstrap, add a repository secret named `NPM_TOKEN` (a
-> granular/automation token with publish access). The release workflow passes
-> it as `NODE_AUTH_TOKEN` automatically. Once the package exists and OIDC
-> trusted publishing is configured on npmjs.com, the token becomes optional and
-> can be removed.
+For an existing package, verify ownership and configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for `konard/voice-simulator`, workflow `release.yml`. Select **Allowed actions → npm publish**. The preflight exchange checks the identity and package mapping. A publisher with staging permission alone can also pass that exchange.
+
+For the first release of an unregistered name, set the repository secret `NPM_TOKEN` to a [short-lived granular token](https://docs.npmjs.com/creating-and-viewing-access-tokens/) with minimal scope, read and write access to publish and stage, and Bypass 2FA if required. When preflight selects the fallback, publication receives it as `NODE_AUTH_TOKEN`. Configure trusted publishing and remove the secret once the package exists.
 
 #### Manual Releases
 
-Two manual release modes are available via GitHub Actions:
-
-- **Instant release**: Immediately bump version and publish
-- **Changeset PR**: Create a PR with changeset for review
+GitHub Actions defaults to checks only. To publish immediately, select **Instant release**. To create a changeset for review, select **Changeset PR**.
 
 ### CI/CD Pipeline
 
@@ -1175,7 +1167,7 @@ The GitHub Actions workflow (`.github/workflows/release.yml`) implements a fast-
 
 **Slow checks** (only run after all fast checks pass):
 
-7. **Test matrix**: 3 runtimes × 3 OS = 9 test combinations
+7. **Test matrix**: Node.js, Bun and Deno on Ubuntu 24.04
    - **Rust engine** (job `rust`): `cargo fmt`, `cargo clippy -D warnings`, `cargo test`, the WebAssembly build with its size budget and the Rust-against-JavaScript parity tests; the release jobs publish the file it builds (see [RUST-ENGINE.md](docs/RUST-ENGINE.md))
 8. **Broken link checks**: Validates all links in Markdown/HTML files (separate workflow)
 
