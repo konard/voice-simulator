@@ -11,7 +11,7 @@ export function PresetSelect({ id = 'head-preset', preset, t, onChange }) {
     h(
       'select',
       {
-        id: 'head-preset',
+        id,
         value: preset,
         onChange: (event) => onChange(event.target.value),
       },

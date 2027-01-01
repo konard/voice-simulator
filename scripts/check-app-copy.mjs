@@ -147,6 +147,13 @@ async function checkHighlightColors(panel) {
 // navigation document alone does not guarantee that the buttons emit actions.
 export async function checkWorkspace(page) {
   const labels = WORKSPACE_LABELS.en;
+  const voice = page.locator('#speech-preset');
+  const editor = page.locator('#head-preset');
+  const initial = await voice.inputValue();
+  await voice.selectOption('californiaGirl');
+  assert.equal(await editor.inputValue(), 'californiaGirl');
+  await editor.selectOption(initial);
+  assert.equal(await voice.inputValue(), initial);
   const nav = page.getByRole('navigation', { name: labels.navigation });
   const button = (root, name) =>
     root.getByRole('button', { name, exact: true });
@@ -161,7 +168,9 @@ export async function checkWorkspace(page) {
   await button(nav, labels.settings).click();
   await dialog.getByLabel(labels.compact).check();
   await dialog.getByLabel(labels.right).check();
-  await button(dialog, `${labels.up} · ${labels.face}`).click();
+  for (let i = DEFAULT_LAYOUT.order.indexOf('face'); i > 0; i--) {
+    await button(dialog, `${labels.up} · ${labels.face}`).click();
+  }
   await button(dialog, labels.close).click();
   await page.reload();
   await page.locator('.studio.compact .workspace.right').waitFor();
