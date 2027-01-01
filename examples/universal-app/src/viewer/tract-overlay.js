@@ -80,7 +80,7 @@ function annotate(viewer, ctx, project, readings, ru) {
       viewer.frame.state,
       viewer.frame.plan.head ?? viewer.head
     );
-    const port = shape.velumIndex;
+    const port = shape.portIndex ?? shape.velumIndex;
     arrows(ctx, project, tractMesh, 0, port, flow);
     arrows(ctx, project, tractMesh, port, shape.areas.length - 1, oral);
     arrows(
@@ -101,8 +101,9 @@ function annotate(viewer, ctx, project, readings, ru) {
     const { index, distance, area } = sectionAt(shape, layers.position);
     highlight(ctx, project, tractMesh, index, section === 'section');
     const cm = ru ? 'см' : 'cm';
+    const approx = viewer.frame.tier?.solver === 'fdtd3d' ? '≈ ' : '';
     readings.push(
-      `#${index + 1}/${shape.areas.length} · ${distance.toFixed(1)}/${shape.length.toFixed(1)} ${cm} · ${area.toFixed(2)} ${cm}²`,
+      `#${index + 1}/${shape.areas.length} · ${approx}${distance.toFixed(1)}/${shape.length.toFixed(1)} ${cm} · ${area.toFixed(2)} ${cm}²`,
       `${ru ? 'Губы' : 'Lips'} ${shape.lipOpening.toFixed(2)} ${cm}²`,
       `${ru ? 'Нёбо' : 'Velum'} ${shape.velumArea.toFixed(2)} ${cm}²`,
       `${ru ? 'Резцы' : 'Incisor gap'} ${shape.teeth.gap.toFixed(2)} ${cm}`

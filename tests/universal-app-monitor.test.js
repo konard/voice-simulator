@@ -5,12 +5,16 @@ import {
   sampleState,
   tractShape,
   glottalArea,
+  noiseBreathiness,
+  steadyFlow,
+  restArea,
 } from '../src/index.js';
 import {
   audioWindow,
   audioTime,
   audioReadings,
   foldCycle,
+  foldDisplay,
   scoreRows,
   reviewState,
 } from '../examples/universal-app/src/components/monitor-data.js';
@@ -71,6 +75,79 @@ describe('playback monitor', () => {
       glottalArea(shape.glottis, head.breathiness, head.glottalChink, head);
     expect(Math.abs(mean - expected) < 1e-9).toBe(true);
     expect(Math.max(...area) > mean).toBe(true);
+  });
+
+  it('uses the active clip’s LF physics for both playback and replay', () => {
+    const plan = planUtterance('ama', {
+      head: DEFAULT_HEAD,
+      physics: 'continuous',
+    });
+    const shape = tractShape(sampleState(plan, 0.12), plan.head);
+    const classic = { ...plan, physics: 'classic' };
+    const clips = [
+      { plan: classic, at: 0 },
+      { plan, at: plan.duration },
+    ];
+    const job = { options: { source: 'lf' }, plan: classic, clips };
+    const early = foldDisplay(job, 0.12, shape, plan.head);
+    const late = foldDisplay(
+      { ...job, replay: true },
+      plan.duration + 0.12,
+      shape,
+      plan.head
+    );
+    expect(early.balanced).toBe(false);
+    expect(late.balanced).toBe(true);
+    expect([...early.area]).toEqual([
+      ...foldCycle(shape, plan.head, false).area,
+    ]);
+    expect([...late.area]).toEqual([...foldCycle(shape, plan.head, true).area]);
+    expect(early.area.some((a, i) => Math.abs(a - late.area[i]) > 0.01)).toBe(
+      true
+    );
+  });
+
+  it('reports two-mass targets without inventing a sampled aperture or flow', () => {
+    const glottis = { adduction: 1, foldTension: 1.4 };
+    for (const job of [
+      { options: { source: 'folds' }, replay: true },
+      { source: 'folds', sound: false },
+    ]) {
+      const display = foldDisplay(job, 0, { glottis }, DEFAULT_HEAD);
+      expect(display).toEqual({
+        source: 'folds',
+        adduction: 1,
+        tension: 1.4,
+        restMm2: 100 * restArea(1),
+      });
+    }
+  });
+
+  it('uses the breathing control and active constriction in the LF estimate', () => {
+    const plan = planUtterance('a', { head: DEFAULT_HEAD });
+    const head = plan.head;
+    const shape = tractShape(sampleState(plan, 0.1), head);
+    shape.glottis.breath = 0.6;
+    shape.frication.area = 0.018;
+    const { area, flow } = foldCycle(shape, head, true);
+    const mean =
+      area.slice(1).reduce((sum, x) => sum + x, 0) / (area.length - 1);
+    const expected =
+      100 *
+      glottalArea(
+        shape.glottis,
+        noiseBreathiness(head.breathiness, 0.6),
+        head.glottalChink,
+        head
+      );
+    expect(Math.abs(mean - expected) < 1e-9).toBe(true);
+    const i = area.indexOf(Math.max(...area));
+    const expectedFlow = steadyFlow(
+      10 * shape.glottis.lungPressure,
+      area[i] / 100,
+      shape.frication.area + shape.velumArea
+    );
+    expect(Math.abs(flow[i] - expectedFlow.flow) < 1e-9).toBe(true);
   });
 
   it('reviews cached sentences at their actual PCM offsets', () => {

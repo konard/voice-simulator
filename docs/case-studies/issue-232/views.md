@@ -8,7 +8,7 @@ uses the voice simulator's own plan and audio. Similar displays do not
 establish that two simulators use the same acoustics or voice data.
 
 Open the monitor, play a phrase and select **Choose views** to hide or show
-each of nine panels. Fold slowdown ranges from 50× to 500×. These choices
+each of nine panels. LF slowdown ranges from 50× to 500×. These choices
 are local to the browser when storage is available. After playback, drag the
 review slider to inspect a different point without resynthesizing or changing
 the audio. The slider does not seek the player. Visual-only playback provides
@@ -37,13 +37,38 @@ For a larger take some pressure data may be gone when the audio replays.
 The engine preserves the recorded tier changes during replay. It keeps
 consent-sensitive voice copies out of this shortcut.
 
-| Display        | Plotted quantity and interpretation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Articulation   | The active segment supplies the IPA symbol. The plan supplies voicing, pitch target in Hz, lung pressure in Pa and lip rounding. The [tract model](../../../src/articulation/tract-shape.js) supplies incisor gap in cm, outlet area in cm² and the velum port. Voicing above 0.5 and a port over 0.001 cm² are displayed as voiced and open. These are controls and modeled dimensions.                                                                                                                                                                                                                                                                                           |
-| Gestural score | Nine smoothed channels show lip constriction and rounding, tongue constriction, position and height, velum opening, voicing, aspiration and target F0. Position describes the constriction site along the tract. It is not an independent tongue-tip measurement. Pitch scales to the highest plotted target and the other lanes use a unit scale. The plot uses up to 640 points per lane and thins IPA labels to avoid overlap. Narrow events may disappear in long utterances.                                                                                                                                                                                                  |
-| Vocal tract    | The oral profile follows the circular equivalent radius derived from section area, in glottis-to-lips order. The branch uses the head's nasal profile with the first section set to the current velum area. A dashed connection indicates closure. The tooth marker and velum junction use the model's section indices. The two horizontal axes fit the drawing independently. This is a 1D schematic with no pressure field, tissue depth or true 3D shape.                                                                                                                                                                                                                       |
-| Vocal folds    | One representative [LF pulse](../../../src/acoustics/glottis.js) is integrated at 96 steps with residual drift removed. The area curve preserves the [model's mean opening](../../../src/acoustics/aerodynamics.js) and includes the glottal chink. The flow estimate uses steady flow through that opening and the narrowest oral section plus the velum port. The two vertical scales adjust independently. The magnified drawing is illustrative. Its phase advances from target pitch at the selected slowdown. Review approximates phase from the selected instant. These traces cannot recover actual fold motion, inertial flow or individual solver cycles from the sound. |
-| Output         | The waveform shows the last 40 ms of mono PCM in the job, shortened at the beginning and sampled at up to 2,048 display points. Peak and RMS use every sample in that window and are relative to full scale. F1–F3 are [LPC envelope peaks](../../../src/acoustics/analysis.js) for frames with planned voicing above 0.5, RMS above 0.00001 and at least 30 ms of sound. Missing values appear as dashes. This signal precedes playback volume and excludes the listener's microphone, loudspeaker and room.                                                                                                                                                                      |
+| Display        | Plotted quantity and interpretation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Articulation   | The active segment supplies the IPA symbol. The plan supplies voicing, pitch target in Hz, lung pressure in Pa and lip rounding. The [tract model](../../../src/articulation/tract-shape.js) supplies incisor gap in cm, outlet area in cm² and the velum port. Voicing above 0.5 and a port over 0.001 cm² are displayed as voiced and open. These are controls and modeled dimensions.                                                                                                                                                                                                                                                               |
+| Gestural score | Nine smoothed channels show lip constriction and rounding, tongue constriction, position and height, velum opening, voicing, aspiration and target F0. Position describes the constriction site along the tract. It is not an independent tongue-tip measurement. Pitch scales to the highest plotted target and the other lanes use a unit scale. The plot uses up to 640 points per lane and thins IPA labels to avoid overlap. Narrow events may disappear in long utterances.                                                                                                                                                                      |
+| Vocal tract    | The oral profile follows the circular equivalent radius derived from section area, in glottis-to-lips order. The [tier-specific nasal profile](../../../examples/universal-app/src/viewer/tract-probe.js) uses the waveguide’s resampled sections and first-section port or the FDTD solver’s separate nasal branch and port. A dashed connection indicates closure. The tooth marker and velum junction use the model's section indices. The two horizontal axes fit the drawing independently. The length readout is a model control. In 3D the solver moves its source in whole cells. This 1D schematic omits the pressure field and tissue depth. |
+| Vocal folds    | The active clip supplies the LF physics setting. The recorded job selects LF illustrations or two-mass controls. Replay keeps the original source. See the source-specific details below.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Output         | The waveform shows the last 40 ms of mono PCM in the job, shortened at the beginning and sampled at up to 2,048 display points. Peak and RMS use every sample in that window and are relative to full scale. F1–F3 are [LPC envelope peaks](../../../src/acoustics/analysis.js) for frames with planned voicing above 0.5, RMS above 0.00001 and at least 30 ms of sound. Missing values appear as dashes. This signal precedes playback volume and excludes the listener's microphone, loudspeaker and room.                                                                                                                                          |
+
+## Vocal fold display
+
+For the LF source, continuous physics selects the flow-balanced
+[LF pulse](../../../src/acoustics/glottis.js). Classic physics uses the
+legacy approximation. The panel identifies which pulse it illustrates.
+It integrates one representative period in 96 steps, removes residual drift
+and scales the curve to the [model’s mean opening](../../../src/acoustics/aerodynamics.js).
+The estimate includes the glottal chink, breath control and aspiration.
+The outlet is the active frication area plus the velum port. Whisper uses
+the renderer's [oral constriction rule](../../../src/acoustics/whisper.js)
+and accounts for stop closure and frication in the glottal opening.
+
+Flow is a steady two-orifice estimate. Area and flow scales adjust
+independently. The magnified animation advances from the pitch target
+at the selected slowdown. Review approximates phase from the selected
+instant. This illustration does not reconstruct the renderer's individual
+cycles, jitter, pressure feedback or transient airflow from PCM.
+
+For the [two-mass source](../../../src/acoustics/folds.js), playback does
+not expose cycle samples. The panel shows adduction, the bounded tension
+factor and the signed rest-area target calculated from adduction. A negative
+target represents compression in the pressed posture. It is not a measured
+negative opening. These controls follow the plan at normal speed. The LF
+slowdown has no effect on them.
 
 ## Signal analysis
 
@@ -86,7 +111,8 @@ the FFT. Hiding pitch and vowel space skips pitch tracking.
 
 [Monitor tests](../../../tests/universal-app-monitor.test.js) exercise PCM
 boundaries and gaps, silence, multi-sentence review, finite gesture paths,
-mean fold area, known-tone amplitude and pitch, axis mapping, discontinuities
+LF mode selection, mean fold area, two-mass control targets, breath and
+constriction inputs, known-tone amplitude and pitch, axis mapping, discontinuities
 and bounded history across forward and reverse seeks. Run them with
 `node tests/universal-app-monitor.test.js`. A synthetic sine checks numerical
 behavior only. Human listening, synchronized laryngeal imaging and reference

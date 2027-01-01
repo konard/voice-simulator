@@ -33,7 +33,7 @@ import {
   SphereGeometry,
 } from 'three';
 import { TractOverlay } from './tract-overlay.js';
-import { playbackShape } from './tract-probe.js';
+import { playbackNose, playbackShape, voxelPath } from './tract-probe.js';
 import { prepareMeshes } from './prepare-meshes.js';
 import { createRenderer } from './renderer.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -185,8 +185,11 @@ function* buildHead(head, lod) {
   );
   yield;
   const nose = noseShape(head);
-  const velumDistance =
-    ((neutral.velumIndex + 0.5) / neutral.areas.length) * neutral.length;
+  next.portFraction = (neutral.velumIndex + 0.5) / neutral.areas.length;
+  next.restLength = neutral.length;
+  next.noseTier = null;
+  next.rise = undefined;
+  const velumDistance = next.portFraction * neutral.length;
   next.noseMesh = tubeMesh(
     nasalCenterline(head, {
       sections: nose.areas.length,
@@ -436,6 +439,9 @@ export class HeadViewer {
       this.cellPoints.material.dispose();
       this.cellPoints = null;
     }
+    if (this.cells !== cells) {
+      this.rise = undefined;
+    }
     this.cells = cells;
     this.dirty = true;
     if (!cells) {
@@ -463,29 +469,73 @@ export class HeadViewer {
     this.dirty = true;
   }
 
+  #updateTube(name, path, areas, axes) {
+    const key = `${name}Mesh`;
+    const mesh = this[key];
+    const object = this[name];
+    const options = { lod: this.lod, axes };
+    // A tier change can resize either tube. Keep the rest of the head live.
+    if (path.count * mesh.ring * 3 !== mesh.positions.length) {
+      this[key] = tubeMesh(path, areas, options);
+      object.geometry.dispose();
+      object.geometry = geometryFrom(this[key], true);
+      return;
+    }
+    updateTubeMesh(mesh, path, areas, options);
+    const attribute = object.geometry.getAttribute('position');
+    attribute.array.set(mesh.positions);
+    attribute.needsUpdate = true;
+    object.geometry.computeVertexNormals();
+  }
+
+  #updateNose(tier, shape) {
+    const port = tier?.solver === 'waveguide' ? shape.velumArea : 0;
+    if (tier === this.noseTier && port === this.nosePort) {
+      return;
+    }
+    const nose = playbackNose(this.head, tier, port);
+    if (tier !== this.noseTier || !this.nosePath) {
+      const tractLength =
+        tier?.solver === 'fdtd3d'
+          ? this.head.vocalTractLength
+          : this.restLength;
+      this.nosePath = nasalCenterline(this.head, {
+        sections: nose.areas.length,
+        velumDistance: this.portFraction * tractLength,
+        length: nose.length,
+        tractLength,
+      });
+    }
+    this.nosePort = port;
+    this.noseTier = tier;
+    this.#updateTube('nose', this.nosePath, nose.areas, noseAxes);
+  }
+
   #updateTract({ state, plan, tier }) {
     const shape = playbackShape(state, plan?.head ?? this.head, tier);
-    const path = tractCenterline(this.head, {
-      sections: shape.areas.length,
-      length: shape.length,
-    });
-    const options = { lod: this.lod, axes: this.tractAxes };
-    // Tier changes can change the number of acoustic sections. Reallocate
-    // only this mesh and keep the camera and the rest of the head live.
-    if (
-      path.count * this.tractMesh.ring * 3 !==
-      this.tractMesh.positions.length
-    ) {
-      this.tractMesh = tubeMesh(path, shape.areas, options);
-      this.tract.geometry.dispose();
-      this.tract.geometry = geometryFrom(this.tractMesh, true);
-      return shape;
+    const voxel = tier?.solver === 'fdtd3d';
+    const previous =
+      tier === this.frame?.tier && plan === this.frame?.plan
+        ? this.rise
+        : undefined;
+    const path = voxel
+      ? voxelPath(this.head, shape, tier, previous)
+      : tractCenterline(this.head, {
+          sections: shape.areas.length,
+          length: shape.length,
+        });
+    this.rise = path.rise;
+    if (voxel) {
+      // The nasal opening and incisors stay fixed on the rest voxel grid.
+      const distance =
+        path.length - (1 - this.portFraction) * this.head.vocalTractLength;
+      shape.portIndex = Math.floor((distance * path.count) / path.length);
+      shape.teeth.start += path.length - shape.length;
+      shape.teeth.end += path.length - shape.length;
+      shape.length = path.length;
     }
-    updateTubeMesh(this.tractMesh, path, shape.areas, options);
-    const attribute = this.tract.geometry.getAttribute('position');
-    attribute.array.set(this.tractMesh.positions);
-    attribute.needsUpdate = true;
-    this.tract.geometry.computeVertexNormals();
+    this.#updateTube('tract', path, shape.areas, this.tractAxes);
+    this.#updateNose(tier, shape);
     return shape;
   }
 
@@ -588,8 +638,8 @@ export class HeadViewer {
     if (!this.head) {
       return;
     }
-    this.frame = frame;
     this.shape = this.#updateTract(frame);
+    this.frame = frame;
     this.#updateMouth(this.shape, frame.state, frame.animateMouth);
     this.#refreshField();
     this.dirty = true;

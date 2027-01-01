@@ -1,10 +1,14 @@
 import {
   AUDIO_TIERS,
+  DEFAULT_SOURCE,
+  MAX_FOLD_TENSION,
+  MIN_FOLD_TENSION,
+  restArea,
   sampleState,
   estimateFormants,
-  glottalArea,
   steadyFlow,
 } from '../../../../src/index.js';
+import { lfGeometry } from '../viewer/tract-probe.js';
 import { lfParameters, lfWaveform } from '../../../../src/acoustics/glottis.js';
 
 // Read just the trailing analysis window. recording() copies the entire
@@ -66,18 +70,38 @@ export function audioReadings(job, time, voiced) {
   return { samples, rms, peak, formants };
 }
 
+// Replay uses the source stored with the take. The two-mass
+// solver does not send individual displacements or flows to the UI.
+export function foldDisplay(job, time, shape, head) {
+  const source = job.options?.source ?? job.source ?? DEFAULT_SOURCE;
+  if (source === 'folds') {
+    const { adduction, foldTension } = shape.glottis;
+    return {
+      source,
+      adduction,
+      tension: Math.max(
+        MIN_FOLD_TENSION,
+        Math.min(MAX_FOLD_TENSION, foldTension)
+      ),
+      restMm2: 100 * restArea(adduction),
+    };
+  }
+  const plan = clipAt(job, time)?.plan ?? job.plan;
+  const balanced = plan.physics === 'continuous';
+  return { source, balanced, ...foldCycle(shape, head, balanced) };
+}
+
 // Display one representative LF period. Integrate the LF derivative,
 // remove residual end drift and normalize to the model's mean aperture.
 // This is an illustration driven by the plan, not a solver probe.
 export function foldCycle(shape, head, balanced = true) {
   const { glottis: g } = shape;
   const chink = head.glottalChink ?? 0;
-  const mean = glottalArea(g, head.breathiness, chink, head);
+  const { mean, constriction } = lfGeometry(shape, head);
+  const voicing = Math.max(0, g.voicing) * (1 - g.closure);
+  const base = Math.min(1, Math.max(0, head.tenseness + g.tension));
   const pulse = lfParameters(
-    Math.min(
-      1,
-      Math.max(0, head.tenseness + g.tension - 0.5 * g.aspiration * g.voicing)
-    ),
+    Math.max(0, base - 0.5 * g.aspiration * voicing),
     head.breathiness,
     head.breathinessRd,
     balanced
@@ -97,7 +121,6 @@ export function foldCycle(shape, head, balanced = true) {
   const oscillating =
     (mean - chink / 100) *
     Math.min(1, Math.max(0, g.voicing * (1 - g.whisper)));
-  const constriction = Math.min(...shape.areas) + shape.velumArea;
   const flow = new Float64Array(count + 1);
   for (let i = 0; i <= count; i++) {
     area[i] = mean + oscillating * ((area[i] * count) / (sum || 1) - 1);

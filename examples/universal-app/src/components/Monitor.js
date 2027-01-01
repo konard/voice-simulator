@@ -1,13 +1,12 @@
 import { createElement as h, useEffect, useMemo, useState, memo } from 'react';
-import { playbackShape } from '../viewer/tract-probe.js';
-import { noseShape } from '../../../../src/index.js';
+import { playbackShape, playbackNose } from '../viewer/tract-probe.js';
 import {
   audioReadings,
   audioTime,
   reviewState,
   reviewTier,
   clipAt,
-  foldCycle,
+  foldDisplay,
   path,
   scoreRows,
 } from './monitor-data.js';
@@ -26,7 +25,7 @@ const labels = {
     tube: 'Vocal tract',
     folds: 'Vocal folds',
     meters: 'Articulation',
-    slow: 'Slow motion',
+    slow: 'LF slow motion',
     inspect: 'Inspect score',
     wait: 'Play an utterance to see its articulation and sound.',
     playback: 'Playback',
@@ -49,7 +48,12 @@ const labels = {
     teeth: 'Teeth',
     area: 'Area',
     flow: 'Flow',
-    model: 'LF model',
+    classic: 'Classic LF illustration',
+    balanced: 'Balanced LF illustration',
+    controls: 'Two-mass model inputs. Cycle samples are unavailable.',
+    adduction: 'Adduction',
+    tension: 'Tension factor',
+    rest: 'Signed rest target',
     peak: 'Peak',
     noAudio: 'No audio at this position',
     voiced: 'Voiced',
@@ -70,7 +74,7 @@ const labels = {
     tube: 'Речевой тракт',
     folds: 'Голосовые складки',
     meters: 'Артикуляция',
-    slow: 'Замедление',
+    slow: 'Замедление LF',
     inspect: 'Просмотр партитуры',
     wait: 'Запустите воспроизведение для просмотра артикуляции и звука.',
     playback: 'Воспроизведение',
@@ -93,7 +97,13 @@ const labels = {
     teeth: 'Зубы',
     area: 'Площадь',
     flow: 'Поток',
-    model: 'Модель LF',
+    classic: 'Схема LF · классическая',
+    balanced: 'Схема LF · сбалансированная',
+    controls:
+      'Параметры двухмассовой модели. Данные отдельных циклов недоступны.',
+    adduction: 'Приведение складок',
+    tension: 'Коэффициент натяжения',
+    rest: 'Площадь покоя со знаком',
     peak: 'Пик',
     noAudio: 'Звук в этой точке отсутствует',
     voiced: 'С голосом',
@@ -369,14 +379,13 @@ function Waveform({ cursor, t }) {
   );
 }
 
-function Tube({ shape, head, t }) {
-  const nose = noseShape(head);
+function Tube({ shape, head, tier, t }) {
+  const nose = playbackNose(head, tier, shape.velumArea);
   const port = (shape.velumIndex / shape.areas.length) * 300;
   const width = 320 - port;
   const radius = (areas) =>
     Float64Array.from(areas, (x) => Math.sqrt(x / Math.PI));
   const oral = radius(shape.areas);
-  nose.areas[0] = shape.velumArea;
   const nasal = radius(nose.areas);
   const scale = 30 / Math.max(1, ...oral, ...nasal);
   return h(
@@ -399,7 +408,10 @@ function Tube({ shape, head, t }) {
           y1: 32,
           y2: 93,
           stroke: 'currentColor',
-          strokeWidth: Math.max(1, 2 * nasal[0] * scale),
+          strokeWidth: Math.max(
+            1,
+            2 * Math.sqrt(shape.velumArea / Math.PI) * scale
+          ),
           strokeDasharray: shape.velumArea > 0.001 ? 'none' : '3 4',
         })
       ),
@@ -422,8 +434,23 @@ function Tube({ shape, head, t }) {
   );
 }
 
-function Folds({ head, shape, phase, t, speed, balanced }) {
-  const { area, flow } = foldCycle(shape, head, balanced);
+function Folds({ head, shape, phase, t, speed, job, time }) {
+  const display = foldDisplay(job, time, shape, head);
+  if (display.source === 'folds') {
+    return h(
+      'div',
+      null,
+      h('small', null, t.controls),
+      h(
+        'dl',
+        { className: 'vm-meters' },
+        meter(t.adduction, `${(100 * display.adduction).toFixed(1)}%`),
+        meter(t.tension, `${display.tension.toFixed(2)}×`),
+        meter(t.rest, `${display.restMm2.toFixed(2)} mm²`)
+      )
+    );
+  }
+  const { area, flow, balanced } = display;
   const index = Math.round(phase * (area.length - 1));
   const gap = Math.min(38, area[index] * 1.6);
   return h(
@@ -460,7 +487,12 @@ function Folds({ head, shape, phase, t, speed, balanced }) {
         )
       )
     ),
-    h('div', { className: 'vm-line' }, t.model, `${t.slow} ${speed}×`)
+    h(
+      'div',
+      { className: 'vm-line' },
+      balanced ? t.balanced : t.classic,
+      `${t.slow} ${speed}×`
+    )
   );
 }
 
@@ -475,16 +507,10 @@ export function Monitor({ frameRef, engineRef, head, locale }) {
       cursor.job.head ??
       head)
     : head;
+  const tier = cursor && reviewTier(cursor.job, cursor.time);
   const shape = useMemo(
-    () =>
-      cursor
-        ? playbackShape(
-            cursor.state,
-            activeHead,
-            reviewTier(cursor.job, cursor.time)
-          )
-        : null,
-    [cursor, activeHead]
+    () => (cursor ? playbackShape(cursor.state, activeHead, tier) : null),
+    [cursor, activeHead, tier]
   );
   const card = (id, child) =>
     options.hidden.includes(id)
@@ -544,12 +570,13 @@ export function Monitor({ frameRef, engineRef, head, locale }) {
     h(
       'div',
       { className: 'vm-pair' },
-      card('tube', h(Tube, { shape, head: activeHead, t })),
+      card('tube', h(Tube, { shape, head: activeHead, tier, t })),
       card(
         'folds',
         h(Folds, {
           shape,
-          balanced: plan.physics === 'continuous',
+          job: cursor.job,
+          time,
           head: activeHead,
           phase,
           t,

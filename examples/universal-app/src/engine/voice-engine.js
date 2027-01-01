@@ -597,6 +597,7 @@ export class VoiceEngine {
       timeline,
       clips,
       sound: request.mode !== 'visual',
+      source: request.source,
       requiresCopyConsent: request.requiresCopyConsent,
       head: request.head,
       ...playbackState(),
