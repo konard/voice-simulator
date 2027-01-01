@@ -698,15 +698,19 @@ export class VoiceEngine {
   }
 
   #previousAudio(job) {
-    const last = this.lastJob;
-    if (
-      !last?.finished ||
-      last.requiresCopyConsent ||
-      job.requiresCopyConsent
-    ) {
+    if (job.requiresCopyConsent) {
       return null;
     }
-    return last.clips.find((clip) => clip.key === job.key)?.audio;
+    // The pressure cache can evict a phrase before the utterance ends.
+    // Look in the recording being assembled as well as the last one.
+    const current = job.audioByKey.get(job.key);
+    if (current) {
+      return current;
+    }
+    const last = this.lastJob;
+    return last?.finished && !last.requiresCopyConsent
+      ? last.audioByKey.get(job.key)
+      : null;
   }
 
   #finish(job) {
@@ -830,6 +834,9 @@ export class VoiceEngine {
         start: { sampleRate, totalSamples, level, solver, gpu },
         events: [],
       };
+      // #advance only consults this index after the clip ends. Cancelled
+      // jobs are ineligible for reuse. No samples or fields are copied.
+      job.audioByKey.set(job.key, clip.audio);
       job.levels?.push({ at: clip.audioAt, level: message.level ?? job.level });
     }
     if (job.offset) {
@@ -1201,6 +1208,7 @@ export class VoiceEngine {
 function playbackState() {
   return {
     clipIndex: 0,
+    audioByKey: new Map(),
     offset: 0,
     reused: 0,
     startedAt: null,

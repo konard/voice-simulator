@@ -233,6 +233,41 @@ it('keeps a repeated sentence only once, and rebuilds highlights after a reorder
   engine.dispose();
 });
 
+it('reuses repeated audio after its pressure field leaves the cache during synthesis', async () => {
+  const { engine, posted, reply } = setup();
+  engine.setTier(null);
+  const job = await engine.speak({ ...input, text: 'One. Two. One.' });
+  const send = (value, level) => {
+    const samples = new Float32Array(16).fill(value);
+    reply({
+      id: job.id,
+      type: 'start',
+      sampleRate: 8000,
+      totalSamples: samples.length,
+    });
+    reply({ id: job.id, type: 'chunk', start: 0, samples, load: 1 });
+    reply({ id: job.id, type: 'end', level });
+  };
+  send(0.25, 1);
+  assert.equal(posted.length, 2);
+  // Evict the first take while the second is still in the worker.
+  engine.speechCache.clear();
+  send(-0.5, 2);
+  assert.equal(posted.length, 2);
+  assert.ok(job.finished);
+  assert.equal(job.reused, 1);
+  assert.equal(job.chunks[0].samples, job.chunks[2].samples);
+  assert.equal(job.levels[2].level, job.levels[0].level);
+  const before = engine.recording();
+  engine.stop();
+  engine.speechCache.clear();
+  const replay = await engine.replay();
+  assert.equal(replay.reused, 3);
+  assert.deepEqual(engine.recording(), before);
+  assert.equal(posted.length, 2);
+  engine.dispose();
+});
+
 it('replays completed PCM without transcription or synthesis after field eviction', async () => {
   const { engine, posted, render } = setup();
   engine.setTier(audioTierIndex('telephone'));
