@@ -1,0 +1,15 @@
+inverse speech male@16000 supplied false reliable 149/176
+inverse local pitch gross errors 3/142
+inverse speech male@16000 supplied true reliable 150/153
+inverse speech female@16000 supplied false reliable 142/169
+inverse local pitch gross errors 10/144
+inverse speech female@16000 supplied true reliable 140/143
+inverse speech male@8000 supplied false reliable 144/179
+inverse speech male@8000 supplied true reliable 151/153
+inverse speech female@8000 supplied false reliable 102/169
+inverse speech female@8000 supplied true reliable 140/144
+inverse filter rtf 0.02279755231282787
+ℹ tests 28
+ℹ pass 28
+ℹ fail 0
+ℹ skipped 0

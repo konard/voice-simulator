@@ -275,6 +275,7 @@ function checkLocalPitch(plan, frames, f0) {
       }
     }
   }
+  console.log(`inverse local pitch gross errors ${errors}/${joint}`);
   expect(joint).toBeGreaterThan(100);
   expect(errors / joint).toBeLessThan(0.1);
 }
