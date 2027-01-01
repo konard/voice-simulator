@@ -123,6 +123,20 @@ describe('isAlreadyPublishedError', () => {
   });
 });
 
+it('verifies a lost publish response before any second write', async () => {
+  let writes = 0;
+  const result = await publishWithRetry({
+    publish: async () => {
+      writes++;
+      return { success: false, error: new Error('ECONNRESET') };
+    },
+    verify: async () => true,
+    sleepFn: noSleep,
+  });
+  expect(writes).toBe(1);
+  expect(result.success).toBe(true);
+});
+
 describe('publishWithRetry', () => {
   it('publishes once and succeeds when visibility arrives after 310 seconds', async () => {
     let publishes = 0;
