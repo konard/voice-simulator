@@ -105,13 +105,12 @@ export function createObserver(frames, model) {
 
 // Share the acoustic likelihoods of committed observations with the
 // segmental decoder. Recompute the trailing context as samples arrive.
-const cache = new WeakMap();
-export function observations(frames, head) {
+export function observations(frames, head, cache) {
   const model = tractModel(frames, head);
   if (!model) {
     return null;
   }
-  let memo = cache.get(frames);
+  let memo = cache?.get(frames);
   if (
     !memo ||
     memo.model !== model ||
@@ -135,7 +134,7 @@ export function observations(frames, head) {
         return row;
       },
     };
-    cache.set(frames, memo);
+    cache?.set(frames, memo);
   }
   memo.count = frames.count;
   return memo;

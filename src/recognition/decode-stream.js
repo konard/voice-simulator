@@ -83,6 +83,7 @@ export function createIpaDecoder(sampleRate, options = {}) {
   let decoder;
   let archive;
   let fixed;
+  let alignment;
   let from;
   let lastUnit;
   let samplesSeen;
@@ -118,6 +119,7 @@ export function createIpaDecoder(sampleRate, options = {}) {
     );
     archive = { times: [], edges: [] };
     fixed = [];
+    alignment = [];
     from = 0;
     lastUnit = language.symbols.length;
     samplesSeen = 0;
@@ -162,7 +164,7 @@ export function createIpaDecoder(sampleRate, options = {}) {
     });
     current = {
       analysis,
-      prepared: { times: prepared.times },
+      prepared: { times: prepared.times, path: prepared.path },
       templates,
       search,
     };
@@ -205,6 +207,11 @@ export function createIpaDecoder(sampleRate, options = {}) {
     )
       .slice(fixed.length, fixed.length + count)
       .map(Object.freeze);
+    if (alignment && prepared.path) {
+      alignment.push(...prepared.path.slice(0, count));
+    } else {
+      alignment = null;
+    }
     fixed.push(...phones);
     segments.push(...phones);
     const last = path[count - 1];
@@ -264,10 +271,19 @@ export function createIpaDecoder(sampleRate, options = {}) {
       provisional && !search.paths.length && search.provisional
         ? { ...search, paths: [search.provisional] }
         : search;
-    return resultOf(analysis, settings, prepared, templates, reading, {
-      prefix: fixed,
-      lattice,
-    });
+    const path =
+      alignment && prepared.path ? alignment.concat(prepared.path) : undefined;
+    return resultOf(
+      analysis,
+      settings,
+      { ...prepared, path },
+      templates,
+      reading,
+      {
+        prefix: fixed,
+        lattice,
+      }
+    );
   }
 
   reset();

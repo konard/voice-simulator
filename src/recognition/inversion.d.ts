@@ -6,6 +6,8 @@ import type { FormantTrack } from './formants.js';
 
 export interface InversionOptions {
   voice?: Partial<HeadConfig>;
+  /** Retain the residual spectral envelope for offline rendering. Defaults to true. */
+  equalize?: boolean;
   /** Defaults to buildCodebook(voice). */
   codebook?: Codebook;
   /** Precomputed on the same frame set; defaults to the pitch tracker. */
