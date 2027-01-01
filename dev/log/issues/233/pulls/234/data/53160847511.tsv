@@ -1,0 +1,8 @@
+164620819073	Dependency Graph Prerequisite	success
+164620819423	Audit npm lock (examples/universal-app)	failure	Audit current lock
+164620819474	CodeQL (actions)	success
+164620819533	Audit npm lock (.)	success
+164620819571	Audit npm lock (.github/actions/artifact-transport)	success
+164620819580	CodeQL (javascript-typescript)	success
+164620924109	Dependency Review	success
+164621792872	Pipeline Status	failure	Fail the run when a required job was cancelled or failed

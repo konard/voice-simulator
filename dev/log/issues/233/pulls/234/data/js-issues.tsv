@@ -1,0 +1,316 @@
+435	open	Status gate checker reports false omissions for multiline flow-style needs
+434	open	Changesets zero-count summary sends failed publishes into registry polling
+428	open	Include runner recovery and the JavaScript-first example in terminal status gate coverage
+426	closed	Update all dependencies in all languages to their latest versions
+424	closed	Address all 30 open issues in link-foundation/js-ai-driven-development-pipeline-template
+423	closed	Upgrade js-yaml and glob in the example and artifact action after December 30 advisories
+422	closed	Excluded paths skip secret and changeset checks, and manual changeset writes bypass fast jobs
+421	closed	Require successful fast checks before instant release and cover shared security audit helpers
+420	closed	Fix preview Node engine drift and minimatch advisory, and guard copied npm release identity
+419	closed	Verify tarball integrity before treating an existing npm version as a successful release
+418	closed	Reject changesets with unknown package entries or comment-only descriptions
+417	closed	PR test gate skips changes to the temp cleanup adapter and release badge fixture
+416	closed	Release change detection can skip failed code after a docs-only push to main
+415	closed	Release validation rejects main after the preview writer lands generated screenshots
+414	closed	Check registry visibility before repeating a publish after a lost response
+413	closed	Validate packaged Electron payloads before uploading desktop artifacts
+412	closed	npm audit report accepts an empty findings map even when metadata reports high severity findings
+411	closed	Bind new release tags to the packaged commit when main advances
+410	closed	Require a matching latest run before replaying unacquired jobs
+409	closed	Security scope can skip every scanner when the latest successful push is HEAD
+408	closed	Avoid exhausting all hosted macOS test retries on the same congested arm64 pool
+407	closed	Distinguish assigned hosted test runners timing out with no recorded steps
+406	closed	Scheduled tool check recommends a browser-commander upgrade incompatible with the pinned preview image
+405	closed	CI emits YAML anchor and Windows Git fixture warnings in otherwise successful jobs
+404	closed	Separate manual validation from publishing and support the ready-for-review test tier
+403	closed	Guard runner retries against incomplete attempt job lists
+402	closed	Pipeline Status labels a pull request head as main in cancellation diagnostics
+401	closed	Runner recovery accepts fewer jobs than total_count and can miss a mixed failure
+400	closed	Docker preflight cleanup can lose relative Location headers under Git Bash on Windows
+399	closed	Workflows status gate accepts skipped mandatory checks
+398	closed	Separate dependency graph CLI diagnostics from comparison evidence
+397	closed	First-publish guidance recommends retired classic npm tokens
+396	closed	npm tarball gate fails when a prepack script prints progress
+395	closed	Lychee retry accepts a truncated report when only one of two errors recovers
+394	closed	A stale optional NPM_TOKEN fails release preflight even after successful npm OIDC exchange
+392	closed	Address all 18 open issues in link-foundation/js-ai-driven-development-pipeline-template
+391	closed	Universal app forces Tar 8 on node-gyp 12's writable header download path
+390	closed	Validate npm version document identity and normalize the CLI bin path
+389	closed	Issue 33 case study cites an unavailable Actions run and the wrong log extension
+388	closed	Skip upload cancellation when Docker Hub returns ambiguous Location fields
+387	closed	Release verification accepts an artifact or the same image digest as a second architecture
+386	closed	Passing BuildKit fallback tests print simulated Docker outages as real errors
+385	closed	Reject invalid PREFLIGHT_MODE values before running release checks
+384	closed	Pipeline status accepts an empty needs object as a successful run
+383	closed	Reject failed stored CodeQL analyses even when the upload and local report checks succeed
+382	closed	Make merged release notes reproducible across Git checkouts
+381	closed	Compare unique retryable URLs when a duplicate Lychee failure recovers
+380	closed	Count repeated commands in the CI timeout invariant
+379	closed	Artifact transport still depends on @actions/glob 0.7.0 with GHSA-2gwh-2hvc-7qgh
+378	closed	Runner recovery treats an independent Pipeline Status checkout failure as a dependent failure
+377	closed	Pages deployment uses a synthetic SHA-256 key instead of a repository commit and receives 404
+376	closed	Refresh the pinned Secretlint CLI and Prettier lock and check CI tool freshness
+375	closed	Avoid the pipx setuptools warning in the pedantic Zizmor audit
+373	closed	Address all 10 open issues in link-foundation/js-ai-driven-development-pipeline-template
+372	closed	Dependency graph probe accepts malformed comparison records as enabled
+371	closed	Manifest verification counts a descriptor annotation as a published architecture
+370	closed	Require a hosted runner acquisition annotation before rerunning cancelled jobs
+369	closed	Preview checksum regression fails on Linux ARM64 before exercising the download
+368	closed	Preview regeneration installs the app twice and falls back to npm install after npm ci fails
+367	closed	Resolve relative upload session locations against the Docker write probe URL
+366	closed	Docker Hub preflight reads the proxy status instead of the registry response
+365	closed	Refresh Vite in examples/universal-app for GHSA-p4f5-76q4-ffq7
+364	closed	Line gate accepts 1,501 lines without a trailing newline and can trust partial Git output
+363	closed	Refresh stale release workflow action pins including create-pull-request
+362	closed	Refresh semver in both npm locks for GHSA-rfgr-cjwv-66j6
+355	closed	Address all 11 open issues in link-foundation/js-ai-driven-development-pipeline-template
+354	closed	Retry transient npm registry failures in CI installs
+353	closed	Retry incomplete Bun release asset downloads
+352	closed	Classify Docker Hub token endpoint HTTP 401 as rejected release credentials
+351	closed	Isolate pipx storage for the pedantic zizmor audit
+350	closed	Require a stable GitHub page before declaring the npm release complete
+349	closed	Catch-all Actions group can hide new Dependabot updates while a group PR is open
+348	closed	Dependency graph probe can skip security review after an inconclusive API response
+347	closed	Security scans start on archive placeholder-only changes
+346	closed	Release merges changesets before deciding whether to recover the validated version
+345	closed	SARIF-only CodeQL gate misses path-export errors and omitted findings
+344	closed	Give the root npm cache one default-branch writer per platform
+342	closed	Address all 2 open issues in link-foundation/js-ai-driven-development-pipeline-template
+335	closed	Require tested merge-tree evidence before skipping CI on a placeholder push
+334	closed	Report registry upload cancellation separately from Docker Hub write access
+332	closed	Address all 20 open issues in link-foundation/js-ai-driven-development-pipeline-template
+331	closed	Scheduled CodeQL re-analyses an unchanged main SHA and fails to save an existing TRAP-cache key
+330	closed	npm audit gate fails on cross-spawn 7.0.6 (GHSA-ghv9-86vm-4v8m) and minimatch <=11.0.7 (GHSA-cf2h-pxjq-68xw)
+329	closed	Give the example app npm cache one publisher per runner OS
+328	closed	A failed dependency audit must block release creation and publication
+327	closed	Accept the name-keyed npm 12 pack JSON in the tarball size check
+326	closed	Docs-only main push can report green while the preceding failed test remains
+325	closed	Keep default-branch checks for each commit and preserve manual runs
+324	closed	Preserve Lychee URLs verbatim in Wayback lookups
+323	closed	npm preflight reports token exchange as verified for stage-only publishers
+322	closed	Link recovery marks a GET 404 healthy when HEAD returns 200
+321	closed	Syntax gate passes untyped .js files with ESM syntax errors on Node 20 and 22 (node --check exits 0)
+320	closed	Versioning dry run fails lint on a pull request when no changeset is pending (changesets 3 exits 1) and skips every later lint step
+319	closed	CodeQL result gate fails forever on a reviewed and dismissed alert, and rejected findings do not name their file and line
+318	closed	One transient GitHub API failure fails CI jobs: gh helpers do not retry (5xx, connection reset, "unexpected end of JSON input")
+317	closed	[js template] `actions/cache/restore@v5` and `actions/cache/save@v5` are a major behind (v6), and no Dependabot config catches it
+316	closed	Linux descendant cleanup test can misreport a reaped process as alive
+315	closed	CI can skip required checks for cumulative changes and configured Dockerfiles
+314	closed	Limit release credential preflight to trusted default-branch events
+313	closed	Dependency graph preflight diagnoses every non-rate-limit 403 as a disabled graph
+312	closed	Pages prerequisite failure hides the example web build
+310	closed	Pages retry can adopt an earlier upload from the same source commit
+308	closed	Address all 7 open issues in link-foundation/js-ai-driven-development-pipeline-template
+307	closed	Security audit fails on the picomatch single-branch ReDoS advisory in both npm locks
+306	closed	deprecated-packages.test.js reads only the lockfile's deprecated field: a version deprecated after locking passes (add a live registry check)
+305	closed	15 networked installs run without a step budget, and ci-timeouts.test.js checks only release.yml, skips composite actions and quoted wrapper paths
+304	closed	run-with-budget-warning.sh loses its ::warning/::error annotations when the command's last output has no trailing newline
+303	closed	Secrets scan installs the deprecated @secretlint/secretlint-rule-preset-recommend: secretlint 14 has the rules built in
+302	closed	artifact-transport lockfile pins fast-xml-parser 5.11.2 (GHSA-474x-hrwr-fgx4); npm audit fix resolves it
+301	closed	npm run lint passes a PR that pushes a function over the complexity limit: function-level warnings sit on the unchanged header line, so main fails after merge
+299	closed	Address all 5 open issues in link-foundation/js-ai-driven-development-pipeline-template
+298	closed	Release retries npm `E413 Payload Too Large` and has no tarball size gate, so an oversized package fails only after every build has passed
+297	closed	CI gates: compressed logs skip the secrets scan, CodeQL messages can inject workflow commands, PR runs write caches that evict main's, and lychee is verified only against its own release
+296	closed	A PR that changes only examples/*.js skips the syntax check that covers it (false negative)
+295	closed	javascript-first workflows miss init.defaultBranch: 4 git init hints per run
+294	closed	ShellCheck job prints a pipx "already on your PATH" warning on every run
+292	closed	Address all 3 open issues in link-foundation/js-ai-driven-development-pipeline-template
+291	closed	Broken Link Checker fails without a broken link when the lychee download hits one transient error (lychee-action has no retry)
+290	closed	Husky prepare reports success after an installation error when hooksPath already exists
+289	closed	Cancel superseded read-only checks on main while preserving active writers
+287	closed	Address all 4 open issues in link-foundation/js-ai-driven-development-pipeline-template
+286	closed	CI gates drop adjacent lychee failures and accept CodeQL extraction errors
+285	closed	Preview screenshot container lacks gh; PR checks skip the failing environment
+284	closed	CI audit: transitive advisories and incomplete local-action compatibility policy
+283	closed	Retry internal commit_refs_rules push failures without rebasing
+281	closed	Address all 4 open issues in link-foundation/js-ai-driven-development-pipeline-template
+280	closed	A macOS job that never gets a hosted runner fails the release gate and is never retried
+279	closed	npm-audit is green while four moderate advisories are open: `--audit-level=high` hides them, and nothing reports them
+278	closed	Broken Link Checker never runs on a schedule, and its lychee cache is discarded as "too old" on almost every run
+277	closed	Pages deployment fails on a single transient HTTP 500: actions/deploy-pages@v5 never retries creating the deployment
+275	closed	CI audit: syntax and CodeQL coverage gaps, install-script policy and artifact deprecations
+273	closed	Address all 9 open issues in link-foundation/js-ai-driven-development-pipeline-template
+272	closed	Release changelog extraction treats version headings inside fenced examples as release boundaries
+271	closed	Release formatters turn refused or unknown API lookups into successful incomplete formatting
+270	closed	Version bump scripts re-resolve the validated lockfile and prune peer packages
+269	closed	Scope Bun test discovery to maintained tests; archived reference tests execute in CI
+268	closed	Pin pre-commit lint-staged config to prevent archived package tasks from running
+267	closed	Missing lychee report is reported as all_archived=true and exit 0
+266	closed	Security terminal gate can pass while the separate CodeQL check reports findings
+265	closed	CodeQL emits diff-limit warnings for PRs touching 300 or more files
+264	closed	Retry transient artifact transport failures without rerunning validated tests
+262	closed	Address all 6 open issues in link-foundation/js-ai-driven-development-pipeline-template
+261	closed	check-web-archive.mjs reads a failed Wayback lookup (429, 5xx, dropped connection) as "No archived version" and tells the author to replace the link
+260	closed	Shell scripts are checked out with CRLF on windows-2025 (no .gitattributes): bash fails on 'set: pipefail\\r'
+259	closed	install-git-hooks.mjs spawns npx with execFileSync, which cannot run npx.cmd on Windows, and every install-git-hooks test is skipped there
+258	closed	Release scripts eval unpinned https://unpkg.com/use-m/use.js and load unpinned command-stream in jobs holding contents: write and id-token: write
+257	closed	check-ci-workflows.mjs crashes with ENOENT in repositories without .github/actions; status-gate docstring still says if: always()
+256	closed	Secrets scan (`npx -p secretlint -p preset`) fails with "rule module is not found" when the preset is already in node_modules; run it before install
+254	closed	Address all 23 open issues in link-foundation/js-ai-driven-development-pipeline-template
+253	closed	Status gate tooling: block-form needs parser stops at a comment or blank line, and fork PRs resolve the wrong head via refs/heads/<head_ref>
+252	closed	run-with-budget-warning.sh terminates commands up to a second before their budget: bash SECONDS is compared with -ge
+251	closed	Standalone shell scripts are never shellchecked: 3 findings on main, including a cd without || exit
+250	closed	actions/deploy-pages@v5 prints the punycode DEP0040 deprecation on every Pages deployment
+249	closed	Dependency Review fails every PR when the Dependency graph is disabled, and a naive probe mistakes rate limits and 5xx for a disabled graph
+248	closed	release.yml bump_type has no default (HTTP 422); links.yml --cache is never persisted and its report artifact is never uploaded; prettier || true hides errors
+247	closed	Skipped matrix jobs are listed as 'Build Docker Image (${{ matrix.platform }})': names with matrix expressions are never expanded for skipped jobs
+246	closed	Example app lockfile ships sprintf-js 1.1.3 (GHSA-hp3w-g68c-fv3c, no patched release) and npm audit --audit-level=high hides it; a global-agent ^4.1.3 override removes it and boolean@3.2.0
+245	closed	preview-regen: a missing RELEASE_PR_TOKEN fails pushes that main would accept, the summary reports a commit that failed, and the failure artifact lists web/ paths that do not exist
+244	closed	Repositories created from the template go red on their first merge with configure-pages 'Not Found'; pull requests never check the Pages source
+243	closed	Example app logs four permanent 'npm warn deprecated' lines (electron-builder 26 chain); nothing stops a new deprecated package from hiding among them
+242	closed	format-release-notes.mjs drops everything after '---' and every later changeset entry, and links only the first PR
+241	closed	npm run lint exits 0 with warnings, and on main hides all six existing warnings, so CI never enforces what the pre-commit hook (--max-warnings 0) rejects
+240	closed	Deno on Windows: the Changesets fixture times out, only the direct child is killed, and rmSync EBUSY replaces the timeout in the report
+239	closed	Release preflight fails every fresh fork with 'npm OIDC package exchange rejected (404); configure a trusted publisher or bootstrap token' without saying which action applies
+238	closed	eslint ^9 is deprecated on every install, and eslint.config.js imports @eslint/js without declaring it, so the ESLint 10 bump breaks
+237	closed	preview-regen never detects drift: container jobs run sh (no [[ ]]) and git fails on dubious ownership, yet the job passes
+236	closed	format-release-notes.mjs flattens multi-paragraph changesets and nested lists, drops text after ---
+235	closed	detect-code-changes does not count shell scripts (.sh) as code, so a script-only PR skips the checks
+234	closed	actions/checkout@v6 and actions/setup-node@v6 are a major behind (v7.0.1 and v7.1.0)
+233	closed	queue: max was removed as unsupported, but GitHub documents it: restore it on writer jobs and ignore the actionlint message until rhysd/actionlint#654
+232	closed	Changeset check fails every Dependabot PR: exempt PRs authored by dependabot[bot]
+230	closed	Add reusable native JavaScript-first gate and single push gate policy
+228	closed	Address all 10 open issues in link-foundation/js-ai-driven-development-pipeline-template
+227	closed	publish-to-npm prints the changeset publish output twice (command-stream already mirrors it)
+226	closed	check-package-manager warns on every release about the deno.lock that deno.json keeps
+225	closed	jscpd 5 ignores 'skipComments' in .jscpd.json (unknown field warning on every lint run); use "mode": "weak"
+224	closed	workflows.yml: pedantic zizmor pass runs in offline mode, and paths filters miss .github/actions and the scripts the jobs run
+223	closed	example-app: npm 11.19 warns 'install scripts not yet covered by allowScripts' on every npm ci
+222	closed	Tests vanish or pass vacuously on some runners (Deno 417 vs Node 569); report skips with a reason and run deno test -A --parallel
+221	closed	Post-publish verification window (930 s) is only 56 s longer than an observed 874 s npm visibility lag
+220	closed	Deno use-m skip blames an unreachable CDN when the net permission is denied; deno.lock drift is unguarded
+219	closed	links.yml: './**/*.html' glob makes lychee warn "No files found for this input source" on every run
+218	closed	zizmor reproduce command and triggers miss .github/dependabot.yml that the action audits
+216	closed	Address all 2 open issues in link-foundation/js-ai-driven-development-pipeline-template
+215	closed	validate-changeset counts a moved pending changeset as a new one (--no-renames reports the move as A)
+214	closed	Release still fails with `spawn deno ENOENT`: Changesets 3 picks the Deno formatter for any deno.json, so the #154 devEngines fix does not apply
+212	closed	Address all 7 open issues in link-foundation/js-ai-driven-development-pipeline-template
+211	closed	Release gate only checks npm, so a version on npm without a GitHub release is never repaired (also: CodeQL scans experiments/, floating macOS/Windows labels)
+210	closed	The zizmor job runs two zizmor versions (1.29.0 action, 1.30.0 pedantic pass), and secretlint is installed unpinned
+209	closed	run-with-budget-warning.sh lists surviving processes on one line with a literal \\n, and its SIGTERM test child busy-loops a CPU core
+208	closed	Release formatter skips unformatted notes containing a shields.io mention or unrelated badge
+207	closed	Release preflight marks npm OIDC verified without checking the package token exchange
+206	closed	CI changeset validation can accept a pre-existing fragment when Git comparison fails
+205	closed	Version guard rejects formatting changes and passes when the base ref is unavailable
+203	closed	Address all 6 open issues in link-foundation/js-ai-driven-development-pipeline-template
+202	closed	Broken Link Checker: github.com 503 throttling is treated as a final broken link (false positive)
+201	closed	release.yml installs bun-version: latest while Node and Deno are pinned to a major line
+199	closed	Address all 3 open issues in link-foundation/js-ai-driven-development-pipeline-template
+198	closed	Release fails on every changeset release: checkStagedFormatting passes deleted .changeset files to prettier (git diff --cached --name-only includes deletions)
+197	closed	Post-publish verification can fail before npm's five-minute cache horizon
+196	closed	Support protected releases without mandatory RELEASE_PR_TOKEN
+194	closed	Address all 2 open issues in link-foundation/js-ai-driven-development-pipeline-template
+193	closed	CI: pin Ubuntu 24.04 before ubuntu-latest migrates to Ubuntu 26
+192	closed	Release PR fallback deadlocks when Pipeline Status is required
+190	closed	Address all 6 open issues in link-foundation/js-ai-driven-development-pipeline-template
+189	closed	`run-with-budget-warning.sh` control state is deleted by a wrapped command that cleans TMPDIR
+188	closed	Text a pull request wrote is printed to the CI log unbracketed, so a changeset quoting `##[error]` annotates the run — and can also switch off command processing or mask arbitrary text
+187	closed	`run-with-budget-warning.sh` reports a command as finished while its own children keep running, and the survivors hold the step open until `timeout-minutes` cancels the job
+186	closed	`check-pipeline-status.sh` excuses every cancellation in a superseded run, including jobs whose `cancel-in-progress` is `false` and which no supersede could have reached
+185	closed	docker-publish writes :latest and :${VERSION} without reading back what they serve; the python template verifies and this one does not
+184	closed	`all_recovered` is computed from the re-asked subset alone, so a report holding one 404 and one connection reset ends the run green
+182	closed	Link checker relies on --max-retries, which cannot cover a connection reset during connect: a healthy URL fails the run
+181	closed	`release.yml` first exercises `NPM_TOKEN` and `DOCKERHUB_TOKEN` at publish time, 30 capped minutes into the run, so a revoked token costs the whole build (no `release-preflight` job)
+180	closed	`getStepBudgetSeconds` collects budgets without their step's `if:` condition and only matches literal integers, so mutually exclusive matrix legs are double-counted and a `"$VAR"` budget is dropped
+179	closed	`persist-credentials: false` is set on 2 of 27 checkouts (js) / 2 of 11 (php) / 1 of 13 (csharp); zizmor reports the rest but `--min-confidence medium` hides every one of them
+178	closed	The zizmor job leaves `version:` at its default and documents a version the action cannot install; `zizmor-action@v0.6.2`'s `latest` is frozen at 1.29.0
+177	closed	`.github/zizmor.yml` declares `'*': hash-pin`, but the actionlint container is pinned by tag; `unpinned-uses` only covers *action* references and the `unpinned-images` audit that covers container references is Pedantic-persona
+176	closed	CI/CD: prove the release can be published before building it (preflight credentials on main)
+175	closed	pipeline-status.needs is a hand-maintained copy of the job list: a job left out of it can fail while "All required jobs succeeded" exits 0
+174	closed	check-file-line-limits.sh walks `find`, not the tracked file list: a TypeScript project, a renamed release.yml and an empty tree all report "All checked files are within the 1500 line limit!"
+173	closed	validate-docs checks that four files exist and nothing about their contents: a required README section can be deleted with the pipeline green
+172	closed	actionlint is pinned to 1.7.7: it cannot report a `paths:` filter that silently matches nothing, and rejects runner labels GitHub already provides
+171	closed	The version commit the release job pushes to `main` is never linted, formatted or tested — a broken release lands on the default branch and fails on the next contributor's PR
+170	closed	Release scripts print "✅ Version bump complete" after `changeset version` crashes: `command-stream`'s `$` resolves on a non-zero exit, so every `catch` in the release path is unreachable
+169	closed	simulate-fresh-merge.sh: one transient git fetch failure fails the whole job
+168	closed	setup-npm.mjs: tarball fallback has no retry, and a truncated download leaves a half-populated npm directory
+167	closed	check-pipeline-status.sh is wired into release.yml only, and cannot tell a superseded run from a timeout on main
+166	closed	husky exits 0 for every failure it has: "prepare": "husky || true" reports a hook install that never happened
+165	closed	docker/build-push-action writes to the default GitHub Actions cache scope, so separate builds overwrite each other and crowd out actions/cache entries
+164	closed	run-with-budget-warning.sh: liveness is tracked on the wrapper subshell, so a command that ignores SIGTERM is never SIGKILLed and survives the step
+161	closed	use-m is fetched with no timeout and no retry at module scope: a CDN blip kills release scripts with a bare "TypeError: fetch failed"
+160	closed	artipacked is invisible to the zizmor job: min-confidence medium hides all 25 checkouts that persist credentials
+159	closed	links.yml: .lycheeignore is missing from the paths filter, so adding an ignore entry does not re-run the link check
+158	closed	publish-retry: E409 "Cannot publish over previously staged version" is not recognised as already-published, so a successful release fails the job
+157	closed	jscpd duplication check analyses zero files: `"format": "console"` names a language, not a reporter
+156	closed	detect-code-changes classifies a PR by its last commit only: code jobs skip on a multi-commit push, and on any push that cancels the run before it
+155	closed	Workflows job is latently broken: zizmor 1.30.0's self-repository audit fails, and its suggested fix breaks actionlint
+154	closed	changeset version will spawn 'deno x prettier' after the changesets 3.x upgrade: deno.lock outranks package-lock.json and package.json declares no package manager
+151	closed	use-m returns {default, 'module.exports'} on Node 24: every script destructuring $ from command-stream fails with "$ is not a function"
+149	closed	wait-for-npm.mjs reports a successful release as failed when the registry is unreachable
+145	closed	No actionlint/zizmor check in CI, plus two minor shellcheck findings (SC2046 in release.yml, SC2034 in example-app.yml)
+144	closed	Release commits are unattributed: bot e-mail is missing the 41898282+ prefix in version-and-commit.mjs and simulate-fresh-merge.sh
+143	closed	Release push to main cannot succeed under a pull_request ruleset: rebase-retry misclassifies GH013 as a lost race
+141	closed	detect-code-changes.mjs ignore list never matches in the multi-language (js/) layout
+138	closed	check-web-archive.mjs reports all_archived=true when lychee's only errors are non-HTTP links
+137	closed	`timeout-minutes` alone lets a slow job report `cancelled` instead of `failed`; `bun test --timeout` bounds a test, not the suite
+134	closed	Add a fail-closed audit for every committed npm lock
+133	closed	Suppress actions/download-artifact v8 DEP0005 warnings
+129	closed	Template publishes single-architecture Docker images (no linux/arm64)
+128	closed	Web Archive helper reports successful redirects as broken
+127	closed	Broken link workflow passes when dead URLs have archives
+126	closed	jscpd gate is a permanent false positive: `"format": "console"` makes jscpd analyze zero files
+123	closed	release.yml: a job killed by timeout-minutes is reported as 'cancelled', so timeouts silently pass CI
+122	closed	Add CI security scanning: CodeQL (code + GitHub Actions workflows) and dependency-review
+120	closed	sanitize-npm-userconfig.mjs leaves the setup-node placeholder _authToken, breaking OIDC trusted publishing
+119	closed	Manual release jobs have no `needs:`, so an instant release publishes to npm without lint or tests
+117	closed	Remove unsupported queue key from workflow concurrency blocks
+115	closed	release.yml interpolates github.head_ref and workflow_dispatch inputs into run: scripts; two workflows miss the init.defaultBranch env
+113	closed	CI: excluded paths bypass change detection on direct pushes
+111	closed	simulate-fresh-merge.sh: unquoted $BASE_REF on lines 40 and 50 can silently skip the merge-conflict check
+106	closed	CI: Dockerfile is only built after publish, so a broken image cannot fail a pull request
+105	closed	publish-to-npm.mjs republishes on a verification miss: registry propagation lag turns a successful release into a publish conflict
+104	closed	release.yml has no top-level permissions: block, so jobs inherit the default GITHUB_TOKEN scope
+103	closed	Do not repeat unchanged no-changelog-comments warnings on every run
+99	closed	Suppress Git default-branch checkout warning in release workflow
+98	closed	Harden generated preview-image pushes against non-fast-forward races
+97	closed	Avoid expected npm 404 and always-auth warning noise in release logs
+95	closed	Exclude Vite source HTML from raw lychee link checks
+93	closed	Code is not a change log
+91	closed	Detect real merge pushes with first-parent diff
+87	closed	merge-changesets silently drops malformed changesets (warn-and-skip loses bump/notes)
+86	closed	check-changesets counts any .md file as a changeset (stray docs poison release detection)
+85	closed	extractReleaseNotes regex lacks end-anchor: '1.2' matches the '1.2.3' section
+82	closed	Support multi-language monorepos: auto-detect layout, namespace release tags/titles, badge the artifact
+81	closed	Release pipeline lacks an install-from-package smoke test (indexing check is not enough)
+79	closed	CI: `test` job runs the full suite on non-code changes (skipped changelog/changeset-check is treated as 'run tests')
+77	closed	publish-to-npm.mjs retries permanent failures and there is no first-publish bootstrap path
+75	closed	CI: buildx boot in publish-dockerhub pulls moby/buildkit from Docker Hub with no mirror fallback — transient registry outage fails publishing
+73	closed	ci: links.yml is missing a concurrency block (redundant runs not cancelled on new commits)
+71	closed	Cap generated GitHub release notes before API release creation
+69	closed	preview-regen: guard Playwright Chromium install with timeout+retry and cache (CDN can stall with no internal timeout)
+67	closed	ci: enforce line limits for JavaScript and Markdown files
+66	closed	Support Bun/Linux-only JavaScript test CI
+64	closed	CI: cancel-in-progress condition is reversed, and preview-regen job lacks failure-artifact upload
+62	closed	Add release-time hook that regenerates example-app screenshots with browser-commander
+60	closed	Document the one-time "Settings → Pages → Source = GitHub Actions" prerequisite
+58	closed	Fixes and improvements
+56	closed	Fully support GitHub Pages and Electron/Capacitor Desktop and Mobile apps examples building
+54	closed	Add optional Docker Hub publishing tied to npm releases
+52	closed	create-github-release.mjs sets release name to tag — produces titles like "js-v0.3.5" instead of "[JavaScript] 0.3.5"
+49	closed	create-github-release can report success when gh api fails
+48	closed	setup-npm.mjs should enforce npm >= 11.5.1 after fallbacks
+46	closed	CI: add reasonable timeout-minutes to every job and per-test runner timeouts
+42	closed	Derive npm package name in publish-to-npm script
+41	closed	check-file-line-limits.sh: add 1350 warn threshold to mitigate concurrent-PR merge race
+40	closed	Shields badge URL breaks when release-version contains "js-v" / "rust-v" prefix
+38	closed	scripts/create-github-release.mjs should support a tag prefix (e.g. js-v) for multi-language repos
+36	closed	Release job silently skips when PRs merge without changesets — unreleased fixes accumulate
+34	closed	Workflow concurrency: cancel-in-progress on main can cancel active releases
+33	closed	setup-npm.mjs: npm upgrade fails on GitHub Actions with Node.js 22.22.2 (broken npm 10.9.7)
+31	closed	detect-code-changes.mjs uses full PR diff instead of per-commit diff
+29	closed	Use all CI/CD best practices from http://github.com/link-assistant/hive-mind
+27	closed	Broken links checks
+25	closed	Use best practices from https://github.com/link-assistant/hive-mind/
+23	closed	Please ensure we incorporate best experience for CI/CD from Hive Mind repository
+21	closed	Use best practices to support both single language repositories and multi language repositories at the same time and by default in our CI/CD scripts
+19	closed	Prevent manual version modification
+17	closed	Apply best practices from https://github.com/link-assistant/hive-mind/pull/1024 to this repository
+15	closed	As bun has the highest possible performance we should make this template Bun-first
+13	closed	Apply latest CI/CD experience from hive-mind project
+11	closed	Make sure we update package-lock.json on version bump
+9	closed	Also add complexity checks, but make them not too strict
+7	closed	Please take all best practices from https://github.com/ProverCoderAI/effect-template
+5	closed	Update requirements
+3	closed	Release formatting script only handles Patch changes, not Minor/Major
+1	closed	Based on best practices in our projects make a template that we can easy reuse in all new repositories and in old ones
