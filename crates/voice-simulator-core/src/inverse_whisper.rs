@@ -124,7 +124,11 @@ impl Signal<'_> {
         if !spectral_evidence {
             return None;
         }
-        if self.rate <= 8000.0 && ratio < base && mostly_periodic(periodicity, from, to) {
+        let interior = matches!(edge, Some(Edge::AfterVoice { closed: true, .. }));
+        if self.rate <= 8000.0
+            && (interior || ratio < base)
+            && mostly_periodic(periodicity, from, to)
+        {
             return None;
         }
         Some(Span {
@@ -282,12 +286,21 @@ impl Signal<'_> {
             };
             if let Some(span) = bridge {
                 inherited.push(span);
-            } else if end - start < 0.3 - EPS {
+            } else if end - start < 0.3 - EPS
+                && !(self.rate <= 8000.0 && mostly_periodic(periodicity, from, to))
+            {
+                // Two short fragments cannot classify one another.
+                let anchor = |&&(a, b): &&(usize, usize)| {
+                    self.time(b).min(self.start + self.duration) - self.time(a) >= 0.3 - EPS
+                };
                 let back = i
                     .checked_sub(1)
-                    .map_or(f64::INFINITY, |j| start - self.time(runs[j].1));
+                    .and_then(|j| runs.get(j))
+                    .filter(anchor)
+                    .map_or(f64::INFINITY, |&(_, b)| start - self.time(b));
                 let forward = runs
                     .get(i + 1)
+                    .filter(anchor)
                     .map_or(f64::INFINITY, |&(a, _)| self.time(a) - end);
                 if back.min(forward) <= NEARBY_RUN + EPS {
                     let source = if back <= forward {

@@ -119,40 +119,47 @@ itUnless(noRust)(
   }
 );
 
-itUnless(noRust)(
-  'rejects a weak periodic gap on telephone speech',
-  async () => {
-    const engine = await loadRustEngine();
-    const { samples, sampleRate } = synthesize('Привет, как дела?', {
-      lang: 'ru',
-      tier: 'telephone',
-      head: 'random',
-      preset: 'male',
-      seed: 1,
-    });
-    expect(
-      whisperFrameParity(engine, samples, sampleRate, { hop: 0.01 })
-    ).toEqual([]);
-  }
-);
-
-itUnless(noRust)('matches interrupted telephone whispers', async () => {
-  const engine = await loadRustEngine();
-  const { samples, sampleRate } = synthesize(
-    '[whisper]Съешь же ещё этих мягких французских булок, да выпей чаю.[/whisper]',
-    {
-      lang: 'ru',
-      tier: 'telephone',
-      head: 'random',
-      preset: 'male',
-      seed: 1,
-      markup: true,
+for (const physics of ['classic', 'continuous']) {
+  itUnless(noRust)(
+    `rejects a weak periodic gap on telephone speech (${physics})`,
+    async () => {
+      const engine = await loadRustEngine();
+      const { samples, sampleRate } = synthesize('Привет, как дела?', {
+        lang: 'ru',
+        physics,
+        tier: 'telephone',
+        head: 'random',
+        preset: 'male',
+        seed: 1,
+      });
+      expect(
+        whisperFrameParity(engine, samples, sampleRate, { hop: 0.01 })
+      ).toEqual([]);
     }
   );
-  expect(
-    whisperFrameParity(engine, samples, sampleRate, { hop: 0.01 }).length
-  ).toBe(1);
-});
+
+  itUnless(noRust)(
+    `matches interrupted telephone whispers (${physics})`,
+    async () => {
+      const engine = await loadRustEngine();
+      const { samples, sampleRate } = synthesize(
+        '[whisper]Съешь же ещё этих мягких французских булок, да выпей чаю.[/whisper]',
+        {
+          lang: 'ru',
+          physics,
+          tier: 'telephone',
+          head: 'random',
+          preset: 'male',
+          seed: 1,
+          markup: true,
+        }
+      );
+      expect(
+        whisperFrameParity(engine, samples, sampleRate, { hop: 0.01 }).length
+      ).toBe(1);
+    }
+  );
+}
 
 itUnless(noRust)(
   'matches narrowband whispers with brief pitch detections',
