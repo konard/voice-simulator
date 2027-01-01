@@ -926,6 +926,7 @@ export class VoiceEngine {
     }
     if (field) {
       job.fields.push({
+        start: start / job.sampleRate,
         end: (start + samples.length) / job.sampleRate,
         field,
       });
@@ -963,12 +964,17 @@ export class VoiceEngine {
     const { fields } = job;
     while (
       job.fieldIndex < fields.length - 1 &&
-      fields[job.fieldIndex].end < time
+      fields[job.fieldIndex].end <= time
     ) {
       fields[job.fieldIndex].field = null;
       job.fieldIndex++;
     }
-    return fields[job.fieldIndex]?.field ?? null;
+    // A replay can have PCM but no field for an evicted clip. Neither
+    // neighbouring clip's measurements belong in that gap.
+    const window = fields[job.fieldIndex];
+    return window && window.start <= time && time < window.end
+      ? window.field
+      : null;
   }
 
   #sampleClip(job, time) {

@@ -190,10 +190,6 @@ export function useSimulator(settings) {
   }, [settings.listening, webglError]);
 
   useEffect(() => {
-    viewerRef.current?.setCells(status.cells ? engineRef.current?.cells : null);
-  }, [status.cells, status.solver]);
-
-  useEffect(() => {
     const governor = new LodGovernor({
       tiers: VISUAL_TIERS,
       level: 2,
@@ -224,6 +220,12 @@ export function useSimulator(settings) {
       const current = settingsRef.current;
       if (!viewer || current.mode === 'sound') {
         return;
+      }
+      // Two successive 3D grids can have the same solver and different
+      // voxel coordinates. Switch the grid with its first pressure frame.
+      const cells = engine.cells ?? null;
+      if (viewer.cells !== cells) {
+        viewer.setCells(cells);
       }
       const began = performance.now();
       if (frame.speaking || wasSpeaking) {

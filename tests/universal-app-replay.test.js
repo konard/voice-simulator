@@ -268,3 +268,22 @@ it('never replays a partial take or a voice that needs copy consent', async () =
   assert.equal(await engine.replay(), null);
   engine.dispose();
 });
+
+it('does not show a neighbouring phrase’s pressure when its own field was evicted', async () => {
+  const { engine, render } = setup();
+  engine.setTier(audioTierIndex('telephone'));
+  const original = await render(input);
+  const middle = original.clips[1].key;
+  const take = engine.speechCache.get(middle);
+  engine.speechCache.clear();
+  engine.speechCache.put(middle, take);
+  engine.stop();
+  const replay = await engine.replay();
+  assert.equal(replay.reused, 3);
+  assert.ok(!engine.frame().field);
+  engine.player.cursor = replay.clips[1].audioAt;
+  assert.ok(engine.frame().field?.pressure.length);
+  engine.player.cursor = replay.clips[2].audioAt;
+  assert.ok(!engine.frame().field);
+  engine.dispose();
+});
