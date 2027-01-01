@@ -595,6 +595,9 @@ describe('workflow artifact and writer reliability', () => {
     expect(desktopPackageJob).not.toContain("node-version: '20.x'");
     expect(desktopPackageJob).toContain('shell: bash');
     expect(desktopPackageJob).toContain('npm run example:desktop:package');
+    expect(desktopPackageJob).toContain(
+      'if bash scripts/check-desktop-payload.sh; then'
+    );
     expect(desktopPackageJob).toContain('find examples/universal-app/out');
     expect(desktopPackageJob).toContain(
       'Desktop package output was not created at examples/universal-app/out'

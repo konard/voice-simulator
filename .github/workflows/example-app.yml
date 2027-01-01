@@ -25,6 +25,7 @@ on:
       - 'rust-toolchain.toml'
       - 'crates/**'
       - 'scripts/check-desktop-compat.mjs'
+      - 'scripts/check-desktop-payload.sh'
       - 'scripts/deploy-pages.mjs'
       - 'scripts/github-api.mjs'
       - '.github/workflows/example-app.yml'
@@ -56,6 +57,7 @@ on:
       - 'rust-toolchain.toml'
       - 'crates/**'
       - 'scripts/check-desktop-compat.mjs'
+      - 'scripts/check-desktop-payload.sh'
       - 'scripts/deploy-pages.mjs'
       - 'scripts/github-api.mjs'
       - '.github/workflows/example-app.yml'
@@ -280,8 +282,7 @@ jobs:
           npm run example:desktop:package
           for attempt in {1..30}; do
             echo "Waiting for the packaged app (attempt ${attempt}/30)"
-            if [[ -d examples/universal-app/out ]] &&
-              [[ -n "$(find examples/universal-app/out -mindepth 1 -print -quit)" ]]; then
+            if bash scripts/check-desktop-payload.sh; then
               find examples/universal-app/out -maxdepth 2 -mindepth 1 -print
               exit 0
             fi
