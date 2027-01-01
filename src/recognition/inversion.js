@@ -194,7 +194,11 @@ function createInverter(frames, options, batch) {
         : track.frameCount * frames.hop;
       if (final) {
         commit(end, end);
-        if (frames.sampleCount && track.confidence.some((value) => value > 0)) {
+        if (
+          options.equalize !== false &&
+          frames.sampleCount &&
+          track.confidence.some((value) => value > 0)
+        ) {
           track.envelope = renderEnvelope(frames);
         }
       }

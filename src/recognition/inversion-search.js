@@ -1,4 +1,5 @@
 /** Candidate scoring and temporal search for acoustic inversion. Unlicense. */
+import { calibratedQuery } from './tract-observations.js';
 import { CHANNELS } from '../articulation/plan.js';
 import { CODEBOOK_CHANNELS, frameEnvelope } from './codebook.js';
 import { L0 } from './codebook-features.js';
@@ -78,9 +79,16 @@ function localCost(row, t, envelopeCost, frames, formants, book) {
 
 function scoreSpeech(
   t,
-  { frames, formants, book, k, scratch, candidates, query }
+  { frames, formants, book, k, scratch, candidates, query, calibrated }
 ) {
   const { width, count, index, cost } = candidates;
+  if (!frames.whisper?.[t] && calibrated?.(t, scratch.query)) {
+    const start = t * width;
+    count[t] = k;
+    index.set(scratch.query.index, start);
+    cost.set(scratch.query.cost, start);
+    return index[start];
+  }
   if (query) {
     query(t, scratch.query);
   } else {
@@ -199,6 +207,7 @@ export function createTractSearch(
     formants,
     book,
     k: settings.candidates,
+    calibrated: calibratedQuery(frames, head, book),
     scratch,
     candidates,
     query,
