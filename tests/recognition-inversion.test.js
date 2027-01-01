@@ -302,7 +302,10 @@ it('renders back close to the input', () => {
     console.log('inversion render-back MCD', rate, mcd);
     return mcd;
   });
-  assert.ok(measurements[0] <= 5 && measurements[1] <= 6);
+  assert.ok(
+    measurements.every((value, i) => value >= 0 && value <= [5, 6][i]),
+    `Render-back MCD: ${measurements.join(', ')}`
+  );
 });
 
 it('uses simulated excitation for envelope-corrected offline renders', () => {
