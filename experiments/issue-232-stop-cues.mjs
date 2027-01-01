@@ -1,25 +1,27 @@
 import { analyzeFrames, presetHeadConfig, synthesize } from '../src/index.js';
-function inspect(voice, rate, vowel, stop) {
+function inspect(voice, rate, vowel, stop, physics, seed) {
   const { samples } = synthesize(vowel + stop + vowel, {
     head: presetHeadConfig(voice),
     ipa: true,
     sampleRate: rate,
-    seed: 8,
+    seed,
     solver: 'waveguide',
     engine: 'js',
-    physics: 'continuous',
+    physics,
   });
   const { energy, gravity, zcr, speech, count } = analyzeFrames(samples, rate);
   for (let t = 5; t < count - 4; t++) {
     if (
       !speech[t] ||
-      gravity[t] >= 70 ||
+      (gravity[t] >= 70 && energy[t] > -99) ||
       gravity[t - 1] < 70 ||
       energy[t] > energy[t - 4] - 20
     ) {
       continue;
     }
     console.log(
+      physics,
+      seed,
       voice,
       rate,
       vowel,
@@ -35,7 +37,10 @@ for (const voice of ['male', 'female']) {
   for (const rate of [16000, 8000]) {
     for (const vowel of ['a', 'i', 'u']) {
       for (const stop of ['p', 't', 'k']) {
-        inspect(voice, rate, vowel, stop);
+        for (const physics of ['classic', 'continuous']) {
+          inspect(voice, rate, vowel, stop, physics, 1);
+          inspect(voice, rate, vowel, stop, physics, 8);
+        }
       }
     }
   }

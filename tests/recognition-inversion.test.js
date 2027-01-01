@@ -25,8 +25,8 @@ import { createTractSmoother } from '../src/recognition/inversion-smoother.js';
 import { LANDMARK_SENTENCES } from '../scripts/landmark-material.mjs';
 import { checkBlockedGate } from './helpers/blocked-gate.js';
 
-// Only unresolved measurements use checkBlockedGate. Keep passing parts of
-// the same fixtures strict on pull requests, including voicing and pitch.
+// The remaining unresolved measurement is render-back MCD. Recovery of
+// vowels, sentence channels and lip closure is strict on pull requests too.
 const ISSUE_65_ACTION =
   'finish the inversion of issue 65 (PR 149) until it meets this gate, or ' +
   'the issue author revises the gate in issue 65; then this check becomes ' +
@@ -167,7 +167,6 @@ it('compares formants at the codebook build length', () => {
 it('recovers steady vowels', () => {
   const vowels = Object.keys(VOWELS);
   assert.equal(vowels.length, 31);
-  const scores = [];
   for (const voice of [head, presetHeadConfig('female')]) {
     const sampleRate = 16000;
     const plan = planUtterance(vowels.map((vowel) => `${vowel}ː`).join(''), {
@@ -195,7 +194,10 @@ it('recovers steady vowels', () => {
       correct += Number(height <= 0.15 && backness <= 0.2);
       rounding += delta('rounding') ** 2;
     }
-    scores.push(correct / vowels.length);
+    assert.ok(
+      correct / vowels.length >= 0.85,
+      `Recovered ${correct} of ${vowels.length} vowels at ${voice.pitch} Hz`
+    );
     console.log(
       'inversion steady vowels',
       voice.pitch,
@@ -205,13 +207,6 @@ it('recovers steady vowels', () => {
       Math.sqrt(rounding / vowels.length)
     );
   }
-  checkBlockedGate({
-    criterion: 'issue 65: at least 85% of steady vowels recovered per voice',
-    values: scores,
-    passed: scores.every((score) => score >= 0.85),
-    measured: `recovered shares ${scores.join(', ')}`,
-    action: ISSUE_65_ACTION,
-  });
 });
 
 it('recovers a sentence', () => {
@@ -220,8 +215,6 @@ it('recovers a sentence', () => {
     console.log('inversion sentence', rate, JSON.stringify(error));
     return error;
   });
-  const misses = [];
-  const values = [];
   for (const [i, error] of scores.entries()) {
     assert.ok(error.voicing >= 0 && error.voicing <= 0.15);
     assert.ok(error.f0 >= 0 && error.f0 <= 0.03);
@@ -230,19 +223,12 @@ it('recovers a sentence', () => {
       backness: [0.15, 0.2][i],
     };
     for (const [name, limit] of Object.entries(limits)) {
-      values.push(error[name]);
-      if (!(error[name] <= limit)) {
-        misses.push(`${[16000, 8000][i]} Hz ${name} ${error[name]} > ${limit}`);
-      }
+      assert.ok(
+        error[name] >= 0 && error[name] <= limit,
+        `${[16000, 8000][i]} Hz ${name} ${error[name]} outside [0, ${limit}]`
+      );
     }
   }
-  checkBlockedGate({
-    criterion: 'issue 65: sentence height and backness errors',
-    values,
-    passed: misses.length === 0,
-    measured: misses.join('; '),
-    action: ISSUE_65_ACTION,
-  });
 });
 
 it('keeps stop-burst ringing out of the 8 kHz pitch track', () => {
@@ -255,11 +241,13 @@ it('keeps stop-burst ringing out of the 8 kHz pitch track', () => {
   assert.ok(errors(audio).f0 <= 0.03);
 });
 
-it('finds the lips in a closure', () => {
+function checkStopClosures(physics, seed) {
   const amounts = [];
   for (const ipa of ['apa', 'ata', 'aka']) {
     const { plan, samples, sampleRate } = synthesize(ipa, {
       ...settings,
+      physics,
+      seed,
       head,
       ipa: true,
       sampleRate: 16000,
@@ -291,13 +279,17 @@ it('finds the lips in a closure', () => {
       `Unexpected lip closure: ${amount}`
     );
   }
-  checkBlockedGate({
-    criterion: 'issue 65: lip amount above 0.5 in the closure of apa',
-    values: amounts,
-    passed: amounts[0] > 0.5,
-    measured: `lip amounts for apa, ata, aka: ${amounts.join(', ')}`,
-    action: ISSUE_65_ACTION,
-  });
+  assert.ok(
+    Number.isFinite(amounts[0]) && amounts[0] > 0.5,
+    `Missing lip closure in apa (${physics}, seed ${seed}): ${amounts[0]}`
+  );
+}
+
+it('finds the lips in a closure', () => {
+  checkStopClosures(undefined, 1);
+  checkStopClosures('classic', 8);
+  checkStopClosures('continuous', 1);
+  checkStopClosures('continuous', 8);
 });
 
 it('moves no faster than the planner', () => {

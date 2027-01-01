@@ -1,0 +1,103 @@
+synthetic 16000 {
+  neutral: 1,
+  vowel: 30,
+  nasalVowel: 31,
+  consonant: 172,
+  mixture: 1102,
+  perturbed: 2259,
+  randomVowel: 1405
+}
+{
+  renderedSeeds: false,
+  inversionMs: 42.03575000000001,
+  height: 0.30471955946227325,
+  backness: 0.29958366964470096,
+  mcd: 39.97918568982412
+}
+{
+  renderedSeeds: true,
+  inversionMs: 468.2677920000001,
+  height: 0.10598409110916221,
+  backness: 0.08003953144580071,
+  mcd: 28.59356821493364
+}
+{
+  renderedSeeds: true,
+  inversionMs: 46.14712499999996,
+  height: 0.10598409110916221,
+  backness: 0.08003953144580071,
+  mcd: 28.59356821493364
+}
+synthetic 8000 {
+  neutral: 1,
+  vowel: 30,
+  nasalVowel: 31,
+  consonant: 172,
+  mixture: 1102,
+  perturbed: 2259,
+  randomVowel: 1405
+}
+{
+  renderedSeeds: false,
+  inversionMs: 28.07400000000007,
+  height: 0.342750758016115,
+  backness: 0.3384158860904401,
+  mcd: 42.35485912719515
+}
+{
+  renderedSeeds: true,
+  inversionMs: 426.4920420000003,
+  height: 0.11622795046922417,
+  backness: 0.13782989094343795,
+  mcd: 27.567300802208194
+}
+{
+  renderedSeeds: true,
+  inversionMs: 50.51591699999972,
+  height: 0.11622795046922417,
+  backness: 0.13782989094343795,
+  mcd: 27.567300802208194
+}
+en-01 16000 {
+  neutral: 1,
+  vowel: 30,
+  nasalVowel: 31,
+  consonant: 172,
+  mixture: 1100,
+  perturbed: 2258,
+  randomVowel: 1408
+}
+{
+  renderedSeeds: false,
+  inversionMs: 38.23570900000004,
+  mcd: 60.66296499899643
+}
+{
+  renderedSeeds: true,
+  inversionMs: 478.8294999999998,
+  mcd: 57.602638763696014
+}
+{
+  renderedSeeds: true,
+  inversionMs: 34.032582999999704,
+  mcd: 57.602638763696014
+}
+inversion steady vowels 118 31 31 rounding RMS 0.005436491546397394
+inversion steady vowels 216 30 31 rounding RMS 0.17913728194246165
+inversion closure apa lipAmount 0.9998974800109863 tongueLocation error 0.015695691108703613
+inversion closure ata lipAmount 0 tongueLocation error 0.18682867288589478
+inversion closure aka lipAmount 0 tongueLocation error 0.01709902286529541
+inversion closure apa lipAmount 0.999796986579895 tongueLocation error 0.01570427417755127
+inversion closure ata lipAmount 0 tongueLocation error 0.18559789657592773
+inversion closure aka lipAmount 0 tongueLocation error 0.01707988977432251
+inversion closure apa lipAmount 0.9998974800109863 tongueLocation error 0.00021702051162719727
+inversion closure ata lipAmount 0 tongueLocation error 0.18115907907485962
+inversion closure aka lipAmount 0 tongueLocation error 0.01172405481338501
+inversion closure apa lipAmount 0.9998974800109863 tongueLocation error 0.01569545269012451
+inversion closure ata lipAmount 0 tongueLocation error 0.1768350601196289
+inversion closure aka lipAmount 0 tongueLocation error 0.012074887752532959
+inversion render-back MCD 16000 28.59356821493364
+inversion render-back MCD 8000 27.567300802208194
+inversion stream agreement 0.9927900737759893
+inversion rtf 0.010278987099520097 at 16000
+inversion rtf 0.012387791364583742 at 8000

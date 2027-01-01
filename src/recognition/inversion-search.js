@@ -211,17 +211,21 @@ export function createTractSearch(
   );
   let bestSpeech = -1;
   let closedUntil = -1;
-  const lookback = Math.max(1, Math.round(0.02 / frames.hop));
+  const lookback = Math.max(2, Math.round(0.02 / frames.hop));
   const lips = seeds.filter((row) => table[row * TRACT_WIDTH + 5] > 127);
   // Some stop closures remain flagged as speech: the high-pass tail is
   // strongly autocorrelated. A steep loss of energy and few crossings at
   // onset support a lip seal. End it on the first rise or after 25 ms.
   function closure(t) {
     const { energy, gravity, rate, zcr, hop } = frames;
+    // At the analysis floor, crossings and centroid mostly describe noise.
+    // Elsewhere allow two crossings per cycle up to 150 Hz. Require a low
+    // centroid in both preceding frames to exclude brief velar transients.
+    const floor = energy[t] <= -99;
     if (
       !lips.length ||
       t < lookback ||
-      gravity[t] >= 70 ||
+      (!floor && gravity[t] >= 70) ||
       frames.whisper?.[t] ||
       energy[t] > energy[t - 1]
     ) {
@@ -232,8 +236,9 @@ export function createTractSearch(
       gravity[t - 1] >= 70 &&
       energy[t - lookback] - energy[t] > 25 &&
       energy[t - 1] - energy[t] > 12 &&
-      zcr[t - 1] * rate < 250 &&
-      gravity[t - 1] < 550
+      (floor || zcr[t - 1] * rate < 300) &&
+      gravity[t - 1] < 550 &&
+      gravity[t - 2] < 550
     ) {
       closedUntil = t + Math.ceil(0.025 / hop);
     }
