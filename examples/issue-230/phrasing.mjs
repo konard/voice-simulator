@@ -127,7 +127,12 @@ export function narrativePlan({ ipa, plan, words, modes, head }) {
     }
   }
   splitClause(places, syllables);
-  return planUtterance(tokens, { language: 'en', head, modes });
+  return planUtterance(tokens, {
+    language: 'en',
+    head,
+    modes,
+    physics: plan.physics,
+  });
 }
 
 // Coordinate fold tension, pitch and pressure around each syllable. Keep

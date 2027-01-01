@@ -95,13 +95,22 @@
           "relativeL2": 1.9991734645013957
         },
         {
-          "name": "venice-narrated",
+          "name": "venice-narrated-classic",
           "sha256": "f230ff7f04fbbc5d2300401253ba9f0182815ecce69884b83db59e70a5f88642",
           "seconds": 4.4301875,
           "lsd": 8.462727177233266,
           "mcd": 42.416091752551374,
           "pitchRmseCents": 532.9670627418988,
           "relativeL2": 1.3345920294486275
+        },
+        {
+          "name": "venice-narrated",
+          "sha256": "39ac5053e00ab0bbd21ca3947e412b4cb07f8988a543e3004ba35c1c48d989fc",
+          "seconds": 4.4301875,
+          "lsd": 8.534392069166472,
+          "mcd": 43.076130785524214,
+          "pitchRmseCents": 756.2907645796779,
+          "relativeL2": 1.3347233935781087
         }
       ]
     }

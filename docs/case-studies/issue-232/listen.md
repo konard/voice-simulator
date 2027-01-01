@@ -1,6 +1,6 @@
 # Listen to a new sentence and compare presets
 
-Every link in the tables opens a mono WAV. Start with the human recording, then compare the four readings at a comfortable level. All nine synthesized clips use text and fixed profiles at render time. No target recording supplies timing, pitch tracks or spectral corrections.
+Every link in the tables opens a mono WAV. Start with the human recording, then compare the five readings at a comfortable level. All ten synthesized clips use text and fixed profiles at render time. No target recording supplies timing, pitch tracks or spectral corrections.
 
 ## New text for the fitted voice
 
@@ -8,16 +8,17 @@ Every link in the tables opens a mono WAV. Start with the human recording, then 
 
 [Human reference, LJ001-0043, 3.896 s](../../../dev/log/issues/232/pulls/235/listen/LJ001-0043.wav). This sentence was outside both the [PR 231 study](../issue-230/README.md) and [our calibration](calibration.md). The narrator is familiar. The [fixed voice](../../../examples/issue-232/calibration/LJ037-0171.json) was inferred from LJ037-0171 before obtaining this sentence. The first two rows pass the same expanded head parameters, seed and text through different versions of the renderer. The third supplies the fitted voice's original California Boy starting point with all learned overrides removed.
 
-| Download                                                                                            | Seconds | LSD (dB) |   MCD | Pitch RMSE (cents) | Relative L2 |
-| --------------------------------------------------------------------------------------------------- | ------: | -------: | ----: | -----------------: | ----------: |
-| [PR 231 renderer, fitted](../../../dev/log/issues/232/pulls/235/listen/venice-before.wav)           |   2.974 |   10.809 | 60.83 |                625 |       1.728 |
-| [Revised renderer, fitted](../../../dev/log/issues/232/pulls/235/listen/venice-after.wav)           |   2.974 |   10.809 | 61.74 |                589 |       1.713 |
-| [Revised renderer, stock](../../../dev/log/issues/232/pulls/235/listen/venice-stock.wav)            |   4.616 |   11.086 | 63.47 |                537 |       1.999 |
-| [Narration with pooled envelopes](../../../dev/log/issues/232/pulls/235/listen/venice-narrated.wav) |   4.430 |    8.463 | 42.42 |                533 |       1.335 |
+| Download                                                                                       | Seconds | LSD (dB) |   MCD | Pitch RMSE (cents) | Relative L2 |
+| ---------------------------------------------------------------------------------------------- | ------: | -------: | ----: | -----------------: | ----------: |
+| [PR 231 renderer, fitted](../../../dev/log/issues/232/pulls/235/listen/venice-before.wav)      |   2.974 |   10.809 | 60.83 |                625 |       1.728 |
+| [Revised renderer, fitted](../../../dev/log/issues/232/pulls/235/listen/venice-after.wav)      |   2.974 |   10.809 | 61.74 |                589 |       1.713 |
+| [Revised renderer, stock](../../../dev/log/issues/232/pulls/235/listen/venice-stock.wav)       |   4.616 |   11.086 | 63.47 |                537 |       1.999 |
+| [Narration, classic](../../../dev/log/issues/232/pulls/235/listen/venice-narrated-classic.wav) |   4.430 |    8.463 | 42.42 |                533 |       1.335 |
+| [Narration, continuous](../../../dev/log/issues/232/pulls/235/listen/venice-narrated.wav)      |   4.430 |    8.534 | 43.08 |                756 |       1.335 |
 
 The [motion](motion.md) and [physics](physics.md) revisions together reduced pitch error on this sentence but increased mel-cepstral distance. The comparison cannot attribute a change to either revision alone. The fitted reading ends 0.92 s earlier than the recording. The stock voice has lower pitch error than either fitted reading.
 
-The fourth reading continues [PR 231](../issue-230/README.md) with the [reader profile](../../../examples/issue-230/reader.json), pooled [phone envelopes](../../../examples/issue-230/envelopes.json) and continuous motion. It renders at 24 kHz and resamples to 16 kHz. The narration has the lowest spectral distances here. It changes the voice, phrasing, rate and filtering together, so the improvement cannot be credited to the physical model alone.
+The last two readings continue [PR 231](../issue-230/README.md) with the [reader profile](../../../examples/issue-230/reader.json), pooled [phone envelopes](../../../examples/issue-230/envelopes.json) and both physics settings. They render at 24 kHz and resample to 16 kHz. The classic model has lower pitch error and spectral distances for this reader. This reversal shows why one sentence and one model are inadequate for ranking the solvers. Compared with the first three rows, narration changes the voice, phrasing, rate and filtering together, so the improvement cannot be credited to the physical model alone.
 
 ## Same words in five voices
 

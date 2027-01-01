@@ -62,18 +62,20 @@ render('venice-after', venice, fitted.head);
 // Compare the same new text without feeding in the target recording.
 const profile = (name) =>
   JSON.parse(readFileSync(`examples/issue-230/${name}.json`, 'utf8'));
-const narration = readArticulated(
-  venice,
-  loadVoice(profile('reader')).head,
-  profile('envelopes'),
-  { narration: true, physics: settings.physics }
-);
-assert.equal(narration.sampleRate, 16000);
-assert(narration.samples.every(Number.isFinite));
-writeFileSync(
-  wav('venice-narrated'),
-  encodeWav(narration.samples, narration.sampleRate)
-);
+for (const [name, physics] of [
+  ['venice-narrated-classic', 'classic'],
+  ['venice-narrated', 'continuous'],
+]) {
+  const narration = readArticulated(
+    venice,
+    loadVoice(profile('reader')).head,
+    profile('envelopes'),
+    { narration: true, physics }
+  );
+  assert.equal(narration.sampleRate, 16000);
+  assert(narration.samples.every(Number.isFinite));
+  writeFileSync(wav(name), encodeWav(narration.samples, narration.sampleRate));
+}
 
 // Reference recordings enter only after synthesis. Measure the distributed
 // integer PCM so the measurements include quantisation.
@@ -117,7 +119,13 @@ const clips = [
     'LJ001-0043',
     venice,
     'e954928069e0a2e648f7dcec4dd386c67ca53b2361f621906bc4e807444199f5',
-    ['venice-before', 'venice-after', 'venice-stock', 'venice-narrated']
+    [
+      'venice-before',
+      'venice-after',
+      'venice-stock',
+      'venice-narrated-classic',
+      'venice-narrated',
+    ]
   ),
 ];
 writeFileSync(
