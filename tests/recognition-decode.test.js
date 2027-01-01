@@ -342,6 +342,21 @@ it('decodes steady speech across a gap in boundary candidates', () => {
   );
 });
 
+it('recognizes a new phrase with a different excitation seed', () => {
+  const voice = DECODER_VOICES.male;
+  const { samples, plan } = renderDecoderText(
+    'We made a new plan.',
+    voice,
+    hiRate,
+    'en',
+    { seed: 21 }
+  );
+  const decoded = audioToIpa(samples, hiRate, { voice, language: 'en' });
+  const reference = plannedPhones(plan).map(({ ipa }) => ipa);
+  const per = errorRate(reference, decoded.ipa, 'phone').rate;
+  assert.ok(per <= 0.25, `${reference.join('')} -> ${decoded.ipa} (${per})`);
+});
+
 it('returns nothing for silence and noise', () => {
   const random = createRandom(1);
   const noise = Float32Array.from(

@@ -35,7 +35,7 @@ import {
   wrapWhisperIpa,
 } from './whisper-result.js';
 import { createWhisperScorer } from './whisper-decode.js';
-import { whisperFormantFrames } from './whisper-spectrum.js';
+import { whisperFormantFrames, whisperRowAt } from './whisper-spectrum.js';
 
 export function decoderWhisperSpans(whisper) {
   if (whisper !== 'auto' && whisper !== false && !Array.isArray(whisper)) {
@@ -344,7 +344,11 @@ export function prepareIpaDecode(
   );
   const { whisperSpans = [] } = analysis;
   if (
-    !whisperSpans.length &&
+    // An explicit span between sample centres has no acoustic effect.
+    !whisperSpans.some(
+      ({ start, end }) =>
+        whisperRowAt(frames, start) < whisperRowAt(frames, end)
+    ) &&
     !settings.articulationOffsets &&
     !settings.multilingual
   ) {
@@ -354,11 +358,11 @@ export function prepareIpaDecode(
       ? { ...bounds, to: tracks.pitch.committed * frames.hop }
       : bounds;
     const aligned = alignPhones(
-      frames,
-      voice,
+      analysis,
       settings.language,
       range,
-      settings.alignmentCache
+      settings.alignmentCache,
+      templates
     );
     if (aligned) {
       return { templates, prepared: aligned };

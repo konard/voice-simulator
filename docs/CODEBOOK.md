@@ -202,7 +202,8 @@ In streams the acoustic search can run as soon as pitch is committed.
 
 The duration models cover English, Russian, Hindi and Mandarin. Without
 a language the decoder compares the four alignments and scores the
-best one against the universal inventory. Explicit mixed-language lists,
+best one against the universal inventory. Units missing from the duration
+table use articulatory template scores. Poor acoustic matches, mixed-language lists,
 custom articulation offsets, whispers, other languages and other analysis
 settings retain the template search.
 
@@ -223,7 +224,7 @@ duration counts. No recordings or evaluation sentences enter the generator.
 
 Run `node --test tests/recognition-decode.test.js` to measure the 32
 held-out synthetic utterances. Mean phone error was 14.01% at 16 kHz
-and 21.12% at 8 kHz with the language supplied, and 27.20% at 16 kHz
+and 21.12% at 8 kHz with the language supplied, and 27.79% at 16 kHz
 without it. These numbers describe the simulator voices. The linked
 heavy reports predate this calibration.
 

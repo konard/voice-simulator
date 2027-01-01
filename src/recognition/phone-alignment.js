@@ -1,4 +1,5 @@
 /** Semi-Markov alignment of the simulated phone spectra. Unlicense. */
+import { createSpanScorer } from './decode-spans.js';
 import durations from './data/phone-durations.js';
 import { observations } from './tract-observations.js';
 // Durations are measured in 5 ms frames. Smooth the discrete empirical
@@ -29,9 +30,15 @@ for (const lang of languages) {
 // missing phase and downweight frames far from every centroid.
 function costs(obs, frames, from, n) {
   const { symbols } = obs.model;
+  let error = 0,
+    speech = 0;
   const rows = symbols.map(() => new Float64Array((n + 1) * 3));
   for (let t = 0; t < n; t++) {
     const { scores, best } = obs.get(t + from);
+    if (frames.speech[t + from]) {
+      error += best;
+      speech++;
+    }
     const silent = frames.energy[t + from] <= -95 && (t < 4 || n - t <= 4);
     for (let i = 0; i < symbols.length; i++) {
       const row = rows[i],
@@ -48,6 +55,10 @@ function costs(obs, frames, from, n) {
             : Math.min(10, (d - best) / (5 + best * 0.25)));
       }
     }
+  }
+  // Apply the same distance limit as inversion to the speech frames.
+  if (!speech || error / speech > 110) {
+    return null;
   }
   return Object.fromEntries(symbols.map((s, i) => [s, rows[i]]));
 }
@@ -105,23 +116,33 @@ function sequence(rows, n, lang) {
 }
 function align(obs, frames, language, from, n) {
   const rows = costs(obs, frames, from, n);
+  if (!rows) {
+    return null;
+  }
   const result = (language ? [language] : languages)
     .map((lang) => sequence(rows, n, lang))
     .sort((a, b) => a.score - b.score)[0];
   return { ...result, rows };
 }
-function span(path, index, rows, models, language) {
-  const { s, from, end } = path[index],
-    to = index + 1;
+function span({ s, from, end }, index, context) {
+  const { rows, models, templates, times, scorer, language } = context;
+  const to = index + 1;
   if (s === '_') {
     return { to, pause: true };
   }
-  const terms = new Float64Array(language.symbols.length * 3);
-  const long = new Uint8Array(language.symbols.length);
-  for (const [i, sym] of language.symbols.entries()) {
+  // Preserve the planner's length classification and score units missing
+  // from the selected duration model with the articulatory templates.
+  const { terms, long } = scorer(times[index], times[to], templates);
+  for (const [i, { ipa: sym }] of templates.entries()) {
+    // The Hindi lexicon distinguishes its long vowels by quality and
+    // Russian щ is inherently long, even in a shortened phrase.
+    if (language.long.has(sym)) {
+      long[i] = 1;
+    }
     const model = models.find((m) => m.s === sym);
     if (!model || !rows[sym]) {
-      terms[i * 3] = 500;
+      // Uniform prior over the inventory for an unobserved unit.
+      terms[i * 3] += Math.log(templates.length);
       continue;
     }
     const d = end - from,
@@ -130,7 +151,7 @@ function span(path, index, rows, models, language) {
     // Five overlapping frames contribute to each smoothed observation.
     terms[i * 3] = score(rows[sym], from, d) / 5;
     terms[i * 3 + 1] = c;
-    long[i] = Number(language.long.has(sym));
+    terms[i * 3 + 2] = 0;
   }
   return { to, terms, long };
 }
@@ -168,7 +189,13 @@ function boundaries(raw, lang, symbols) {
   return path;
 }
 
-export function alignPhones(frames, voice, language, bounds, cache) {
+export function alignPhones(
+  { frames, voice, tracks },
+  language,
+  bounds,
+  cache,
+  templates
+) {
   const code = language.language;
   if (code && !languages.includes(code)) {
     return null;
@@ -188,14 +215,29 @@ export function alignPhones(frames, voice, language, bounds, cache) {
   ) {
     return null;
   }
-  const { lang, path: raw, rows } = align(obs, frames, code, first, n);
+  const result = align(obs, frames, code, first, n);
+  if (!result || !tracks.articulation.frameCount) {
+    return null;
+  }
+  const { lang, path: raw, rows } = result;
   const path = boundaries(raw, lang, language.symbols);
   const times = Float64Array.from([
     ...path.map((p) => from + p.from * frames.hop),
     to,
   ]);
-  const spans = path.map((p, i) => [
-    span(path, i, rows, timings[lang], language),
-  ]);
+  const scorer = createSpanScorer(
+    frames,
+    tracks.landmarks,
+    tracks.articulation
+  );
+  const context = {
+    rows,
+    models: timings[lang],
+    templates,
+    times,
+    scorer,
+    language,
+  };
+  const spans = path.map((p, i) => [span(p, i, context)]);
   return { times, spans, path };
 }
