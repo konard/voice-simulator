@@ -112,7 +112,11 @@ export function parseArgs(argv) {
     );
   }
   if (options.limit !== null) {
-    if (!/^[0-9]+$/.test(options.limit) || Number(options.limit) < 1) {
+    if (
+      !/^[0-9]+$/.test(options.limit) ||
+      !Number.isSafeInteger(Number(options.limit)) ||
+      Number(options.limit) < 1
+    ) {
       throw new UsageError(
         `--limit must be a positive integer, got ${options.limit}`
       );
@@ -383,6 +387,25 @@ function runDeno(files, env) {
   return { exitCode: child.status ?? 1, rows: summarizeJunit(files, xml) };
 }
 
+function checkSelection(suite, names, strict) {
+  if (strict) {
+    const suites =
+      suite === 'all' ? SUITES.filter((name) => name !== 'all') : [suite];
+    const missing = suites.filter(
+      (prefix) => !names.some((name) => name.startsWith(`${prefix}-`))
+    );
+    if (missing.length) {
+      console.error(`No heavy test files for ${missing.join(', ')}`);
+      return 1;
+    }
+  }
+  if (names.length === 0) {
+    console.log(`suite ${suite}: no test files`);
+    return 0;
+  }
+  return null;
+}
+
 /**
  * @param {string[]} argv
  * @returns {number} exit code
@@ -404,9 +427,10 @@ export function main(argv) {
   const dir = path.resolve(options.dir);
   const out = path.resolve(options.out);
   const names = selectTestFiles(dir, options.suite);
-  if (names.length === 0) {
-    console.log(`suite ${options.suite}: no test files`);
-    return 0;
+  const strict = process.env.REQUIRE_HEAVY_RESULTS === '1';
+  const selection = checkSelection(options.suite, names, strict);
+  if (selection !== null) {
+    return selection;
   }
   mkdirSync(out, { recursive: true });
 
@@ -442,12 +466,15 @@ export function main(argv) {
   if (gpuFiles.length > 0) {
     runs.push(runDeno(gpuFiles, env));
   }
-  const exitCode = runs.find((run) => run.exitCode !== 0)?.exitCode ?? 0;
+  const rows = runs.flatMap((run) => run.rows);
+  const incomplete = strict && rows.some((row) => row.result !== 'pass');
+  const exitCode =
+    runs.find((run) => run.exitCode !== 0)?.exitCode ?? (incomplete ? 1 : 0);
 
   const summary = formatSummary({
     suite: options.suite,
     limit: options.limit,
-    rows: runs.flatMap((run) => run.rows),
+    rows,
     reports: readReports(out, startedMs),
     exitCode,
   });

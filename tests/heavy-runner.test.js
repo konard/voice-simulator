@@ -47,6 +47,7 @@ function runHeavy(args, extraEnv = {}, node = 'node') {
     GITHUB_STEP_SUMMARY: '',
     HEAVY_LIMIT: '',
     REQUIRE_GPU: '',
+    REQUIRE_HEAVY_RESULTS: '',
     ...extraEnv,
   };
   const result = spawnSync(node, [scriptPath, ...args], {
@@ -142,6 +143,24 @@ describe('run-heavy.mjs', () => {
     expect(runHeavy(['--limit', 'many']).status).toBe(2);
   });
 
+  itUnless(sandboxed)(
+    'rejects unsafe limits and empty or incomplete CI selections',
+    () => {
+      withTemporaryDir((dir) => {
+        const strict = { REQUIRE_HEAVY_RESULTS: '1' };
+        const args = ['--suite', 'copy', '--dir', dir, '--out', dir];
+        expect(runHeavy([...args, '--limit', '9007199254740992']).status).toBe(
+          2
+        );
+        expect(runHeavy(args, strict).status).toBe(1);
+        writeFileSync(path.join(dir, 'copy-a.test.js'), PASSING_TEST);
+        expect(runHeavy(args, strict).status).toBe(0);
+        expect(runHeavy(['--dir', dir, '--out', dir], strict).status).toBe(1);
+      });
+      expect(readWorkflow()).toContain("REQUIRE_HEAVY_RESULTS: '1'");
+    }
+  );
+
   itUnless(sandboxed)('reports an empty suite', () => {
     withTemporaryDir((dir) => {
       const result = runHeavy(['--suite', 'copy', '--dir', dir]);
@@ -226,6 +245,13 @@ describe('run-heavy.mjs and the gpu suite', () => {
         expect(rows.find((row) => row.includes('quality-a.test.js'))).toContain(
           '| quality-a.test.js | pass |'
         );
+
+        const strict = runHeavy(
+          [...args, '--suite', 'gpu'],
+          withoutDeno({ REQUIRE_HEAVY_RESULTS: '1' }),
+          nodePath
+        );
+        expect(strict.status).toBe(1);
 
         const required = runHeavy(
           args,

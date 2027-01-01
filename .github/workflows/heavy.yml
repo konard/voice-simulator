@@ -252,6 +252,7 @@ jobs:
         env:
           SUITE: ${{ inputs.suite }}
           LIMIT: ${{ inputs.limit }}
+          REQUIRE_HEAVY_RESULTS: '1'
           COPY_DIAGNOSTICS: ${{ inputs.copy-diagnostics && '1' || '' }}
           REQUIRE_COPY_BROWSER: ${{ (inputs.suite == 'copy' || inputs.suite == 'all') && '1' || '' }}
           # The inherited golden inversion gate names a decision for its

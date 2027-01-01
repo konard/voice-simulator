@@ -192,6 +192,7 @@ workflow budget. The files `gpu-*.test.js` need WebGPU and run after them in
 - `HEAVY=1`;
 - `HEAVY_LIMIT`: the value of `--limit`, the largest number of items
   (utterances, files) each test may process; unset without `--limit`;
+- `REQUIRE_HEAVY_RESULTS=1` makes CI fail when a requested suite has no files or a test file has no passing result. Local runs leave this off by default.
 - `HEAVY_OUT`: the report folder, default `reports/heavy`.
 
 Read them through [`helpers/report.js`](helpers/report.js):
