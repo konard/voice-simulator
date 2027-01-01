@@ -160,6 +160,13 @@ it('excludes historical experiments while scanning shipped examples', () => {
   const config = readFileSync('.github/codeql/codeql-config.yml', 'utf8');
   expect(config).toContain('paths-ignore:');
   expect(config).toMatch(/- experiments\b/);
+  expect(config).toContain(
+    '- docs/case-studies/template-issue-40/rust-template/create-github-release.rs'
+  );
+  expect(config).toContain(
+    '- docs/case-studies/template-issue-41/data/rust-template-check-file-size.rs'
+  );
+  expect(config).not.toMatch(/- crates/);
   expect(config).not.toMatch(/- examples\b/);
 });
 

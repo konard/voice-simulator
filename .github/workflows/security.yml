@@ -51,14 +51,20 @@ jobs:
           trap-caching: false
           config-file: ./.github/codeql/codeql-config.yml
 
+      - name: Create interpreter log directory
+        run: mkdir -- "$RUNNER_TEMP/codeql-interpreter"
+
       - name: Analyze
         uses: github/codeql-action/analyze@v4
+        env:
+          CODEQL_ACTION_EXTRA_OPTIONS: >-
+            {"database":{"interpret-results":["--logdir=${{ runner.temp }}/codeql-interpreter"]}}
         with:
           output: codeql-results
 
       - name: Require clean CodeQL results
         if: ${{ !cancelled() }}
-        run: node scripts/check-codeql-results.mjs codeql-results
+        run: node scripts/check-codeql-results.mjs codeql-results "$RUNNER_TEMP/codeql-interpreter"
 
       - name: Preserve CodeQL reports
         if: ${{ !cancelled() }}

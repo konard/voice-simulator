@@ -1,3 +1,7 @@
 name: Shipped code and pipeline scripts
 paths-ignore:
   - experiments
+  # These archived templates are evidence from other repositories, outside
+  # the Cargo workspace. Keep the Rust extraction gate strict for our code.
+  - docs/case-studies/template-issue-40/rust-template/create-github-release.rs
+  - docs/case-studies/template-issue-41/data/rust-template-check-file-size.rs
