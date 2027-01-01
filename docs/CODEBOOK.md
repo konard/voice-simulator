@@ -217,7 +217,8 @@ In streams the acoustic search can run as soon as pitch is committed.
 The duration models cover English, Russian, Hindi and Mandarin. Without
 a language the decoder compares the four alignments and scores the
 best one against the universal inventory. Units missing from the duration
-table use articulatory template scores. Poor acoustic matches, mixed-language lists,
+table use articulatory template scores. The decoder uses the [mean speech distance](case-studies/issue-232/decoding.md#checking-the-calibration-range)
+to reject sustained mismatches. Poor acoustic matches, mixed-language lists,
 custom articulation offsets, whispers, other languages and other analysis
 settings retain the template search.
 
