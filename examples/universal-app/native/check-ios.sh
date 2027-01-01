@@ -11,8 +11,7 @@ build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
 swiftc native/ScanData.swift native/ScanDataTest.swift -o "$build/timing"
 "$build/timing"
-node_modules/.bin/cap add ios --packagemanager SPM
-node native/install.mjs
-xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App \
+npm run mobile:ios:add
+xcodebuild -quiet -workspace ios/App/App.xcworkspace -scheme App \
   -destination 'generic/platform=iOS Simulator' \
   -derivedDataPath "$build/derived" CODE_SIGNING_ALLOWED=NO build
