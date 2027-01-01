@@ -16,7 +16,6 @@ import { loadVoice } from '../../src/voice-file.js';
 const dir = 'dev/log/issues/232/pulls/235/listen';
 const settings = {
   tier: 'wideband',
-  physics: 'continuous',
   engine: 'js',
   source: 'lf',
   lang: 'en',
@@ -37,8 +36,26 @@ const fitted = loadVoice(
 );
 const wav = (id) => `${dir}/${id}.wav`;
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
+// The archived PR 231 control is valid only for the same expanded head.
+// Running a fresh calibration can change both the overrides and the preset.
+if (!process.argv[2]) {
+  assert.equal(
+    hash(JSON.stringify(fitted.head, Object.keys(fitted.head).sort())),
+    'edfaa5bd18e3c9c714f85ff767adbcfa68fa433c0cef4c5e2cddc20f9eae5bc8',
+    'Head mismatch. Supply a PR 231 checkout to render a matching control.'
+  );
+  assert.equal(
+    hash(readFileSync(wav('venice-before'))),
+    '2b0a2a3ab790802cb134f4f9dd1102e88396961bdac06987b31acf832d7ea17f',
+    'Control mismatch. Supply a PR 231 checkout to rebuild it.'
+  );
+}
+
+const physicsByTake = new Map([['venice-before', 'classic']]);
 function render(id, text, head, run = synthesize) {
-  const { samples, sampleRate } = run(text, { ...settings, head });
+  const physics = physicsByTake.get(id) ?? 'continuous';
+  physicsByTake.set(id, physics);
+  const { samples, sampleRate } = run(text, { ...settings, physics, head });
   assert.equal(sampleRate, 16000);
   assert(samples.length > 0 && samples.length < sampleRate * 10);
   assert(samples.every(Number.isFinite));
@@ -66,6 +83,7 @@ for (const [name, physics] of [
   ['venice-narrated-classic', 'classic'],
   ['venice-narrated', 'continuous'],
 ]) {
+  physicsByTake.set(name, physics);
   const narration = readArticulated(
     venice,
     loadVoice(profile('reader')).head,
@@ -97,7 +115,9 @@ function compare(id, text, sha256, ids) {
       relativeL2: relativeError(reference, audio),
     };
     assert(Object.values(values).every(Number.isFinite));
-    return { name, sha256: hash(file), ...values };
+    const physics = physicsByTake.get(name);
+    assert(physics);
+    return { name, physics, sha256: hash(file), ...values };
   });
   assert.equal(new Set(results.map((x) => x.sha256)).size, ids.length);
   return {
