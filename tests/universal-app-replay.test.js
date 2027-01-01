@@ -232,3 +232,39 @@ it('keeps a repeated sentence only once, and rebuilds highlights after a reorder
   );
   engine.dispose();
 });
+
+it('replays completed PCM without transcription or synthesis after field eviction', async () => {
+  const { engine, posted, render } = setup();
+  engine.setTier(audioTierIndex('telephone'));
+  const first = await render(input);
+  const recording = engine.recording();
+  engine.player.cursor = first.plan.duration + 1;
+  engine.frame();
+  engine.speechCache.clear();
+  engine.setTier(audioTierIndex('wideband'));
+  engine.player.cursor = 0;
+  engine.addFullLexicons = () => {
+    throw new Error('Unexpected transcription');
+  };
+  const replay = await engine.replay();
+  assert.equal(replay.reused, 3);
+  assert.equal(posted.length, 3);
+  assert.equal(replay.timeline, first.timeline);
+  assert.equal(engine.frame().field, null);
+  assert.equal(engine.status.audioLevel, audioTierIndex('telephone'));
+  assert.deepEqual(engine.recording(), recording);
+  assert.deepEqual(engine.player.played, first.chunks);
+  engine.dispose();
+});
+
+it('never replays a partial take or a voice that needs copy consent', async () => {
+  const { engine, render } = setup();
+  await engine.speak(input);
+  engine.stop();
+  assert.equal(await engine.replay(), null);
+  engine.setTier(audioTierIndex('telephone'));
+  await render({ ...input, requiresCopyConsent: true });
+  engine.stop();
+  assert.equal(await engine.replay(), null);
+  engine.dispose();
+});

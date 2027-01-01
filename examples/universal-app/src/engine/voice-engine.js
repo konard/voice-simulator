@@ -440,6 +440,54 @@ export class VoiceEngine {
     );
   }
 
+  get canReplay() {
+    const last = this.lastJob;
+    return (
+      !this.job && last?.finished && last.sound && !last.requiresCopyConsent
+    );
+  }
+
+  /** Replay the original take even if the editor or quality setting changed. */
+  async replay() {
+    if (!this.canReplay) {
+      return null;
+    }
+    this.stop();
+    const last = this.lastJob;
+    const job = {
+      ...last,
+      ...playbackState(),
+      id: this.nextId,
+      clips: last.clips.map((clip) => ({ ...clip })),
+      replay: true,
+    };
+    this.job = job;
+    this.speechFrom = globalThis.performance.now();
+    this.state = {};
+    this.#emit({
+      phase: 'speaking',
+      error: null,
+      utterance: job.id,
+      reused: 0,
+      switches: 0,
+      underruns: 0,
+    });
+    try {
+      await this.player.unlock();
+      if (this.job !== job) {
+        return null;
+      }
+      this.#advance(job);
+      return job;
+    } catch (error) {
+      if (this.job === job) {
+        this.stop();
+        this.#emit({ error: error.message });
+      }
+      return null;
+    }
+  }
+
   /**
    * Speak text.
    * @param {{text: string, lang: string, accent?: string, accentLevel?: number, weakForms?: boolean, head: object, seed: string, mode: 'both'|'sound'|'visual', ipa?: boolean, microphone?: object, room?: string, enclosure?: object, gpu?: boolean, engine?: 'auto'|'rust'|'js', breaths?: boolean, source?: 'lf'|'folds', interaction?: boolean, subglottal?: boolean, headroom?: number}} request
@@ -477,26 +525,10 @@ export class VoiceEngine {
       plan,
       timeline,
       clips,
-      clipIndex: 0,
-      offset: 0,
-      reused: 0,
       sound: request.mode !== 'visual',
       requiresCopyConsent: request.requiresCopyConsent,
       head: request.head,
-      startedAt: null,
-      fields: [],
-      fieldIndex: 0,
-      // Tier switches not yet reached by playback, and underruns reported.
-      tiers: [],
-      levels: [],
-      underruns: 0,
-      chunks: [],
-      sampleRate: 0,
-      totalSamples: 0,
-      rendered: 0,
-      busy: 0,
-      playing: false,
-      finished: false,
+      ...playbackState(),
     };
     this.job = job;
     this.state = {};
@@ -557,12 +589,16 @@ export class VoiceEngine {
 
   #advance(job) {
     while (job.clipIndex < job.clips.length) {
-      const { ipa } = job.clips[job.clipIndex];
+      const clip = job.clips[job.clipIndex];
+      const { ipa } = clip;
       const tier = job.auto ? this.governor.level : job.level;
       // In automatic mode replay the tiers originally heard, even if the
       // governor now proposes a different starting tier.
-      job.key = JSON.stringify([job.options, job.auto ? null : tier, ipa]);
-      const take = this.speechCache.get(job.key);
+      job.key = job.replay
+        ? clip.key
+        : JSON.stringify([job.options, job.auto ? null : tier, ipa]);
+      clip.key = job.key;
+      const take = this.speechCache.get(job.key) ?? this.#previousAudio(job);
       if (!take) {
         job.renderTier = tier;
         this.#ensureWorker().postMessage({
@@ -588,6 +624,18 @@ export class VoiceEngine {
       job.clipIndex++;
     }
     this.#finish(job);
+  }
+
+  #previousAudio(job) {
+    const last = this.lastJob;
+    if (
+      !last?.finished ||
+      last.requiresCopyConsent ||
+      job.requiresCopyConsent
+    ) {
+      return null;
+    }
+    return last.clips.find((clip) => clip.key === job.key)?.audio;
   }
 
   #finish(job) {
@@ -704,6 +752,13 @@ export class VoiceEngine {
       Math.round(remaining * message.sampleRate);
     if (clip) {
       clip.audioAt = job.offset / job.sampleRate;
+      // Keep lightweight events referencing PCM already held for download.
+      // Large meshes and pressure fields stay in the bounded LRU only.
+      const { sampleRate, totalSamples, level, solver, gpu } = message;
+      clip.audio = {
+        start: { sampleRate, totalSamples, level, solver, gpu },
+        events: [],
+      };
       job.levels?.push({ at: clip.audioAt, level: message.level ?? job.level });
     }
     if (job.offset) {
@@ -732,6 +787,13 @@ export class VoiceEngine {
     const at = job.offset
       ? message.at + job.offset / job.sampleRate
       : message.at;
+    job.clips?.[job.clipIndex]?.audio?.events.push({
+      type: 'tier',
+      at: message.at,
+      level: message.level,
+      solver: message.solver,
+      gpu: message.gpu,
+    });
     job.tiers.push({ ...message, at });
     // Keep only the timing and tier for review. #reach consumes the models.
     job.levels?.push({ at, level: message.level });
@@ -831,6 +893,11 @@ export class VoiceEngine {
   #chunk(job, message, replay = false) {
     const { samples, field, load } = message;
     const start = (job.offset ?? 0) + message.start;
+    job.clips?.[job.clipIndex]?.audio?.events.push({
+      type: 'chunk',
+      start: message.start,
+      samples,
+    });
     job.chunks.push({ start, samples });
     job.rendered = Math.max(job.rendered, start + samples.length);
     if (!replay) {
@@ -1050,4 +1117,26 @@ export class VoiceEngine {
     this.worker?.terminate();
     this.worker = null;
   }
+}
+
+function playbackState() {
+  return {
+    clipIndex: 0,
+    offset: 0,
+    reused: 0,
+    startedAt: null,
+    fields: [],
+    fieldIndex: 0,
+    // Tier switches not yet reached by playback, and underruns reported.
+    tiers: [],
+    levels: [],
+    underruns: 0,
+    chunks: [],
+    sampleRate: 0,
+    totalSamples: 0,
+    rendered: 0,
+    busy: 0,
+    playing: false,
+    finished: false,
+  };
 }

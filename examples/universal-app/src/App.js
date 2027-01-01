@@ -364,6 +364,17 @@ function SpeechActions({
           },
           t.speak
         ),
+    !speaking &&
+      !copyVoiceActive &&
+      simulator.engineRef.current?.canReplay &&
+      h(
+        'button',
+        {
+          type: 'button',
+          onClick: () => simulator.engineRef.current?.replay(),
+        },
+        t.replay
+      ),
     h(AudioDownload, { simulator, copyVoiceActive, copyConsent, t })
   );
 }
