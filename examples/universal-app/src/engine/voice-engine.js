@@ -22,6 +22,7 @@ import {
   textToIpa,
 } from '../../../../src/index.js';
 import { SpeechCache, capture, planSpeech } from './speech-clips.js';
+import { renderNarration } from './narration.js';
 import { exportAudio } from './audio-export.js';
 import {
   OVERLOADS_TO_MEASURE,
@@ -445,6 +446,76 @@ export class VoiceEngine {
     return (
       !this.job && last?.finished && last.sound && !last.requiresCopyConsent
     );
+  }
+
+  /** Fixed English reader from the public-domain calibration example. */
+  async narrate(text, physics, render = renderNarration) {
+    const key = JSON.stringify(['reader', text, physics]);
+    if (this.canReplay && this.lastJob.narration === key) {
+      return this.replay();
+    }
+    this.stop();
+    const id = this.nextId;
+    const controller = new AbortController();
+    this.reader = controller;
+    this.speechFrom = globalThis.performance.now();
+    this.#emit({ phase: 'speaking', error: null, reused: 0, clips: 1 });
+    try {
+      await this.player.unlock();
+      if (controller.signal.aborted) {
+        return null;
+      }
+      const audio = await render(text, physics, controller.signal);
+      if (controller.signal.aborted) {
+        return null;
+      }
+      this.reader = null;
+      const { plan, timeline, samples, sampleRate, ipa } = audio;
+      const level = audioTierIndex('wideband');
+      const job = {
+        ...playbackState(),
+        id,
+        level,
+        renderTier: level,
+        auto: false,
+        sound: true,
+        plan,
+        timeline,
+        head: plan.head,
+        narration: key,
+        key,
+        clips: [{ key, plan, ipa, at: 0 }],
+      };
+      this.job = job;
+      this.state = {};
+      this.#emit({
+        utterance: id,
+        timeline,
+        text,
+        ipa,
+        lang: 'en',
+        audioMode: this.player.mode,
+        switches: 0,
+        underruns: 0,
+      });
+      // The offline reader returns the complete post-filtered signal.
+      // Its plan is exact, but it has no per-chunk pressure observations.
+      this.#start(job, {
+        sampleRate,
+        level,
+        solver: 'waveguide',
+        totalSamples: samples.length,
+      });
+      this.#chunk(job, { start: 0, samples, load: 0 }, true);
+      this.#finish(job);
+      return job;
+    } catch (error) {
+      if (id === this.nextId) {
+        this.stop();
+        this.#emit({ error: error.message });
+      }
+      return null;
+    }
   }
 
   /** Replay the original take even if the editor or quality setting changed. */
@@ -1051,6 +1122,8 @@ export class VoiceEngine {
 
   stop() {
     this.nextId++;
+    this.reader?.abort();
+    this.reader = null;
     if (this.job) {
       if (this.job.sound && !this.job.finished) {
         this.worker?.postMessage({ type: 'cancel', id: this.job.id });

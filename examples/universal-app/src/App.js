@@ -337,6 +337,32 @@ function AudioDownload({ simulator, copyVoiceActive, copyConsent, t }) {
   });
 }
 
+function Narration({ speech, simulator, disabled, t }) {
+  if (speech.mode === 'visual') {
+    return null;
+  }
+  return h(
+    'details',
+    { className: 'settings' },
+    h('summary', null, t.narrator),
+    h('p', null, t.narratorHint),
+    h(
+      'button',
+      {
+        className: 'ghost',
+        type: 'button',
+        disabled,
+        onClick: () =>
+          simulator.engineRef.current?.narrate(
+            speech.text,
+            speech.voice.physics
+          ),
+      },
+      t.narrate
+    )
+  );
+}
+
 function SpeechActions({
   speaking,
   onStop,
@@ -431,6 +457,39 @@ function SpeechOptions({ speech, update, transcription, t }) {
   );
 }
 
+function QuickVoice({ preset, onPreset, t }) {
+  return h(
+    'div',
+    { className: 'quick-voice' },
+    h(PresetSelect, { id: 'speech-preset', preset, t, onChange: onPreset }),
+    h(
+      'div',
+      {
+        className: 'voice-shorthand',
+        role: 'group',
+        'aria-label': t.presetGroups.california,
+      },
+      [
+        'californiaMale',
+        'californiaFemale',
+        'californiaBoy',
+        'californiaGirl',
+      ].map((name) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            key: name,
+            'aria-pressed': name === preset,
+            onClick: () => onPreset(name),
+          },
+          t.presets[name].split(' · ').at(-1)
+        )
+      )
+    )
+  );
+}
+
 function SpeakPanel({
   preset,
   onPreset,
@@ -467,36 +526,7 @@ function SpeakPanel({
         onSpeak();
       },
     },
-    h(
-      'div',
-      { className: 'quick-voice' },
-      h(PresetSelect, { id: 'speech-preset', preset, t, onChange: onPreset }),
-      h(
-        'div',
-        {
-          className: 'voice-shorthand',
-          role: 'group',
-          'aria-label': t.presetGroups.california,
-        },
-        [
-          'californiaMale',
-          'californiaFemale',
-          'californiaBoy',
-          'californiaGirl',
-        ].map((name) =>
-          h(
-            'button',
-            {
-              type: 'button',
-              key: name,
-              'aria-pressed': name === preset,
-              onClick: () => onPreset(name),
-            },
-            t.presets[name].split(' · ').at(-1)
-          )
-        )
-      )
-    ),
+    h(QuickVoice, { preset, onPreset, t }),
     h(
       'label',
       { className: 'field', htmlFor: 'speech-text' },
@@ -528,6 +558,12 @@ function SpeakPanel({
           ` · ${simulator.status.reused} / ${simulator.status.clips}`
         )
       : null,
+    h(Narration, {
+      speech,
+      simulator,
+      disabled: speaking || copyVoiceActive || !transcription.ipa,
+      t,
+    }),
     h(SamplePicker, {
       onPick: (language) =>
         update({ text: language.sample, lang: language.code }),

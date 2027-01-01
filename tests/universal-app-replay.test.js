@@ -287,3 +287,37 @@ it('does not show a neighbouring phrase’s pressure when its own field was evic
   assert.ok(!engine.frame().field);
   engine.dispose();
 });
+
+it('plays the narrator’s own plan and reuses PCM only for unchanged readings', async () => {
+  const { engine, posted } = setup();
+  const { prepareUtterance } = await import('../src/synthesize.js');
+  let readings = 0;
+  const render = (text, physics) => {
+    readings++;
+    return {
+      ...prepareUtterance(text, { lang: 'en', physics }),
+      samples: new Float32Array([0.1, 0.3]),
+      sampleRate: 16000,
+    };
+  };
+  const first = await engine.narrate('Tea.', 'continuous', render);
+  assert.equal(engine.frame().plan, first.plan);
+  assert.equal(engine.frame().field, null);
+  assert.equal(engine.status.text, 'Tea.');
+  engine.stop();
+  const again = await engine.narrate('Tea.', 'continuous', render);
+  assert.equal(again.reused, 1);
+  assert.equal(readings, 1);
+  engine.stop();
+  const other = await engine.narrate('Tea.', 'classic', render);
+  assert.equal(other.plan.physics, 'classic');
+  assert.equal(readings, 2);
+  engine.stop();
+  const pending = engine.narrate('New.', 'classic', render);
+  engine.stop();
+  assert.equal(await pending, null);
+  assert.equal(engine.job, null);
+  assert.equal(readings, 2);
+  assert.equal(posted.length, 0);
+  engine.dispose();
+});

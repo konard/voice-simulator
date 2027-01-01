@@ -19,6 +19,10 @@ const STRINGS = {
     spoken: 'Spoken text, current word and syllable highlighted',
     speak: 'Speak',
     replay: 'Replay last take',
+    narrator: 'English narration',
+    narrate: 'Read with the narrator',
+    narratorHint:
+      'Experimental fixed reader from LJ Speech. Uses the motion and pulse setting, a 16 kHz output and studio acoustics. Replaces the selected voice for this take. Pressure data is unavailable.',
     stop: 'Stop',
     mode: 'Mode',
     both: 'Sound + 3D',
@@ -361,6 +365,10 @@ const STRINGS = {
     spoken: 'Произносимый текст, текущие слово и слог выделены',
     speak: 'Произнести',
     replay: 'Повторить запись',
+    narrator: 'Диктор на английском',
+    narrate: 'Прочитать голосом диктора',
+    narratorHint:
+      'Экспериментальный голос по записям LJ Speech. Учитывает настройку движения и импульса. Звук студии, 16 кГц. Заменяет выбранный голос на одну запись. Данные о давлении недоступны.',
     stop: 'Стоп',
     mode: 'Режим',
     both: 'Звук + 3D',

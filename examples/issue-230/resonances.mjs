@@ -208,6 +208,7 @@ export function readWithResonances(
     ...shape(audio, strength),
     plan: draft.plan,
     words: draft.words,
+    ipa: prepared.ipa,
   };
   const filtered = correction
     ? applyReaderResponse(shaped, { ...table, strength: correction })
