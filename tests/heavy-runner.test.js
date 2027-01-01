@@ -575,3 +575,29 @@ describe('copy suite evidence', () => {
     expect(step.env.COPY_DIAGNOSTICS).toContain('inputs.copy-diagnostics');
   });
 });
+
+itUnless(sandboxed)(
+  'requires a real passing measurement from a filtered Node run',
+  () => {
+    withTemporaryDir((dir) => {
+      const file = path.join(dir, 'measurement.test.mjs');
+      writeFileSync(
+        file,
+        `import test from 'node:test';
+test('measured', () => {});
+test.skip('skipped');
+test.todo('future');
+test('failed', () => { throw new Error('missed limit'); });
+`
+      );
+      const measure = (name) =>
+        spawnSync('node', ['scripts/run-required-test.mjs', name, file], {
+          env: { ...process.env, NODE_TEST_CONTEXT: '' },
+        }).status;
+      expect(measure('measured')).toBe(0);
+      for (const name of ['renamed', 'skipped', 'future', 'failed']) {
+        expect(measure(name)).toBe(1);
+      }
+    });
+  }
+);

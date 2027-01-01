@@ -597,3 +597,21 @@ describe('step budget grouping', () => {
     expect(budgets[1].source).toContain('"NOWHERE_BUDGET"');
   });
 });
+
+it('runs all five CPU checks after a Node test failure but not cancellation or failed setup', async () => {
+  const { parse } = await import('yaml');
+  const { steps } = parse(releaseWorkflow).jobs.test;
+  const checks = steps.filter((step) => step.name?.includes('CPU target'));
+  expect(checks.length).toBe(5);
+  for (const step of checks) {
+    expect(step.if).toContain('!cancelled()');
+    expect(step.if).toContain("matrix.runtime == 'node'");
+    expect(step.if).toContain("matrix.os == 'ubuntu-24.04'");
+    expect(step.if).toContain("steps.node_tests.outcome == 'success'");
+    expect(step.if).toContain("steps.node_tests.outcome == 'failure'");
+    expect(step.run).toContain('node scripts/run-required-test.mjs');
+  }
+  expect(steps.find((step) => step.name === 'Run tests (Node.js)').id).toBe(
+    'node_tests'
+  );
+});
