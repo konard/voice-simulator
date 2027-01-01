@@ -9,6 +9,9 @@ import type { PitchTrack } from './pitch.js';
 export interface IpaDecodeOptions {
   /** Voice geometry. If omitted, the fast acoustic fit estimates the head. */
   voice?: HeadConfig;
+  /** Compare waveguide spectra of the codebook seeds. Off by default to
+   * avoid extra startup time for each new voice and analysis rate. */
+  renderedSeeds?: boolean;
   /** Detect whisper by default, disable it, or supply time spans in seconds. */
   whisper?:
     | 'auto'

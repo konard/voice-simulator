@@ -158,6 +158,13 @@ for the current accuracy.
 
 ## Audio to IPA
 
+For `audioToIpa` and `createIpaDecoder`, set `renderedSeeds: true` to compare
+speech with waveguide-rendered spectra. This trades startup time per voice
+for a closer spectral match on some recordings. The default keeps LPC
+lookup. Both choices use the whisper table for whispered frames.
+[Compare the two searches](case-studies/issue-232/decoding.md#comparing-acoustic-models)
+before using this option with rescoring.
+
 `audioToIpa(samples, sampleRate, { voice, language: 'en', nbest: 5 })` scores inverted articulation and broad sound classes against the synthesizer's phone templates. Provide a head as `voice` or leave it out to fit the head from the recording. A single `language` or several `languages` selects text-derived phone transitions for `en`, `ru`, `hi` and `zh`. With neither option the decoder uses the full IPA inventory and zero transition costs.
 
 For an isolated sustained vowel recorded at 16 kHz with a supplied head, batch decoding also compares the recording with duration-matched waveguide renders of the vowel inventory. It uses the ranked vowel readings when the whole recording closely matches a render. Learn more in the [round-trip report](reports/roundtrip.md#isolated-sustained-vowels-at-16-khz).

@@ -42,7 +42,8 @@ timestamp or control from the original plan enters the estimator. The
 rendered search excludes interpolated and random rows and bypasses the
 analytical formant score. It assumes the usual front-end pre-emphasis.
 Use `renderedSeeds: false` for the original full-table LPC/formant search.
-The IPA decoder and budgeted copy refinement retain that choice. Whispers
+The [IPA decoder](decoding.md#comparing-acoustic-models) defaults to LPC and
+allows both choices. Budgeted copy refinement retains LPC. Whispers
 retain their existing specialized search. The cache holds up to two analysis
 configurations per codebook array and includes the full voice in its key.
 

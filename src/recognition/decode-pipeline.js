@@ -245,6 +245,7 @@ function prepareAnalysis(
     landmarks,
     voice,
     codebook,
+    renderedSeeds: options.renderedSeeds ?? false,
   };
 }
 
@@ -261,7 +262,7 @@ function finishAnalysis(analysis, profile, query) {
   } = analysis;
   const articulation = measure(profile, 'Inversion', () =>
     invertArticulation(spectralFrames, {
-      renderedSeeds: false,
+      renderedSeeds: analysis.renderedSeeds,
       voice,
       pitch,
       formants,
@@ -293,6 +294,11 @@ export function analyzeForDecode(
   );
   const { spectralFrames, codebook, voice } = analysis;
   const { kernels, profile } = settings;
+  // Rendered spectra replace the normal LPC queries. Inversion can still
+  // query the whisper table directly for mixed-phonation recordings.
+  if (analysis.renderedSeeds) {
+    return finishAnalysis(analysis, profile);
+  }
   const query = measure(profile, 'Codebook search', () =>
     codebookQueries(spectralFrames, codebook, voice, kernels, profile)
   );
@@ -315,6 +321,9 @@ export async function analyzeForDecodeParallel(
     frontEnd
   );
   const { spectralFrames, codebook, voice } = analysis;
+  if (analysis.renderedSeeds) {
+    return finishAnalysis(analysis, settings.profile);
+  }
   const query = await codebookQueriesParallel(
     spectralFrames,
     codebook,
