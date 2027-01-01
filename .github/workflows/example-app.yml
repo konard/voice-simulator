@@ -292,6 +292,10 @@ jobs:
         env:
           VITE_REPOSITORY_URL: https://github.com/${{ github.repository }}
 
+      - name: Verify the iOS scan host in this pull request
+        if: matrix.os == 'macos-15' && github.event.pull_request.number == 235
+        run: examples/universal-app/native/check-ios.sh
+
       - name: Upload desktop package
         uses: ./.github/actions/artifact-transport
         with:
