@@ -17,6 +17,7 @@ to its implementation, tests and outstanding measurements.
 ## Listening and regression data
 
 - [WAVs, transcripts, hashes and scores](listen/metrics.json) and [listening guide with provenance](../../../../../../docs/case-studies/issue-232/listen.md).
+- [Reconstruction error on 24 recordings](data/golden-inversion.json) and [control substitutions on synthetic speech](data/channel-errors.jsonl). The [strict verification](../../../../../../docs/case-studies/issue-232/inversion-gates.md#human-recordings) still fails.
 - [Calibration and transfer by reader](calibration/transfer.csv), [pitch uncertainty](history/pitch-truth.jsonl) and [local inverse-filter results](history/inverse-filter.txt).
 - Reproduce the deployed view with [the Pages preview seed](https://konard.github.io/voice-simulator/?seed=preview) on the base commit. For the local view follow the [app instructions](../../../../../../examples/universal-app/README.md) and open `?preset=californiaBoy&seed=232`. The screenshots below use Chromium at 1440 × 960.
 
@@ -37,6 +38,15 @@ to its implementation, tests and outstanding measurements.
 7. At telephone quality, speak “One.” with California Boy, select 24-bit WAV and check **Include reusable head settings in this WAV**. Switch to California Girl and speak “Two.” without downloading the first take. [Before](data/settings-before.png) the second recording inherited the opt-in. [After](data/settings-after.png) only the 24-bit format persists. The `checkWavOptIn` test follows the same steps.
 
 8. Use an untagged California Boy recording of “Hello there.”, seed 232, continuous mode and wideband PCM16. Leave the transcript blank, supply the seed and opt into the preset comparison. Chromium showed an estimate with all settings assumed. Both editors selected California Boy and the head seed was 232. Supply the text and upload the same file to verify the 16-bit waveform match. The [held-out comparisons](data/blind-held-out.jsonl) include wrong guesses.
+
+## Synthetic capture checks in Chromium
+
+Playwright exercised the browser's AudioWorklet, video tracks, canvas compositor, pop-up and MP4 encoder. The inputs below are generated in the page. These checks use no hardware permissions or external stream.
+
+- Supply `calibrationRecorder` with a media adapter listing two inputs. Connect independent oscillators to the two channels of each `MediaStreamAudioDestinationNode` via a channel merger. Use 300 and 500 Hz on the first stream, 700 and 900 Hz on the second. After about 800 ms, all four PCM exports contained 35,328 samples at 44,100 Hz. Project the last half-second of each onto sine and cosine at all four frequencies. At four decimals, each had amplitude 1 at its own frequency and 0 at the others. The manifest recorded no gaps or failed inputs. Every track ended on stop.
+- Mount `Broadcast` with two separate 160 × 120 canvas streams in place of front and rear cameras. Use `#df203f` and `#20df5a` at 10 fps. Select 15 fps output and right/bottom slots at 32%. The slot centers in the stage and the clean window matched those RGB values at 1280 × 720 and 720 × 1280. After recording the portrait view, the MP4 decoded to (223, 32, 62) and (31, 224, 89) at 0.26 s. Dropping to one slot ended only the second track. Closing the panel ended the first and closed the clean window.
+
+Browser routing of generated streams cannot measure hardware drift, echo processing, sensor accuracy or live network delivery.
 
 ## CI investigation
 

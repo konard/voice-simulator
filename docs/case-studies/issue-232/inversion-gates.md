@@ -98,7 +98,7 @@ only the estimated pitch still missed both targets. The speech-frame RMS
 pitch errors were 2.295 and 2.249 Hz respectively. These results describe
 one sentence and one estimator. They set no lower bound on achievable error.
 
-## Human recording
+## Human recordings
 
 `node experiments/issue-232-inversion.mjs` compares the first public-domain
 LibriVox fixture, en-01, against both paths with the same default head,
@@ -106,9 +106,31 @@ pitch and formants. MCD fell from 60.663 to 57.603 dB. Inversion alone took
 38 ms for the original path, 479 ms with initial seed rendering and 34 ms
 with reuse. These are local timings for one 3.115 s recording.
 
-The [historical report](../../reports/recognition-inversion.md) measured
-60.749 dB with fitted heads across 24 recordings. The new single-item check
-uses no fit. The full fitted benchmark has not been rerun. The 9 dB target
-remains open. The next step is to evaluate continuous tract interpolation
-and source refinement together with `node --test tests/heavy/recognition-inversion.test.js`
-under the original metric and speaker grouping.
+For a broader comparison run this strict test from the repository root.
+It writes a report before failing the 9 dB gate.
+
+```sh
+node --test --test-concurrency=1 tests/heavy/recognition-inversion.test.js
+```
+
+The [new measurements](../../../dev/log/issues/232/pulls/235/data/golden-inversion.json)
+at `ec69ec5a` use one head fitted on **all** available recordings for each
+of ten LibriVox readers. This tests reconstruction of the fitting material.
+[Transfer to unseen text](calibration.md) is a separate experiment. Match
+each row by utterance ID to the [historical report](../../reports/recognition-inversion.md).
+Each language has six recordings. The averages weight recordings equally.
+
+| Language | Earlier MCD (dB) | Current MCD (dB) | Improved | Below constant spectrum |
+| -------- | ---------------: | ---------------: | -------: | ----------------------: |
+| English  |           63.193 |           60.220 |        5 |                       4 |
+| Russian  |           60.487 |           60.275 |        4 |                       4 |
+| Hindi    |           53.444 |           53.368 |        3 |                       5 |
+| Mandarin |           65.871 |           65.502 |        3 |                       4 |
+| All      |           60.749 |           59.841 |       15 |                      17 |
+
+Mean error fell for eight readers and rose for two. The largest decrease
+was 9.805 dB on en-06 and the largest increase was 8.331 dB on en-02.
+The constant spectrum uses each recording's own mean cepstrum and scored
+61.041 dB on average. None of the 24 renderings met 9 dB. The original
+[metric scale](../issue-150/README.md) is unchanged. This comparison
+spans revisions and cannot isolate the effect of the search alone.

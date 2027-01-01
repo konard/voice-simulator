@@ -1,0 +1,203 @@
+{
+  "target": 9,
+  "mean": 59.841192357020155,
+  "gap": 50.841192357020155,
+  "constant": 61.04082352325187,
+  "belowConstant": 17,
+  "belowTarget": 0,
+  "count": 24,
+  "rows": [
+    {
+      "id": "ru-01",
+      "lang": "ru",
+      "speaker": "librivox-1593",
+      "reviewed": false,
+      "mcd": 54.8723681877736,
+      "constant": 60.19491219982843
+    },
+    {
+      "id": "ru-02",
+      "lang": "ru",
+      "speaker": "librivox-1593",
+      "reviewed": false,
+      "mcd": 53.00942203644978,
+      "constant": 59.199932895938055
+    },
+    {
+      "id": "ru-03",
+      "lang": "ru",
+      "speaker": "librivox-1593",
+      "reviewed": false,
+      "mcd": 55.33411540779743,
+      "constant": 55.48781547486139
+    },
+    {
+      "id": "en-05",
+      "lang": "en",
+      "speaker": "librivox-19",
+      "reviewed": false,
+      "mcd": 53.34041939545307,
+      "constant": 53.22794238058058
+    },
+    {
+      "id": "hi-01",
+      "lang": "hi",
+      "speaker": "librivox-19651",
+      "reviewed": false,
+      "mcd": 54.62213140865285,
+      "constant": 57.58133939545964
+    },
+    {
+      "id": "hi-02",
+      "lang": "hi",
+      "speaker": "librivox-19651",
+      "reviewed": false,
+      "mcd": 57.40153023591323,
+      "constant": 59.56972407016999
+    },
+    {
+      "id": "hi-03",
+      "lang": "hi",
+      "speaker": "librivox-19651",
+      "reviewed": false,
+      "mcd": 57.35053703678811,
+      "constant": 51.3949891225313
+    },
+    {
+      "id": "hi-04",
+      "lang": "hi",
+      "speaker": "librivox-19651",
+      "reviewed": false,
+      "mcd": 52.71592789488214,
+      "constant": 52.90006418075889
+    },
+    {
+      "id": "hi-05",
+      "lang": "hi",
+      "speaker": "librivox-19651",
+      "reviewed": false,
+      "mcd": 45.180131625300305,
+      "constant": 52.7117274364655
+    },
+    {
+      "id": "hi-06",
+      "lang": "hi",
+      "speaker": "librivox-19651",
+      "reviewed": false,
+      "mcd": 52.936926483271364,
+      "constant": 61.22279341866366
+    },
+    {
+      "id": "en-02",
+      "lang": "en",
+      "speaker": "librivox-201",
+      "reviewed": false,
+      "mcd": 77.65695237708815,
+      "constant": 66.50379909008315
+    },
+    {
+      "id": "en-01",
+      "lang": "en",
+      "speaker": "librivox-215",
+      "reviewed": false,
+      "mcd": 55.1202814994775,
+      "constant": 59.6372033794378
+    },
+    {
+      "id": "zh-01",
+      "lang": "zh",
+      "speaker": "librivox-2245",
+      "reviewed": false,
+      "mcd": 69.24654400533886,
+      "constant": 70.42350921482678
+    },
+    {
+      "id": "zh-02",
+      "lang": "zh",
+      "speaker": "librivox-2245",
+      "reviewed": false,
+      "mcd": 63.179535673104375,
+      "constant": 68.08970641539109
+    },
+    {
+      "id": "zh-03",
+      "lang": "zh",
+      "speaker": "librivox-2245",
+      "reviewed": false,
+      "mcd": 64.82112942118151,
+      "constant": 62.831059969190896
+    },
+    {
+      "id": "zh-04",
+      "lang": "zh",
+      "speaker": "librivox-2245",
+      "reviewed": false,
+      "mcd": 65.74346149367611,
+      "constant": 66.53923832531305
+    },
+    {
+      "id": "zh-05",
+      "lang": "zh",
+      "speaker": "librivox-2245",
+      "reviewed": false,
+      "mcd": 67.72181936031087,
+      "constant": 64.8975159880824
+    },
+    {
+      "id": "zh-06",
+      "lang": "zh",
+      "speaker": "librivox-2245",
+      "reviewed": false,
+      "mcd": 62.296550610515276,
+      "constant": 66.36019824998478
+    },
+    {
+      "id": "en-03",
+      "lang": "en",
+      "speaker": "librivox-246",
+      "reviewed": false,
+      "mcd": 63.36778245429623,
+      "constant": 64.05936545117548
+    },
+    {
+      "id": "en-04",
+      "lang": "en",
+      "speaker": "librivox-246",
+      "reviewed": false,
+      "mcd": 54.70914638993313,
+      "constant": 55.5067817587003
+    },
+    {
+      "id": "ru-04",
+      "lang": "ru",
+      "speaker": "librivox-2826",
+      "reviewed": false,
+      "mcd": 73.36695513819038,
+      "constant": 66.05316802405696
+    },
+    {
+      "id": "en-06",
+      "lang": "en",
+      "speaker": "librivox-30",
+      "reviewed": false,
+      "mcd": 57.12503946399929,
+      "constant": 62.46113590413159
+    },
+    {
+      "id": "ru-05",
+      "lang": "ru",
+      "speaker": "librivox-3056",
+      "reviewed": false,
+      "mcd": 66.99311891156546,
+      "constant": 66.70129995822303
+    },
+    {
+      "id": "ru-06",
+      "lang": "ru",
+      "speaker": "librivox-3056",
+      "reviewed": false,
+      "mcd": 58.076790057524626,
+      "constant": 61.42454225419025
+    }
+  ]
+}
