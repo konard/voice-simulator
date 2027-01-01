@@ -527,6 +527,15 @@ export interface SynthesizeOptions {
   lexicon?: CallLexicon;
   /** Treat the text as IPA. */
   ipa?: boolean;
+  /** One note per IPA word. Timed IPA pauses act as rests. */
+  instrument?: {
+    seconds: number;
+    hz: number;
+    /** Peak vibrato depth in cents, 0–100. */
+    vibrato?: number;
+    gain?: number;
+    style?: 'sing' | 'kick' | 'snare' | 'hat' | 'growl' | 'chirp';
+  }[];
   /** Explicit word/sound modes, overriding marks in the input. */
   modes?: ModeSpan<PartialMode>[];
   /**
@@ -1452,3 +1461,8 @@ export declare function timelineAt(
   timeline: Timeline | null | undefined,
   time: number
 ): { word: number; syllable: number } | null;
+export {
+  embedWavHead,
+  readWavHead,
+  estimateHead,
+} from './analysis/head-recovery.js';

@@ -10,6 +10,7 @@ import {
   renderPlanWithStorage,
 } from './acoustics/voice.js';
 import { createEngine } from './engine/index.js';
+import { planInstrument } from './articulation/instrument.js';
 import { planUtterance } from './articulation/plan.js';
 import { utteranceTimeline } from './articulation/timeline.js';
 import { textToIpa } from './g2p/index.js';
@@ -157,14 +158,17 @@ export function prepareUtterance(text, options = {}) {
   const baseHead = resolveHead(options.head, options.seed, options.preset);
   const { transcription, accent } = transcribe(text, options);
   const head = offsetHead(baseHead, accent?.articulation);
-  const plan = planUtterance(transcription.ipa, {
+  const planOptions = {
     head: baseHead,
     language: transcription.lang,
     accent: accent ?? undefined,
     modes: transcription.modes,
     breaths: Boolean(options.breaths),
     articulationOffsets: options.articulationOffsets,
-  });
+  };
+  const plan = options.instrument
+    ? planInstrument(transcription.ipa, options.instrument, planOptions)
+    : planUtterance(transcription.ipa, planOptions);
   const timeline = utteranceTimeline(plan, {
     words: transcription.words,
     ipa: transcription.ipa,

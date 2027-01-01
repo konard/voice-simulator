@@ -1,0 +1,78 @@
+.instrument-buttons,
+.instrument-keys {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.instrument-keys {
+  gap: 2px;
+}
+.instrument-keys button {
+  padding: 0 4px;
+  height: 64px;
+  min-width: 36px;
+  flex: 1;
+}
+.instrument-keys .sharp {
+  background: var(--ink);
+  color: var(--canvas);
+  height: 48px;
+  align-self: flex-start;
+}
+.instrument-chart {
+  overflow: auto;
+  max-height: 23rem;
+  margin-top: 0.7rem;
+}
+.instrument-chart th {
+  position: sticky;
+  background: var(--canvas);
+  font-weight: 500;
+  font-size: 0.75rem;
+  padding: 0.25rem;
+}
+.instrument-chart thead th {
+  top: 0;
+  z-index: 1;
+}
+.instrument-chart tbody th {
+  left: 0;
+  text-align: left;
+  max-width: 6rem;
+}
+.instrument-chart table {
+  width: 100%;
+}
+.instrument-chart td {
+  white-space: nowrap;
+  text-align: center;
+  border: 1px solid var(--line);
+}
+.instrument-chart button {
+  padding: 0 0.5rem;
+  border-color: transparent;
+  min-width: 32px;
+  font-size: 1.1rem;
+}
+.instrument-chart button:hover,
+.instrument-chart button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.instrument-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  gap: 6px;
+  align-items: end;
+}
+.instrument-steps label {
+  min-width: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.instrument-steps select {
+  color: var(--ink);
+  padding: 0.25rem;
+  min-height: 38px;
+}
