@@ -192,6 +192,10 @@ it('keeps the unpatched sprintf-js advisory out of the example app lock', () => 
 
 it('requires the RustSec audit of workspace and nested locks', () => {
   const audit = getJobBlock('cargo-audit');
+  const setup = audit.indexOf('rustup toolchain install');
+  expect(setup).toBeGreaterThan(-1);
+  expect(setup).toBeLessThan(audit.indexOf('tool: cargo-audit@'));
+  expect(audit).toContain('[[ ! -f "$lock" || -L "$lock" ]]');
   expect(audit).toContain("git ls-files -z -- 'Cargo.lock' '*/Cargo.lock'");
   expect(audit).toContain('cargo audit --file "$lock" --deny warnings');
   expect(getJobBlock('pipeline-status')).toContain('      - cargo-audit');

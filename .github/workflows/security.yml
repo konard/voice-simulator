@@ -150,6 +150,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install the pinned Rust toolchain
+        run: bash scripts/run-with-budget-warning.sh 150 "Rust toolchain install" rustup toolchain install
+
       - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
         with:
           tool: cargo-audit@0.23.0
@@ -161,6 +164,11 @@ jobs:
           git ls-files -z -- 'Cargo.lock' '*/Cargo.lock' > "$RUNNER_TEMP/cargo-locks"
           status=0
           while IFS= read -r -d '' lock; do
+            if [[ ! -f "$lock" || -L "$lock" ]]; then
+              printf '::error::Expected a regular tracked lock file at %q\n' "$lock"
+              status=1
+              continue
+            fi
             cargo audit --file "$lock" --deny warnings || status=1
           done < "$RUNNER_TEMP/cargo-locks"
           exit "$status"
