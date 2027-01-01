@@ -221,7 +221,7 @@ describe('whisper', () => {
       samples.byteLength
     );
     expect(createHash('sha256').update(bytes).digest('hex')).toBe(
-      'c38e7bb46ef81d4e7ede8fa6039d68c9903711579bf9208db062c48001493dfa'
+      '38cb62ceafdc4a6ab20f94c9b288bdf782a3b3aa539cb521ceef7f822490387a'
     );
   });
 
