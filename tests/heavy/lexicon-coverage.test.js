@@ -15,7 +15,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect } from 'test-anywhere';
-import { DEFAULT_CACHE, readDataset } from '../../scripts/datasets.mjs';
+import {
+  DEFAULT_CACHE,
+  fetchDataset,
+  readDatasetTexts,
+} from '../../scripts/datasets.mjs';
 import {
   aishellAccuracy,
   coverage,
@@ -41,11 +45,14 @@ const LEXICON_FLOORS = Object.freeze({
 });
 
 const rows = [];
-const fleursText = (id) =>
-  readDataset(id)
-    .map((row) => row.text)
-    .filter(Boolean)
-    .slice(0, limit);
+if (process.env.REQUIRE_HEAVY_RESULTS === '1') {
+  // A cold or partial audio cache must measure the same pinned transcripts.
+  for (const id of ['fleurs-en', 'fleurs-hi']) {
+    await fetchDataset(id, { textOnly: true });
+  }
+  await fetchDataset('aishell3-train-index');
+}
+const fleursText = (id) => readDatasetTexts(id).filter(Boolean).slice(0, limit);
 
 const FLEURS = [
   ['en', 'fleurs-en', fleursText('fleurs-en')],

@@ -815,7 +815,7 @@ async function loadPage(source, dir, options) {
 async function fetchRows(entry, dir, options) {
   const { record, limit, budget } = options;
   const source = entry.source;
-  const want = Math.min(limit, source.length);
+  const want = options.textOnly ? 0 : Math.min(limit, source.length);
   const previous = readRowsJson(dir);
   const sameText =
     previous &&
@@ -961,7 +961,7 @@ async function checkTotal(entry, dir, maxBytes) {
  * Downloads a dataset into `<cache>/<id>/`. The licence gate always runs.
  *
  * @param {string} id
- * @param {{limit?: number, cache?: string, record?: boolean,
+ * @param {{limit?: number, cache?: string, record?: boolean, textOnly?: boolean,
  *   fetcher?: typeof fetch, maxBytes?: number, registry?: string|object,
  *   attempts?: number, delay?: number, endpoint?: string}} [options]
  * @returns {Promise<{id: string, dir: string,
@@ -977,6 +977,9 @@ export async function fetchDataset(id, options = {}) {
   const registry = resolveRegistry(options.registry);
   const entry = findEntry(registry.data, id);
   checkForFetch(entry, record);
+  if (options.textOnly && entry.source.kind !== 'rows') {
+    throw new DatasetError('textOnly requires a rows dataset', EXIT.usage);
+  }
   if (!Number.isInteger(limit) || limit < 1) {
     throw new DatasetError('--limit must be a positive integer', EXIT.usage);
   }
@@ -990,7 +993,7 @@ export async function fetchDataset(id, options = {}) {
   const files =
     entry.source.kind === 'files'
       ? await fetchFiles(entry, dir, shared)
-      : await fetchRows(entry, dir, shared);
+      : await fetchRows(entry, dir, { ...shared, textOnly: options.textOnly });
   writeFileSync(path.join(dir, 'ATTRIBUTION.txt'), attribution(entry));
   if (record && registry.file) {
     writeFileSync(registry.file, `${formatJson(registry.data)}\n`);
@@ -1036,6 +1039,17 @@ async function verifyFiles(entry, dir) {
     present: present.length > 0,
     problems,
   };
+}
+
+/** Read the full pinned text even when only a prefix has cached audio. */
+export function readDatasetTexts(id, options = {}) {
+  const { source } = findEntry(resolveRegistry(options.registry).data, id);
+  const rows = readRowsJson(path.join(options.cache ?? DEFAULT_CACHE, id));
+  const texts = rows?.map((row) => row?.text);
+  if (texts && sha256(joinTexts(texts)) !== source.textSha256) {
+    throw new DatasetError(`${id}: cached text changed`, EXIT.checksum);
+  }
+  return texts ?? [];
 }
 
 async function verifyRows(entry, dir) {
