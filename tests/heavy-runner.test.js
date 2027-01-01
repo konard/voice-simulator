@@ -485,7 +485,13 @@ describe('copy suite evidence', () => {
       tenseness: 0,
       breathiness: 0,
     };
-    const row = { transcript: true, covered: true, errors };
+    const row = {
+      transcript: true,
+      covered: true,
+      truth: { vocalTractLength: 16 },
+      parameters: { vocalTractLength: { value: 16, sd: 0.1 } },
+      errors,
+    };
     for (const invalid of [NaN, Infinity, null]) {
       const gates = voiceFitGates({
         synthetic: [
@@ -500,6 +506,32 @@ describe('copy suite evidence', () => {
       expect(
         gates.filter(({ passed }) => !passed).map(({ metric }) => metric)
       ).toEqual(['median pitch error', 'a distance']);
+    }
+  });
+  it('requires valid uncertainty readings even when 80% of heads are covered', async () => {
+    const { tractCoverage, voiceFitGates } =
+      await import('./heavy/helpers/voice-fit-report.js');
+    const row = (value, sd, covered) => ({
+      transcript: false,
+      truth: { vocalTractLength: 16 },
+      parameters: { vocalTractLength: { value, sd } },
+      errors: {},
+      covered,
+    });
+    const passes = (last) =>
+      voiceFitGates({
+        synthetic: [...Array(4).fill(row(16, 0.1, true)), last],
+        golden: [],
+      }).find(({ metric }) => metric === 'tract 3 SD coverage').passed;
+    expect(tractCoverage({ value: 17.5, sd: 0.5 }, 16)).toBe(true);
+    expect(passes(row(17, 0.1, false))).toBe(true);
+    expect(passes(row(17, 0.1, true))).toBe(false);
+    expect(passes(row(17, Number.MAX_VALUE, true))).toBe(false);
+    for (const invalid of [NaN, Infinity, -1, null, undefined, '1']) {
+      expect(tractCoverage({ value: 17, sd: invalid }, 16)).toBe(null);
+      expect(tractCoverage({ value: 17, sd: 0.1 }, invalid)).toBe(null);
+      expect(passes(row(17, invalid, true))).toBe(false);
+      expect(passes(row(invalid, 0.1, false))).toBe(false);
     }
   });
   it('rejects incomplete, invalid and late CPU measurements', async () => {

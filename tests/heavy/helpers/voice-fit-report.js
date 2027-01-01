@@ -5,6 +5,20 @@ export function validDistance(value) {
   return Number.isFinite(value) && value >= 0;
 }
 
+/** A missing measurement is distinct from a valid miss of the interval. */
+export function tractCoverage(estimate, truth) {
+  const { value, sd } = estimate ?? {};
+  if (
+    !validDistance(value) ||
+    !validDistance(truth) ||
+    !validDistance(sd) ||
+    !Number.isFinite(3 * sd)
+  ) {
+    return null;
+  }
+  return Math.abs(value - truth) <= 3 * sd;
+}
+
 function median(values) {
   if (!values.every(validDistance)) {
     return NaN;
@@ -47,9 +61,16 @@ export function voiceFitGates({ synthetic, golden }) {
       Math.max(...rows.map((r) => r.errors.vocalTractLength)),
       0.1
     );
+    const verified = rows.every(({ parameters, truth, covered }) => {
+      const measured = tractCoverage(
+        parameters?.vocalTractLength,
+        truth?.vocalTractLength
+      );
+      return measured !== null && measured === covered;
+    });
     add(
       'tract 3 SD coverage',
-      rows.filter((r) => r.covered).length,
+      verified ? rows.filter((r) => r.covered).length : NaN,
       Math.ceil(rows.length * 0.8),
       true
     );

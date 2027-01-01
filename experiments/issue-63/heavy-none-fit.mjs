@@ -7,6 +7,7 @@ import {
   createRandom,
   DEFAULT_HEAD,
 } from '../../src/index.js';
+import { tractCoverage } from '../../tests/heavy/helpers/voice-fit-report.js';
 const TEXT =
   'The north wind and the sun were disputing which was the stronger.';
 const seeds = process.argv.slice(2).map(Number);
@@ -49,8 +50,11 @@ for (const seed of seeds.length
     tenseness: fit.head.tenseness - truth.tenseness,
     breathiness: fit.head.breathiness - truth.breathiness,
     sd: p.sd,
-    covered: Math.abs(p.value - truth.vocalTractLength) <= 3 * p.sd,
+    covered: tractCoverage(p, truth.vocalTractLength),
   };
+  if (row.covered === null) {
+    throw new Error(`Invalid tract measurement for seed ${seed}`);
+  }
   rows.push(row);
   console.log(
     JSON.stringify(row, (k, v) =>
