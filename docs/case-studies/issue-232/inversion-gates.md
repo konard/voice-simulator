@@ -73,6 +73,31 @@ times audio duration at 16 and 8 kHz. The sentence render-back check still
 fails. Recovered broad tongue positions alone leave substantial differences
 in constriction, nasal coupling, timing and excitation.
 
+## Which controls account for the remaining error?
+
+Run `node experiments/issue-232-channel-errors.mjs` for the
+[two-rate diagnostics](../../../dev/log/issues/232/pulls/235/data/channel-errors.jsonl).
+After inference, substitute groups of controls from the original plan
+and render the same sentence again. These substitutions require the
+answer key and only diagnose sensitivity. They are excluded from the
+accuracy checks.
+
+| Original controls supplied after inference | MCD at 16 kHz | MCD at 8 kHz |
+| ------------------------------------------ | ------------: | -----------: |
+| None                                       |         28.59 |        27.57 |
+| Pitch alone                                |         28.64 |        27.74 |
+| All nine source controls                   |         25.92 |        27.33 |
+| All twelve tract controls                  |         12.39 |        13.85 |
+| All 34 controls except pitch               |          6.88 |         7.69 |
+| All 21 controls estimated by the inverter  |          1.62 |         1.75 |
+| All 35 controls                            |          0.00 |         0.00 |
+
+Restoring tract motion reduced error much more than restoring excitation.
+The effects interact. Pitch alone barely changed the score, yet retaining
+only the estimated pitch still missed both targets. The speech-frame RMS
+pitch errors were 2.295 and 2.249 Hz respectively. These results describe
+one sentence and one estimator. They set no lower bound on achievable error.
+
 ## Human recording
 
 `node experiments/issue-232-inversion.mjs` compares the first public-domain
