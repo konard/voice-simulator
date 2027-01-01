@@ -40,7 +40,8 @@ Both engine paths consume the same host-prepared candidate lattice.
 Viterbi search, smoothing and source estimation are unchanged. No phone,
 timestamp or control from the original plan enters the estimator. The
 rendered search excludes interpolated and random rows and bypasses the
-analytical formant score. It assumes the usual front-end pre-emphasis.
+analytical formant score. References use the recording's analysis
+pre-emphasis and fall back to 0.97 for older frames that omit it.
 Use `renderedSeeds: false` for the original full-table LPC/formant search.
 The [IPA decoder](decoding.md#comparing-acoustic-models) defaults to LPC and
 allows both choices. Budgeted copy refinement retains LPC. Whispers

@@ -1,7 +1,7 @@
 /** Match acoustic observations against rendered codebook seeds. Unlicense. */
 import { renderPlan } from '../acoustics/voice.js';
 import { CODEBOOK_CHANNELS, steadyPlan } from './codebook-features.js';
-import { analyzeFrames } from './frontend.js';
+import { analyzeFrames, FRONTEND_DEFAULTS } from './frontend.js';
 
 // Keep only the two most recent analyses per table (e.g. wide and narrow
 // band). A new table, changed voice or different analysis invalidates reuse.
@@ -32,7 +32,9 @@ function renderSeed(book, row, head, settings) {
 
 function templates(book, head, frames) {
   const { rate, window, melBands } = frames;
-  const settings = { rate, window, melBands };
+  // Pre-emphasis changes spectral tilt even after removing recording gain.
+  const preEmphasis = frames.preEmphasis ?? FRONTEND_DEFAULTS.preEmphasis;
+  const settings = { rate, window, melBands, preEmphasis };
   const key = JSON.stringify([head, settings]);
   const cache = banks.get(book.articulation) ?? new Map();
   const saved = cache.get(key);
