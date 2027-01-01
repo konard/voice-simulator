@@ -125,7 +125,8 @@ fn fit_pulse(h: &[f64], models: &[Model]) -> (f64, f64, f64) {
 }
 fn local_pitch(frames: &Frames<'_>, x: &[f32], o: &Options<'_>) -> Vec<f32> {
     let mut f0 = vec![0.0; frames.count];
-    let length = round(frames.window.max(1.5 / o.min_f0) * frames.rate);
+    // Match inverse-filter.js with two periods of overlap at the longest lag.
+    let length = round(frames.window.max(3.0 / o.min_f0) * frames.rate);
     let mut plan = if o.pitch.is_none() {
         Some(Correlation::new(length))
     } else {
