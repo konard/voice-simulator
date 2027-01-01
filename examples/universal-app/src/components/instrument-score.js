@@ -72,10 +72,29 @@ function swung(beat, swing) {
   return beat + (Math.min(phase, 1 - phase) * swing) / 100;
 }
 
+function checkSettings(tempo, swing, transpose, vibrato) {
+  if (
+    ![tempo, swing, transpose, vibrato].every(Number.isFinite) ||
+    tempo <= 0 ||
+    Math.abs(swing) >= 100 ||
+    vibrato < 0 ||
+    vibrato > 100
+  ) {
+    throw new RangeError('Invalid vocal score settings');
+  }
+}
+
+function checkNote(seconds, hz, position) {
+  if (seconds < 0.05 || seconds > 8 || hz < 60 || hz > 600) {
+    throw new RangeError(position);
+  }
+}
+
 export function instrumentRequest(
   score,
   { tempo = 108, swing = 0, vibrato = 15, vowel = 'a', transpose = 0 } = {}
 ) {
+  checkSettings(tempo, swing, transpose, vibrato);
   const steps = score.trim().split(/\s+/u);
   if (steps.length > 64) {
     throw new RangeError(65);
@@ -105,9 +124,7 @@ export function instrumentRequest(
     flushRest();
     words.push(step.ipa);
     const hz = 440 * 2 ** ((step.midi + transpose - 69) / 12);
-    if (hz < 60 || hz > 600) {
-      throw new RangeError(i + 1);
-    }
+    checkNote(seconds, hz, i + 1);
     instrument.push({
       seconds,
       hz,

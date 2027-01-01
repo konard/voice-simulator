@@ -2,6 +2,7 @@
  * then replace speech intonation with musical pitch targets. */
 import { pitchBeforePhonation } from '../acoustics/glottis.js';
 import { parseIpa } from '../ipa/parse.js';
+import { MARKUP_LIMITS } from '../markup/builder.js';
 import { planUtterance } from './plan.js';
 
 const between = (value, min, max) =>
@@ -16,8 +17,27 @@ function validNote({ seconds, hz, style = 'sing', gain = 1, vibrato = 0 }) {
   );
 }
 
-function scoreDurations(ipa, notes) {
-  const { tokens, unknown } = parseIpa(ipa);
+// The speech planner merges adjacent pauses by replacing their duration.
+// In a score every rest counts, even at the beginning or end of the phrase.
+function combineRests(tokens) {
+  const result = [];
+  for (const token of tokens) {
+    const previous = result.at(-1);
+    if (token.kind === 'pause' && previous?.kind === 'pause') {
+      const seconds = (previous.seconds ?? 0) + (token.seconds ?? 0);
+      if (seconds > MARKUP_LIMITS.maxPauseSeconds) {
+        throw new RangeError('Vocal score rest too long');
+      }
+      previous.seconds = seconds;
+      previous.symbol = `(${Number(seconds.toFixed(9))})`;
+    } else {
+      result.push(token);
+    }
+  }
+  return result;
+}
+
+function scoreDurations(tokens, unknown, notes) {
   if (
     !Array.isArray(notes) ||
     !notes.length ||
@@ -106,9 +126,16 @@ function applyNote(plan, note, start, end, previous) {
   }
 }
 
-export function planInstrument(ipa, notes, options) {
-  const durations = scoreDurations(ipa, notes);
-  const plan = planUtterance(ipa, { ...options, breaths: false, durations });
+export function planInstrument(ipa, notes, options = {}) {
+  const parsed = parseIpa(ipa);
+  const tokens = combineRests(parsed.tokens);
+  const durations = scoreDurations(tokens, parsed.unknown, notes);
+  const plan = planUtterance(tokens, {
+    ...options,
+    modes: options.modes ?? parsed.modes,
+    breaths: false,
+    durations,
+  });
   const spans = [];
   for (const { token, start, end } of plan.segments) {
     if (!token || token.word < 0) {
@@ -120,8 +147,9 @@ export function planInstrument(ipa, notes, options) {
   spans.forEach(({ start, end }, i) => {
     const prev = notes[i - 1];
     const glide =
-      prev?.style === 'sing' &&
-      notes[i].style === 'sing' &&
+      prev &&
+      (prev.style ?? 'sing') === 'sing' &&
+      (notes[i].style ?? 'sing') === 'sing' &&
       spans[i - 1].end === start;
     applyNote(plan, notes[i], start, end, glide ? prev.hz : null);
   });

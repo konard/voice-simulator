@@ -27,6 +27,58 @@ describe('Vocal instrument', () => {
     expect(Math.abs(vowels[2].end - lead - 1.5) < 1e-6).toBe(true);
     expect(plan.channels.f0[Math.round(0.25 * plan.frameRate)]).toBe(220);
   });
+  it('adds adjacent IPA rests at both ends and between words', () => {
+    const options = {
+      ipa: true,
+      instrument: [
+        { seconds: 0.2, hz: 200 },
+        { seconds: 0.2, hz: 400 },
+      ],
+    };
+    const { plan } = prepareUtterance(
+      '(0.2) (0.3) t͡ʃa (0.1) (0.2) li (0.4) (0.5)',
+      options
+    );
+    const vowels = plan.segments.filter((segment) => segment.kind === 'vowel');
+    expect(Math.abs(vowels[0].end - 0.7) < 1e-6).toBe(true);
+    expect(Math.abs(vowels[1].end - 1.2) < 1e-6).toBe(true);
+    expect(Math.abs(plan.duration - 2.1) < 1e-6).toBe(true);
+    expect(
+      plan.tokens.filter((t) => t.kind === 'pause').map((t) => t.symbol)
+    ).toEqual(['(0.5)', '(0.3)', '(0.9)']);
+    expect(() => prepareUtterance('a (6) (5) i', options)).toThrow();
+  });
+  it('uses the same glide for default and explicit singing styles', () => {
+    const instrument = [
+      { seconds: 0.2, hz: 200 },
+      { seconds: 0.2, hz: 400 },
+    ];
+    const a = prepareUtterance('a i', { ipa: true, instrument }).plan;
+    const b = prepareUtterance('a i', {
+      ipa: true,
+      instrument: instrument.map((note) => ({ ...note, style: 'sing' })),
+    }).plan;
+    const at = Math.round((a.segments[1].end + 0.01) * a.frameRate);
+    expect(a.channels.f0[at]).toBe(b.channels.f0[at]);
+    expect(a.channels.f0[at] > 200 && a.channels.f0[at] < 400).toBe(true);
+  });
+  it('rejects invalid score settings and unplayable step lengths', () => {
+    for (const settings of [
+      { tempo: 0 },
+      { tempo: -10 },
+      { tempo: NaN },
+      { tempo: Infinity },
+      { tempo: 1000 },
+      { tempo: 1 },
+      { swing: 100 },
+      { swing: NaN },
+      { transpose: NaN },
+      { vibrato: Infinity },
+      { vibrato: -1 },
+    ]) {
+      expect(() => instrumentRequest('A3 A3', settings)).toThrow();
+    }
+  });
   it('applies vibrato and transposition to the pitch track', () => {
     const plan = planned('A3:1', { transpose: 2, vibrato: 50 });
     const pitch = plan.channels.f0.slice(
