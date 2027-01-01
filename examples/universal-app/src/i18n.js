@@ -53,9 +53,9 @@ const STRINGS = {
         'Estimated preset from pitch and spectrum. All settings assumed',
       allPresets: 'Include all other named presets (slower)',
       recipeHint:
-        'Use default voice and listening settings, the JavaScript engine and a fixed waveguide tier. Leave seed blank for a reset preset. With the text, a match must agree at every 16-bit sample. Different head shapes can produce identical samples.',
+        'Use default voice and listening settings, the JavaScript engine and a fixed waveguide tier. Leave seed blank for a reset preset. For WAVs exported here, enter the text to compare every sample at the original precision. Different head shapes can produce identical samples.',
       transcript: 'Original text or IPA',
-      waveform: 'Matching 16-bit waveform',
+      waveform: 'Matching waveform',
       busy: 'Reading WAV…',
       settings:
         'Restored saved head settings. The file’s source is unverified.',
@@ -405,9 +405,9 @@ const STRINGS = {
         'Шаблон подобран по высоте и спектру. Все параметры предположительны',
       allPresets: 'Проверить все остальные именованные шаблоны (медленнее)',
       recipeHint:
-        'Используйте исходные настройки голоса и акустики, движок JavaScript и фиксированный волноводный режим. После сброса шаблона оставьте зерно пустым. Если задан текст, сравниваются все 16-битные отсчёты. Разные формы головы могут давать одинаковый звук.',
+        'Используйте исходные настройки голоса и акустики, движок JavaScript и фиксированный волноводный режим. После сброса шаблона оставьте зерно пустым. Для экспортированных здесь WAV введите текст, чтобы сравнить все отсчёты с исходной точностью. Разные формы головы могут давать одинаковый звук.',
       transcript: 'Исходный текст или МФА',
-      waveform: 'Совпадение всех 16-битных отсчётов',
+      waveform: 'Совпадение всех отсчётов',
       busy: 'Чтение WAV…',
       settings:
         'Восстановлены параметры головы. Происхождение файла не проверено.',

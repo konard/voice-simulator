@@ -23,6 +23,8 @@ export declare function estimateHead(
     transcript?: string | readonly string[];
     /** Seed of the randomized preset. Omit for the center of each preset. */
     headSeed?: number | string;
+    /** Compare using the source sample encoding. Defaults to pcm16. */
+    waveformPrecision?: 'pcm16' | 'pcm24' | 'float32';
     synthesis?: Omit<SynthesizeOptions, 'head'>;
   }
 ): { head: HeadConfig; preset: Preset } & (

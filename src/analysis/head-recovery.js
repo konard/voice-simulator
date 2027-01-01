@@ -140,7 +140,7 @@ const BANK = [
 
 // Compare independent phrases in order and stop at the first difference.
 // Never accept a matching prefix, a missing tail or an all-silent render.
-function matchesPcm(samples, sampleRate, transcript, synthesis) {
+function matchesPcm(samples, sampleRate, transcript, synthesis, convert) {
   const phrases = Array.isArray(transcript) ? transcript : [transcript];
   let offset = 0;
   let audible = false;
@@ -154,13 +154,11 @@ function matchesPcm(samples, sampleRate, transcript, synthesis) {
     }
     for (const value of rendered.samples) {
       const sample = samples[offset++];
-      if (
-        !Number.isFinite(sample) ||
-        quantize(value, 16) !== quantize(sample, 16)
-      ) {
+      const measured = convert(sample);
+      if (!Number.isFinite(sample) || convert(value) !== measured) {
         return false;
       }
-      audible ||= Math.abs(sample) >= 1 / 32768;
+      audible ||= measured !== 0;
     }
   }
   return audible && offset === samples.length;
@@ -192,16 +190,35 @@ function closestTemplate(samples, sampleRate, options, candidates) {
   return best;
 }
 
+function sampleConverter(precision = 'pcm16') {
+  if (precision === 'float32') {
+    return Math.fround;
+  }
+  if (precision !== 'pcm16' && precision !== 'pcm24') {
+    throw new RangeError('waveformPrecision must be pcm16, pcm24 or float32');
+  }
+  const bits = precision === 'pcm24' ? 24 : 16;
+  return (sample) => quantize(sample, bits);
+}
+
 // A finite hypothesis test for synthetic speech. Require agreement at every
-// sample at 16-bit PCM precision, including timing. Never time-warp a match.
+// sample at the selected PCM precision, including timing. Comparing PCM24
+// at 16 bits would round the recording twice but the candidate only once.
 function waveformMatch(samples, sampleRate, options, candidates) {
+  const convert = sampleConverter(options.waveformPrecision);
   for (const preset of candidates) {
     const head = candidateHead(preset, options.headSeed);
     if (
-      matchesPcm(samples, sampleRate, options.transcript, {
-        ...options.synthesis,
-        head,
-      })
+      matchesPcm(
+        samples,
+        sampleRate,
+        options.transcript,
+        {
+          ...options.synthesis,
+          head,
+        },
+        convert
+      )
     ) {
       return { method: 'waveform', head, preset };
     }

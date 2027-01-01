@@ -178,6 +178,23 @@ it('matches a seeded preset from an untagged app worker download', async () => {
   const result = recoverHead(bytes, { recipe });
   expect(result.method).toBe('waveform');
   expect(result.head).toEqual(head);
+  // Compare every app format at its source precision. Re-quantizing PCM24
+  // to PCM16 can round twice. Tiny float edits must also remain visible.
+  for (const [id, format] of [
+    ['wav-24', { bitDepth: 24 }],
+    ['wav-32f', { bitDepth: 32, float: true }],
+  ]) {
+    const download = exportAudio(samples, sampleRate, id);
+    const wav = new Uint8Array(await download.blob.arrayBuffer());
+    const match = recoverHead(wav, { recipe });
+    expect(match.method).toBe('waveform');
+    expect(match.head).toEqual(head);
+    const altered = decodeWav(wav).samples;
+    altered[0] += 1 / 8388608;
+    expect(
+      recoverHead(encodeWav(altered, sampleRate, format), { recipe }).method
+    ).toBe('estimate');
+  }
   const guess = recoverHead(bytes, {
     recipe: { ...recipe, transcript: '', presetOnly: true },
   });

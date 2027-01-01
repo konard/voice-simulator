@@ -54,6 +54,9 @@ export function recoverHead(bytes, { ignoreSettings, recipe }) {
   if (saved) {
     return { method: 'settings', head: saved };
   }
-  const { samples, sampleRate } = decodeWav(bytes);
-  return estimateHead(samples, sampleRate, renderRecipe(recipe));
+  const { samples, sampleRate, bitDepth, float } = decodeWav(bytes);
+  return estimateHead(samples, sampleRate, {
+    ...renderRecipe(recipe),
+    waveformPrecision: float ? 'float32' : bitDepth === 24 ? 'pcm24' : 'pcm16',
+  });
 }
