@@ -1,0 +1,21 @@
+{
+  "format": "voice-simulator/voice",
+  "version": 1,
+  "name": "Acoustic fit · en-03",
+  "preset": "californiaGirl",
+  "anatomy": {
+    "vocalTractLength": 13.74226114379588
+  },
+  "folds": {
+    "pitch": 320,
+    "breathiness": 0.47917888563049843,
+    "jitter": 1.5303969982241163,
+    "shimmer": 6.13937330473053
+  },
+  "articulation": {
+    "speechRate": 0.5
+  },
+  "expression": {
+    "pitchRange": 5.5940062980965015
+  }
+}
