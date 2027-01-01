@@ -278,7 +278,7 @@ export function approachTargets(
   order = DYNAMICS_ORDER,
   options = {}
 ) {
-  const { workspace } = options;
+  const { workspace, fallback = 0 } = options;
   const shifted = anticipate(targets, options.lead ?? 0, options, workspace);
   const frameCount =
     options.frameCount ?? Math.ceil((targets.at(-1)?.end ?? 0) * frameRate) + 1;
@@ -288,7 +288,7 @@ export function approachTargets(
       timeConstant,
       frameRate,
       frameCount,
-      options.fallback ?? 0,
+      fallback,
       workspace
     );
   }
@@ -296,7 +296,7 @@ export function approachTargets(
     shifted,
     frameRate,
     frameCount,
-    options.fallback ?? 0,
+    fallback,
     workspace
   );
   const alpha = 1 - Math.exp(-1 / (timeConstant * frameRate));
