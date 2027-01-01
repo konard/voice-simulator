@@ -20,7 +20,7 @@ import { fileURLToPath, URL } from 'node:url';
 import { parse } from 'yaml';
 import { summarizeJunit } from '../scripts/run-heavy.mjs';
 import { heavyLimit, writeReport } from './heavy/helpers/report.js';
-import { itUnless, sandboxed } from './helpers/skip.js';
+import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
 
 const scriptPath = fileURLToPath(
   new URL('../scripts/run-heavy.mjs', import.meta.url)
@@ -345,6 +345,32 @@ function readWorkflow() {
 }
 
 describe('heavy test isolation', () => {
+  itUnless(sandboxed, noPosixShell)(
+    'uploads only reports from this dispatch',
+    () => {
+      const { run } = parse(readWorkflow()).jobs.heavy.steps.find(
+        (step) => step.name === 'Record inputs and validate the item limit'
+      );
+      withTemporaryDir((dir) => {
+        const out = path.join(dir, 'reports', 'heavy');
+        mkdirSync(out, { recursive: true });
+        writeFileSync(path.join(out, 'recognition-decode.md'), 'from checkout');
+        const result = spawnSync(
+          'bash',
+          ['-ec', 'git() { echo fixture; }\n' + run],
+          {
+            cwd: dir,
+            env: { ...process.env, RUNNER_TEMP: dir, SUITE: 'copy', LIMIT: '' },
+          }
+        );
+        expect(result.status).toBe(0);
+        expect(existsSync(path.join(out, 'recognition-decode.md'))).toBe(false);
+        expect(readFileSync(path.join(out, 'inputs.txt'), 'utf8')).toContain(
+          'revision=fixture\nsuite=copy'
+        );
+      });
+    }
+  );
   it('keeps heavy tests out of the regular runs', () => {
     expect(readFileSync('bunfig.toml', 'utf8')).toContain('tests/heavy/**');
     const deno = JSON.parse(readFileSync('deno.json', 'utf8'));

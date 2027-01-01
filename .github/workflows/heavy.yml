@@ -114,6 +114,11 @@ jobs:
           LIMIT: ${{ inputs.limit }}
           SUITE: ${{ inputs.suite }}
         run: |
+          # The checkout includes archived recognition reports. Keep them
+          # out of this run's artifact, including on an early test failure.
+          if [[ -d reports/heavy ]]; then
+            mv reports/heavy "$RUNNER_TEMP/heavy-baseline"
+          fi
           mkdir -p reports/heavy
           printf 'revision=%s\nsuite=%s\nlimit=%s\n' "$(git rev-parse HEAD)" "$SUITE" "$LIMIT" > reports/heavy/inputs.txt
           if [[ -n "$LIMIT" && ! "$LIMIT" =~ ^0*[1-9][0-9]*$ ]]; then
