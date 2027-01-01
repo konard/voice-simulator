@@ -93,6 +93,27 @@ function useBenchmarkLongTasks(engineRef, answeredAt) {
   return longTasks;
 }
 
+function useHeadViewer(containerRef) {
+  const viewerRef = useRef(null);
+  const [webglError, setWebglError] = useState(false);
+  useEffect(() => {
+    let viewer = null;
+    try {
+      viewer = new HeadViewer(containerRef.current);
+    } catch {
+      setWebglError(true);
+      return undefined;
+    }
+    viewerRef.current = viewer;
+    return () => {
+      viewer.dispose();
+      viewerRef.current = null;
+    };
+  }, [containerRef]);
+
+  return { viewerRef, webglError };
+}
+
 /**
  * Owns the voice engine, the 3D viewer and the animation loop. Settings are
  * read through a ref so the loop never restarts while the user edits them.
@@ -105,13 +126,12 @@ export function useSimulator(settings) {
   const engineRef = useRef(null);
   // Latest animation frame, for views with their own loop (CharacterPanel).
   const frameRef = useRef(null);
-  const viewerRef = useRef(null);
   const settingsRef = useRef(settings);
   const warmupRef = useRef(WARMUP_FRAMES);
   settingsRef.current = settings;
   const [status, setStatus] = useState({ phase: 'idle', loads: [] });
   const [visual, setVisual] = useState({ level: 2, load: 0 });
-  const [webglError, setWebglError] = useState(false);
+  const { viewerRef, webglError } = useHeadViewer(containerRef);
 
   useEffect(() => {
     const engine = new VoiceEngine({ onChange: setStatus });
@@ -127,21 +147,6 @@ export function useSimulator(settings) {
   }, []);
 
   const longTasks = useBenchmarkLongTasks(engineRef, status.benchmark?.to);
-
-  useEffect(() => {
-    let viewer = null;
-    try {
-      viewer = new HeadViewer(containerRef.current);
-    } catch {
-      setWebglError(true);
-      return undefined;
-    }
-    viewerRef.current = viewer;
-    return () => {
-      viewer.dispose();
-      viewerRef.current = null;
-    };
-  }, []);
 
   useEffect(() => {
     engineRef.current?.setTier(settings.tier);
