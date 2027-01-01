@@ -37,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [javascript-typescript, actions]
+        language: [javascript-typescript, actions, rust, python]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -47,11 +47,9 @@ jobs:
         uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
-          trap-caching: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.run_attempt == '1') }}
+          build-mode: none
+          trap-caching: false
           config-file: ./.github/codeql/codeql-config.yml
-
-      - name: Autobuild
-        uses: github/codeql-action/autobuild@v4
 
       - name: Analyze
         uses: github/codeql-action/analyze@v4
@@ -127,6 +125,33 @@ jobs:
           warn-on-openssf-scorecard-level: 0
           comment-summary-in-pr: on-failure
 
+  cargo-audit:
+    name: Audit Cargo locks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-cargo-audit
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
+        with:
+          tool: cargo-audit@0.23.0
+
+      - name: Audit every committed Rust lock
+        shell: bash
+        run: |
+          git ls-files --error-unmatch -- Cargo.lock > /dev/null || { echo '::error::Missing workspace Cargo.lock'; exit 1; }
+          git ls-files -z -- 'Cargo.lock' '*/Cargo.lock' > "$RUNNER_TEMP/cargo-locks"
+          status=0
+          while IFS= read -r -d '' lock; do
+            cargo audit --file "$lock" --deny warnings || status=1
+          done < "$RUNNER_TEMP/cargo-locks"
+          exit "$status"
+
   npm-audit:
     name: Audit npm lock (${{ matrix.directory }})
     runs-on: ubuntu-24.04
@@ -186,6 +211,7 @@ jobs:
       - dependency-review
       - dependency-graph
       - npm-audit
+      - cargo-audit
     # actions: read lets the gate list this run's jobs and name the ones
     # GitHub never acquired a runner for.
     permissions:

@@ -50,7 +50,7 @@ describe('security workflow', () => {
     expect(workflow).toContain('  workflow_dispatch:');
   });
 
-  it('analyzes JavaScript and GitHub Actions with CodeQL', () => {
+  it('analyzes JavaScript, GitHub Actions, Rust and Python with CodeQL', () => {
     const codeql = getJobBlock('codeql');
 
     expect(codeql).toContain('    timeout-minutes: 30');
@@ -58,14 +58,14 @@ describe('security workflow', () => {
       "      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-codeql-${{ matrix.language }}\n      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}"
     );
     expect(codeql).toContain(
-      '        language: [javascript-typescript, actions]'
+      '        language: [javascript-typescript, actions, rust, python]'
     );
     expect(codeql).toContain('      actions: read');
     expect(codeql).toContain('      security-events: write');
     expect(codeql).toContain('uses: actions/checkout@v7');
     expect(codeql).toContain('uses: github/codeql-action/init@v4');
     expect(codeql).toContain('languages: ${{ matrix.language }}');
-    expect(codeql).toContain('uses: github/codeql-action/autobuild@v4');
+    expect(codeql).toContain('build-mode: none');
     expect(codeql).toContain('uses: github/codeql-action/analyze@v4');
   });
 
@@ -181,4 +181,11 @@ it('keeps the unpatched sprintf-js advisory out of the example app lock', () => 
   expect(packages['node_modules/global-agent'].version).toMatch(/^4\./);
   expect(installed).not.toContain('roarr');
   expect(installed).not.toContain('sprintf-js');
+});
+
+it('requires the RustSec audit of workspace and nested locks', () => {
+  const audit = getJobBlock('cargo-audit');
+  expect(audit).toContain("git ls-files -z -- 'Cargo.lock' '*/Cargo.lock'");
+  expect(audit).toContain('cargo audit --file "$lock" --deny warnings');
+  expect(getJobBlock('pipeline-status')).toContain('      - cargo-audit');
 });

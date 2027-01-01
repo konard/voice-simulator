@@ -9,7 +9,7 @@ function flag(outputs, key) {
 }
 
 function securityJobs(needs, pr) {
-  const jobs = ['codeql', 'dependency-graph', 'npm-audit'];
+  const jobs = ['codeql', 'dependency-graph', 'npm-audit', 'cargo-audit'];
   const graph = needs['dependency-graph']?.outputs;
   if (flag(graph, 'enabled')) {
     if (graph.state !== 'enabled') {
