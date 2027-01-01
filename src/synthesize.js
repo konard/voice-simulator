@@ -223,6 +223,10 @@ export function prepareUtterance(text, options = {}) {
  * (default 'auto': Rust when it loads) picks the engine that renders, see
  * createEngine of src/engine/index.js; `threads` and `simd` go to it.
  *
+ * Use `physics: 'continuous'` for continuous gestures and a flow-balanced
+ * LF pulse. The default `'classic'` preserves earlier seeded renders.
+ * An `instrument` score supplies one timed note or rest per IPA word.
+ *
  * Loud speech modes (issue 52) raise the level of the voice by their effort
  * and gain; the output is lowered by the loudest of them, `levelOffsetDb`
  * of the result (0 for plain speech), so that a shout does not clip.
@@ -233,7 +237,7 @@ export function prepareUtterance(text, options = {}) {
  * false) puts an inhale into every pause of 0.3 s or more after `.`, `?`,
  * `!` or `‖` (issue 56, `insertBreaths()` of src/articulation/sounds.js).
  * @param {string} text
- * @param {{lang?: string, breaths?: boolean, accent?: string|object, accentLevel?: number, ipa?: boolean, markup?: boolean, headroom?: number, loudnessTarget?: number, head?: object|'random', seed?: string|number, preset?: string, tier?: string|number, solver?: string, source?: 'lf'|'folds', interaction?: boolean, subglottal?: boolean, sections?: number, dx?: number, openingDetail?: 1|5|10, sampleRate?: number, blockSize?: number, bandLimit?: number, output?: 'flow'|'microphone', microphone?: {distance?: number, azimuth?: number, elevation?: number, compensate?: boolean}, room?: string|object, enclosure?: {width: number, height: number, depth: number, absorption?: number, center?: number[]}, teeth?: boolean, piriform?: boolean, vallecula?: boolean, engine?: 'auto'|'rust'|'js'|object, threads?: number|'auto', simd?: 'auto'|boolean}} [options]
+ * @param {import('./index.js').SynthesizeOptions} [options]
  * @returns {{lang: string, accent: string|null, accentLevel: number|null, ipa: string, words: object[], modes: {from: number, to: number, mode: object}[], warnings: {position: number, message: string}[], head: object, plan: object, timeline: object, sampleRate: number, samples: Float32Array, duration: number, levelOffsetDb: number, loudness?: number}}
  */
 export function synthesize(text, options = {}) {

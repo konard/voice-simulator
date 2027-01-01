@@ -561,7 +561,7 @@ export class VoiceEngine {
 
   /**
    * Speak text.
-   * @param {{text: string, lang: string, accent?: string, accentLevel?: number, weakForms?: boolean, head: object, seed: string, mode: 'both'|'sound'|'visual', ipa?: boolean, microphone?: object, room?: string, enclosure?: object, gpu?: boolean, engine?: 'auto'|'rust'|'js', breaths?: boolean, source?: 'lf'|'folds', interaction?: boolean, subglottal?: boolean, headroom?: number}} request
+   * @param {{text: string, lang: string, accent?: string, accentLevel?: number, weakForms?: boolean, head: object, seed: string, mode: 'both'|'sound'|'visual', ipa?: boolean, microphone?: object, room?: string, enclosure?: object, gpu?: boolean, engine?: 'auto'|'rust'|'js', breaths?: boolean, source?: 'lf'|'folds', interaction?: boolean, subglottal?: boolean, headroom?: number, physics?: 'classic'|'continuous', instrument?: import('../../../../src/index.js').SynthesizeOptions['instrument']}} request
    *   `microphone`, `room` and `enclosure` are the listening settings;
    *   `accentLevel`, `weakForms`, `breaths`, `source`, `interaction`,
    *   `subglottal` and `headroom` the voice settings (see synthesize).
