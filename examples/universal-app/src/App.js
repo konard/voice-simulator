@@ -318,6 +318,7 @@ function MeasuredNote({ benchmark, onMeasure, t }) {
 function AudioDownload({ simulator, copyVoiceActive, copyConsent, t }) {
   return h(ExportControls, {
     t,
+    take: simulator.status.utterance,
     disabled:
       !copyConsent &&
       (copyVoiceActive ||
@@ -328,7 +329,10 @@ function AudioDownload({ simulator, copyVoiceActive, copyConsent, t }) {
       }
       const file = simulator.engineRef.current?.exportAudio(preset, {
         copyConsent,
-        includeHead,
+        includeHead:
+          includeHead &&
+          simulator.status.utterance ===
+            simulator.engineRef.current.status.utterance,
       });
       if (file) {
         download(file.blob, file.fileName);

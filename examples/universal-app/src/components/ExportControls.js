@@ -18,13 +18,16 @@ function storedPreset() {
 
 /**
  * Audio file format menu with a download button for the last utterance.
- * @param {{t: object, disabled?: boolean, onDownload: (preset: string, includeHead: boolean) => void}} props
+ * @param {{t: object, take?: number, disabled?: boolean, onDownload: (preset: string, includeHead: boolean) => void}} props
  */
-export function ExportControls({ t, disabled, onDownload }) {
+export function ExportControls({ t, take, disabled, onDownload }) {
   const [preset, setPreset] = useState(storedPreset);
-  const [includeHead, setIncludeHead] = useState(false);
+  // The file format persists across takes. Permission to include the
+  // underlying voice parameters belongs to a single recording.
+  const [taggedTake, setTaggedTake] = useState(null);
+  const includeHead = take !== undefined && take === taggedTake;
   const choose = (id) => {
-    setIncludeHead(false);
+    setTaggedTake(null);
     setPreset(id);
     try {
       localStorage.setItem(STORAGE_KEY, id);
@@ -60,7 +63,7 @@ export function ExportControls({ t, disabled, onDownload }) {
         disabled,
         onClick: () => {
           onDownload(preset, includeHead);
-          setIncludeHead(false);
+          setTaggedTake(null);
         },
       },
       t.download
@@ -72,8 +75,9 @@ export function ExportControls({ t, disabled, onDownload }) {
         h('input', {
           type: 'checkbox',
           checked: includeHead,
-          disabled,
-          onChange: (event) => setIncludeHead(event.target.checked),
+          disabled: disabled || take === undefined,
+          onChange: (event) =>
+            setTaggedTake(event.target.checked ? take : null),
         }),
         t.includeHead
       )

@@ -144,6 +144,24 @@ async function checkHighlightColors(panel) {
   assert.deepEqual(colors.last, colors.inactive);
 }
 
+async function checkWavOptIn(page) {
+  const box = page.getByLabel(t.includeHead);
+  const replay = page.getByRole('button', { name: t.replay, exact: true });
+  const speak = async (text) => {
+    await page.locator('#speech-text').fill(text);
+    await page.locator('#workspace-speak button[type=submit]').click();
+    await replay.waitFor();
+  };
+  await page.selectOption('#speech-tier', 'telephone');
+  await speak('One.');
+  await page.selectOption('#audio-export', 'wav-24');
+  await box.check();
+  await page.selectOption('#speech-preset', 'californiaGirl');
+  await speak('Two.');
+  assert.equal(await box.isChecked(), false);
+  assert.equal(await page.inputValue('#audio-export'), 'wav-24');
+}
+
 async function checkWaveformSelection(page) {
   const seed = '232';
   const preset = 'californiaBoy';
@@ -186,6 +204,7 @@ export async function checkWorkspace(page) {
   await voice.selectOption('californiaGirl');
   assert.equal(await editor.inputValue(), 'californiaGirl');
   await checkWaveformSelection(page);
+  await checkWavOptIn(page);
   await editor.selectOption(initial);
   assert.equal(await voice.inputValue(), initial);
   const nav = page.getByRole('navigation', { name: labels.navigation });
