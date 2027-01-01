@@ -160,6 +160,21 @@ function segmentLevel(samples, plan, index) {
 }
 
 describe('LF glottal pulse', () => {
+  it('balances each cycle and preserves the specified return slope', () => {
+    const count = 65536;
+    for (let i = 0; i <= 24; i++) {
+      const pulse = lfParameters(0.1 + i / 30);
+      let integral = 0;
+      for (let n = 0; n < count; n++) {
+        integral += lfWaveform(pulse, (n + 0.5) / count);
+      }
+      expect(Math.abs(integral / count)).toBeLessThan(1e-8);
+      expect(
+        Math.abs((pulse.epsilon * pulse.ta) / pulse.delta - 1)
+      ).toBeLessThan(1e-12);
+    }
+  });
+
   it('shares control values across samples without changing the source', () => {
     const ordinary = new Glottis({ seed: 5, chink: 2 });
     const prepared = new Glottis({ seed: 5, chink: 2 });

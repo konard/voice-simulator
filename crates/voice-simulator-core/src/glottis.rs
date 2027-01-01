@@ -1,7 +1,7 @@
 //! The Liljencrants-Fant (LF) vocal fold source: a port of
 //! `src/acoustics/glottis.js`.
 //!
-//! Parity class B: the pulse uses `exp`, `sin`, `ln` and `pow` of
+//! Parity class B: the pulse uses `exp`, `sin`, `cos` and `pow` of
 //! [`crate::math`], which may round differently from V8. The random draws
 //! and the order of every other operation are those of the JavaScript code.
 
@@ -161,15 +161,27 @@ pub fn lf_parameters_at(tenseness: f64, breathiness: f64, rd_slope: f64) -> LfPu
     let ta = ra;
     let tp = 1.0 / (2.0 * rg);
     let te = tp + tp * rk;
-    let epsilon = 1.0 / ta;
-    let shift = math::exp(-epsilon * (1.0 - te));
+    // Match the positive return-rate root and zero cycle integral in glottis.js.
+    let tail = 1.0 - te;
+    let mut epsilon = 1.0 / ta;
+    for _ in 0..6 {
+        let end = math::exp(-epsilon * tail);
+        epsilon -= (epsilon * ta + end - 1.0) / (ta - tail * end);
+    }
+    let shift = math::exp(-epsilon * tail);
     let delta = 1.0 - shift;
-    let return_integral = ((1.0 / epsilon) * (shift - 1.0) + (1.0 - te) * shift) / delta;
-    let upper_integral = (te - tp) / 2.0 - return_integral;
+    let return_integral = -1.0 / epsilon + (tail * shift) / delta;
     let omega = PI / tp;
     let sine = math::sin(omega * te);
-    let y = (-PI * sine * upper_integral) / (tp * 2.0);
-    let alpha = math::ln(y) / (tp / 2.0 - te);
+    let cosine = math::cos(omega * te);
+    let mut alpha = 0.0;
+    for _ in 0..8 {
+        let decay = math::exp(-alpha * te);
+        let balance = (omega * (cosine - decay)) / sine - alpha
+            + return_integral * (alpha * alpha + omega * omega);
+        let slope = (omega * te * decay) / sine - 1.0 + 2.0 * alpha * return_integral;
+        alpha -= balance / slope;
+    }
     let e0 = -1.0 / (sine * math::exp(alpha * te));
     LfPulse {
         rd,
@@ -744,6 +756,20 @@ mod tests {
         let peak = lf_waveform(&pulse, pulse.te);
         assert!((peak + 1.0).abs() < 1e-9, "peak {peak}");
         assert_eq!(lf_waveform(&pulse, 0.0), 0.0);
+    }
+
+    #[test]
+    fn pulse_balances_flow_and_preserves_return_slope() {
+        let count = 65_536;
+        for i in 0..=24 {
+            let pulse = lf_parameters(0.1 + f64::from(i) / 30.0, 0.2);
+            let integral = (0..count)
+                .map(|n| lf_waveform(&pulse, (f64::from(n) + 0.5) / f64::from(count)))
+                .sum::<f64>()
+                / f64::from(count);
+            assert!(integral.abs() < 1e-8);
+            assert!((pulse.epsilon * pulse.ta / pulse.delta - 1.0).abs() < 1e-12);
+        }
     }
 
     #[test]

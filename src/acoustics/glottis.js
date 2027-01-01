@@ -206,16 +206,32 @@ export function lfParameters(
   const ta = ra;
   const tp = 1 / (2 * rg);
   const te = tp + tp * rk;
-  const epsilon = 1 / ta;
-  const shift = Math.exp(-epsilon * (1 - te));
+  // The return derivative must start with slope 1 / ta. Newton from the
+  // infinite-tail rate approaches the positive root (zero is spurious).
+  const tail = 1 - te;
+  let epsilon = 1 / ta;
+  for (let iteration = 0; iteration < 6; iteration++) {
+    const end = Math.exp(-epsilon * tail);
+    epsilon -= (epsilon * ta + end - 1) / (ta - tail * end);
+  }
+  const shift = Math.exp(-epsilon * tail);
   const delta = 1 - shift;
-  const returnIntegral =
-    ((1 / epsilon) * (shift - 1) + (1 - te) * shift) / delta;
-  const upperIntegral = (te - tp) / 2 - returnIntegral;
+  const returnIntegral = -1 / epsilon + (tail * shift) / delta;
   const omega = Math.PI / tp;
   const sine = Math.sin(omega * te);
-  const y = (-Math.PI * sine * upperIntegral) / (tp * 2);
-  const alpha = Math.log(y) / (tp / 2 - te);
+  const cosine = Math.cos(omega * te);
+  // Periodic flow requires zero net derivative. Integrate the opening
+  // sinusoid analytically and multiply the balance by alpha² + omega².
+  let alpha = 0;
+  for (let iteration = 0; iteration < 8; iteration++) {
+    const decay = Math.exp(-alpha * te);
+    const balance =
+      (omega * (cosine - decay)) / sine -
+      alpha +
+      returnIntegral * (alpha * alpha + omega * omega);
+    const slope = (omega * te * decay) / sine - 1 + 2 * alpha * returnIntegral;
+    alpha -= balance / slope;
+  }
   const e0 = -1 / (sine * Math.exp(alpha * te));
   return { rd, alpha, e0, epsilon, shift, delta, te, ta, omega };
 }
