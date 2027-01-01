@@ -1,6 +1,7 @@
 {
   "settings": {
     "tier": "wideband",
+    "physics": "continuous",
     "engine": "js",
     "source": "lf",
     "lang": "en",
@@ -92,6 +93,15 @@
           "mcd": 63.46806414893292,
           "pitchRmseCents": 536.6080050763279,
           "relativeL2": 1.9991734645013957
+        },
+        {
+          "name": "venice-narrated",
+          "sha256": "f230ff7f04fbbc5d2300401253ba9f0182815ecce69884b83db59e70a5f88642",
+          "seconds": 4.4301875,
+          "lsd": 8.462727177233266,
+          "mcd": 42.416091752551374,
+          "pitchRmseCents": 532.9670627418988,
+          "relativeL2": 1.3345920294486275
         }
       ]
     }

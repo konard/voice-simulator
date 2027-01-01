@@ -126,10 +126,11 @@ export function readArticulated(
   text,
   head,
   envelopes,
-  { narration = false } = {}
+  { narration = false, physics } = {}
 ) {
   const draft = readWithResonances(text, head, undefined, {
     correction: 0,
+    physics,
     breathing: true,
     ...(narration ? narrated : articulated),
   });

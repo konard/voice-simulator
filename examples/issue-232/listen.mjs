@@ -10,6 +10,7 @@ import { decodeWav, encodeWav } from '../../src/audio/wav.js';
 import { presetHeadConfig } from '../../src/head-config.js';
 import { compareRecordings } from '../../src/metrics/compare.js';
 import { synthesize } from '../../src/synthesize.js';
+import { readArticulated } from '../issue-230/articulation.mjs';
 import { loadVoice } from '../../src/voice-file.js';
 
 const dir = 'dev/log/issues/232/pulls/235/listen';
@@ -57,6 +58,23 @@ if (process.argv[2]) {
 render('venice-stock', venice, presetHeadConfig(fitted.preset, 0.5));
 render('venice-after', venice, fitted.head);
 
+// The PR 231 reader uses its own profile and pooled phone envelopes.
+// Compare the same new text without feeding in the target recording.
+const profile = (name) =>
+  JSON.parse(readFileSync(`examples/issue-230/${name}.json`, 'utf8'));
+const narration = readArticulated(
+  venice,
+  loadVoice(profile('reader')).head,
+  profile('envelopes'),
+  { narration: true, physics: settings.physics }
+);
+assert.equal(narration.sampleRate, 16000);
+assert(narration.samples.every(Number.isFinite));
+writeFileSync(
+  wav('venice-narrated'),
+  encodeWav(narration.samples, narration.sampleRate)
+);
+
 // Reference recordings enter only after synthesis. Measure the distributed
 // integer PCM so the measurements include quantisation.
 function compare(id, text, sha256, ids) {
@@ -99,7 +117,7 @@ const clips = [
     'LJ001-0043',
     venice,
     'e954928069e0a2e648f7dcec4dd386c67ca53b2361f621906bc4e807444199f5',
-    ['venice-before', 'venice-after', 'venice-stock']
+    ['venice-before', 'venice-after', 'venice-stock', 'venice-narrated']
   ),
 ];
 writeFileSync(
