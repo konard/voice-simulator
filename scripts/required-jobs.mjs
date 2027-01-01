@@ -45,7 +45,8 @@ function changeJobs(jobs, needs, env) {
   const metadata = flag(outputs, 'release-metadata-changed');
   const inputs = flag(outputs, 'test-input-changed');
   const full =
-    env.PR_ACTION === 'ready_for_review' || (event === 'push' && metadata);
+    env.PR_ACTION === 'ready_for_review' ||
+    (event === 'push' && (code || metadata));
   jobs.push('detect-changes');
   if (flag(outputs, 'js-changed') || full) {
     jobs.push('test-compilation');

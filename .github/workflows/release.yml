@@ -86,6 +86,7 @@ jobs:
     if: |
       !cancelled() && (
         github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.js-changed == 'true' ||
+        (github.event_name == 'push' && needs.detect-changes.outputs.any-code-changed == 'true') ||
         github.event.action == 'ready_for_review' ||
         (github.event_name == 'push' && needs.detect-changes.outputs.release-metadata-changed == 'true')
       )
@@ -375,6 +376,7 @@ jobs:
           bun-version: '1.x'
 
       - name: Run tests (Bun)
+        # Bun --timeout is a per-test bound and does not bound the suite.
         if: matrix.runtime == 'bun'
         shell: bash
         env:
@@ -642,7 +644,8 @@ jobs:
     needs: [detect-changes]
     if: |
       !cancelled() && (
-        needs.detect-changes.outputs.docs-changed == 'true' || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode != 'changeset-pr') ||
+        needs.detect-changes.outputs.docs-changed == 'true' ||
+        (github.event_name == 'push' && needs.detect-changes.outputs.any-code-changed == 'true') || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode != 'changeset-pr') ||
         github.event.action == 'ready_for_review' ||
         (github.event_name == 'push' && needs.detect-changes.outputs.release-metadata-changed == 'true')
       )
@@ -730,6 +733,10 @@ jobs:
       needs.lint.result == 'success' &&
       needs.test.result == 'success' &&
       needs.rust.result == 'success' &&
+      needs.simulation.result == 'success' &&
+      needs.check-file-line-limits.result == 'success' &&
+      needs.test-compilation.result == 'success' &&
+      needs.validate-docs.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-24.04
@@ -877,6 +884,7 @@ jobs:
         changeset-check,
         lint,
         test,
+        simulation,
         docker-build,
         validate-docs,
         release-preflight,
@@ -890,6 +898,10 @@ jobs:
       needs.lint.result == 'success' &&
       needs.test.result == 'success' &&
       needs.rust.result == 'success' &&
+      needs.simulation.result == 'success' &&
+      needs.check-file-line-limits.result == 'success' &&
+      needs.test-compilation.result == 'success' &&
+      needs.validate-docs.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-24.04
@@ -1178,12 +1190,14 @@ jobs:
   changeset-pr:
     name: Create Changeset PR
     # PR creation does not publish, but it must still pass the fast lint gate.
-    needs: [lint]
+    needs: [lint, test-compilation, check-file-line-limits]
     if: |
       !cancelled() &&
       github.event_name == 'workflow_dispatch' &&
       github.event.inputs.release_mode == 'changeset-pr' &&
-      needs.lint.result == 'success'
+      needs.lint.result == 'success' &&
+      needs.test-compilation.result == 'success' &&
+      needs.check-file-line-limits.result == 'success'
     runs-on: ubuntu-24.04
     # PR creation only: install, create a changeset, format, and open a PR.
     timeout-minutes: 10
@@ -1293,6 +1307,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      checks: read
     steps:
       - uses: actions/checkout@v7
         with:

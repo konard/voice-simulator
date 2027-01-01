@@ -27,6 +27,33 @@ function writeWorkflow(dir, name, lines) {
   return filePath;
 }
 
+itUnless(sandboxed)('accepts comments and wrapped needs lists', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'gate-coverage-'));
+  try {
+    for (const needs of [
+      [
+        '    needs: # checks',
+        '      - a # fast',
+        '',
+        '      # next',
+        '      - b',
+      ],
+      ['    needs: [a, # fast', '      b]'],
+    ]) {
+      const file = writeWorkflow(dir, 'coverage.yml', [
+        'jobs:',
+        '  a:',
+        '  b:',
+        '  pipeline-status:',
+        ...needs,
+      ]);
+      expect(runChecker([file]).status).toBe(0);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 describe('check-status-gate-covers-all-jobs.mjs', () => {
   itUnless(sandboxed)(
     'confirms the shipped release workflow is fully covered',

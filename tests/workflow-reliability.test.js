@@ -661,6 +661,14 @@ describe('manual release quality gates', () => {
     });
 
     context.cancelled = cancelled;
+    for (const id of [
+      'test-compilation',
+      'check-file-line-limits',
+      'simulation',
+      'validate-docs',
+    ]) {
+      context.needs[id] = { result: 'success' };
+    }
     context.needs.lint.result = lintResult;
     context.needs.test = { result: testResult };
     context.needs.rust = { result: rustResult };
@@ -684,6 +692,29 @@ describe('manual release quality gates', () => {
     expect(
       evaluateWorkflowIf(getMultilineIfExpression(instantReleaseJob), context)
     ).toBe(true);
+  });
+
+  it('blocks instant publication if any mandatory check was skipped', () => {
+    const condition = getMultilineIfExpression(
+      getJobBlock(
+        readWorkflow('.github/workflows/release.yml'),
+        'instant-release'
+      )
+    );
+    for (const id of [
+      'test-compilation',
+      'check-file-line-limits',
+      'simulation',
+      'validate-docs',
+      'rust',
+      'test',
+      'lint',
+      'release-preflight',
+    ]) {
+      const context = getManualReleaseContext({ releaseMode: 'instant' });
+      context.needs[id].result = 'skipped';
+      expect(evaluateWorkflowIf(condition, context)).toBe(false);
+    }
   });
 
   it('blocks an instant manual release after either quality gate fails', () => {
@@ -734,7 +765,9 @@ describe('manual release quality gates', () => {
     const changesetPrJob = getJobBlock(workflow, 'changeset-pr');
     const condition = getMultilineIfExpression(changesetPrJob);
 
-    expect(changesetPrJob).toContain('    needs: [lint]');
+    expect(changesetPrJob).toContain(
+      '    needs: [lint, test-compilation, check-file-line-limits]'
+    );
     expect(
       evaluateWorkflowIf(
         condition,

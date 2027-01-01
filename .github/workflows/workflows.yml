@@ -142,6 +142,9 @@ jobs:
       - name: Check pinned workflow tooling and hosted runners
         run: node scripts/check-ci-workflows.mjs
 
+      - name: Install the locked YAML parser
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
       - name: Check the status gate covers every job
         # Every workflow here runs a hand-maintained pipeline-status gate;
         # this derives each requirement from the workflow itself.
@@ -306,6 +309,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      checks: read
     steps:
       - uses: actions/checkout@v7
         with:

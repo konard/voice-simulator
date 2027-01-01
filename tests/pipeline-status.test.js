@@ -111,13 +111,27 @@ const unacquiredJobs = JSON.stringify({
     {
       name: 'test (macos-15, node)',
       conclusion: 'cancelled',
+      runner_id: 0,
       runner_name: '',
+      annotations: [
+        {
+          message:
+            'The job was not acquired by Runner of type hosted even after multiple attempts.',
+        },
+      ],
       steps: [],
     },
     {
       name: 'test (macos-15, bun)',
       conclusion: 'failure',
+      runner_id: null,
       runner_name: null,
+      annotations: [
+        {
+          message:
+            'The job was not acquired by Runner of type hosted even after multiple attempts.',
+        },
+      ],
       steps: [],
     },
   ],
@@ -373,7 +387,7 @@ describe('pipeline status gate in every workflow', () => {
 
       if (
         !gate.includes(
-          '    permissions:\n      actions: read\n      contents: read\n'
+          '    permissions:\n      actions: read\n      contents: read\n      checks: read\n'
         )
       ) {
         problems.push(`${name}: gate lacks actions: read`);
