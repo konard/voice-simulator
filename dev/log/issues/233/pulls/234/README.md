@@ -2,7 +2,7 @@
 
 ## Scope and evidence
 
-[The request](data/issue.txt) lists seven runs. Its [comments](data/issues-233-comments.json) and [sub-issues](data/issues-233-sub_issues.json) were empty. The draft had no [conversation](data/issues-234-comments.json), [inline feedback](data/pulls-234-comments.json) or [reviews](data/pulls-234-reviews.json) at intake. The acoustic goals in #63, #65 and #66 explain failed measurements. They are separate historical specifications. The CI task requires running their real checks, preserving the specified limits and reporting what still fails.
+[The request](data/issue.txt) lists seven runs. The [five intake API responses](data/measurement-checks.tar.gz) show zero issue comments, sub-issues, PR conversation comments, inline comments or reviews at intake. The acoustic goals in #63, #65 and #66 explain failed measurements. They are separate historical specifications. The CI task requires running their real checks, preserving the specified limits and reporting what still fails.
 
 | Requirement                                                                                                    | Cause or risk                                                                                                                                                    | Change and verification                                                                                                                                                                                                                                    |
 | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -206,3 +206,13 @@ node --test tests/bounded-run.test.js
 deno test -A --node-modules-dir=manual --no-check tests/bounded-run.test.js
 bun test tests/bounded-run.test.js
 ```
+
+### Distinguishing missing measurements from missed targets
+
+The [January 1 release run](https://github.com/konard/voice-simulator/actions/runs/53191190625) on `3c1909a8` passed the descendant test under Node, Bun and Deno at lines 15274, 24609 and 28664. Deno reported 4,063 bulk passes and zero failures at line 33579. The five workflows passed with 43 successful checks and ten conditional skips. Inspect the logs, intake JSON and local reproductions with `tar -tzf data/measurement-checks.tar.gz` and `tar -xOzf data/measurement-checks.tar.gz 53191190625.log | nl -ba | sed -n '33579,33581p'`.
+
+The 37 annotations include npm authorization at line 178 and twelve speech misses per runtime. The warning policy previously depended on the comparison alone. For example, comparing lip closures `[0.8, NaN, 0.1]` to 0.5 yields the expected three booleans even though the middle value is missing. In PR mode a failed comparison with a nonfinite error also produced a warning and a successful test. Both paths could conceal broken measurement code.
+
+Require nonempty, finite, nonnegative measurements and a boolean comparison before the warning policy runs. Validate vowel errors and segment times before aggregation. Apply the checks to pitch, decoding, synthetic inversion and the golden inversion suite. Run `node --test tests/blocked-gate.test.js` and repeat with Bun and Deno. Two cases failed before the change (`blocked-invalid-before.log`). All six passed on each runtime (`blocked-invalid-{node,bun,deno}.log`).
+
+The numerical targets remain unchanged. Running `node experiments/issue-63/pitch-truth.mjs` yielded 5.948 Hz for tracked pitch and 5.078 Hz for planned pitch at the same frames (`233-pitch.log`). Both exceed 5 Hz. Running `HEAVY_LIMIT=1 HEAVY_OUT=/tmp/inversion node --test tests/heavy/recognition-inversion.test.js` without PR warning mode measured 57.730 dB against 9 dB for en-01 and failed with the metric decision required by #150 (`one-golden.log`). This single recording verifies failure propagation only.
