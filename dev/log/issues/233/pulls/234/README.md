@@ -110,3 +110,7 @@ Set `PIPELINE_STATUS_VERBOSE=1` for cancellation decisions or `CI_SCRIPTS_DEBUG=
 ### Empty heavy suites
 
 The local runner deliberately returns success on an empty directory, which lets developers try subsets. The workflow now records its inputs before running, so a successful report upload alone could also come from an empty run. Set `REQUIRE_HEAVY_RESULTS=1` for CI to require every requested suite and passing results from the selected files. Reject integers beyond the safe range before they can turn into an unintended full run. The [failing regression](data/strict-before.log.gz) and [16 passing runner tests](data/strict-after.log.gz) cover overflow, empty and incomplete selection, skipped GPU execution and ordinary local behavior. The full copy dispatch predates this runner guard. It independently reports each selected test file.
+
+### PR verification
+
+At `54757a1f` all [44 selected checks passed](data/fourth-checks.tsv). The ten conditional skips include publication, deployment, preview regeneration and optional mobile targets. The earlier [preflight and runtime annotations](data/third-runtime-annotations.tsv) distinguish the publisher refusal from measured speech targets. After extending recovery and heavy-runner coverage the [reproduction command](data/pr-tests.log.gz) passed 253 tests without skips. [Gate coverage](data/status-gates.txt), [documentation](data/documentation.txt) and [file limits](data/file-limits.log.gz) passed.
