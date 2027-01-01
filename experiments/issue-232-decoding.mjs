@@ -18,18 +18,16 @@ import { loadGolden } from '../tests/helpers/golden.js';
 
 function compare({ samples, sampleRate, phones, lang, id }, voice, rate) {
   const row = { id, rate };
-  for (const renderedSeeds of [false, true]) {
+  for (const renderedSeeds of [false, true, 'tuned']) {
     const options = { voice, rate, language: lang, renderedSeeds };
     const settings = decoderSettings(sampleRate, options);
     const analysis = analyzeForDecode(samples, sampleRate, options, settings);
     const { prepared, templates } = prepareIpaDecode(analysis, settings);
     const search = decodeSearch(prepared, settings.language, settings);
     const { ipa } = resultOf(analysis, settings, prepared, templates, search);
-    row[renderedSeeds ? 'rendered' : 'lpc'] = errorRate(
-      phones,
-      ipa,
-      'phone'
-    ).rate;
+    const name =
+      renderedSeeds === 'tuned' ? 'tuned' : renderedSeeds ? 'rendered' : 'lpc';
+    row[name] = errorRate(phones, ipa, 'phone').rate;
   }
   console.log(JSON.stringify(row));
   return row;
@@ -94,6 +92,8 @@ for (const rate of [16000, 8000]) {
     'LPC',
     mean(subset.map((r) => r.lpc)),
     'rendered',
-    mean(subset.map((r) => r.rendered))
+    mean(subset.map((r) => r.rendered)),
+    'tuned',
+    mean(subset.map((r) => r.tuned))
   );
 }
