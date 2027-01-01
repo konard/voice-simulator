@@ -357,7 +357,7 @@ describe('heavy test isolation', () => {
         writeFileSync(path.join(out, 'recognition-decode.md'), 'from checkout');
         const result = spawnSync(
           'bash',
-          ['-ec', 'git() { echo fixture; }\n' + run],
+          ['-ec', `git() { echo fixture; }\n${run}`],
           {
             cwd: dir,
             env: { ...process.env, RUNNER_TEMP: dir, SUITE: 'copy', LIMIT: '' },
