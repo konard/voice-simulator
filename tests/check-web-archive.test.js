@@ -24,21 +24,35 @@ const report = readFileSync(
   'utf-8'
 );
 
+it('preserves explicit Lychee URLs and excludes successful redirects from Wayback lookup', () => {
+  const content = [
+    '## Errors per input',
+    '* [404] <https://example.com/docs.> | Rejected status code: 404',
+    '* [404] <https://example.com/path(part)> | Rejected status code: 404',
+    '## Redirects per input',
+    '* [404] <https://example.com/redirect>',
+  ].join('\n');
+  assert.deepEqual(extractBrokenLinks(content).urls, [
+    'https://example.com/docs.',
+    'https://example.com/path(part)',
+  ]);
+});
+
 describe('lychee summary evidence', () => {
   it('accepts the captured real failed report', () => {
-    assert.doesNotThrow(() => validateLycheeReport(report, true, true));
+    assert.doesNotThrow(() => validateLycheeReport(report, 4, '2'));
   });
   it('accepts a genuine clean report only when the checker succeeded', () => {
     const clean =
-      '# Summary\r\n\r\n| 🚫 Errors | 0 |\r\n| ⛔ Unsupported | 2 |\r\n';
-    assert.doesNotThrow(() => validateLycheeReport(clean, false, false));
-    assert.throws(() => validateLycheeReport(clean, false, true));
+      '# Summary\r\n\r\n| Total | 2 |\n| 🚫 Errors | 0 |\r\n| ⛔ Unsupported | 2 |\r\n';
+    assert.doesNotThrow(() => validateLycheeReport(clean, 0, '0'));
+    assert.throws(() => validateLycheeReport(clean, 0, '2'));
   });
   it('counts transient categories and refuses missing failure details', () => {
     const timeout =
-      '# Link Checker Report\n\n| 🚫 Errors | 0 |\n| ⏳ Timeouts | 1 |\n';
-    assert.doesNotThrow(() => validateLycheeReport(timeout, true, true));
-    assert.throws(() => validateLycheeReport(timeout, false, true));
+      '# Link Checker Report\n\n| Total | 2 |\n| 🚫 Errors | 0 |\n| ⏳ Timeouts | 1 |\n';
+    assert.doesNotThrow(() => validateLycheeReport(timeout, 1, '2'));
+    assert.throws(() => validateLycheeReport(timeout, 0, '2'));
   });
 });
 
@@ -62,6 +76,7 @@ describe('extractBrokenUrls', () => {
   it('retains current lychee timeout sections alongside other errors', () => {
     const current = `# Summary
 
+| Total | 1 |
 | Errors | 1 |
 | Timeouts | 1 |
 
@@ -170,6 +185,7 @@ describe('check-web-archive.mjs end to end', () => {
         reportPath,
         `# Link Checker Report
 
+| Total | 1 |
 | Errors | 1 |
 
 ## Errors per input

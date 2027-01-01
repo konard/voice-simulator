@@ -146,6 +146,7 @@ jobs:
         run: node scripts/recheck-broken-links.mjs
         env:
           LYCHEE_OUTPUT: lychee/out.md
+          LYCHEE_EXIT_CODE: ${{ steps.lychee.outputs.exit_code }}
           RECOVERED_OUTPUT: lychee/recovered.txt
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

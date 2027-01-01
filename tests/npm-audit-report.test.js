@@ -25,8 +25,20 @@ const advisory = (name, severity, ghsa, range = '<2.0.0') => ({
   range,
 });
 
+const metadata = (moderate = 0, low = 0, high = 0) => ({
+  dependencies: { total: 10 },
+  vulnerabilities: {
+    info: 0,
+    low,
+    moderate,
+    high,
+    critical: 0,
+    total: moderate + low + high,
+  },
+});
 const synthetic = JSON.stringify({
   auditReportVersion: 2,
+  metadata: metadata(1, 1, 1),
   vulnerabilities: {
     fixable: {
       name: 'fixable',
@@ -51,12 +63,27 @@ const synthetic = JSON.stringify({
 
 const withoutHigh = JSON.stringify({
   ...JSON.parse(synthetic),
+  metadata: metadata(1),
   vulnerabilities: {
     fixable: JSON.parse(synthetic).vulnerabilities.fixable,
   },
 });
 
 describe('npm audit report', () => {
+  it('rejects contradictory totals and empty scans of nonempty locks', () => {
+    const data = JSON.parse(synthetic);
+    data.metadata.vulnerabilities.high = 0;
+    expect(() => report(JSON.stringify(data))).toThrow('severity summary');
+    const empty = {
+      auditReportVersion: 2,
+      metadata: metadata(),
+      vulnerabilities: {},
+    };
+    empty.metadata.dependencies.total = 0;
+    expect(() => report(JSON.stringify(empty), { nonEmptyLock: true })).toThrow(
+      'dependency scan'
+    );
+  });
   it('reports each advisory once, not once per dependent package', () => {
     const advisories = collectAdvisories(JSON.parse(moderate));
     expect(advisories.map(({ id }) => id)).toEqual(['GHSA-g3hv-75wg-m249']);
@@ -139,6 +166,7 @@ describe('npm audit report', () => {
     const stdout = JSON.stringify({
       auditReportVersion: 2,
       vulnerabilities: {},
+      metadata: metadata(),
     });
     const log = console.log;
     const lines = [];
@@ -206,7 +234,18 @@ describe('npm audit on pull requests', () => {
   it('still fails a pull request on a fixable high or any critical advisory', () => {
     const vulnerabilities = JSON.parse(synthetic).vulnerabilities;
     const withSevere = (severe) =>
-      JSON.stringify({ auditReportVersion: 2, vulnerabilities: { severe } });
+      JSON.stringify({
+        auditReportVersion: 2,
+        metadata: {
+          ...metadata(),
+          vulnerabilities: {
+            ...metadata().vulnerabilities,
+            [severe.severity]: 1,
+            total: 1,
+          },
+        },
+        vulnerabilities: { severe },
+      });
     const pullRequest = { unfixableLevel: 'critical' };
     expect(
       report(

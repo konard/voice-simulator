@@ -42,6 +42,8 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {
   extractErrorsSection,
+  REPORT_LINK,
+  reportLink,
   validateLycheeReport,
 } from './lychee-report.mjs';
 
@@ -68,18 +70,21 @@ const ACCEPT_DEFAULT = '100..=103,200..=299';
  */
 export function parseLycheeFailures(content) {
   const failures = [];
-  const entryPattern =
-    /^[ \t]*(?:\*|-)[ \t]+\[([^\]]+)\][ \t]+<?([^\s>|)]+)>?(?:[ \t]+\(at [^)]*\))?[ \t]*\|?[ \t]*([^\r\n]*)$/gim;
+  const entryPattern = new RegExp(
+    String.raw`^[ \t]*(?:\*|-)[ \t]+\[([^\]]+)\][ \t]+${REPORT_LINK}(?:[ \t]+\(at [^)]*\))?[ \t]*\|?[ \t]*([^\r\n]*)$`,
+    'gim'
+  );
   const section = [
     extractErrorsSection(content),
     extractErrorsSection(content, 'Timeouts'),
+    extractErrorsSection(content, 'Unknown'),
   ].join('\n');
 
   let match;
   while ((match = entryPattern.exec(section)) !== null) {
     const marker = match[1].trim();
-    const url = match[2].trim().replace(/[.,;!?]+$/, '');
-    const detail = match[3].trim();
+    const url = reportLink(match[2], match[3]);
+    const detail = match[4].trim();
 
     if (!url) {
       continue;
@@ -220,7 +225,18 @@ export async function recheckUnanswered(urls, options) {
   let waitMs = options.initialWaitMs ?? INITIAL_WAIT_MS_DEFAULT;
   const recovered = [];
   const rejected = [];
-  let pending = [...new Set(urls)];
+  let pending = [...new Set(urls)].filter((url) => {
+    // A successful HTTP status cannot establish that an anchor exists.
+    if (!url.includes('#')) {
+      return true;
+    }
+    rejected.push({
+      url,
+      status: null,
+      reason: 'fragment requires a Lychee check',
+    });
+    return false;
+  });
 
   const request = async (url, api = false) => {
     const remaining = deadline - now();
@@ -234,7 +250,7 @@ export async function recheckUnanswered(urls, options) {
     );
     try {
       const response = await fetchImpl(url, {
-        method: api ? 'GET' : 'HEAD',
+        method: 'GET',
         redirect: api ? 'error' : 'follow',
         signal: controller.signal,
         headers: {
@@ -247,7 +263,7 @@ export async function recheckUnanswered(urls, options) {
             : {}),
         },
       });
-      // Only status is needed; avoid retaining API response bodies/connections.
+      // Only status is needed; discard response bodies without reading them.
       await response.body?.cancel();
       log(`${api ? 'GitHub API' : 'Page'} ${url}: HTTP ${response.status}`);
       return response.status;
@@ -325,7 +341,7 @@ async function main() {
   const options = extractLycheeRequestOptions(workflowText);
   const content = readFileSync(lycheeOutput, 'utf8');
   const failures = parseLycheeFailures(content);
-  validateLycheeReport(content, failures.length > 0);
+  validateLycheeReport(content, failures.length);
 
   const finalFailures = failures.filter(
     (failure) => !failure.retryable || !/^https?:\/\//i.test(failure.url)
@@ -373,7 +389,7 @@ async function main() {
     allFailuresRecovered({
       finalFailureCount: finalFailures.length,
       stillBrokenCount: result.stillBroken.length,
-      unansweredCount: unanswered.length,
+      unansweredCount: new Set(unanswered).size,
       recoveredCount: result.recovered.length,
     })
   ) {
