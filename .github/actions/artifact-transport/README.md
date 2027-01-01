@@ -3,7 +3,7 @@
 This action keeps the official `@actions/artifact` client for authentication,
 immutable artifact IDs, digests and transport. Scoped npm overrides pin the
 SDK's original `unzip-stream` 0.3.4 and replace `archiver-utils`' deprecated
-glob 10.5.0 with glob 14.0.9, which preserves the only API it uses,
+glob 10.5.0 with glob 15.0.21, which preserves the only API it uses,
 `glob.sync`.
 
 The action also uses glob directly for uploads. Each line adds files or
