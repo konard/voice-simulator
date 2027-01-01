@@ -1,4 +1,5 @@
 // Unlicense. Compare the uncertainty gate with the renderer's known f0 plan.
+import process from 'node:process';
 import { synthesize } from '../../src/synthesize.js';
 import { analyzeFrames } from '../../src/recognition/frontend.js';
 import { trackPitch } from '../../src/recognition/pitch.js';
@@ -10,6 +11,7 @@ import {
 } from '../../src/analysis/voice-fit-statistics.js';
 const audio = synthesize('The north wind and the sun.', {
   head: { vocalTractLength: 14, pitch: 210, tenseness: 0.45, speechRate: 1.15 },
+  physics: process.argv.includes('--continuous') ? 'continuous' : 'classic',
   sampleRate: 16000,
   solver: 'waveguide',
   seed: 1,

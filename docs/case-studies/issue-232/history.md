@@ -45,20 +45,26 @@ both hop sizes. With equal numbers of 100 and 200 Hz samples and 200 ms
 of coverage, the earlier live SD was 74.13 Hz. Both paths now give
 52.42 Hz. This is an indicator of spread, with no guarantee of coverage.
 
-The change leaves the original 5 ms fixture unchanged. Run these at
-`0e5dfc66` to inspect [the measurements](../../../dev/log/issues/232/pulls/235/history/pitch-truth.jsonl)
-and the strict acceptance test. The second command fails the original gate.
+The change leaves the original 5 ms fixture unchanged. The test uses
+the offline default, [classic](../../../dev/log/issues/232/pulls/235/history/pitch-classic.jsonl).
+The app defaults to [continuous](../../../dev/log/issues/232/pulls/235/history/pitch-truth.jsonl)
+motion. Run both modes on the same head A and sentence. The last command
+fails the strict acceptance test.
 
 ```sh
 node experiments/issue-63/pitch-truth.mjs
+node experiments/issue-63/pitch-truth.mjs --continuous
 node --test --test-concurrency=1 --test-name-pattern='reports uncertainty' tests/voice-fit.test.js
 ```
 
-| Pitch and voiced frames         | Frames | Histogram SD (Hz) | Raw SD (Hz) |
-| ------------------------------- | -----: | ----------------: | ----------: |
-| Tracked pitch and voicing       |    262 |             5.959 |       5.836 |
-| Planned pitch on tracked frames |    262 |             5.523 |       5.390 |
-| Planned pitch and voicing       |    250 |             5.208 |       5.442 |
+| Mode       | Pitch and voiced frames         | Frames | Histogram SD (Hz) | Raw SD (Hz) |
+| ---------- | ------------------------------- | -----: | ----------------: | ----------: |
+| Classic    | Tracked pitch and voicing       |    263 |             5.948 |       5.766 |
+| Classic    | Planned pitch on tracked frames |    263 |             5.078 |       5.373 |
+| Classic    | Planned pitch and voicing       |    249 |             5.218 |       5.496 |
+| Continuous | Tracked pitch and voicing       |    262 |             5.959 |       5.836 |
+| Continuous | Planned pitch on tracked frames |    262 |             5.523 |       5.390 |
+| Continuous | Planned pitch and voicing       |    250 |             5.208 |       5.442 |
 
 Even the planned pitch contour varies enough to miss the threshold.
 Improving pitch tracking alone cannot establish that the prescribed metric
