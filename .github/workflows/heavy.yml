@@ -33,7 +33,7 @@ on:
         type: string
         default: ''
       copy-diagnostics:
-        description: Log browser task, frame and progress measurements for voice copying
+        description: Log speaker proposals and browser task, frame and progress measurements
         type: boolean
         default: false
       evaluation:

@@ -18,6 +18,7 @@ import {
 } from '../../src/index.js';
 import { loadGolden } from '../helpers/golden.js';
 import { heavyLimit, writeReport } from './helpers/report.js';
+import { copyFailures } from './helpers/copy-gates.js';
 import { validDistance } from './helpers/voice-fit-report.js';
 
 const thresholds = JSON.parse(
@@ -35,26 +36,13 @@ it('copies the golden set', async () => {
   for (const item of golden) {
     rows.push(...measureTiers(item, COPY_TIERS, { engine }));
   }
+  const failures = copyFailures(rows, golden, COPY_TIERS, thresholds);
   writeReport('copy-synthesis', formatCopyReport(rows, context), {
     ...context,
     rows,
+    failures,
+    thresholds,
   });
-  assert.ok(
-    Number.isFinite(thresholds.mcdDb),
-    'Set the MCD gate to 1.05 times the first full-corpus mean'
-  );
-  const failures = rows.filter(
-    ({ f0, timingError, mcd }) =>
-      !validDistance(f0.rmseCents) ||
-      f0.rmseCents > thresholds.f0RmseCents ||
-      !validDistance(f0.vde) ||
-      f0.vde > thresholds.voicingError ||
-      !validDistance(timingError) ||
-      timingError > thresholds.timingErrorMs ||
-      !validDistance(mcd) ||
-      mcd > thresholds.mcdDb
-  );
-  assert.ok(rows.length > 0, 'No golden measurements');
   assert.equal(
     failures.length,
     0,
@@ -123,6 +111,11 @@ it('refinement helps', async () => {
       ({ base, refined }) => validDistance(base) && validDistance(refined)
     ),
     'Invalid spectral distance in copy-refinement.json'
+  );
+  assert.ok(
+    validDistance(thresholds.refinementMissRate) &&
+      thresholds.refinementMissRate <= 1,
+    'Invalid copy threshold for refinementMissRate'
   );
   assert.ok(
     (rows.length - improved) / rows.length <= thresholds.refinementMissRate,

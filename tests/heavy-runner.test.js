@@ -475,6 +475,43 @@ describe('heavy test isolation', () => {
 });
 
 describe('copy suite evidence', () => {
+  it('requires each recording and tier exactly once and checks every threshold', async () => {
+    const { copyFailures } = await import('./heavy/helpers/copy-gates.js');
+    const row = {
+      id: 'en',
+      tier: 'medium',
+      f0: { rmseCents: 100, vde: 0.1 },
+      timingError: 20,
+      mcd: 70,
+    };
+    const other = { ...row, tier: 'studio' };
+    const limits = {
+      f0RmseCents: 100,
+      voicingError: 0.1,
+      timingErrorMs: 20,
+      mcdDb: 70,
+    };
+    const check = (rows, thresholds = limits) =>
+      copyFailures(rows, [row], ['medium', 'studio'], thresholds);
+    expect(check([row, other])).toEqual([]);
+    expect(() => check([row])).toThrow(/Missing/);
+    expect(() => check([row, row])).toThrow(/duplicate/);
+    for (const key of Object.keys(limits)) {
+      expect(() =>
+        check([row, other], { ...limits, [key]: undefined })
+      ).toThrow(/threshold/);
+    }
+    expect(
+      check([row, { ...other, f0: null, timingError: NaN, mcd: 71 }])
+    ).toEqual([{ id: 'en', tier: 'studio', missed: Object.keys(limits) }]);
+  });
+  it('requires measurable, monotonic progress from a positive distance', async () => {
+    const { improvedDistance } = await import('./heavy/helpers/copy-gates.js');
+    expect(improvedDistance([0, 0])).toBe(false);
+    expect(improvedDistance([1, 1.2, 0.8])).toBe(false);
+    expect(improvedDistance([1, 0.91])).toBe(false);
+    expect(improvedDistance([1, 0.9])).toBe(true);
+  });
   it('rejects invalid measurements even when other rows meet the median', async () => {
     const { voiceFitGates } =
       await import('./heavy/helpers/voice-fit-report.js');
