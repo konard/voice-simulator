@@ -1,0 +1,175 @@
+.voice-monitor {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+  container-type: inline-size;
+}
+.voice-monitor summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.voice-monitor input {
+  accent-color: var(--accent);
+}
+.voice-monitor input[type='range'] {
+  width: 100%;
+  margin: 0;
+}
+.voice-monitor .vm-options,
+.voice-monitor .vm-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.8rem;
+}
+.voice-monitor .vm-options {
+  margin-block-start: 0.5rem;
+}
+.voice-monitor .vm-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.voice-monitor .vm-line {
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.77rem;
+}
+.voice-monitor .vm-line b {
+  color: var(--ink);
+}
+.voice-monitor .vm-pair {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+}
+.voice-monitor .vm-card {
+  background: var(--surface);
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  padding: 0.75rem;
+}
+.voice-monitor .vm-card strong {
+  display: block;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-block-end: 0.6rem;
+}
+.voice-monitor .vm-meters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr));
+  gap: 0.65rem;
+  margin: 0;
+}
+.voice-monitor dt {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.voice-monitor dd {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.voice-monitor svg {
+  display: block;
+  width: 100%;
+  color: var(--accent);
+}
+.voice-monitor .vm-pair svg {
+  max-height: 12rem;
+}
+.voice-monitor text {
+  fill: var(--ink);
+  font-size: 12px;
+}
+.voice-monitor .vm-wave {
+  height: 4.5rem;
+  margin-bottom: 0.4rem;
+}
+.voice-monitor .vm-rule {
+  color: var(--line);
+}
+.voice-monitor .vm-marker {
+  color: var(--ink);
+  stroke-dasharray: 3 4;
+}
+.voice-monitor .vm-aperture {
+  fill: var(--accent-soft);
+  stroke: currentColor;
+}
+.voice-monitor .vm-nose {
+  color: var(--muted);
+}
+.voice-monitor .vm-timeline {
+  position: relative;
+  --vm-label: min(42%, 8rem);
+}
+.voice-monitor .vm-row {
+  display: grid;
+  grid-template-columns: var(--vm-label) 1fr;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.voice-monitor .vm-row span {
+  overflow-wrap: anywhere;
+  padding-right: 0.3rem;
+}
+.voice-monitor .vm-row svg {
+  height: 1.65rem;
+  border-bottom: 1px solid var(--line);
+}
+.voice-monitor .vm-lipAmount svg,
+.voice-monitor .vm-rounding svg {
+  color: color-mix(in srgb, #dc3c93 70%, var(--ink));
+}
+.voice-monitor .vm-velum svg {
+  color: var(--ink);
+}
+.voice-monitor .vm-voicing svg,
+.voice-monitor .vm-aspiration svg,
+.voice-monitor .vm-f0,
+.voice-monitor .vm-f0 svg {
+  color: var(--warn);
+}
+.voice-monitor .vm-ipa {
+  position: relative;
+  margin-left: var(--vm-label);
+  height: 1.5rem;
+  overflow: hidden;
+}
+.voice-monitor .vm-ipa span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.voice-monitor .vm-score::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 var(--vm-label);
+  pointer-events: none;
+  background:
+    linear-gradient(
+      to right,
+      var(--accent-soft) var(--vm-position),
+      transparent var(--vm-position)
+    ),
+    linear-gradient(var(--ink), var(--ink)) var(--vm-position) 0 / 1px 100%
+      no-repeat;
+}
+@container (max-width: 360px) {
+  .voice-monitor .vm-ipa span:nth-child(2n) {
+    display: none;
+  }
+  .voice-monitor .vm-row {
+    font-size: 0.68rem;
+  }
+  .voice-monitor .vm-card {
+    padding: 0.5rem;
+  }
+}
