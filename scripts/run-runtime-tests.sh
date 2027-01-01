@@ -42,7 +42,16 @@ if [ "${runtime}" = bun ]; then
   # chunk of each other. mkdir is atomic, so each item runs exactly once.
   claim_parent=$(mktemp -d "${TMPDIR:-/tmp}/runtime-queue.XXXXXX") || exit 2
   trap 'rm -rf "${claim_parent}"' EXIT
-  "$@" "${priority[@]}" || status=$?
+  if [ "${BUN_QUEUE_WORKERS:-2}" = 3 ]; then
+    # Split the long matching phase on Ubuntu. Keep both halves isolated
+    # from the bulk queue and reap both even when one group fails.
+    "$@" --test-name-pattern='matches a' "${priority[@]}" &
+    match_pid=$!
+    "$@" --test-name-pattern='^(?!.*matches a)' "${priority[@]}" || status=$?
+    wait "${match_pid}" || status=$?
+  else
+    "$@" "${priority[@]}" || status=$?
+  fi
   chunks=8
   runner=("$@")
   queue_worker() {

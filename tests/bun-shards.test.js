@@ -17,7 +17,7 @@ import {
 } from './helpers/bounded-run.js';
 import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
 
-// Bun matching completes before a queue that two workers drain: modes, then
+// Bun finishes matching before workers drain the queue of modes and
 // eight --shard chunks of the ordinary files, each run exactly once. Modes
 // and chunk one wait for each other, so the workers must run concurrently.
 // Deno and Node split matching by test name and start both halves with the
@@ -36,7 +36,7 @@ for argument in "$@"; do
     tests/voice-fit.test.js) if [ "$runtime" = node ]; then role=fitting; fi ;;
     tests/device-benchmark.test.js) if [ "$runtime" = node ]; then role=benchmark; fi ;;
     tests/recognition-modes.test.js) if [ "$runtime" = bun ]; then role=modes; fi ;;
-    --test-skip-pattern=*|--filter='/^([^m]|$)/') lane=rest ;;
+    --test-name-pattern='^(?!.*matches a)'|--test-skip-pattern=*|--filter='/^([^m]|$)/') lane=rest ;;
     --shard=*/8) role="chunk\${argument#--shard=}"; role="\${role%/8}" ;;
   esac
 done
@@ -52,11 +52,19 @@ touch "$root/$role.started"
 for ((poll=0; poll<500; poll++)); do
   ready=false
   if [ "$runtime" = bun ]; then
-    if [ "$role" = matching ]; then
+    if [ "$role" = matching ] || [ "$role" = rest ]; then
+      if [ "\${BUN_QUEUE_WORKERS:-2}" = 3 ]; then
+        if [ ! -f "$root/rest.started" ] || [ ! -f "$root/matching.started" ]; then
+          sleep 0.01
+          continue
+        fi
+      fi
       ! ls "$root"/chunk*.started "$root"/modes.started >/dev/null 2>&1 || exit 98
       ready=true
     elif [ ! -f "$root/matching.finished" ]; then
       exit 96
+    elif [ "\${BUN_QUEUE_WORKERS:-2}" = 3 ] && [ ! -f "$root/rest.finished" ]; then
+      exit 94
     elif [ "\${BUN_QUEUE_WORKERS:-2}" = 3 ] && [ ! -f "$root/chunk2.started" ]; then
       ready=false
     elif [ "$role" = modes ]; then
@@ -86,6 +94,10 @@ const CHUNKS = Array.from({ length: 8 }, (_, i) => `chunk${i + 1}`);
 const SCHEDULING = Object.fromEntries(
   CHUNKS.map((role, i) => [role, [`--shard=${i + 1}/8`]])
 );
+const BUN_MATCHING = {
+  matching: ['--test-name-pattern=matches a'],
+  rest: ['--test-name-pattern=^(?!.*matches a)'],
+};
 const NODE_SCHEDULING = {
   matching: ['--test-name-pattern=matches a'],
   rest: ['--test-skip-pattern=matches a'],
@@ -123,7 +135,13 @@ describe('Runtime suite scheduling', () => {
         : runtime === 'deno'
           ? ['test', '-A', '--parallel']
           : ['test', '--timeout', '30000'];
-    for (const failing of ['none', ...roles]) {
+    for (const failing of [
+      'none',
+      ...roles,
+      ...(runtime === 'bun' ? ['rest'] : []),
+    ]) {
+      const ubuntu =
+        runtime === 'bun' && ['matching', 'rest', 'chunk2'].includes(failing);
       itUnless(sandboxed, noPosixShell)(
         `${runtime}: retains every file and reaps all phases (${failing} fails)`,
         async () => {
@@ -146,7 +164,7 @@ describe('Runtime suite scheduling', () => {
                   timeout: HANG_GUARD_MS,
                   env: {
                     ...process.env,
-                    BUN_QUEUE_WORKERS: failing === 'chunk2' ? '3' : '2',
+                    BUN_QUEUE_WORKERS: ubuntu ? '3' : '2',
                   },
                 }
               );
@@ -173,11 +191,13 @@ describe('Runtime suite scheduling', () => {
               )
               .map((file) => `tests/${file}`)
               .sort();
-            for (const role of roles) {
+            for (const role of ubuntu ? [...roles, 'rest'] : roles) {
               const args = readFileSync(path.join(root, `${role}.args`), 'utf8')
                 .trim()
                 .split('\n');
-              const scheduling = schedulingFlags(runtime, role);
+              const scheduling =
+                (ubuntu && BUN_MATCHING[role]) ||
+                schedulingFlags(runtime, role);
               expect(args.splice(0, flags.length + scheduling.length)).toEqual([
                 ...flags,
                 ...scheduling,
@@ -254,3 +274,57 @@ describe('Native Deno scheduling', () => {
     }
   );
 });
+
+itUnless(
+  sandboxed,
+  noPosixShell,
+  !globalThis.Bun && 'requires native Bun'
+)(
+  'Bun: native filters cover all groups once without repeating any case',
+  async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'bun-shards-'));
+    let failure;
+    try {
+      const tests = path.join(root, 'tests');
+      mkdirSync(tests);
+      const marker = (name) =>
+        `test('${name}', () => writeFileSync('${name}.ran', '', { flag: 'wx' }));`;
+      const write = (file, source) =>
+        writeFileSync(
+          path.join(tests, `${file}.test.js`),
+          `import {test,describe} from 'bun:test'; import {writeFileSync} from 'node:fs';\n${source}`
+        );
+      write(
+        'voice-match',
+        `describe('matchVoice',()=>{${marker('matches a voice')}${marker('another voice')}});`
+      );
+      write('recognition-modes', marker('modes'));
+      for (const file of CHUNKS) {
+        write(file, marker(file));
+      }
+      await runBounded(
+        'bash',
+        [path.resolve('scripts/run-runtime-tests.sh'), 'bun', process.execPath],
+        {
+          cwd: root,
+          timeout: HANG_GUARD_MS,
+          env: { ...process.env, BUN_QUEUE_WORKERS: '3' },
+        }
+      );
+      expect(
+        readdirSync(root)
+          .filter((name) => name.endsWith('.ran'))
+          .sort()
+      ).toEqual(
+        ['another voice', 'matches a voice', 'modes', ...CHUNKS]
+          .map((name) => `${name}.ran`)
+          .sort()
+      );
+    } catch (error) {
+      failure = error;
+      throw error;
+    } finally {
+      removeFixture(root, failure);
+    }
+  }
+);

@@ -151,8 +151,11 @@ the existing 30% headroom for setup and sequential install/publish/smoke budgets
 ### Runtime scheduling
 
 Each runtime has a 600 second suite budget and warns at 420 seconds.
-Matching is CPU bound. Bun runs it alone to protect its individual test deadlines,
-then uses three processes on Ubuntu to share recognition modes and eight chunks.
+Matching is CPU bound. Bun keeps it separate from the bulk tests to protect
+individual deadlines. In run 53180954061 the sequential matching phase took
+123 seconds and the full suite took 438 seconds. Ubuntu now runs two
+complementary matching groups concurrently, waits for both and then uses
+three processes to share recognition modes and eight chunks.
 Two workers finished at 423 seconds in run 52422146566. The default outside CI
 remains two. The queue uses separate processes because Bun parallel workers can
 lose child exit notifications (oven-sh/bun#45483). Node and Deno split matching
