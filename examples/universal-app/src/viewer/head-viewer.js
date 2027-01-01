@@ -607,6 +607,8 @@ export class HeadViewer {
     this.dirty = false;
     this.renderer.render(this.scene, this.camera);
     this.overlay.draw(this);
+    // Copy both layers before WebGL discards the presented frame.
+    this.onBroadcastFrame?.(this.renderer.domElement, this.overlay.canvas);
     return true;
   }
 
