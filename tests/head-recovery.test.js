@@ -45,6 +45,24 @@ describe('recovering a simulator head', () => {
       expect(headModelObj(result.head) === headModelObj(head)).toBe(true);
     }
   });
+  it('distinguishes tagged skull widths even when untagged speech is identical', () => {
+    const original = presetHeadConfig('californiaMale');
+    const narrow = { ...original, headWidth: 0.93 };
+    const options = { ...synthesis, engine: 'js' };
+    const render = (head) => synthesize(transcript, { ...options, head });
+    const { samples, sampleRate } = render(narrow);
+    expect(samples).toEqual(render(original).samples);
+    const wav = encodeWav(samples, sampleRate);
+    const match = estimateHead(samples, sampleRate, {
+      transcript,
+      synthesis: options,
+    });
+    expect(match.method).toBe('waveform');
+    expect(match.preset).toBe('californiaMale');
+    expect(headModelObj(match.head) === headModelObj(narrow)).toBe(false);
+    const restored = readWavHead(embedWavHead(wav, narrow));
+    expect(headModelObj(restored) === headModelObj(narrow)).toBe(true);
+  });
   it('labels assumed geometry and rejects silence or an empty search bank', () => {
     const { samples, sampleRate } = generated(
       presetHeadConfig('californiaMale')

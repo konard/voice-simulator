@@ -30,6 +30,8 @@ Run `node experiments/issue-232-head-recovery.mjs`. The test uses the four cente
 | California boy         | Adult woman                   | Yes                         |
 | California girl        | Adult woman                   | Yes                         |
 
+A second test holds the same continuous wideband JavaScript render fixed and changes only `headWidth` from 1.06 to 0.93 in the California Male head. The OBJ geometry changes. All 20,094 floating-point samples remain identical. The waveguide operates on cross-sectional areas and lengths. It does not resolve scattering around the outer skull. The two heads consequently produce the same match in this experiment. Only the opt-in settings preserve which width was used. This is a counterexample to unique reconstruction even inside the simulator. It makes no prediction about a microphone in a 3D reflection field.
+
 The overlapping pitch and length ranges explain why the nearest template alone is a weak identifier. The four matching OBJ strings establish a controlled round trip for those candidates. They do not measure accuracy on human speech. A next evaluation should hold out speakers and sentences and measure errors against scans, reporting fitted and assumed controls separately.
 
 `node --test tests/head-recovery.test.js tests/universal-app-export.test.js` also exercises the app worker protocol, seeded preset recovery, rejection of a change to the final sample of a multi-phrase recording, damaged files, silence and optional settings at all three WAV export depths.

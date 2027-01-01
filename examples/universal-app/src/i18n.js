@@ -49,7 +49,7 @@ const STRINGS = {
       recipe: 'Test California presets against the original text (optional)',
       allPresets: 'Include all other named presets (slower)',
       recipeHint:
-        'Use default voice and listening settings, the JavaScript engine and a fixed waveguide tier. Leave seed blank for a reset preset. A match must agree at every 16-bit sample.',
+        'Use default voice and listening settings, the JavaScript engine and a fixed waveguide tier. Leave seed blank for a reset preset. A match must agree at every 16-bit sample. Different head shapes can produce identical samples.',
       transcript: 'Original text or IPA',
       waveform: 'Matching 16-bit waveform',
       busy: 'Reading WAV…',
@@ -398,7 +398,7 @@ const STRINGS = {
         'Сравнить с шаблонами California по исходному тексту (необязательно)',
       allPresets: 'Проверить все остальные именованные шаблоны (медленнее)',
       recipeHint:
-        'Используйте исходные настройки голоса и акустики, движок JavaScript и фиксированный волноводный режим. После сброса шаблона оставьте зерно пустым. Для совпадения должны совпасть все 16-битные отсчёты.',
+        'Используйте исходные настройки голоса и акустики, движок JavaScript и фиксированный волноводный режим. После сброса шаблона оставьте зерно пустым. Сравниваются все 16-битные отсчёты. Разные формы головы могут давать одинаковый звук.',
       transcript: 'Исходный текст или МФА',
       waveform: 'Совпадение всех 16-битных отсчётов',
       busy: 'Чтение WAV…',
