@@ -680,6 +680,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Verify release identity
+        run: node scripts/check-release-identity.mjs
+
       - name: Probe every release credential
         env:
           # Release mode (push to main, manual instant release) fails the run

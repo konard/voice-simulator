@@ -55,6 +55,7 @@ jobs:
         run: mkdir -- "$RUNNER_TEMP/codeql-interpreter"
 
       - name: Analyze
+        id: analyze
         uses: github/codeql-action/analyze@v4
         env:
           CODEQL_ACTION_EXTRA_OPTIONS: >-
@@ -65,6 +66,12 @@ jobs:
       - name: Require clean CodeQL results
         if: ${{ !cancelled() }}
         run: node scripts/check-codeql-results.mjs codeql-results "$RUNNER_TEMP/codeql-interpreter"
+
+      - name: Verify stored CodeQL analysis
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SARIF_ID: ${{ steps.analyze.outputs.sarif-id }}
+        run: node scripts/check-stored-analysis.mjs
 
       - name: Preserve CodeQL reports
         if: ${{ !cancelled() }}
@@ -195,6 +202,15 @@ jobs:
           AUDIT_FIXABLE_LEVEL: ${{ github.event_name == 'schedule' && 'moderate' || '' }}
           AUDIT_UNFIXABLE_LEVEL: ${{ github.event_name == 'pull_request' && 'critical' || '' }}
         run: node "$GITHUB_WORKSPACE/scripts/npm-audit-report.mjs"
+
+      # A deprecation may be published after a lock was generated. Keep the
+      # per-version registry reads off the PR path and check all three locks.
+      - name: Check live npm deprecations
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+        working-directory: ${{ matrix.directory }}
+        env:
+          DEPRECATED_FAIL: 'true'
+        run: node "$GITHUB_WORKSPACE/scripts/check-deprecated-packages.mjs"
 
   # Terminal status gate: runs even when the jobs above fail or are
   # cancelled, and turns a `timeout-minutes` kill (reported as cancelled)
