@@ -1,4 +1,5 @@
 /** Pass 2 of recognition: infer a renderable articulation track. Unlicense. */
+import { renderEnvelope } from './render-envelope.js';
 import { renderPlan } from '../acoustics/voice.js';
 import { melCepstralDistortion } from '../metrics/distortion.js';
 import { DEFAULT_HEAD, normalizeHeadConfig } from '../head-config.js';
@@ -193,6 +194,9 @@ function createInverter(frames, options, batch) {
         : track.frameCount * frames.hop;
       if (final) {
         commit(end, end);
+        if (frames.sampleCount && track.confidence.some((value) => value > 0)) {
+          track.envelope = renderEnvelope(frames);
+        }
       }
     },
     refine() {
@@ -246,14 +250,12 @@ export function invertArticulation(frames, options = {}) {
   return track;
 }
 
-export function articulationPlan({
-  head,
-  frameRate,
-  frameCount,
-  duration,
-  channels,
-}) {
+export function articulationPlan(
+  { head, frameRate, frameCount, duration, channels, envelope },
+  { equalize = true } = {}
+) {
   return {
+    ...(equalize && envelope ? { envelope } : {}),
     tokens: [],
     segments: [],
     head,

@@ -13,6 +13,7 @@
  * output is unchanged.
  */
 
+import { applyRenderEnvelope } from '../recognition/render-envelope.js';
 import {
   createTractWorkspace,
   sampleState,
@@ -1036,7 +1037,11 @@ export function renderPlan(plan, options = {}) {
 export function renderPlanWithStorage(plan, options, allocate) {
   const renderer = offlineRenderer(plan, options);
   try {
-    return renderSamples(renderer, allocate);
+    return applyRenderEnvelope(
+      renderSamples(renderer, allocate),
+      options.sampleRate ?? 48000,
+      plan.envelope
+    );
   } finally {
     releaseRenderer(renderer);
   }
@@ -1097,7 +1102,11 @@ export async function renderPlanAsync(plan, options = {}) {
     for (let start = 0; start < samples.length; start += chunkSize) {
       await renderer.renderAsync(samples.subarray(start, start + chunkSize));
     }
-    return samples;
+    return applyRenderEnvelope(
+      samples,
+      options.sampleRate ?? 48000,
+      plan.envelope
+    );
   } finally {
     // The renderer is not handed out: free its engine memory and GPU
     // buffers now, not when the garbage collector gets to them.

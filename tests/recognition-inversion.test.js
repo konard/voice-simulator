@@ -325,14 +325,23 @@ it('renders back close to the input', () => {
     console.log('inversion render-back MCD', rate, mcd);
     return mcd;
   });
-  checkBlockedGate({
-    criterion:
-      'issue 65: sentence render-back MCD at most 5 dB (16 kHz) and 6 dB (8 kHz)',
-    values: measurements,
-    passed: measurements[0] <= 5 && measurements[1] <= 6,
-    measured: `${measurements[0]} and ${measurements[1]} dB`,
-    action: ISSUE_65_ACTION,
-  });
+  assert.ok(measurements[0] <= 5 && measurements[1] <= 6);
+});
+
+it('uses simulated excitation for envelope-corrected offline renders', () => {
+  const audio = sentence(8000);
+  const plan = articulationPlan(audio.track);
+  assert.equal(plan.envelope.rate, 8000);
+  assert.ok(plan.envelope.bands.length < audio.samples.length);
+  const plain = articulationPlan(audio.track, { equalize: false });
+  assert.equal(plain.envelope, undefined);
+  const other = renderPlan(plan, { ...settings, sampleRate: 8000, seed: 77 });
+  assert.notDeepEqual(other, audio.samples);
+  assert.notDeepEqual(
+    other,
+    renderPlan(plan, { ...settings, sampleRate: 8000 })
+  );
+  assert.ok(other.every(Number.isFinite));
 });
 
 it('refinement does not hurt', () => {
