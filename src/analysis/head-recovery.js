@@ -137,6 +137,34 @@ const BANK = [
   'californiaGirl',
 ];
 
+// Compare independent phrases in order and stop at the first difference.
+// Never accept a matching prefix, a missing tail or an all-silent render.
+function matchesPcm(samples, sampleRate, transcript, synthesis) {
+  const phrases = Array.isArray(transcript) ? transcript : [transcript];
+  let offset = 0;
+  let audible = false;
+  for (const phrase of phrases) {
+    const rendered = synthesize(phrase, synthesis);
+    if (
+      rendered.sampleRate !== sampleRate ||
+      offset + rendered.samples.length > samples.length
+    ) {
+      return false;
+    }
+    for (const value of rendered.samples) {
+      const sample = samples[offset++];
+      if (
+        !Number.isFinite(sample) ||
+        quantize(value, 16) !== quantize(sample, 16)
+      ) {
+        return false;
+      }
+      audible ||= Math.abs(sample) >= 1 / 32768;
+    }
+  }
+  return audible && offset === samples.length;
+}
+
 // A finite hypothesis test for synthetic speech. Require agreement at every
 // sample at 16-bit PCM precision, including timing. Never time-warp a match.
 function waveformMatch(samples, sampleRate, options, candidates) {
@@ -145,16 +173,11 @@ function waveformMatch(samples, sampleRate, options, candidates) {
       options.headSeed === undefined
         ? presetHeadConfig(preset)
         : randomHeadConfig(options.headSeed, { preset });
-    const rendered = synthesize(options.transcript, {
-      ...options.synthesis,
-      head,
-    });
     if (
-      rendered.sampleRate === sampleRate &&
-      rendered.samples.length === samples.length &&
-      rendered.samples.every(
-        (x, i) => quantize(x, 16) === quantize(samples[i], 16)
-      )
+      matchesPcm(samples, sampleRate, options.transcript, {
+        ...options.synthesis,
+        head,
+      })
     ) {
       return { method: 'waveform', head, preset };
     }
@@ -172,13 +195,13 @@ export function estimateHead(samples, sampleRate, options = {}) {
   if (!candidates.length) {
     throw new RangeError('Choose at least one head preset');
   }
-  const fit = fitVoice(samples, sampleRate, { refine: false, maxDuration: 10 });
   if (options.transcript) {
     const match = waveformMatch(samples, sampleRate, options, candidates);
     if (match) {
       return match;
     }
   }
+  const fit = fitVoice(samples, sampleRate, { refine: false, maxDuration: 10 });
   let best = null;
   for (const preset of candidates) {
     for (let step = 0; step <= 10; step++) {

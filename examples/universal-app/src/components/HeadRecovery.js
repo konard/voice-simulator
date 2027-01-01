@@ -1,5 +1,6 @@
 import { createElement as h, useEffect, useRef, useState } from 'react';
 
+import { LANGUAGES } from '../../../../src/g2p/index.js';
 import { AUDIO_TIERS } from '../../../../src/perf/lod.js';
 
 function Recipe({ t, recipe, update, busy }) {
@@ -11,7 +12,7 @@ function Recipe({ t, recipe, update, busy }) {
       label,
       h('input', {
         type: 'text',
-        maxLength: 100,
+        maxLength: key === 'transcript' ? 2000 : 100,
         value: recipe[key],
         onChange: (event) => update({ ...recipe, [key]: event.target.value }),
       })
@@ -36,6 +37,49 @@ function Recipe({ t, recipe, update, busy }) {
         t.ipa
       ),
       input('seed', t.seed),
+      h(
+        'label',
+        { className: 'toggle' },
+        h('input', {
+          type: 'checkbox',
+          checked: recipe.allPresets,
+          onChange: (event) =>
+            update({ ...recipe, allPresets: event.target.checked }),
+        }),
+        labels.allPresets
+      ),
+      h(
+        'label',
+        { className: 'field' },
+        t.language,
+        h(
+          'select',
+          {
+            value: recipe.lang,
+            onChange: (event) =>
+              update({ ...recipe, lang: event.target.value }),
+          },
+          Object.values(LANGUAGES).map(({ code, native }) =>
+            h('option', { key: code, value: code }, native)
+          )
+        )
+      ),
+      h(
+        'label',
+        { className: 'field' },
+        t.voiceSettings.physics,
+        h(
+          'select',
+          {
+            value: recipe.physics,
+            onChange: (event) =>
+              update({ ...recipe, physics: event.target.value }),
+          },
+          ['continuous', 'classic'].map((model) =>
+            h('option', { key: model, value: model }, t.voiceSettings[model])
+          )
+        )
+      ),
       h(
         'label',
         { className: 'field' },
@@ -66,6 +110,9 @@ export function HeadRecovery({ t, onHead }) {
     seed: '',
     ipa: false,
     tier: 'wideband',
+    lang: 'en',
+    physics: 'continuous',
+    allPresets: false,
   });
   const active = useRef(null);
   useEffect(() => () => active.current?.terminate(), []);
@@ -83,7 +130,12 @@ export function HeadRecovery({ t, onHead }) {
       active.current?.terminate();
       active.current = null;
       if (head) {
-        onHead(head);
+        // A waveform match reproduces the randomization seed as well as
+        // the geometry. A statistical fit or tagged head is a custom voice.
+        onHead(head, {
+          preset: method === 'waveform' ? preset : 'any',
+          seed: method === 'waveform' ? recipe.seed : '',
+        });
       }
       setStatus(
         method === 'waveform'

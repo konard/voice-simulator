@@ -20,7 +20,7 @@ function continuous(transcription, request) {
   );
 }
 
-function phrases(transcription, request) {
+export function phrases(transcription, request) {
   const { ipa, words } = transcription;
   if (continuous(transcription, request)) {
     return [transcription];

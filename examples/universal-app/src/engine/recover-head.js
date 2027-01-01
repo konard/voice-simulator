@@ -4,23 +4,38 @@ import {
 } from '../../../../src/analysis/head-recovery.js';
 import { decodeWav } from '../../../../src/audio/wav.js';
 import { textToIpa } from '../../../../src/g2p/index.js';
+import { HEAD_PRESET_NAMES } from '../../../../src/head-presets.js';
+import { phrases } from './speech-clips.js';
 
-// Mirror the app's one-sentence worker request. The seed is a string, even
+// Mirror the app's independent phrase requests. The seed is a string, even
 // when it consists only of digits. Resetting a preset clears that string.
-function renderRecipe({ transcript, seed, ipa, tier }) {
+function renderRecipe({
+  transcript,
+  seed,
+  ipa,
+  tier,
+  lang = 'en',
+  physics = 'continuous',
+  allPresets,
+}) {
   if (!transcript.trim()) {
     return {};
   }
+  const spoken = ipa
+    ? { lang, ipa: transcript, words: [] }
+    : textToIpa(transcript, { lang, accent: 'en-US', markup: false });
   return {
-    transcript: ipa
-      ? transcript
-      : textToIpa(transcript, { lang: 'en', accent: 'en-US', markup: false })
-          .ipa,
+    transcript: phrases(spoken, { text: transcript, ipa }).map(
+      (clip) => clip.ipa
+    ),
+    presets: allPresets
+      ? HEAD_PRESET_NAMES.filter((name) => name !== 'any')
+      : undefined,
     headSeed: seed || undefined,
     synthesis: {
-      physics: 'continuous',
+      physics,
       ipa: true,
-      lang: 'en',
+      lang: spoken.lang,
       seed,
       tier,
       engine: 'js',

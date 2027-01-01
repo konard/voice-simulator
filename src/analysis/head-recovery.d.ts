@@ -16,7 +16,8 @@ export declare function estimateHead(
   sampleRate: number,
   options?: {
     presets?: readonly Preset[];
-    transcript?: string;
+    /** An array describes independently synthesized clips in playback order. */
+    transcript?: string | readonly string[];
     /** Seed of the randomized preset. Omit for the center of each preset. */
     headSeed?: number | string;
     synthesis?: Omit<SynthesizeOptions, 'head'>;

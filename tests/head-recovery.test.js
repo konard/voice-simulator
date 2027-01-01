@@ -148,3 +148,32 @@ it('matches a seeded preset from an untagged app worker download', async () => {
     }).method
   ).toBe('estimate');
 });
+
+it('recovers the same OBJ across a pause and checks the last phrase too', () => {
+  const recipe = {
+    transcript: 'One, two.',
+    seed: '232',
+    tier: 'telephone',
+    lang: 'en',
+    physics: 'classic',
+    allPresets: true,
+  };
+  const head = randomHeadConfig(recipe.seed, { preset: 'animeSpark' });
+  const { ipa } = textToIpa(recipe.transcript, { lang: 'en', accent: 'en-US' });
+  const parts = ipa.split(/(?<=,) /u);
+  expect(parts.length).toBe(2);
+  const pcm = parts.map(
+    (part) =>
+      synthesize(part, { ...recipe, head, ipa: true, engine: 'js' }).samples
+  );
+  const joined = new Float32Array(pcm[0].length + pcm[1].length);
+  joined.set(pcm[0]);
+  joined.set(pcm[1], pcm[0].length);
+  const result = recoverHead(encodeWav(joined, 8000), { recipe });
+  expect(result.method).toBe('waveform');
+  expect(result.preset).toBe('animeSpark');
+  expect(headModelObj(result.head) === headModelObj(head)).toBe(true);
+  joined[joined.length - 1] = 0.5;
+  const changed = recoverHead(encodeWav(joined, 8000), { recipe });
+  expect(changed.method).toBe('estimate');
+});

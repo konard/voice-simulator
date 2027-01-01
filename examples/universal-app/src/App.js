@@ -796,9 +796,13 @@ function useEditableHead() {
     setHead(next);
     setSeed('');
   };
-  const editHead = (next) => {
+  const editHead = (next, selection) => {
     setCopiedVoice(null);
-    adjustHead(next);
+    setHead(next);
+    setSeed(selection?.seed ?? '');
+    if (selection) {
+      setPreset(selection.preset);
+    }
   };
   const showCopiedVoice = useCallback((next) => {
     setCopiedVoice(next);
