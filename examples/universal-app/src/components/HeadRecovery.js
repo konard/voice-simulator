@@ -37,6 +37,18 @@ function Recipe({ t, recipe, update, busy }) {
         t.ipa
       ),
       input('seed', t.seed),
+      !recipe.transcript.trim() &&
+        h(
+          'label',
+          { className: 'toggle' },
+          h('input', {
+            type: 'checkbox',
+            checked: recipe.presetOnly,
+            onChange: (event) =>
+              update({ ...recipe, presetOnly: event.target.checked }),
+          }),
+          labels.presetOnly
+        ),
       h(
         'label',
         { className: 'toggle' },
@@ -102,8 +114,8 @@ function Recipe({ t, recipe, update, busy }) {
 
 function recoveryStatus(t, { method, preset, assumed }) {
   const labels = t.headRecovery;
-  if (method === 'waveform') {
-    return `${labels.waveform} · ${t.presets[preset]}`;
+  if (method === 'waveform' || method === 'template') {
+    return `${labels[method]} · ${t.presets[preset]}`;
   }
   if (method === 'estimate') {
     return `${labels.estimate} · ${assumed.length}`;
@@ -124,6 +136,7 @@ export function HeadRecovery({ t, onHead }) {
     lang: 'en',
     physics: 'continuous',
     allPresets: false,
+    presetOnly: false,
   });
   const active = useRef(null);
   useEffect(() => () => active.current?.terminate(), []);
@@ -146,11 +159,12 @@ export function HeadRecovery({ t, onHead }) {
       active.current?.terminate();
       active.current = null;
       if (head) {
-        // A waveform match reproduces the randomization seed as well as
-        // the geometry. A statistical fit or tagged head is a custom voice.
+        // Both simulator searches return a complete preset. An open-ended
+        // statistical fit or tagged head is a custom voice.
+        const named = method === 'waveform' || method === 'template';
         onHead(head, {
-          preset: method === 'waveform' ? preset : 'any',
-          seed: method === 'waveform' ? recipe.seed : '',
+          preset: named ? preset : 'any',
+          seed: named ? recipe.seed : '',
         });
       }
       setStatus({ method, preset, assumed });

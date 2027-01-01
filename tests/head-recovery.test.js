@@ -45,6 +45,27 @@ describe('recovering a simulator head', () => {
       expect(headModelObj(result.head) === headModelObj(head)).toBe(true);
     }
   });
+  it('can guess a whole California preset from untagged speech without claiming a waveform match', () => {
+    for (const preset of [
+      'californiaMale',
+      'californiaFemale',
+      'californiaBoy',
+      'californiaGirl',
+    ]) {
+      const head = presetHeadConfig(preset);
+      const { samples, sampleRate } = generated(head);
+      const wav = encodeWav(samples, sampleRate);
+      const result = recoverHead(wav, {
+        recipe: { transcript: '', presetOnly: true },
+      });
+      expect(result.method).toBe('template');
+      expect(result.preset).toBe(preset);
+      expect(headModelObj(result.head) === headModelObj(head)).toBe(true);
+    }
+    expect(() =>
+      estimateHead(new Float32Array(8000), 8000, { presetOnly: true })
+    ).toThrow();
+  });
   it('distinguishes tagged skull widths even when untagged speech is identical', () => {
     const original = presetHeadConfig('californiaMale');
     const narrow = { ...original, headWidth: 0.93 };
@@ -157,6 +178,11 @@ it('matches a seeded preset from an untagged app worker download', async () => {
   const result = recoverHead(bytes, { recipe });
   expect(result.method).toBe('waveform');
   expect(result.head).toEqual(head);
+  const guess = recoverHead(bytes, {
+    recipe: { ...recipe, transcript: '', presetOnly: true },
+  });
+  expect(guess.method).toBe('template');
+  expect(guess.head).toEqual(head);
   const saved = embedWavHead(bytes, { pitch: 100 });
   expect(recoverHead(saved, { recipe }).method).toBe('settings');
   expect(

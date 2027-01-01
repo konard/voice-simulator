@@ -16,6 +16,9 @@ export declare function estimateHead(
   sampleRate: number,
   options?: {
     presets?: readonly Preset[];
+    /** Without a transcript, guess a complete simulator preset by its
+     * spectrum and pitch. Assumes the source is one of the candidates. */
+    presetOnly?: boolean;
     /** An array describes independently synthesized clips in playback order. */
     transcript?: string | readonly string[];
     /** Seed of the randomized preset. Omit for the center of each preset. */
@@ -24,5 +27,6 @@ export declare function estimateHead(
   }
 ): { head: HeadConfig; preset: Preset } & (
   | { method: 'waveform' }
+  | { method: 'template' }
   | { method: 'estimate'; assumed: string[] }
 );

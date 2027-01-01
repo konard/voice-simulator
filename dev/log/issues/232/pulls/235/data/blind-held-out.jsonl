@@ -1,0 +1,96 @@
+{"tier":"wideband","physics":"continuous","text":"The boat came home.","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"wideband","physics":"continuous","text":"The boat came home.","preset":"californiaFemale","baseline":"californiaFemale","selected":"californiaFemale","sameHead":true}
+{"tier":"wideband","physics":"continuous","text":"The boat came home.","preset":"californiaBoy","baseline":"californiaFemale","selected":"californiaBoy","sameHead":true}
+{"tier":"wideband","physics":"continuous","text":"The boat came home.","preset":"californiaGirl","baseline":"californiaFemale","selected":"californiaGirl","sameHead":true}
+{"tier":"wideband","physics":"continuous","text":"Where is my cap?","headSeed":"171","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"wideband","physics":"continuous","text":"Where is my cap?","headSeed":"171","preset":"californiaFemale","baseline":"californiaGirl","selected":"californiaGirl","sameHead":false}
+{"tier":"wideband","physics":"continuous","text":"Where is my cap?","headSeed":"171","preset":"californiaBoy","baseline":"californiaGirl","selected":"californiaGirl","sameHead":false}
+{"tier":"wideband","physics":"continuous","text":"Where is my cap?","headSeed":"171","preset":"californiaGirl","baseline":"californiaFemale","selected":"californiaGirl","sameHead":true}
+{"tier":"wideband","physics":"continuous","text":"Janet took a taxi.","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"wideband","physics":"continuous","text":"Janet took a taxi.","preset":"californiaFemale","baseline":"californiaFemale","selected":"californiaFemale","sameHead":true}
+{"tier":"wideband","physics":"continuous","text":"Janet took a taxi.","preset":"californiaBoy","baseline":"californiaFemale","selected":"californiaFemale","sameHead":false}
+{"tier":"wideband","physics":"continuous","text":"Janet took a taxi.","preset":"californiaGirl","baseline":"californiaFemale","selected":"californiaGirl","sameHead":true}
+{"tier":"wideband","physics":"continuous","text":"Please pass the salt.","headSeed":"173","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"wideband","physics":"continuous","text":"Please pass the salt.","headSeed":"173","preset":"californiaFemale","baseline":"californiaFemale","selected":"californiaFemale","sameHead":true}
+{"tier":"wideband","physics":"continuous","text":"Please pass the salt.","headSeed":"173","preset":"californiaBoy","baseline":"californiaFemale","selected":"californiaBoy","sameHead":true}
+{"tier":"wideband","physics":"continuous","text":"Please pass the salt.","headSeed":"173","preset":"californiaGirl","baseline":"californiaFemale","selected":"californiaGirl","sameHead":true}
+{"tier":"wideband","physics":"continuous","text":"Clouds move quickly.","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"wideband","physics":"continuous","text":"Clouds move quickly.","preset":"californiaFemale","baseline":"californiaFemale","selected":"californiaFemale","sameHead":true}
+{"tier":"wideband","physics":"continuous","text":"Clouds move quickly.","preset":"californiaBoy","baseline":"californiaFemale","selected":"californiaFemale","sameHead":false}
+{"tier":"wideband","physics":"continuous","text":"Clouds move quickly.","preset":"californiaGirl","baseline":"californiaFemale","selected":"californiaGirl","sameHead":true}
+{"tier":"wideband","physics":"continuous","text":"One, two.","headSeed":"175","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"wideband","physics":"continuous","text":"One, two.","headSeed":"175","preset":"californiaFemale","baseline":"californiaFemale","selected":"californiaGirl","sameHead":false}
+{"tier":"wideband","physics":"continuous","text":"One, two.","headSeed":"175","preset":"californiaBoy","baseline":"californiaFemale","selected":"californiaGirl","sameHead":false}
+{"tier":"wideband","physics":"continuous","text":"One, two.","headSeed":"175","preset":"californiaGirl","baseline":"californiaFemale","selected":"californiaGirl","sameHead":true}
+{"tier":"wideband","physics":"classic","text":"The boat came home.","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"wideband","physics":"classic","text":"The boat came home.","preset":"californiaFemale","baseline":"californiaFemale","selected":"californiaFemale","sameHead":true}
+{"tier":"wideband","physics":"classic","text":"The boat came home.","preset":"californiaBoy","baseline":"californiaFemale","selected":"californiaBoy","sameHead":true}
+{"tier":"wideband","physics":"classic","text":"The boat came home.","preset":"californiaGirl","baseline":"californiaFemale","selected":"californiaGirl","sameHead":true}
+{"tier":"wideband","physics":"classic","text":"Where is my cap?","headSeed":"171","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"wideband","physics":"classic","text":"Where is my cap?","headSeed":"171","preset":"californiaFemale","baseline":"californiaGirl","selected":"californiaGirl","sameHead":false}
+{"tier":"wideband","physics":"classic","text":"Where is my cap?","headSeed":"171","preset":"californiaBoy","baseline":"californiaFemale","selected":"californiaGirl","sameHead":false}
+{"tier":"wideband","physics":"classic","text":"Where is my cap?","headSeed":"171","preset":"californiaGirl","baseline":"californiaFemale","selected":"californiaGirl","sameHead":true}
+{"tier":"wideband","physics":"classic","text":"Janet took a taxi.","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"wideband","physics":"classic","text":"Janet took a taxi.","preset":"californiaFemale","baseline":"californiaFemale","selected":"californiaFemale","sameHead":true}
+{"tier":"wideband","physics":"classic","text":"Janet took a taxi.","preset":"californiaBoy","baseline":"californiaGirl","selected":"californiaBoy","sameHead":true}
+{"tier":"wideband","physics":"classic","text":"Janet took a taxi.","preset":"californiaGirl","baseline":"californiaFemale","selected":"californiaGirl","sameHead":true}
+{"tier":"wideband","physics":"classic","text":"Please pass the salt.","headSeed":"173","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"wideband","physics":"classic","text":"Please pass the salt.","headSeed":"173","preset":"californiaFemale","baseline":"californiaFemale","selected":"californiaFemale","sameHead":true}
+{"tier":"wideband","physics":"classic","text":"Please pass the salt.","headSeed":"173","preset":"californiaBoy","baseline":"californiaFemale","selected":"californiaFemale","sameHead":false}
+{"tier":"wideband","physics":"classic","text":"Please pass the salt.","headSeed":"173","preset":"californiaGirl","baseline":"californiaFemale","selected":"californiaGirl","sameHead":true}
+{"tier":"wideband","physics":"classic","text":"Clouds move quickly.","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"wideband","physics":"classic","text":"Clouds move quickly.","preset":"californiaFemale","baseline":"californiaFemale","selected":"californiaFemale","sameHead":true}
+{"tier":"wideband","physics":"classic","text":"Clouds move quickly.","preset":"californiaBoy","baseline":"californiaFemale","selected":"californiaBoy","sameHead":true}
+{"tier":"wideband","physics":"classic","text":"Clouds move quickly.","preset":"californiaGirl","baseline":"californiaFemale","selected":"californiaGirl","sameHead":true}
+{"tier":"wideband","physics":"classic","text":"One, two.","headSeed":"175","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"wideband","physics":"classic","text":"One, two.","headSeed":"175","preset":"californiaFemale","baseline":"californiaFemale","selected":"californiaGirl","sameHead":false}
+{"tier":"wideband","physics":"classic","text":"One, two.","headSeed":"175","preset":"californiaBoy","baseline":"californiaFemale","selected":"californiaGirl","sameHead":false}
+{"tier":"wideband","physics":"classic","text":"One, two.","headSeed":"175","preset":"californiaGirl","baseline":"californiaFemale","selected":"californiaGirl","sameHead":true}
+{"tier":"telephone","physics":"continuous","text":"The boat came home.","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"telephone","physics":"continuous","text":"The boat came home.","preset":"californiaFemale","baseline":"californiaFemale","selected":"californiaFemale","sameHead":true}
+{"tier":"telephone","physics":"continuous","text":"The boat came home.","preset":"californiaBoy","baseline":"californiaFemale","selected":"californiaBoy","sameHead":true}
+{"tier":"telephone","physics":"continuous","text":"The boat came home.","preset":"californiaGirl","baseline":"californiaFemale","selected":"californiaGirl","sameHead":true}
+{"tier":"telephone","physics":"continuous","text":"Where is my cap?","headSeed":"171","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"telephone","physics":"continuous","text":"Where is my cap?","headSeed":"171","preset":"californiaFemale","baseline":"californiaGirl","selected":"californiaGirl","sameHead":false}
+{"tier":"telephone","physics":"continuous","text":"Where is my cap?","headSeed":"171","preset":"californiaBoy","baseline":"californiaGirl","selected":"californiaGirl","sameHead":false}
+{"tier":"telephone","physics":"continuous","text":"Where is my cap?","headSeed":"171","preset":"californiaGirl","baseline":"californiaGirl","selected":"californiaGirl","sameHead":true}
+{"tier":"telephone","physics":"continuous","text":"Janet took a taxi.","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"telephone","physics":"continuous","text":"Janet took a taxi.","preset":"californiaFemale","baseline":"californiaGirl","selected":"californiaFemale","sameHead":true}
+{"tier":"telephone","physics":"continuous","text":"Janet took a taxi.","preset":"californiaBoy","baseline":"californiaBoy","selected":"californiaFemale","sameHead":false}
+{"tier":"telephone","physics":"continuous","text":"Janet took a taxi.","preset":"californiaGirl","baseline":"californiaBoy","selected":"californiaGirl","sameHead":true}
+{"tier":"telephone","physics":"continuous","text":"Please pass the salt.","headSeed":"173","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"telephone","physics":"continuous","text":"Please pass the salt.","headSeed":"173","preset":"californiaFemale","baseline":"californiaBoy","selected":"californiaFemale","sameHead":true}
+{"tier":"telephone","physics":"continuous","text":"Please pass the salt.","headSeed":"173","preset":"californiaBoy","baseline":"californiaBoy","selected":"californiaFemale","sameHead":false}
+{"tier":"telephone","physics":"continuous","text":"Please pass the salt.","headSeed":"173","preset":"californiaGirl","baseline":"californiaBoy","selected":"californiaGirl","sameHead":true}
+{"tier":"telephone","physics":"continuous","text":"Clouds move quickly.","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"telephone","physics":"continuous","text":"Clouds move quickly.","preset":"californiaFemale","baseline":"californiaFemale","selected":"californiaFemale","sameHead":true}
+{"tier":"telephone","physics":"continuous","text":"Clouds move quickly.","preset":"californiaBoy","baseline":"californiaFemale","selected":"californiaFemale","sameHead":false}
+{"tier":"telephone","physics":"continuous","text":"Clouds move quickly.","preset":"californiaGirl","baseline":"californiaGirl","selected":"californiaGirl","sameHead":true}
+{"tier":"telephone","physics":"continuous","text":"One, two.","headSeed":"175","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"telephone","physics":"continuous","text":"One, two.","headSeed":"175","preset":"californiaFemale","baseline":"californiaFemale","selected":"californiaGirl","sameHead":false}
+{"tier":"telephone","physics":"continuous","text":"One, two.","headSeed":"175","preset":"californiaBoy","baseline":"californiaFemale","selected":"californiaGirl","sameHead":false}
+{"tier":"telephone","physics":"continuous","text":"One, two.","headSeed":"175","preset":"californiaGirl","baseline":"californiaFemale","selected":"californiaGirl","sameHead":true}
+{"tier":"telephone","physics":"classic","text":"The boat came home.","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"telephone","physics":"classic","text":"The boat came home.","preset":"californiaFemale","baseline":"californiaFemale","selected":"californiaFemale","sameHead":true}
+{"tier":"telephone","physics":"classic","text":"The boat came home.","preset":"californiaBoy","baseline":"californiaFemale","selected":"californiaBoy","sameHead":true}
+{"tier":"telephone","physics":"classic","text":"The boat came home.","preset":"californiaGirl","baseline":"californiaFemale","selected":"californiaGirl","sameHead":true}
+{"tier":"telephone","physics":"classic","text":"Where is my cap?","headSeed":"171","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"telephone","physics":"classic","text":"Where is my cap?","headSeed":"171","preset":"californiaFemale","baseline":"californiaGirl","selected":"californiaGirl","sameHead":false}
+{"tier":"telephone","physics":"classic","text":"Where is my cap?","headSeed":"171","preset":"californiaBoy","baseline":"californiaGirl","selected":"californiaGirl","sameHead":false}
+{"tier":"telephone","physics":"classic","text":"Where is my cap?","headSeed":"171","preset":"californiaGirl","baseline":"californiaGirl","selected":"californiaGirl","sameHead":true}
+{"tier":"telephone","physics":"classic","text":"Janet took a taxi.","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"telephone","physics":"classic","text":"Janet took a taxi.","preset":"californiaFemale","baseline":"californiaBoy","selected":"californiaFemale","sameHead":true}
+{"tier":"telephone","physics":"classic","text":"Janet took a taxi.","preset":"californiaBoy","baseline":"californiaBoy","selected":"californiaFemale","sameHead":false}
+{"tier":"telephone","physics":"classic","text":"Janet took a taxi.","preset":"californiaGirl","baseline":"californiaBoy","selected":"californiaGirl","sameHead":true}
+{"tier":"telephone","physics":"classic","text":"Please pass the salt.","headSeed":"173","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"telephone","physics":"classic","text":"Please pass the salt.","headSeed":"173","preset":"californiaFemale","baseline":"californiaBoy","selected":"californiaFemale","sameHead":true}
+{"tier":"telephone","physics":"classic","text":"Please pass the salt.","headSeed":"173","preset":"californiaBoy","baseline":"californiaBoy","selected":"californiaFemale","sameHead":false}
+{"tier":"telephone","physics":"classic","text":"Please pass the salt.","headSeed":"173","preset":"californiaGirl","baseline":"californiaBoy","selected":"californiaGirl","sameHead":true}
+{"tier":"telephone","physics":"classic","text":"Clouds move quickly.","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"telephone","physics":"classic","text":"Clouds move quickly.","preset":"californiaFemale","baseline":"californiaFemale","selected":"californiaFemale","sameHead":true}
+{"tier":"telephone","physics":"classic","text":"Clouds move quickly.","preset":"californiaBoy","baseline":"californiaFemale","selected":"californiaBoy","sameHead":true}
+{"tier":"telephone","physics":"classic","text":"Clouds move quickly.","preset":"californiaGirl","baseline":"californiaFemale","selected":"californiaGirl","sameHead":true}
+{"tier":"telephone","physics":"classic","text":"One, two.","headSeed":"175","preset":"californiaMale","baseline":"californiaMale","selected":"californiaMale","sameHead":true}
+{"tier":"telephone","physics":"classic","text":"One, two.","headSeed":"175","preset":"californiaFemale","baseline":"californiaFemale","selected":"californiaGirl","sameHead":false}
+{"tier":"telephone","physics":"classic","text":"One, two.","headSeed":"175","preset":"californiaBoy","baseline":"californiaFemale","selected":"californiaGirl","sameHead":false}
+{"tier":"telephone","physics":"classic","text":"One, two.","headSeed":"175","preset":"californiaGirl","baseline":"californiaFemale","selected":"californiaGirl","sameHead":true}

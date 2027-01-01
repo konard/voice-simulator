@@ -7,6 +7,7 @@ import {
   randomHeadConfig,
 } from '../head-config.js';
 import { synthesize } from '../synthesize.js';
+import { presetScorer } from './preset-comparison.js';
 import { fitVoice } from './voice-fit.js';
 
 const TAG = 'vsHd';
@@ -165,14 +166,37 @@ function matchesPcm(samples, sampleRate, transcript, synthesis) {
   return audible && offset === samples.length;
 }
 
+function candidateHead(preset, seed) {
+  return seed === undefined
+    ? presetHeadConfig(preset)
+    : randomHeadConfig(seed, { preset });
+}
+
+// Select an entire known simulator head only on explicit request. Without
+// words this is always an estimate, even if exactly one candidate is left.
+function closestTemplate(samples, sampleRate, options, candidates) {
+  const score = presetScorer(samples, sampleRate, options.synthesis?.physics);
+  let lowest = Infinity;
+  let best = null;
+  for (const preset of candidates) {
+    const head = candidateHead(preset, options.headSeed);
+    const cost = score(head);
+    if (cost < lowest) {
+      lowest = cost;
+      best = { method: 'template', head, preset };
+    }
+  }
+  if (!best) {
+    throw new Error('No voiced preset candidates');
+  }
+  return best;
+}
+
 // A finite hypothesis test for synthetic speech. Require agreement at every
 // sample at 16-bit PCM precision, including timing. Never time-warp a match.
 function waveformMatch(samples, sampleRate, options, candidates) {
   for (const preset of candidates) {
-    const head =
-      options.headSeed === undefined
-        ? presetHeadConfig(preset)
-        : randomHeadConfig(options.headSeed, { preset });
+    const head = candidateHead(preset, options.headSeed);
     if (
       matchesPcm(samples, sampleRate, options.transcript, {
         ...options.synthesis,
@@ -200,6 +224,8 @@ export function estimateHead(samples, sampleRate, options = {}) {
     if (match) {
       return match;
     }
+  } else if (options.presetOnly) {
+    return closestTemplate(samples, sampleRate, options, candidates);
   }
   const fit = fitVoice(samples, sampleRate, { refine: false, maxDuration: 10 });
   let best = null;

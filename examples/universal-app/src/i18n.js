@@ -46,10 +46,14 @@ const STRINGS = {
       title: 'Recover head from WAV',
       hint: 'Choose a WAV up to 16 MiB. Saved settings restore the simulator head. Without settings, speech gives a rough estimate. Facial proportions come from a preset. Processing stays on this device.',
       ignore: 'Ignore saved settings and estimate from speech',
-      recipe: 'Test California presets against the original text (optional)',
+      recipe: 'Compare California presets (optional)',
+      presetOnly:
+        'This recording used a simulator preset. Guess which one without the text.',
+      template:
+        'Estimated preset from pitch and spectrum. All settings assumed',
       allPresets: 'Include all other named presets (slower)',
       recipeHint:
-        'Use default voice and listening settings, the JavaScript engine and a fixed waveguide tier. Leave seed blank for a reset preset. A match must agree at every 16-bit sample. Different head shapes can produce identical samples.',
+        'Use default voice and listening settings, the JavaScript engine and a fixed waveguide tier. Leave seed blank for a reset preset. With the text, a match must agree at every 16-bit sample. Different head shapes can produce identical samples.',
       transcript: 'Original text or IPA',
       waveform: 'Matching 16-bit waveform',
       busy: 'Reading WAV…',
@@ -394,11 +398,14 @@ const STRINGS = {
       title: 'Восстановить голову из WAV',
       hint: 'Выберите WAV до 16 МиБ. Сохранённые параметры восстановят модель. Без них оценка по речи приблизительна, пропорции лица берутся из шаблона. Файл обрабатывается на устройстве.',
       ignore: 'Игнорировать сохранённые параметры и оценить по речи',
-      recipe:
-        'Сравнить с шаблонами California по исходному тексту (необязательно)',
+      recipe: 'Сравнить с шаблонами California (необязательно)',
+      presetOnly:
+        'Запись создана с шаблоном симулятора. Подобрать шаблон без текста.',
+      template:
+        'Шаблон подобран по высоте и спектру. Все параметры предположительны',
       allPresets: 'Проверить все остальные именованные шаблоны (медленнее)',
       recipeHint:
-        'Используйте исходные настройки голоса и акустики, движок JavaScript и фиксированный волноводный режим. После сброса шаблона оставьте зерно пустым. Сравниваются все 16-битные отсчёты. Разные формы головы могут давать одинаковый звук.',
+        'Используйте исходные настройки голоса и акустики, движок JavaScript и фиксированный волноводный режим. После сброса шаблона оставьте зерно пустым. Если задан текст, сравниваются все 16-битные отсчёты. Разные формы головы могут давать одинаковый звук.',
       transcript: 'Исходный текст или МФА',
       waveform: 'Совпадение всех 16-битных отсчётов',
       busy: 'Чтение WAV…',

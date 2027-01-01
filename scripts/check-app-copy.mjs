@@ -181,13 +181,20 @@ async function checkWaveformSelection(page) {
   const group = file.locator('..');
   await group.getByLabel(t.copyConsent).check();
   await group.getByText(labels.recipe, { exact: true }).click();
-  await group.getByLabel(labels.transcript).fill(text);
   await group.getByLabel(t.seed, { exact: true }).fill(seed);
-  await file.setInputFiles({
+  const wav = {
     name: 'untagged.wav',
     mimeType: 'audio/wav',
     buffer: Buffer.from(encodeWav(samples, sampleRate)),
-  });
+  };
+  await group.getByLabel(labels.presetOnly).check();
+  await file.setInputFiles(wav);
+  await group.getByText(labels.template, { exact: false }).waitFor();
+  assert.equal(await page.locator('#speech-preset').inputValue(), preset);
+  assert.equal(await page.locator('#head-seed').inputValue(), seed);
+  await page.selectOption('#speech-preset', 'californiaGirl');
+  await group.getByLabel(labels.transcript).fill(text);
+  await file.setInputFiles(wav);
   await group.getByText(labels.waveform, { exact: false }).waitFor();
   assert.equal(await page.locator('#head-preset').inputValue(), preset);
   assert.equal(await page.locator('#speech-preset').inputValue(), preset);

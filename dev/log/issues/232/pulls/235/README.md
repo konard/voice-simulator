@@ -36,6 +36,8 @@ to its implementation, tests and outstanding measurements.
 
 7. At telephone quality, speak “One.” with California Boy, select 24-bit WAV and check **Include reusable head settings in this WAV**. Switch to California Girl and speak “Two.” without downloading the first take. [Before](data/settings-before.png) the second recording inherited the opt-in. [After](data/settings-after.png) only the 24-bit format persists. The `checkWavOptIn` test follows the same steps.
 
+8. Use an untagged California Boy recording of “Hello there.”, seed 232, continuous mode and wideband PCM16. Leave the transcript blank, supply the seed and opt into the preset comparison. Chromium showed an estimate with all settings assumed. Both editors selected California Boy and the head seed was 232. Supply the text and upload the same file to verify the 16-bit waveform match. The [held-out comparisons](data/blind-held-out.jsonl) include wrong guesses.
+
 ## CI investigation
 
 | Workflow run                                                                                       | Diagnostic from downloaded logs                                                                                                                                                                               | Change                                                                                                                                                                          |

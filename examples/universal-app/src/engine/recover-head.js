@@ -17,9 +17,18 @@ function renderRecipe({
   lang = 'en',
   physics = 'continuous',
   allPresets,
+  presetOnly,
 }) {
+  const candidates = {
+    presets: allPresets
+      ? HEAD_PRESET_NAMES.filter((name) => name !== 'any')
+      : undefined,
+    headSeed: seed || undefined,
+  };
   if (!transcript.trim()) {
-    return {};
+    return presetOnly
+      ? { ...candidates, presetOnly, synthesis: { physics } }
+      : {};
   }
   const spoken = ipa
     ? { lang, ipa: transcript, words: [] }
@@ -28,10 +37,7 @@ function renderRecipe({
     transcript: phrases(spoken, { text: transcript, ipa }).map(
       (clip) => clip.ipa
     ),
-    presets: allPresets
-      ? HEAD_PRESET_NAMES.filter((name) => name !== 'any')
-      : undefined,
-    headSeed: seed || undefined,
+    ...candidates,
     synthesis: {
       physics,
       ipa: true,
