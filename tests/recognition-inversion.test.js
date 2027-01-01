@@ -25,10 +25,8 @@ import { createTractSmoother } from '../src/recognition/inversion-smoother.js';
 import { LANDMARK_SENTENCES } from '../scripts/landmark-material.mjs';
 import { checkBlockedGate } from './helpers/blocked-gate.js';
 
-// The four accuracy gates of issue 65 below keep their original fixtures and
-// thresholds, but the inversion of PR 149 does not meet them yet (see its
-// description). Until it does, they go through checkBlockedGate: pull
-// requests warn, pushes to the default branch and local runs fail.
+// Only unresolved measurements use checkBlockedGate. Keep passing parts of
+// the same fixtures strict on pull requests, including voicing and pitch.
 const ISSUE_65_ACTION =
   'finish the inversion of issue 65 (PR 149) until it meets this gate, or ' +
   'the issue author revises the gate in issue 65; then this check becomes ' +
@@ -225,11 +223,11 @@ it('recovers a sentence', () => {
   const misses = [];
   const values = [];
   for (const [i, error] of scores.entries()) {
+    assert.ok(error.voicing >= 0 && error.voicing <= 0.15);
+    assert.ok(error.f0 >= 0 && error.f0 <= 0.03);
     const limits = {
       height: [0.12, 0.15][i],
       backness: [0.15, 0.2][i],
-      voicing: 0.15,
-      f0: 0.03,
     };
     for (const [name, limit] of Object.entries(limits)) {
       values.push(error[name]);
@@ -239,7 +237,7 @@ it('recovers a sentence', () => {
     }
   }
   checkBlockedGate({
-    criterion: 'issue 65: sentence height, backness, voicing and f0 errors',
+    criterion: 'issue 65: sentence height and backness errors',
     values,
     passed: misses.length === 0,
     measured: misses.join('; '),
@@ -287,10 +285,16 @@ it('finds the lips in a closure', () => {
       Math.abs(tongueLocation[t] - truth.tongueLocation)
     );
   }
+  for (const amount of amounts.slice(1)) {
+    assert.ok(
+      amount >= 0 && amount <= 0.5,
+      `Unexpected lip closure: ${amount}`
+    );
+  }
   checkBlockedGate({
-    criterion: 'issue 65: lip amount above 0.5 only in the closure of apa',
+    criterion: 'issue 65: lip amount above 0.5 in the closure of apa',
     values: amounts,
-    passed: amounts.map((x) => x > 0.5).join() === 'true,false,false',
+    passed: amounts[0] > 0.5,
     measured: `lip amounts for apa, ata, aka: ${amounts.join(', ')}`,
     action: ISSUE_65_ACTION,
   });

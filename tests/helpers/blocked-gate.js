@@ -6,7 +6,8 @@
  * and only the issue author can change the formula, the fixture or the
  * gate. Such a criterion is still measured on every run. Where it fails:
  *
- * - with `BLOCKED_GATES=warn` (set by CI for pull requests only) it prints
+ * - with `BLOCKED_GATES=warn` (pull requests or manual recognition
+ *   diagnostics on a non-default branch) it prints
  *   a GitHub `::warning::` annotation naming the measurement and the human
  *   action, and the test passes, so pull requests stay reviewable;
  * - everywhere else (pushes to the default branch, local runs) it throws
