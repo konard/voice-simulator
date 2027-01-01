@@ -1,4 +1,6 @@
 /** Audio to timed IPA through the simulator's own articulatory controls. Unlicense. */
+import { speechGroups } from './speech-syllables.js';
+import { alignPhones } from './phone-alignment.js';
 import { fitVoice } from '../analysis/voice-fit.js';
 import { NoVoicedSpeechError } from '../analysis/voice-fit-statistics.js';
 import { DEFAULT_HEAD, normalizeHeadConfig } from '../head-config.js';
@@ -34,7 +36,7 @@ import {
   wrapWhisperIpa,
 } from './whisper-result.js';
 import { createWhisperScorer } from './whisper-decode.js';
-import { whisperFormantFrames } from './whisper-spectrum.js';
+import { whisperFormantFrames, whisperRowAt } from './whisper-spectrum.js';
 
 export function decoderWhisperSpans(whisper) {
   if (whisper !== 'auto' && whisper !== false && !Array.isArray(whisper)) {
@@ -100,6 +102,9 @@ export function decoderSettings(sampleRate, options) {
     language: measure(options.profile, 'Decoder setup', () =>
       decoderLanguage(options)
     ),
+    calibrated: options.renderedSeeds === undefined,
+    alignmentCache: new WeakMap(),
+    multilingual: options.languages?.length > 1,
     articulationOffsets: options.articulationOffsets,
   };
 }
@@ -265,6 +270,7 @@ function finishAnalysis(analysis, profile, query) {
   const articulation = measure(profile, 'Inversion', () =>
     invertArticulation(spectralFrames, {
       renderedSeeds: analysis.renderedSeeds,
+      equalize: false,
       voice,
       pitch,
       formants,
@@ -350,6 +356,32 @@ export function prepareIpaDecode(
     settings.articulationOffsets
   );
   const { whisperSpans = [] } = analysis;
+  if (
+    settings.calibrated &&
+    // An explicit span between sample centres has no acoustic effect.
+    !whisperSpans.some(
+      ({ start, end }) =>
+        whisperRowAt(frames, start) < whisperRowAt(frames, end)
+    ) &&
+    !settings.articulationOffsets &&
+    !settings.multilingual
+  ) {
+    // The acoustic alignment reads the mel frames directly. Waiting for
+    // the additional inversion lag can push a revised edge past its deadline.
+    const range = bounds?.open
+      ? { ...bounds, to: tracks.pitch.committed * frames.hop }
+      : bounds;
+    const aligned = alignPhones(
+      analysis,
+      settings.language,
+      range,
+      settings.alignmentCache,
+      templates
+    );
+    if (aligned) {
+      return { templates, prepared: aligned };
+    }
+  }
   const whisperScore = createWhisperScorer(
     frames,
     whisperSpans,
@@ -394,7 +426,7 @@ export function segmentsOf(path, times, templates, language) {
   );
 }
 
-export function syllablesOf(segments, language) {
+export function syllablesOf(segments, language, path) {
   const syllables = [];
   let first = 0;
   while (first < segments.length) {
@@ -410,7 +442,9 @@ export function syllablesOf(segments, language) {
       .slice(first, end)
       .map(({ ipa }) => parseIpa(ipa).tokens[0]);
     let start = first;
-    for (const syllable of syllabifyTokens(tokens, { language })) {
+    for (const syllable of path
+      ? speechGroups(path.slice(first, end), language)
+      : syllabifyTokens(tokens, { language })) {
       const afterLast = start + syllable.length;
       syllables.push({
         ipa: joinSegments(segments.slice(start, afterLast)),
@@ -474,8 +508,8 @@ function addWhisperTones(segments, syllables, spans, frames) {
   }
 }
 
-export function syllablesWithWhisper(segments, language, spans, frames) {
-  const syllables = syllablesOf(segments, language);
+export function syllablesWithWhisper(segments, language, spans, frames, path) {
+  const syllables = syllablesOf(segments, language, path);
   if (language === 'zh') {
     addWhisperTones(segments, syllables, spans, frames);
   }
@@ -542,7 +576,8 @@ export function resultOf(
     segments,
     language.language,
     spans,
-    analysis.frames
+    analysis.frames,
+    prepared.path
   );
   return {
     ipa,

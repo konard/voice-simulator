@@ -723,6 +723,8 @@ For a public-domain example, [listen to the same short excerpt](docs/case-studie
 
 By default (`decoder: 'words'`) a Gaussian HMM decodes words over the lexicons of the requested languages, trained only on this library's own synthetic speech ([how it is trained](tests/heavy/README.md#recognition-model)). A word outside the lexicon is heard through a phone loop of its language and spelled from its sounds; `oov: false` (CLI `--no-oov`) keeps to lexicon words. `decoder: 'phones'` (CLI `--decoder phones`) uses the phone decoder of `audioToIpa` and `ipaToText` instead, as do `rescoring` and substituted stages. Live recognition commits each phrase with the word decoder, like `recognize()`, and a phrase needs `minVoiced` seconds of pitch-voiced speech (0.1 s in a stream, off in batch), so noise alone gives no text. `addNoise(samples, sampleRate, { type, snr, seed })` mixes ten kinds of noise into speech; [docs/reports/noise-baseline.md](docs/reports/noise-baseline.md) is the baseline in each (see [RECOGNIZER.md](docs/RECOGNIZER.md)).
 
+At 8 and 16 kHz, the phone decoder uses [simulated spectra and phone durations](docs/CODEBOOK.md#simulator-calibration) for English, Russian, Hindi and Mandarin. For offline voice reconstruction, `articulationPlan(track)` includes measured band energies. Use `articulationPlan(track, { equalize: false })` to hear the recovered controls alone.
+
 ### Recognition engines and workers
 
 `engine: 'auto'` selects scalar Rust WebAssembly with a JavaScript fallback. Use `'js'` for the reference or `'rust'` to require WebAssembly.

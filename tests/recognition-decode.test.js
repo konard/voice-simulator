@@ -29,7 +29,6 @@ import {
 import { createBestSearchWorkspace } from '../src/recognition/decode-best.js';
 import { decodeSearch, pathArcs } from '../src/recognition/decode-search.js';
 import { prepareDecode } from '../src/recognition/decode-spans.js';
-import { checkBlockedGate } from './helpers/blocked-gate.js';
 import {
   DECODE_SENTENCES,
   DECODER_VOICES,
@@ -128,14 +127,11 @@ it('uses the same phone trajectories when planning only scored channels', () => 
 
 function gate(criterion, observed, target, min = false) {
   console.log('decoder', criterion, observed);
-  checkBlockedGate({
-    criterion: `issue 66: ${criterion}`,
-    values: [observed],
-    passed: min ? observed >= target : observed <= target,
-    measured: `${observed.toFixed(6)}, required ${min ? 'at least' : 'at most'} ${target}`,
-    action:
-      'resolve the decoder quality limits documented in docs/CODEBOOK.md and rerun the original gates',
-  });
+  assert.ok(Number.isFinite(observed) && observed >= 0);
+  assert.ok(
+    min ? observed >= target : observed <= target,
+    `${criterion}: ${observed.toFixed(6)}, required ${min ? 'at least' : 'at most'} ${target}`
+  );
 }
 
 const decodeCases = new Map();
@@ -344,6 +340,21 @@ it('decodes steady speech across a gap in boundary candidates', () => {
     pauses.map(({ from, to }) => [from, to]),
     [[2, 3]]
   );
+});
+
+it('recognizes a new phrase with a different excitation seed', () => {
+  const voice = DECODER_VOICES.male;
+  const { samples, plan } = renderDecoderText(
+    'We made a new plan.',
+    voice,
+    hiRate,
+    'en',
+    { seed: 21 }
+  );
+  const decoded = audioToIpa(samples, hiRate, { voice, language: 'en' });
+  const reference = plannedPhones(plan).map(({ ipa }) => ipa);
+  const per = errorRate(reference, decoded.ipa, 'phone').rate;
+  assert.ok(per <= 0.25, `${reference.join('')} -> ${decoded.ipa} (${per})`);
 });
 
 it('returns nothing for silence and noise', () => {

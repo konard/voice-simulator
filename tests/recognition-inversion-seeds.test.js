@@ -21,14 +21,14 @@ it('keeps rendered seed rankings under constant gain and supports LPC fallback',
   });
   const frames = analyzeFrames(samples, rate);
   const codebook = buildCodebook(DEFAULT_HEAD, { size: 32 });
-  const before = invertArticulation(frames, { codebook });
+  const before = invertArticulation(frames, { codebook, renderedSeeds: true });
   const t = Math.floor(frames.count / 2);
   const { width, index, cost, count } = before.candidates;
   assert.equal(count[t], 16);
   const start = t * width;
   // A fixed gain adds a common value to all log bands.
   const shifted = { ...frames, mel: frames.mel.map((x) => x + 2) };
-  const after = invertArticulation(shifted, { codebook });
+  const after = invertArticulation(shifted, { codebook, renderedSeeds: true });
   assert.deepEqual(
     after.candidates.index.slice(start, start + 16),
     index.slice(start, start + 16)

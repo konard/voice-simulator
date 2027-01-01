@@ -22,7 +22,12 @@ for (const sampleRate of [16000, 8000]) {
   });
   const frames = analyzeFrames(samples, sampleRate);
   const inferred = articulationPlan(
-    invertArticulation(frames, { voice, codebook })
+    invertArticulation(frames, {
+      voice,
+      codebook,
+      renderedSeeds: true,
+      equalize: false,
+    })
   );
   const keys = Object.keys(inferred.channels);
   const other = Object.keys(plan.channels).filter((k) => !keys.includes(k));

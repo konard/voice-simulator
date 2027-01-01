@@ -1,4 +1,4 @@
-/** Compare both observation models with the same timed IPA decoder. Unlicense. */
+/** Compare template options and the calibrated timed IPA decoder. Unlicense. */
 import { createVoiceFitter, errorRate, parseIpa } from '../src/index.js';
 import {
   decoderSettings,
@@ -18,15 +18,18 @@ import { loadGolden } from '../tests/helpers/golden.js';
 
 function compare({ samples, sampleRate, phones, lang, id }, voice, rate) {
   const row = { id, rate };
-  for (const renderedSeeds of [false, true, 'tuned']) {
+  for (const [name, renderedSeeds] of Object.entries({
+    lpc: false,
+    rendered: true,
+    tuned: 'tuned',
+    calibrated: undefined,
+  })) {
     const options = { voice, rate, language: lang, renderedSeeds };
     const settings = decoderSettings(sampleRate, options);
     const analysis = analyzeForDecode(samples, sampleRate, options, settings);
     const { prepared, templates } = prepareIpaDecode(analysis, settings);
     const search = decodeSearch(prepared, settings.language, settings);
     const { ipa } = resultOf(analysis, settings, prepared, templates, search);
-    const name =
-      renderedSeeds === 'tuned' ? 'tuned' : renderedSeeds ? 'rendered' : 'lpc';
     row[name] = errorRate(phones, ipa, 'phone').rate;
   }
   console.log(JSON.stringify(row));
@@ -94,6 +97,8 @@ for (const rate of [16000, 8000]) {
     'rendered',
     mean(subset.map((r) => r.rendered)),
     'tuned',
-    mean(subset.map((r) => r.tuned))
+    mean(subset.map((r) => r.tuned)),
+    'calibrated',
+    mean(subset.map((r) => r.calibrated))
   );
 }

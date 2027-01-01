@@ -151,7 +151,6 @@ function searchPiece(piece, reference, syllables, render) {
     return;
   }
   const inversion = invertArticulation(analyzeFrames(reference, DRAFT_RATE), {
-    renderedSeeds: false,
     voice: piece.head,
   });
   let best = logSpectralDistance(reference, first, DRAFT_RATE);

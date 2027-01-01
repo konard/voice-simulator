@@ -6,6 +6,8 @@ import type { FormantTrack } from './formants.js';
 
 export interface InversionOptions {
   voice?: Partial<HeadConfig>;
+  /** Retain the residual spectral envelope for offline rendering. Defaults to true. */
+  equalize?: boolean;
   /** Defaults to buildCodebook(voice). */
   codebook?: Codebook;
   /** Precomputed on the same frame set; defaults to the pitch tracker. */
@@ -14,8 +16,8 @@ export interface InversionOptions {
   formants?: FormantTrack;
   /** Speech candidates per frame, 1 to 64. Defaults to 16. */
   candidates?: number;
-  /** Compare rendered seed spectra, cached per codebook and voice. Defaults
-   * to true. Set false for the lower startup cost of LPC-only lookup. */
+  /** Omit to use simulator calibration where available. Use true to compare
+   * rendered seed spectra or false to use LPC without calibration. */
   renderedSeeds?: boolean;
   /** Multiplier on squared, planner-scaled motion. Defaults to 1. */
   smoothness?: number;
@@ -81,12 +83,15 @@ export interface ArticulationTrack {
   variance: InversionChannels;
   confidence: Float32Array;
   candidates: InversionCandidates;
+  /** Band powers for offline render-back, available on finalization. */
+  envelope?: { rate: number; bands: Float32Array };
 }
 
 export type InvertedPlan = Pick<
   Plan,
   'head' | 'frameRate' | 'frameCount' | 'duration' | 'channels'
 > & {
+  envelope?: ArticulationTrack['envelope'];
   tokens: [];
   segments: [];
 };
@@ -102,5 +107,7 @@ export declare function createArticulationInverter(
   options?: Omit<InversionOptions, 'refine'>
 ): ArticulationInverter;
 export declare function articulationPlan(
-  track: ArticulationTrack
+  track: ArticulationTrack,
+  /** Set equalize to false to render edited channels alone. */
+  options?: { equalize?: boolean }
 ): InvertedPlan;

@@ -1,5 +1,6 @@
 /** Candidate scoring and temporal search for acoustic inversion. Unlicense. */
 import { createSeedMatcher } from './inversion-templates.js';
+import { calibratedQuery } from './tract-observations.js';
 import { CHANNELS } from '../articulation/plan.js';
 import { CODEBOOK_CHANNELS, frameEnvelope } from './codebook.js';
 import { L0 } from './codebook-features.js';
@@ -79,12 +80,18 @@ function localCost(row, t, envelopeCost, frames, formants, book) {
 
 function scoreSpeech(
   t,
-  { frames, formants, book, k, scratch, candidates, query, match }
+  { frames, formants, book, k, scratch, candidates, query, match, calibrated }
 ) {
   const { width, count, index, cost } = candidates;
   const rendered = match && !frames.whisper?.[t];
   if (rendered) {
     match(t, scratch.query);
+  } else if (!frames.whisper?.[t] && calibrated?.(t, scratch.query)) {
+    const start = t * width;
+    count[t] = k;
+    index.set(scratch.query.index, start);
+    cost.set(scratch.query.cost, start);
+    return index[start];
   } else if (query) {
     query(t, scratch.query);
   } else {
@@ -199,6 +206,8 @@ export function createTractSearch(
     book,
     k: settings.candidates,
     match: renderedSeeds && createSeedMatcher(book, head, frames),
+    calibrated:
+      renderedSeeds === undefined ? calibratedQuery(frames, head, book) : null,
     scratch,
     candidates,
     query,

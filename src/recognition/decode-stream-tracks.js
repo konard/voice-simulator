@@ -60,6 +60,7 @@ function trackSection(
   });
   const inversion = createArticulationInverter(input, {
     renderedSeeds,
+    equalize: false,
     voice,
     pitch: part,
     formants: formants.track,

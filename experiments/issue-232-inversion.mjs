@@ -48,21 +48,28 @@ function compare({ id, samples, sampleRate, plan }, voice, codebook) {
     vocalTractLength: voice.vocalTractLength,
   });
   console.log(id, sampleRate, options.codebook.stats.rows);
-  for (const renderedSeeds of [false, true, true]) {
+  for (const renderedSeeds of [false, true, true, undefined]) {
     const started = globalThis.performance.now();
     const track = invertArticulation(frames, { ...options, renderedSeeds });
     const inversionMs = globalThis.performance.now() - started;
-    const rendered = renderPlan(articulationPlan(track), {
-      sampleRate,
-      solver: 'waveguide',
-      engine: 'js',
-      seed: 1,
-    });
+    const render = (equalize) =>
+      renderPlan(articulationPlan(track, { equalize }), {
+        sampleRate,
+        solver: 'waveguide',
+        engine: 'js',
+        seed: 1,
+      });
     console.log({
-      renderedSeeds,
+      model:
+        renderedSeeds === undefined
+          ? 'calibrated'
+          : renderedSeeds
+            ? 'rendered'
+            : 'lpc',
       inversionMs,
       ...(plan && rms(frames, track, plan)),
-      mcd: melCepstralDistortion(samples, rendered, sampleRate),
+      mcd: melCepstralDistortion(samples, render(false), sampleRate),
+      equalized: melCepstralDistortion(samples, render(true), sampleRate),
     });
   }
 }
