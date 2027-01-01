@@ -8,10 +8,10 @@ const { downloadArtifactsWithRetry } = await import(
 );
 let listings = 0;
 const client = {
-  listArtifacts: async () => ({
+  listArtifacts: () => ({
     artifacts: ++listings === 1 ? [] : [{ id: 42, name: 'bundle' }],
   }),
-  downloadArtifact: async (id) => console.log('Downloaded', id),
+  downloadArtifact: (id) => console.log('Downloaded', id),
 };
 try {
   await downloadArtifactsWithRetry(client, 'bundle', '.', {
