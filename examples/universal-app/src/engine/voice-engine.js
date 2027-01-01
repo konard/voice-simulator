@@ -488,6 +488,7 @@ export class VoiceEngine {
       fieldIndex: 0,
       // Tier switches not yet reached by playback, and underruns reported.
       tiers: [],
+      levels: [],
       underruns: 0,
       chunks: [],
       sampleRate: 0,
@@ -702,6 +703,7 @@ export class VoiceEngine {
       Math.round(remaining * message.sampleRate);
     if (clip) {
       clip.audioAt = job.offset / job.sampleRate;
+      job.levels?.push({ at: clip.audioAt, level: message.level ?? job.level });
     }
     if (job.offset) {
       job.tiers.push({ ...message, at: clip.audioAt, level: message.level });
@@ -730,6 +732,8 @@ export class VoiceEngine {
       ? message.at + job.offset / job.sampleRate
       : message.at;
     job.tiers.push({ ...message, at });
+    // Keep only the timing and tier for review. #reach consumes the models.
+    job.levels?.push({ at, level: message.level });
     if (!replay && message.reason === 'load' && at < OVERLOAD_SECONDS) {
       // Too slow from the start: an overload of the cached tier (issue 28).
       this.#countOverloads(job, true);
@@ -811,6 +815,7 @@ export class VoiceEngine {
     job.busy = 0;
     job.measured = 0;
     job.take = null;
+    job.levels = job.levels?.filter((entry) => entry.at < at) ?? [];
     job.tiers = job.tiers?.filter((tier) => tier.at < at) ?? [];
     if (!offset) {
       job.playing = false;

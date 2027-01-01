@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { it } from 'test-anywhere';
 import { VoiceEngine } from '../examples/universal-app/src/engine/voice-engine.js';
 import { createWorkerHandler } from '../src/engine/worker-protocol.js';
-import { audioTierIndex } from '../src/index.js';
+import { reviewTier } from '../examples/universal-app/src/components/monitor-data.js';
+import { AUDIO_TIERS, audioTierIndex } from '../src/index.js';
 
 function setup() {
   let listener;
@@ -108,6 +109,24 @@ it('replays PCM with pressure fields and renders only an edited sentence', async
   fresh.engine.dispose();
 });
 
+it('reuses both neighbours of an edited clause with the fresh render clock', async () => {
+  const cached = setup();
+  const fresh = setup();
+  const request = { ...input, text: 'Hi, eleven, yes.' };
+  for (const { engine } of [cached, fresh]) {
+    engine.setTier(audioTierIndex('telephone'));
+  }
+  await cached.render({ ...input, text: 'Hi, one, yes.' });
+  const edited = await cached.render(request);
+  const full = await fresh.render(request);
+  assert.equal(edited.reused, 2);
+  assert.equal(cached.posted.length, 4);
+  assert.deepEqual(edited.timeline, full.timeline);
+  assert.deepEqual(cached.engine.recording(), fresh.engine.recording());
+  cached.engine.dispose();
+  fresh.engine.dispose();
+});
+
 it('replays the original adaptive tier events without teaching the governor twice', async () => {
   const { engine, posted, reply } = setup();
   engine.setTier(null);
@@ -144,6 +163,9 @@ it('replays the original adaptive tier events without teaching the governor twic
   engine.frame();
   assert.equal(engine.status.audioLevel, level + 1);
   assert.equal(engine.governor.level, 0);
+  assert.equal(engine.job.tiers.length, 0);
+  assert.equal(reviewTier(engine.job, 0.09), AUDIO_TIERS[level]);
+  assert.equal(reviewTier(engine.job, 0.1), AUDIO_TIERS[level + 1]);
   engine.dispose();
 });
 

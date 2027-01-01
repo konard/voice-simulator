@@ -6,11 +6,12 @@ desktop packages, and Capacitor mobile projects.
 
 ## Workspace
 
-Use the top bar to focus any of the seven tools without stopping a running
-simulation. On small screens swipe the bar to reach **Layout**. Move panels
-up or down, reduce spacing or change which side the 3D view occupies on
-large screens. **Reset layout** restores the default. The layout record in
-local storage contains only the order and two switches. Its order drives
+Use the top bar to focus any of the ten tools without stopping a running
+simulation. On small screens swipe the bar to reach **Layout**. Pick Studio,
+Performance, Broadcast or Analysis. Move panels up or down, reduce spacing,
+choose a palette and change the width and side of the 3D view on large
+screens. **Reset layout** restores the default. The layout record in local
+storage contains these presentation settings. Its order drives
 the React panels and a Links Notation navigation document rendered by
 [`@link-foundation/ui`](https://github.com/link-foundation/ui).
 The app installs version 1.0.0 via npm and uses its React adapter. The
@@ -52,9 +53,17 @@ outside the fit.
   is bound through `bindRig` (ARKit, Oculus, VRM, VRoid, MMD names) or the
   vowel expressions of its VRM data. The file never leaves the device.
 - Modes: sound and 3D, sound only, or 3D only.
-- The head and voice editor starts from a random head on every load;
-  `?seed=<value>` reproduces a head. A preset (any, male, female, child)
-  limits the random heads to one speaker group.
+- The editor opens on California Male. Pick any of the four California
+  voices, an artistic style or an older preset. Use `?preset=californiaGirl&seed=1`
+  to reproduce a particular voice. A seed alone retains the earlier unrestricted range.
+- Replay reuses completed audio and pressure fields. With ordinary speech,
+  editing a pause-delimited phrase preserves other phrases in the cache.
+  Continuous gestures, listener effects and breathing keep the whole take together.
+- **Monitor** lets you scrub through the recorded score, airway and audio.
+  **Instrument** plays an editable sequence of notes, vocal percussion and IPA.
+  **Capture** records the viewer with optional camera slots or opens a clean
+  window for OBS. See the [studio guide](../../docs/case-studies/issue-232/README.md)
+  for channel recording, synchronized depth capture and WAV head recovery.
 - **Copy a voice** (`src/components/VoiceMatch.js`): upload a recording or
   record yourself with the speaker's permission. **Use last generated audio**
   uses the samples, language and text from playback. Choose a rendering tier

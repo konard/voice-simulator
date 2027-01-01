@@ -1,6 +1,6 @@
 import { prepareUtterance, utteranceTimeline } from '../../../../src/index.js';
 
-// A sentence is an independent render from the first play onward. Never
+// A pause-delimited phrase is an independent render from the first play onward. Never
 // splice a continuous simulation at a changed word: coarticulation looks
 // ahead, and oscillator phase, noise, pressure and listener state persist.
 // Split *after* transcription so decimals, abbreviations and dictionary
@@ -20,12 +20,12 @@ function continuous(transcription, request) {
   );
 }
 
-function sentences(transcription, request) {
+function phrases(transcription, request) {
   const { ipa, words } = transcription;
   if (continuous(transcription, request)) {
     return [transcription];
   }
-  const parts = ipa.split(/(?<= [.!?]) +/u);
+  const parts = ipa.split(/(?<= [.,;!?…|]) +/u);
   if (parts.length === 1) {
     return [transcription];
   }
@@ -68,7 +68,7 @@ function shifted(item, at) {
 
 export function planSpeech(transcription, request) {
   const language = transcription.lang;
-  const clips = sentences(transcription, request);
+  const clips = phrases(transcription, request);
   const timeline = { duration: 0, words: [], sounds: [] };
   const segments = [];
   for (const clip of clips) {

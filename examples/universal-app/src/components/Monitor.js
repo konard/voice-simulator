@@ -1,9 +1,11 @@
 import { createElement as h, useEffect, useMemo, useState, memo } from 'react';
-import { tractShape, noseShape } from '../../../../src/index.js';
+import { playbackShape } from '../viewer/tract-probe.js';
+import { noseShape } from '../../../../src/index.js';
 import {
   audioReadings,
   audioTime,
   reviewState,
+  reviewTier,
   clipAt,
   foldCycle,
   path,
@@ -474,7 +476,14 @@ export function Monitor({ frameRef, engineRef, head, locale }) {
       head)
     : head;
   const shape = useMemo(
-    () => (cursor ? tractShape(cursor.state, activeHead) : null),
+    () =>
+      cursor
+        ? playbackShape(
+            cursor.state,
+            activeHead,
+            reviewTier(cursor.job, cursor.time)
+          )
+        : null,
     [cursor, activeHead]
   );
   const card = (id, child) =>

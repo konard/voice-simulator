@@ -1,4 +1,5 @@
 import {
+  AUDIO_TIERS,
   sampleState,
   estimateFormants,
   glottalArea,
@@ -144,6 +145,12 @@ export function reviewState(job, time) {
 export function audioTime(job, time) {
   const clip = clipAt(job, time);
   return clip?.audioAt === undefined ? time : clip.audioAt + (time - clip.at);
+}
+
+export function reviewTier(job, time) {
+  const at = audioTime(job, time);
+  const event = job.levels?.findLast((entry) => entry.at <= at);
+  return AUDIO_TIERS[event?.level ?? job.level];
 }
 
 export function scoreRows(plan, clips) {

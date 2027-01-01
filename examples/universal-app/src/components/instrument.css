@@ -6,13 +6,15 @@
   gap: 6px;
 }
 .instrument-keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
   gap: 2px;
 }
 .instrument-keys button {
   padding: 0 4px;
   height: 64px;
-  min-width: 36px;
-  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
 }
 .instrument-keys .sharp {
   background: var(--ink);
