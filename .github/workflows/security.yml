@@ -174,6 +174,9 @@ jobs:
           exit "$status"
 
   npm-audit:
+    permissions:
+      contents: read
+      pull-requests: read
     name: Audit npm lock (${{ matrix.directory }})
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -218,6 +221,12 @@ jobs:
         env:
           DEPRECATED_FAIL: 'true'
         run: node "$GITHUB_WORKSPACE/scripts/check-deprecated-packages.mjs"
+
+      - name: Check for stuck Dependabot PRs and compare CI tools with npm
+        if: ${{ !cancelled() && matrix.directory == '.' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/check-dependency-updates.mjs
 
   # Terminal status gate: runs even when the jobs above fail or are
   # cancelled, and turns a `timeout-minutes` kill (reported as cancelled)
