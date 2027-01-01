@@ -196,3 +196,28 @@ it('requires the RustSec audit of workspace and nested locks', () => {
   expect(audit).toContain('cargo audit --file "$lock" --deny warnings');
   expect(getJobBlock('pipeline-status')).toContain('      - cargo-audit');
 });
+
+it('covers project locks and container tooling in weekly dependency updates', async () => {
+  const { parse } = await import('yaml');
+  const { updates } = parse(readFileSync('.github/dependabot.yml', 'utf8'));
+  const directories = (ecosystem) => {
+    const config = updates.find(
+      (item) => item['package-ecosystem'] === ecosystem
+    );
+    expect(config.schedule.interval).toBe('weekly');
+    expect(config.cooldown['default-days']).toBe(7);
+    return config.directories ?? [config.directory];
+  };
+  expect(directories('github-actions')).toContain('/');
+  expect(directories('docker')).toContain('/');
+  expect(directories('npm').sort()).toEqual([
+    '/',
+    '/.github/actions/artifact-transport',
+    '/examples/universal-app',
+    '/examples/universal-app/compat/temp-rimraf',
+  ]);
+  expect(directories('cargo').sort()).toEqual([
+    '/',
+    '/experiments/issue-24/bench',
+  ]);
+});
