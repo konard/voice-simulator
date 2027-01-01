@@ -156,6 +156,7 @@ jobs:
           .github/workflows/workflows.yml
           .github/workflows/example-app.yml
           .github/workflows/heavy.yml
+          .github/workflows/rerun-unacquired.yml
 
   zizmor:
     name: zizmor

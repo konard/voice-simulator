@@ -1,0 +1,7 @@
+.github/workflows/example-app.yml: pipeline-status covers all 8 other job(s).
+.github/workflows/heavy.yml: pipeline-status covers all 1 other job(s).
+.github/workflows/links.yml: pipeline-status covers all 1 other job(s).
+.github/workflows/release.yml: pipeline-status covers all 18 other job(s).
+.github/workflows/rerun-unacquired.yml: pipeline-status covers all 1 other job(s).
+.github/workflows/security.yml: pipeline-status covers all 5 other job(s).
+.github/workflows/workflows.yml: pipeline-status covers all 6 other job(s).

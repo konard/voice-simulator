@@ -55,3 +55,25 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/rerun-unacquired.mjs rerun
+
+  # No checkout or token is needed to distinguish a missed recovery from
+  # an intentional no-op. Never trigger another recovery for this workflow.
+  pipeline-status:
+    name: Recovery Status
+    needs: [rerun]
+    if: >-
+      always() &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require the recovery decision to complete
+        env:
+          RESULT: ${{ needs.rerun.result }}
+        run: |
+          if [ "$RESULT" != success ]; then
+            echo "::error::Runner recovery did not complete ($RESULT). Inspect the failed run before retrying."
+            exit 1
+          fi
