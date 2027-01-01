@@ -1,11 +1,17 @@
 import { createElement as h, useEffect, useRef, useState } from 'react';
 import { encodeWav } from '../../../../src/audio/wav.js';
 import { download } from '../download.js';
+import { measureClapOffsets } from '../engine/calibration-offsets.js';
 import { calibrationRecorder } from '../engine/calibration.js';
 
 const en = {
   title: 'Microphone calibration',
-  note: 'Record all available microphones locally for up to 30 seconds. Get consent from everyone present. Nothing is uploaded. The browser may limit inputs. Clap once to measure differences in device latency.',
+  offsets: 'Compare clap times',
+  arrivals:
+    'Arrival times relative to the first clear clap. Positive values mean later. WAVs stay unchanged.',
+  reference: 'reference',
+  uncertain: 'no reliable match',
+  note: 'Record all available microphones locally for up to 30 seconds. Get consent from everyone present. Nothing is uploaded. The browser may limit inputs. Clap once to compare arrival times across channels.',
   start: 'Record all microphones',
   waiting: 'Opening microphones…',
   recording: 'Recording',
@@ -23,7 +29,12 @@ const en = {
 
 const ru = {
   title: 'Калибровка микрофонов',
-  note: 'Запись со всех доступных микрофонов до 30 секунд. Получите согласие всех присутствующих. Запись остаётся на устройстве. Браузер может ограничить число входов. Хлопните в ладоши один раз для измерения разницы задержек.',
+  offsets: 'Сравнить время хлопка',
+  arrivals:
+    'Время прихода звука относительно первого чёткого хлопка. Положительное значение означает задержку. WAV остаются без изменений.',
+  reference: 'опорный канал',
+  uncertain: 'нет надёжного совпадения',
+  note: 'Запись со всех доступных микрофонов до 30 секунд. Получите согласие всех присутствующих. Запись остаётся на устройстве. Браузер может ограничить число входов. Хлопните в ладоши один раз, чтобы сравнить время прихода звука на разных каналах.',
   start: 'Записать со всех микрофонов',
   waiting: 'Подключение микрофонов…',
   recording: 'Идёт запись',
@@ -45,6 +56,7 @@ function button(label, onClick) {
 
 function Downloads({ take, t, clear }) {
   const { files, metadata } = take;
+  const [offsets, setOffsets] = useState(null);
   return h(
     'div',
     null,
@@ -66,15 +78,47 @@ function Downloads({ take, t, clear }) {
         })
       )
     ),
+    files.length > 1 &&
+      !offsets &&
+      button(t.offsets, () => setOffsets(measureClapOffsets(take))),
+    offsets &&
+      h(
+        'div',
+        { role: 'status' },
+        h('p', null, t.arrivals),
+        h(
+          'ul',
+          null,
+          offsets.channels.map(({ filename, reason, delayMs }) => {
+            const label = reason === 'reference' ? t.reference : t.uncertain;
+            return h(
+              'li',
+              { key: filename },
+              filename,
+              ' · ',
+              reason ? label : `${delayMs.toFixed(2)} ms`
+            );
+          })
+        )
+      ),
     h('p', null, t.privacy),
     h(
       'div',
       { className: 'row' },
       button(t.metadata, () =>
         download(
-          new Blob([JSON.stringify(metadata, null, 2)], {
-            type: 'application/json',
-          }),
+          new Blob(
+            [
+              JSON.stringify(
+                offsets ? { ...metadata, clapOffsets: offsets } : metadata,
+                null,
+                2
+              ),
+            ],
+            {
+              type: 'application/json',
+            }
+          ),
           'microphones.json'
         )
       ),
