@@ -9,20 +9,91 @@ import {
 } from './helpers/bounded-run.js';
 import { itUnless, sandboxed } from './helpers/skip.js';
 
+const failWith = (code) => () => {
+  throw Object.assign(new Error(code), { code });
+};
+
+function traceProbe(pid, state) {
+  if (!sandboxed && process.env.BOUNDED_RUN_DEBUG === '1') {
+    console.error(`Fixture PID ${pid}: ${state}`);
+  }
+}
+
 function isAlive(pid) {
   try {
     process.kill(pid, 0);
   } catch (error) {
-    return error.code === 'EPERM';
+    traceProbe(pid, error.code);
+    if (error.code === 'ESRCH') {
+      return false;
+    }
+    if (error.code === 'EPERM') {
+      return true;
+    }
+    throw error;
   }
-  // A killed orphan stays a zombie until init reaps it; some containers never do.
+  return process.platform !== 'linux' || linuxTaskAlive(pid);
+}
+
+function linuxTaskAlive(pid, read = readFileSync) {
+  // A killed orphan can stay a zombie until init reaps it. The command
+  // name may itself contain closing parentheses, so use its last delimiter.
   try {
-    return readFileSync(`/proc/${pid}/stat`, 'utf8').split(') ')[1][0] !== 'Z';
+    const stat = read(`/proc/${pid}/stat`, 'utf8');
+    const state = stat[stat.lastIndexOf(') ') + 2];
+    traceProbe(pid, state);
+    return state !== 'Z' && state !== 'X';
   } catch (error) {
-    // On Linux the process can be reaped between kill(0) and the read.
-    return process.platform !== 'linux' || error.code !== 'ENOENT';
+    // Reaped before opening stat (ENOENT) or between open and read (ESRCH).
+    traceProbe(pid, error.code);
+    if (error.code === 'ENOENT' || error.code === 'ESRCH') {
+      return false;
+    }
+    throw error;
   }
 }
+
+async function waitForExit(pid, probe = isAlive, retries = 50) {
+  // taskkill can return before teardown. Once gone, never probe the PID again.
+  for (let attempt = 0; attempt < retries; attempt++) {
+    if (!probe(pid)) {
+      return true;
+    }
+    await new Promise((done) => setTimeout(done, 100));
+  }
+  return !probe(pid);
+}
+
+describe('fixture process exit', () => {
+  it('stops polling at the first observed exit', async () => {
+    let calls = 0;
+    // A subsequent lookup could see a different process using this PID.
+    const exited = await waitForExit(42, () => ++calls > 1);
+    expect(exited).toBe(true);
+    expect(calls).toBe(1);
+  });
+
+  it('fails when the process is still alive at the deadline', async () => {
+    expect(await waitForExit(42, () => true, 0)).toBe(false);
+  });
+
+  it('recognizes a Linux process reaped before or after opening its stat file', () => {
+    expect(linuxTaskAlive(42, failWith('ENOENT'))).toBe(false);
+    expect(linuxTaskAlive(42, failWith('ESRCH'))).toBe(false);
+    assert.throws(() => linuxTaskAlive(42, failWith('EIO')), /EIO/);
+  });
+
+  it('distinguishes terminal Linux states from a live process by the state field', () => {
+    for (const [state, alive] of [
+      ['X', false],
+      ['Z', false],
+      ['S', true],
+    ]) {
+      const read = () => `42 (worker) Z) ${state} 1 42`;
+      expect(linuxTaskAlive(42, read)).toBe(alive);
+    }
+  });
+});
 
 // The child starts a grandchild that shares its output pipe and outlives it,
 // like cmd.exe starting npx: only a tree kill ends both.
@@ -57,9 +128,6 @@ describe('killTree', () => {
   });
 
   it('ignores a group that has already exited, and nothing else', () => {
-    const failWith = (code) => () => {
-      throw Object.assign(new Error(code), { code });
-    };
     killTree(42, { platform: 'linux', kill: failWith('ESRCH') });
     assert.throws(
       () => killTree(42, { platform: 'linux', kill: failWith('EPERM') }),
@@ -114,11 +182,7 @@ describe('runBounded', () => {
       expect(failure.elapsedMs).toBeLessThan(6000);
       const pid = Number(/grandchild (\d+)/.exec(failure.stdout)?.[1]);
       assert.ok(pid > 0, `no grandchild pid in ${failure.stdout}`);
-      // taskkill returns before Windows finishes tearing processes down.
-      for (let attempt = 0; attempt < 50 && isAlive(pid); attempt++) {
-        await new Promise((done) => setTimeout(done, 100));
-      }
-      expect(isAlive(pid)).toBe(false);
+      expect(await waitForExit(pid)).toBe(true);
     }
   );
 
