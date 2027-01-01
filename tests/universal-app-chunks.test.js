@@ -70,7 +70,16 @@ describe('universal app chunking', () => {
           vendorChunk(['repo', 'src', folder, `${file}.js`].join(sep))
         ).toBe(chunk);
       }
+      for (const rate of [8000, 16000]) {
+        for (const voice of ['male', 'female']) {
+          const file = `tract-${voice}${rate}.js`;
+          expect(
+            vendorChunk(['repo', 'src', 'recognition', 'data', file].join(sep))
+          ).toBe(`recognition-tract-${rate}`);
+        }
+      }
       for (const table of [
+        'phone-durations',
         'hi',
         'hi-bigrams',
         'en-spoken',

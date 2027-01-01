@@ -51,10 +51,18 @@ const vendorChunks = [
 ];
 
 export function vendorChunk(id) {
+  // Keep the acoustic centroids for each sample rate and the measured
+  // duration tables out of both the recognizer and the worker entry.
+  const tract = id.match(
+    /[\\/]src[\\/]recognition[\\/]data[\\/]tract-(?:fe)?male(8000|16000)\.js$/
+  );
+  if (tract) {
+    return `recognition-tract-${tract[1]}`;
+  }
   // Each language's count tables (and the English spoken-word prior of issue
   // 181) fit independently under the size guard.
   const counts = id.match(
-    /[\\/]src[\\/]recognition[\\/]data[\\/]((?:en|hi|ru|zh)(?:-bigrams|-spoken|-homophone-context-\d+)?)\.js$/
+    /[\\/]src[\\/]recognition[\\/]data[\\/](phone-durations|(?:en|hi|ru|zh)(?:-bigrams|-spoken|-homophone-context-\d+)?)\.js$/
   );
   if (counts) {
     return `recognition-${counts[1]}`;

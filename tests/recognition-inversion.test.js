@@ -23,15 +23,6 @@ import { sampleState } from '../src/articulation/tract-shape.js';
 import { tractSteps } from '../src/recognition/inversion-search.js';
 import { createTractSmoother } from '../src/recognition/inversion-smoother.js';
 import { LANDMARK_SENTENCES } from '../scripts/landmark-material.mjs';
-import { checkBlockedGate } from './helpers/blocked-gate.js';
-
-// Only unresolved measurements use checkBlockedGate. Keep passing parts of
-// the same fixtures strict on pull requests, including voicing and pitch.
-const ISSUE_65_ACTION =
-  'finish the inversion of issue 65 (PR 149) until it meets this gate, or ' +
-  'the issue author revises the gate in issue 65; then this check becomes ' +
-  'a plain assertion again';
-
 const books = new Map();
 const settings = { solver: 'waveguide', engine: 'js', seed: 1 };
 const head = presetHeadConfig('male');
@@ -205,13 +196,10 @@ it('recovers steady vowels', () => {
       Math.sqrt(rounding / vowels.length)
     );
   }
-  checkBlockedGate({
-    criterion: 'issue 65: at least 85% of steady vowels recovered per voice',
-    values: scores,
-    passed: scores.every((score) => score >= 0.85),
-    measured: `recovered shares ${scores.join(', ')}`,
-    action: ISSUE_65_ACTION,
-  });
+  assert.ok(
+    scores.every((score) => Number.isFinite(score) && score >= 0.85),
+    `Recovered shares ${scores.join(', ')}`
+  );
 });
 
 it('recovers a sentence', () => {
@@ -221,7 +209,6 @@ it('recovers a sentence', () => {
     return error;
   });
   const misses = [];
-  const values = [];
   for (const [i, error] of scores.entries()) {
     assert.ok(error.voicing >= 0 && error.voicing <= 0.15);
     assert.ok(error.f0 >= 0 && error.f0 <= 0.03);
@@ -230,19 +217,12 @@ it('recovers a sentence', () => {
       backness: [0.15, 0.2][i],
     };
     for (const [name, limit] of Object.entries(limits)) {
-      values.push(error[name]);
-      if (!(error[name] <= limit)) {
+      if (!(error[name] >= 0 && error[name] <= limit)) {
         misses.push(`${[16000, 8000][i]} Hz ${name} ${error[name]} > ${limit}`);
       }
     }
   }
-  checkBlockedGate({
-    criterion: 'issue 65: sentence height and backness errors',
-    values,
-    passed: misses.length === 0,
-    measured: misses.join('; '),
-    action: ISSUE_65_ACTION,
-  });
+  assert.ok(misses.length === 0, misses.join('; '));
 });
 
 it('keeps stop-burst ringing out of the 8 kHz pitch track', () => {
@@ -291,13 +271,10 @@ it('finds the lips in a closure', () => {
       `Unexpected lip closure: ${amount}`
     );
   }
-  checkBlockedGate({
-    criterion: 'issue 65: lip amount above 0.5 in the closure of apa',
-    values: amounts,
-    passed: amounts[0] > 0.5,
-    measured: `lip amounts for apa, ata, aka: ${amounts.join(', ')}`,
-    action: ISSUE_65_ACTION,
-  });
+  assert.ok(
+    Number.isFinite(amounts[0]) && amounts[0] > 0.5,
+    `lip amounts for apa, ata, aka: ${amounts.join(', ')}`
+  );
 });
 
 it('moves no faster than the planner', () => {
@@ -325,14 +302,26 @@ it('renders back close to the input', () => {
     console.log('inversion render-back MCD', rate, mcd);
     return mcd;
   });
-  checkBlockedGate({
-    criterion:
-      'issue 65: sentence render-back MCD at most 5 dB (16 kHz) and 6 dB (8 kHz)',
-    values: measurements,
-    passed: measurements[0] <= 5 && measurements[1] <= 6,
-    measured: `${measurements[0]} and ${measurements[1]} dB`,
-    action: ISSUE_65_ACTION,
-  });
+  assert.ok(
+    measurements.every((value, i) => value >= 0 && value <= [5, 6][i]),
+    `Render-back MCD: ${measurements.join(', ')}`
+  );
+});
+
+it('uses simulated excitation for envelope-corrected offline renders', () => {
+  const audio = sentence(8000);
+  const plan = articulationPlan(audio.track);
+  assert.equal(plan.envelope.rate, 8000);
+  assert.ok(plan.envelope.bands.length < audio.samples.length);
+  const plain = articulationPlan(audio.track, { equalize: false });
+  assert.equal(plain.envelope, undefined);
+  const other = renderPlan(plan, { ...settings, sampleRate: 8000, seed: 77 });
+  assert.notDeepEqual(other, audio.samples);
+  assert.notDeepEqual(
+    other,
+    renderPlan(plan, { ...settings, sampleRate: 8000 })
+  );
+  assert.ok(other.every(Number.isFinite));
 });
 
 it('refinement does not hurt', () => {

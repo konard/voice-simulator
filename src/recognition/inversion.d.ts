@@ -6,6 +6,8 @@ import type { FormantTrack } from './formants.js';
 
 export interface InversionOptions {
   voice?: Partial<HeadConfig>;
+  /** Retain the residual spectral envelope for offline rendering. Defaults to true. */
+  equalize?: boolean;
   /** Defaults to buildCodebook(voice). */
   codebook?: Codebook;
   /** Precomputed on the same frame set; defaults to the pitch tracker. */
@@ -78,12 +80,15 @@ export interface ArticulationTrack {
   variance: InversionChannels;
   confidence: Float32Array;
   candidates: InversionCandidates;
+  /** Band powers for offline render-back, available on finalization. */
+  envelope?: { rate: number; bands: Float32Array };
 }
 
 export type InvertedPlan = Pick<
   Plan,
   'head' | 'frameRate' | 'frameCount' | 'duration' | 'channels'
 > & {
+  envelope?: ArticulationTrack['envelope'];
   tokens: [];
   segments: [];
 };
@@ -99,5 +104,7 @@ export declare function createArticulationInverter(
   options?: Omit<InversionOptions, 'refine'>
 ): ArticulationInverter;
 export declare function articulationPlan(
-  track: ArticulationTrack
+  track: ArticulationTrack,
+  /** Set equalize to false to render edited channels alone. */
+  options?: { equalize?: boolean }
 ): InvertedPlan;
