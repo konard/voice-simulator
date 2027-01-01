@@ -22,7 +22,7 @@
  *   {type: 'speak', id, ipa, lang, head, seed, tier, auto, chunkSize,
  *    streamRate?, maxTier?, microphone?, room?, enclosure?, gpu?, engine?,
  *    threads?, simd?, breaths?, source?, interaction?, subglottal?,
- *    headroom?, openingDetail?}
+ *    headroom?, openingDetail?, instrument?}
  *   (`breaths`, `source`, `interaction`, `subglottal`, `headroom` and
  *   `openingDetail` as in
  *   synthesize(); interaction is left off on WebGPU, which cannot couple
@@ -272,6 +272,7 @@ function prepareTier(state, message, level, device) {
     model,
     breaths: message.breaths,
     source: message.source,
+    instrument: message.instrument,
     interaction:
       message.source === 'folds' && !device ? message.interaction : undefined,
     subglottal: message.subglottal,
