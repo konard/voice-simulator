@@ -341,9 +341,9 @@ describe('CI timeout policy', () => {
     );
   });
 
-  it('assigns three workers to the Ubuntu runtime queues', () => {
+  it('uses all four Ubuntu cores for the long Deno bulk queue and three workers for Bun', () => {
     expect(getStepBlock(releaseWorkflow, 'Run tests (Deno)')).toContain(
-      'DENO_JOBS: 3'
+      'DENO_JOBS: 4'
     );
     expect(getStepBlock(releaseWorkflow, 'Run tests (Bun)')).toContain(
       'BUN_QUEUE_WORKERS: 3'
