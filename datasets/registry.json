@@ -949,6 +949,26 @@
       }
     },
     {
+      "id": "ljspeech-bookbot-venice",
+      "title": "LJ Speech, public-domain texts through row 42 (LJ001-0043) via Bookbot",
+      "languages": ["en"],
+      "licence": "Public-Domain",
+      "licenceUrl": "https://keithito.com/LJ-Speech-Dataset/",
+      "licenceQuote": "All text, audio, and annotations are in the public domain.",
+      "licenceChecked": "2027-01-01",
+      "redistribution": true,
+      "citation": "Keith Ito and Linda Johnson. The LJ Speech Dataset (2017). https://keithito.com/LJ-Speech-Dataset/ Mirror of audio and text only. https://huggingface.co/datasets/bookbot/ljspeech_phonemes",
+      "source": {
+        "kind": "rows",
+        "dataset": "bookbot/ljspeech_phonemes",
+        "config": "default",
+        "split": "train",
+        "length": 43,
+        "textColumn": "text",
+        "textSha256": "27a526c926e878ee66a2c9a2e442239433dbbf793788980fe974651cfa3787b1"
+      }
+    },
+    {
       "id": "freesound-855590",
       "title": "US English male voice, two minutes and thirty seconds (Freesound MP3 preview)",
       "languages": ["en"],
