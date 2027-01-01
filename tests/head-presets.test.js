@@ -64,6 +64,13 @@ describe('head presets', () => {
       'alto',
       'mezzo',
       'soprano',
+      'californiaMale',
+      'californiaFemale',
+      'californiaBoy',
+      'californiaGirl',
+      'animeSpark',
+      'animeHero',
+      'noirNarrator',
     ]);
     for (const name of Object.keys(HEAD_PRESETS)) {
       for (const key of Object.keys(HEAD_PRESETS[name].ranges)) {
@@ -82,7 +89,7 @@ describe('head presets', () => {
   });
 
   it('draws deterministic heads inside the parameter ranges', () => {
-    for (const preset of ['male', 'female', 'child']) {
+    for (const preset of HEAD_PRESET_NAMES) {
       const head = randomHeadConfig(5, { preset });
       expect(randomHeadConfig(5, { preset })).toEqual(head);
       for (const parameter of HEAD_PARAMETERS) {
@@ -191,6 +198,44 @@ describe('head presets', () => {
     expect(() =>
       synthesisOptions({ text: 'a', head: 'random', preset: 'robot' })
     ).toThrow();
+  });
+});
+
+describe('California and artistic presets', () => {
+  it('moves the California adult female voice toward the child reference', () => {
+    const vowel = (name) => measure(presetHeadConfig(name), 'ə');
+    const adult = vowel('female');
+    const bright = vowel('californiaFemale');
+    const child = vowel('child');
+    for (const value of [
+      (voice) => voice.f0,
+      (voice) => voice.formants[1],
+      (voice) => voice.formants[2],
+    ]) {
+      expect(Math.abs(value(bright) - value(child))).toBeLessThan(
+        Math.abs(value(adult) - value(child))
+      );
+    }
+    const boy = vowel('californiaBoy');
+    const girl = vowel('californiaGirl');
+    expect(boy.f0).toBeGreaterThan(vowel('californiaMale').f0);
+    expect(girl.f0).toBeGreaterThan(boy.f0 + 15);
+    expect(girl.formants[1]).toBeGreaterThan(boy.formants[1]);
+    expect(girl.formants[2]).toBeGreaterThan(boy.formants[2]);
+  });
+
+  it('separates the artistic delivery styles in pitch and tempo', () => {
+    const spark = presetHeadConfig('animeSpark');
+    const hero = presetHeadConfig('animeHero');
+    const noir = presetHeadConfig('noirNarrator');
+    for (const [higher, lower] of [
+      [spark, hero],
+      [hero, noir],
+    ]) {
+      expect(higher.pitchRange).toBeGreaterThan(lower.pitchRange);
+      expect(higher.speechRate).toBeGreaterThan(lower.speechRate);
+      expect(measure(higher, 'a').f0).toBeGreaterThan(measure(lower, 'a').f0);
+    }
   });
 });
 

@@ -1,13 +1,8 @@
 import { createElement as h } from 'react';
-import { HEAD_PRESET_NAMES } from '../../../../src/index.js';
+import { PRESET_GROUPS } from '../voice-presets.js';
 
-/** Read the randomization preset from the URL (?preset=female). */
-export function initialPreset() {
-  const value = new URLSearchParams(window.location.search).get('preset');
-  return HEAD_PRESET_NAMES.includes(value) ? value : 'any';
-}
+export { initialPreset } from '../voice-presets.js';
 
-/** Speaker group for Randomize: any, male, female or child. */
 export function PresetSelect({ preset, t, onChange }) {
   return h(
     'label',
@@ -20,8 +15,14 @@ export function PresetSelect({ preset, t, onChange }) {
         value: preset,
         onChange: (event) => onChange(event.target.value),
       },
-      HEAD_PRESET_NAMES.map((name) =>
-        h('option', { key: name, value: name }, t.presets[name])
+      Object.entries(PRESET_GROUPS).map(([group, names]) =>
+        h(
+          'optgroup',
+          { key: group, label: t.presetGroups[group] },
+          names.map((name) =>
+            h('option', { key: name, value: name }, t.presets[name])
+          )
+        )
       )
     )
   );

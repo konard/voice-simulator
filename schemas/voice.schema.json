@@ -40,7 +40,14 @@
         "tenor",
         "alto",
         "mezzo",
-        "soprano"
+        "soprano",
+        "californiaMale",
+        "californiaFemale",
+        "californiaBoy",
+        "californiaGirl",
+        "animeSpark",
+        "animeHero",
+        "noirNarrator"
       ]
     },
     "accent": {
