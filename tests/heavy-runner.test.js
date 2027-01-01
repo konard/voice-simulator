@@ -208,6 +208,11 @@ describe('run-heavy.mjs', () => {
       )[0].result;
     expect(report(1, '<testcase><skipped/></testcase>')).toBe('no result');
     expect(report(0, '')).toBe('no result');
+    expect(report(0, '<testcase><skipped/></testcase>')).toBe('no result');
+    expect(report(-1, '<testcase/>')).toBe('no result');
+    expect(report(0, '<testcase>')).toBe('no result');
+    expect(report(0, '<testcase><failure/></testcase>')).toBe('fail');
+    expect(report(0, '<testcase><error/></testcase>')).toBe('fail');
     expect(report(0, '<testcase time="0.01"/>')).toBe('pass');
   });
 
