@@ -58,7 +58,10 @@ const ALREADY_PUBLISHED_PATTERNS = [
  * @returns {boolean}
  */
 export function isAlreadyPublishedError(output) {
-  const lowerOutput = String(output || '').toLowerCase();
+  // Changesets prints this summary even before a failed publish attempt.
+  const lowerOutput = String(output || '')
+    .toLowerCase()
+    .replace(/\b\d+ packages? (?:are|is) already published\b/g, '');
   return ALREADY_PUBLISHED_PATTERNS.some((pattern) =>
     lowerOutput.includes(pattern)
   );
@@ -137,8 +140,10 @@ function shouldVerify({ success, error, output, log }) {
   if (success) {
     return true;
   }
+  if (error?.nonRetryable) {
+    return false;
+  }
   if (
-    !error?.nonRetryable &&
     /ECONNRESET|ETIMEDOUT|EPIPE|socket hang up|premature close|E50[024]|connection reset|fetch failed/i.test(
       [error?.code, error?.message, output].join(' ')
     )
