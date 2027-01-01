@@ -130,6 +130,7 @@ function gate(criterion, observed, target, min = false) {
   console.log('decoder', criterion, observed);
   checkBlockedGate({
     criterion: `issue 66: ${criterion}`,
+    values: [observed],
     passed: min ? observed >= target : observed <= target,
     measured: `${observed.toFixed(6)}, required ${min ? 'at least' : 'at most'} ${target}`,
     action:
@@ -188,6 +189,11 @@ function loadCases(sampleRate, knownLanguage, language) {
         templates,
         search
       );
+      for (const { start, end } of segments) {
+        assert.ok(
+          Number.isFinite(start) && Number.isFinite(end) && end >= start
+        );
+      }
       const phones = plannedPhones(plan);
       const reference = phones.map(({ ipa }) => ipa);
       const readings = nbest.map(

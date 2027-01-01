@@ -187,8 +187,14 @@ it('recovers steady vowels', () => {
       assert.ok(Math.abs(segment.end - segment.start - 0.3) < 1e-6);
       const t = Math.round((segment.start + segment.end) / (2 * frames.hop));
       const truth = sampleState(plan, t * frames.hop);
-      const delta = (name) => Math.abs(track.channels[name][t] - truth[name]);
-      correct += Number(delta('height') <= 0.15 && delta('backness') <= 0.2);
+      const delta = (name) => {
+        const error = Math.abs(track.channels[name][t] - truth[name]);
+        assert.ok(Number.isFinite(error), `Invalid ${name} at frame ${t}`);
+        return error;
+      };
+      const height = delta('height');
+      const backness = delta('backness');
+      correct += Number(height <= 0.15 && backness <= 0.2);
       rounding += delta('rounding') ** 2;
     }
     scores.push(correct / vowels.length);
@@ -203,6 +209,7 @@ it('recovers steady vowels', () => {
   }
   checkBlockedGate({
     criterion: 'issue 65: at least 85% of steady vowels recovered per voice',
+    values: scores,
     passed: scores.every((score) => score >= 0.85),
     measured: `recovered shares ${scores.join(', ')}`,
     action: ISSUE_65_ACTION,
@@ -216,6 +223,7 @@ it('recovers a sentence', () => {
     return error;
   });
   const misses = [];
+  const values = [];
   for (const [i, error] of scores.entries()) {
     const limits = {
       height: [0.12, 0.15][i],
@@ -224,6 +232,7 @@ it('recovers a sentence', () => {
       f0: 0.03,
     };
     for (const [name, limit] of Object.entries(limits)) {
+      values.push(error[name]);
       if (!(error[name] <= limit)) {
         misses.push(`${[16000, 8000][i]} Hz ${name} ${error[name]} > ${limit}`);
       }
@@ -231,6 +240,7 @@ it('recovers a sentence', () => {
   }
   checkBlockedGate({
     criterion: 'issue 65: sentence height, backness, voicing and f0 errors',
+    values,
     passed: misses.length === 0,
     measured: misses.join('; '),
     action: ISSUE_65_ACTION,
@@ -279,6 +289,7 @@ it('finds the lips in a closure', () => {
   }
   checkBlockedGate({
     criterion: 'issue 65: lip amount above 0.5 only in the closure of apa',
+    values: amounts,
     passed: amounts.map((x) => x > 0.5).join() === 'true,false,false',
     measured: `lip amounts for apa, ata, aka: ${amounts.join(', ')}`,
     action: ISSUE_65_ACTION,
@@ -313,6 +324,7 @@ it('renders back close to the input', () => {
   checkBlockedGate({
     criterion:
       'issue 65: sentence render-back MCD at most 5 dB (16 kHz) and 6 dB (8 kHz)',
+    values: measurements,
     passed: measurements[0] <= 5 && measurements[1] <= 6,
     measured: `${measurements[0]} and ${measurements[1]} dB`,
     action: ISSUE_65_ACTION,

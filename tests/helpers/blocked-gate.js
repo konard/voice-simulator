@@ -13,6 +13,9 @@
  *   an error with the same text, so the default branch cannot report a
  *   blocked criterion as met.
  *
+ * Only a measured miss may be deferred. Missing results, invalid
+ * distances, counts or shares and absent comparisons always fail.
+ *
  * Once the author decides, the caller replaces this helper with a plain
  * assertion.
  */
@@ -23,6 +26,7 @@ import process from 'node:process';
  * @param {{
  *   criterion: string,
  *   passed: boolean,
+ *   values: number[],
  *   measured: string,
  *   action: string,
  *   env?: Record<string, string|undefined>,
@@ -34,11 +38,25 @@ import process from 'node:process';
 export function checkBlockedGate({
   criterion,
   passed,
+  values,
   measured,
   action,
   env = process.env,
   log = console.warn,
 }) {
+  if (!Array.isArray(values) || values.length === 0) {
+    throw new Error(`Invalid measurement for "${criterion}": expected values`);
+  }
+  for (const [index, value] of values.entries()) {
+    if (!Number.isFinite(value) || value < 0) {
+      throw new Error(
+        `Invalid measurement for "${criterion}" at index ${index}: ${value}`
+      );
+    }
+  }
+  if (typeof passed !== 'boolean') {
+    throw new Error(`Invalid comparison for "${criterion}": ${passed}`);
+  }
   if (passed) {
     return 'passed';
   }
