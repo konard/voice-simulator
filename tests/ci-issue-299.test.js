@@ -115,7 +115,12 @@ describe('npm tarball size and permanent failures', () => {
       cwd: 'js',
       run: (command, args, options) => {
         assert.equal(command, 'npm');
-        assert.deepEqual(args, ['pack', '--dry-run', '--json']);
+        assert.deepEqual(args, [
+          'pack',
+          '--dry-run',
+          '--json',
+          '--foreground-scripts=false',
+        ]);
         assert.equal(options.cwd, 'js');
         return JSON.stringify(pack());
       },

@@ -32,6 +32,10 @@ on:
         description: Largest number of items each test may process (empty = no limit)
         type: string
         default: ''
+      copy-diagnostics:
+        description: Log browser task, frame and progress measurements for voice copying
+        type: boolean
+        default: false
       evaluation:
         description: Collect the public evaluation measurements in addition to the selected suite
         type: boolean
@@ -76,8 +80,8 @@ jobs:
     timeout-minutes: 330
     concurrency:
       # Corpus limits and performance runner types can run independently.
-      group: check-${{ github.workflow }}-${{ github.ref }}-${{ inputs.suite == 'lowest' && inputs.lowest-row != '' && format('lowest-{0}', inputs.lowest-row) || inputs.suite == 'recognition' && inputs.limit != '' && format('recognition-{0}', inputs.limit) || inputs.suite == 'recognition-performance' && format('recognition-performance-{0}', inputs.recognition-runner) || inputs.suite == 'performance' && format('performance-{0}', inputs.performance-runner) || inputs.suite }}
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ github.run_id }}-${{ inputs.suite == 'lowest' && inputs.lowest-row != '' && format('lowest-{0}', inputs.lowest-row) || inputs.suite == 'recognition' && inputs.limit != '' && format('recognition-{0}', inputs.limit) || inputs.suite == 'recognition-performance' && format('recognition-performance-{0}', inputs.recognition-runner) || inputs.suite == 'performance' && format('performance-{0}', inputs.performance-runner) || inputs.suite }}
+      cancel-in-progress: false
     permissions:
       contents: read
     steps:
@@ -104,6 +108,23 @@ jobs:
         with:
           ref: ${{ steps.target.outputs.revision }}
           persist-credentials: false
+
+      - name: Record inputs and validate the item limit
+        env:
+          LIMIT: ${{ inputs.limit }}
+          SUITE: ${{ inputs.suite }}
+        run: |
+          # The checkout includes archived recognition reports. Keep them
+          # out of this run's artifact, including on an early test failure.
+          if [[ -d reports/heavy ]]; then
+            mv reports/heavy "$RUNNER_TEMP/heavy-baseline"
+          fi
+          mkdir -p reports/heavy
+          printf 'revision=%s\nsuite=%s\nlimit=%s\n' "$(git rev-parse HEAD)" "$SUITE" "$LIMIT" > reports/heavy/inputs.txt
+          if [[ -n "$LIMIT" && ! "$LIMIT" =~ ^0*[1-9][0-9]*$ ]]; then
+            echo "::error::Set limit to a positive integer or leave it empty."
+            exit 1
+          fi
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -236,7 +257,9 @@ jobs:
         env:
           SUITE: ${{ inputs.suite }}
           LIMIT: ${{ inputs.limit }}
-          COPY_DIAGNOSTICS: ${{ inputs.suite == 'copy' && '1' || '' }}
+          REQUIRE_HEAVY_RESULTS: '1'
+          COPY_DIAGNOSTICS: ${{ inputs.copy-diagnostics && '1' || '' }}
+          REQUIRE_COPY_BROWSER: ${{ (inputs.suite == 'copy' || inputs.suite == 'all') && '1' || '' }}
           # The inherited golden inversion gate names a decision for its
           # author. Keep the same branch policy as the regular PR tests.
           BLOCKED_GATES: ${{ inputs.suite == 'recognition' && github.ref_type == 'branch' && github.ref_name != github.event.repository.default_branch && 'warn' || '' }}
@@ -249,7 +272,7 @@ jobs:
           LOWEST_PARALLEL: ${{ (inputs.suite == 'lowest' || inputs.suite == 'all') && '4' || '' }}
         run: |
           limit_flags=()
-          if [[ "$LIMIT" =~ ^[0-9]+$ ]]; then
+          if [[ -n "$LIMIT" ]]; then
             limit_flags=(--limit "$LIMIT")
           fi
           command=(npm run test:heavy -- --suite "$SUITE" "${limit_flags[@]}")
@@ -341,8 +364,8 @@ jobs:
     timeout-minutes: 5
     concurrency:
       # Match the heavy job so independent runs cannot cancel each other's gate.
-      group: check-${{ github.workflow }}-${{ github.ref }}-${{ inputs.suite == 'lowest' && inputs.lowest-row != '' && format('lowest-{0}', inputs.lowest-row) || inputs.suite == 'recognition' && inputs.limit != '' && format('recognition-{0}', inputs.limit) || inputs.suite == 'recognition-performance' && format('recognition-performance-{0}', inputs.recognition-runner) || inputs.suite == 'performance' && format('performance-{0}', inputs.performance-runner) || inputs.suite }}-pipeline-status
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ github.run_id }}-${{ inputs.suite == 'lowest' && inputs.lowest-row != '' && format('lowest-{0}', inputs.lowest-row) || inputs.suite == 'recognition' && inputs.limit != '' && format('recognition-{0}', inputs.limit) || inputs.suite == 'recognition-performance' && format('recognition-performance-{0}', inputs.recognition-runner) || inputs.suite == 'performance' && format('performance-{0}', inputs.performance-runner) || inputs.suite }}-pipeline-status
+      cancel-in-progress: false
     # A status function is required: without one the gate inherits the
     # implicit "every dependency succeeded" condition and is skipped in
     # exactly the runs it exists to report.
@@ -355,6 +378,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      checks: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -367,6 +391,7 @@ jobs:
 
       - name: Fail the run when a required job was cancelled or failed
         env:
+          REQUIRED_SUCCESS_JOBS: heavy
           NEEDS_JSON: ${{ toJSON(needs) }}
           GH_TOKEN: ${{ github.token }}
           RUN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}

@@ -1,0 +1,11 @@
+162160489253	Preview container tools	success
+162160489614	Build WebAssembly engine	success
+162160776318	Regenerate Preview Images	success
+162160980618	Build web app	success
+162160980652	Package desktop app (macos-15)	success
+162160980723	Package desktop app (ubuntu-24.04)	success
+162160980746	Package desktop app (windows-2025)	success
+162160982630	Build Android app	skipped
+162160983114	Build iOS app	skipped
+162161429349	Deploy GitHub Pages	success
+162162036633	Pipeline Status	success

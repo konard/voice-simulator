@@ -25,10 +25,8 @@ import { createTractSmoother } from '../src/recognition/inversion-smoother.js';
 import { LANDMARK_SENTENCES } from '../scripts/landmark-material.mjs';
 import { checkBlockedGate } from './helpers/blocked-gate.js';
 
-// The four accuracy gates of issue 65 below keep their original fixtures and
-// thresholds, but the inversion of PR 149 does not meet them yet (see its
-// description). Until it does, they go through checkBlockedGate: pull
-// requests warn, pushes to the default branch and local runs fail.
+// Only unresolved measurements use checkBlockedGate. Keep passing parts of
+// the same fixtures strict on pull requests, including voicing and pitch.
 const ISSUE_65_ACTION =
   'finish the inversion of issue 65 (PR 149) until it meets this gate, or ' +
   'the issue author revises the gate in issue 65; then this check becomes ' +
@@ -187,8 +185,14 @@ it('recovers steady vowels', () => {
       assert.ok(Math.abs(segment.end - segment.start - 0.3) < 1e-6);
       const t = Math.round((segment.start + segment.end) / (2 * frames.hop));
       const truth = sampleState(plan, t * frames.hop);
-      const delta = (name) => Math.abs(track.channels[name][t] - truth[name]);
-      correct += Number(delta('height') <= 0.15 && delta('backness') <= 0.2);
+      const delta = (name) => {
+        const error = Math.abs(track.channels[name][t] - truth[name]);
+        assert.ok(Number.isFinite(error), `Invalid ${name} at frame ${t}`);
+        return error;
+      };
+      const height = delta('height');
+      const backness = delta('backness');
+      correct += Number(height <= 0.15 && backness <= 0.2);
       rounding += delta('rounding') ** 2;
     }
     scores.push(correct / vowels.length);
@@ -203,6 +207,7 @@ it('recovers steady vowels', () => {
   }
   checkBlockedGate({
     criterion: 'issue 65: at least 85% of steady vowels recovered per voice',
+    values: scores,
     passed: scores.every((score) => score >= 0.85),
     measured: `recovered shares ${scores.join(', ')}`,
     action: ISSUE_65_ACTION,
@@ -216,21 +221,24 @@ it('recovers a sentence', () => {
     return error;
   });
   const misses = [];
+  const values = [];
   for (const [i, error] of scores.entries()) {
+    assert.ok(error.voicing >= 0 && error.voicing <= 0.15);
+    assert.ok(error.f0 >= 0 && error.f0 <= 0.03);
     const limits = {
       height: [0.12, 0.15][i],
       backness: [0.15, 0.2][i],
-      voicing: 0.15,
-      f0: 0.03,
     };
     for (const [name, limit] of Object.entries(limits)) {
+      values.push(error[name]);
       if (!(error[name] <= limit)) {
         misses.push(`${[16000, 8000][i]} Hz ${name} ${error[name]} > ${limit}`);
       }
     }
   }
   checkBlockedGate({
-    criterion: 'issue 65: sentence height, backness, voicing and f0 errors',
+    criterion: 'issue 65: sentence height and backness errors',
+    values,
     passed: misses.length === 0,
     measured: misses.join('; '),
     action: ISSUE_65_ACTION,
@@ -277,9 +285,16 @@ it('finds the lips in a closure', () => {
       Math.abs(tongueLocation[t] - truth.tongueLocation)
     );
   }
+  for (const amount of amounts.slice(1)) {
+    assert.ok(
+      amount >= 0 && amount <= 0.5,
+      `Unexpected lip closure: ${amount}`
+    );
+  }
   checkBlockedGate({
-    criterion: 'issue 65: lip amount above 0.5 only in the closure of apa',
-    passed: amounts.map((x) => x > 0.5).join() === 'true,false,false',
+    criterion: 'issue 65: lip amount above 0.5 in the closure of apa',
+    values: amounts,
+    passed: amounts[0] > 0.5,
     measured: `lip amounts for apa, ata, aka: ${amounts.join(', ')}`,
     action: ISSUE_65_ACTION,
   });
@@ -313,6 +328,7 @@ it('renders back close to the input', () => {
   checkBlockedGate({
     criterion:
       'issue 65: sentence render-back MCD at most 5 dB (16 kHz) and 6 dB (8 kHz)',
+    values: measurements,
     passed: measurements[0] <= 5 && measurements[1] <= 6,
     measured: `${measurements[0]} and ${measurements[1]} dB`,
     action: ISSUE_65_ACTION,

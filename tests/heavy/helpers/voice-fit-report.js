@@ -1,7 +1,28 @@
 /** Measured voice-fit gates and tables, shared with report archival. Unlicense. */
 import { isReviewed } from '../../helpers/golden.js';
 
+export function validDistance(value) {
+  return Number.isFinite(value) && value >= 0;
+}
+
+/** A missing measurement is distinct from a valid miss of the interval. */
+export function tractCoverage(estimate, truth) {
+  const { value, sd } = estimate ?? {};
+  if (
+    !validDistance(value) ||
+    !validDistance(truth) ||
+    !validDistance(sd) ||
+    !Number.isFinite(3 * sd)
+  ) {
+    return null;
+  }
+  return Math.abs(value - truth) <= 3 * sd;
+}
+
 function median(values) {
+  if (!values.every(validDistance)) {
+    return NaN;
+  }
   const sorted = [...values].sort((a, b) => a - b);
   return (
     (sorted[Math.floor((sorted.length - 1) / 2)] +
@@ -40,9 +61,16 @@ export function voiceFitGates({ synthetic, golden }) {
       Math.max(...rows.map((r) => r.errors.vocalTractLength)),
       0.1
     );
+    const verified = rows.every(({ parameters, truth, covered }) => {
+      const measured = tractCoverage(
+        parameters?.vocalTractLength,
+        truth?.vocalTractLength
+      );
+      return measured !== null && measured === covered;
+    });
     add(
       'tract 3 SD coverage',
-      rows.filter((r) => r.covered).length,
+      verified ? rows.filter((r) => r.covered).length : NaN,
       Math.ceil(rows.length * 0.8),
       true
     );
@@ -54,7 +82,10 @@ export function voiceFitGates({ synthetic, golden }) {
       measured: row.distance,
       limit: row.presetDistance,
       comparison: '<=',
-      passed: row.distance <= row.presetDistance,
+      passed:
+        validDistance(row.distance) &&
+        validDistance(row.presetDistance) &&
+        row.distance <= row.presetDistance,
     });
   }
   return gates;

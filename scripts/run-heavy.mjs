@@ -112,7 +112,11 @@ export function parseArgs(argv) {
     );
   }
   if (options.limit !== null) {
-    if (!/^[0-9]+$/.test(options.limit) || Number(options.limit) < 1) {
+    if (
+      !/^[0-9]+$/.test(options.limit) ||
+      !Number.isSafeInteger(Number(options.limit)) ||
+      Number(options.limit) < 1
+    ) {
       throw new UsageError(
         `--limit must be a positive integer, got ${options.limit}`
       );
@@ -167,7 +171,11 @@ export function summarizeFiles(files, events) {
     const own = events.filter(
       (event) => event.file && path.resolve(event.file) === file
     );
-    const names = new Set([file, path.basename(file)]);
+    const names = new Set([
+      file,
+      path.basename(file),
+      path.relative(process.cwd(), file),
+    ]);
     const whole = own.find(
       (event) =>
         event.type === 'test:complete' &&
@@ -175,8 +183,16 @@ export function summarizeFiles(files, events) {
         names.has(event.name)
     );
     const failed =
-      own.some((event) => event.type === 'test:fail') ||
+      own.some((event) => event.type === 'test:fail' && !event.skipped) ||
       whole?.passed === false;
+    // Node emits a pass for the file itself when it registered no tests.
+    const executed = own.some(
+      (event) =>
+        event.type === 'test:pass' &&
+        !event.skipped &&
+        !event.suite &&
+        !names.has(event.name)
+    );
     const topLevel = own.filter(
       (event) =>
         (event.type === 'test:pass' || event.type === 'test:fail') &&
@@ -190,7 +206,7 @@ export function summarizeFiles(files, events) {
     let result = 'no result';
     if (failed) {
       result = 'fail';
-    } else if (own.length > 0) {
+    } else if (executed) {
       result = 'pass';
     }
     return { file: path.basename(file), result, durationMs };
@@ -222,12 +238,16 @@ export function summarizeJunit(files, xml, cwd = process.cwd()) {
     ...xml.matchAll(/<testsuite\s[^>]*>[\s\S]*?<\/testsuite>/g),
   ].map(([text]) => {
     const tag = text.slice(0, text.indexOf('>') + 1);
-    const times = [...text.matchAll(/<testcase\s[^>]*>/g)].map(([caseTag]) =>
+    const times = [...text.matchAll(/<testcase\b[^>]*>/g)].map(([caseTag]) =>
       Number(xmlAttribute(caseTag, 'time') ?? 0)
+    );
+    const tests = Number(xmlAttribute(tag, 'tests'));
+    const disabled = Number(
+      xmlAttribute(tag, 'disabled') ?? xmlAttribute(tag, 'skipped') ?? 0
     );
     return {
       file: path.resolve(cwd, xmlAttribute(tag, 'name') ?? ''),
-      tests: Number(xmlAttribute(tag, 'tests') ?? 0),
+      tests: times.length === tests ? tests - disabled : 0,
       failed:
         Number(xmlAttribute(tag, 'failures') ?? 0) +
           Number(xmlAttribute(tag, 'errors') ?? 0) >
@@ -383,6 +403,25 @@ function runDeno(files, env) {
   return { exitCode: child.status ?? 1, rows: summarizeJunit(files, xml) };
 }
 
+function checkSelection(suite, names, strict) {
+  if (strict) {
+    const suites =
+      suite === 'all' ? SUITES.filter((name) => name !== 'all') : [suite];
+    const missing = suites.filter(
+      (prefix) => !names.some((name) => name.startsWith(`${prefix}-`))
+    );
+    if (missing.length) {
+      console.error(`No heavy test files for ${missing.join(', ')}`);
+      return 1;
+    }
+  }
+  if (names.length === 0) {
+    console.log(`suite ${suite}: no test files`);
+    return 0;
+  }
+  return null;
+}
+
 /**
  * @param {string[]} argv
  * @returns {number} exit code
@@ -404,9 +443,10 @@ export function main(argv) {
   const dir = path.resolve(options.dir);
   const out = path.resolve(options.out);
   const names = selectTestFiles(dir, options.suite);
-  if (names.length === 0) {
-    console.log(`suite ${options.suite}: no test files`);
-    return 0;
+  const strict = process.env.REQUIRE_HEAVY_RESULTS === '1';
+  const selection = checkSelection(options.suite, names, strict);
+  if (selection !== null) {
+    return selection;
   }
   mkdirSync(out, { recursive: true });
 
@@ -442,12 +482,15 @@ export function main(argv) {
   if (gpuFiles.length > 0) {
     runs.push(runDeno(gpuFiles, env));
   }
-  const exitCode = runs.find((run) => run.exitCode !== 0)?.exitCode ?? 0;
+  const rows = runs.flatMap((run) => run.rows);
+  const incomplete = strict && rows.some((row) => row.result !== 'pass');
+  const exitCode =
+    runs.find((run) => run.exitCode !== 0)?.exitCode ?? (incomplete ? 1 : 0);
 
   const summary = formatSummary({
     suite: options.suite,
     limit: options.limit,
-    rows: runs.flatMap((run) => run.rows),
+    rows,
     reports: readReports(out, startedMs),
     exitCode,
   });

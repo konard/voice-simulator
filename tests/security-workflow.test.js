@@ -50,22 +50,22 @@ describe('security workflow', () => {
     expect(workflow).toContain('  workflow_dispatch:');
   });
 
-  it('analyzes JavaScript and GitHub Actions with CodeQL', () => {
+  it('analyzes JavaScript, GitHub Actions, Rust and Python with CodeQL', () => {
     const codeql = getJobBlock('codeql');
 
     expect(codeql).toContain('    timeout-minutes: 30');
     expect(codeql).toContain(
-      '      group: check-${{ github.workflow }}-${{ github.ref }}-codeql-${{ matrix.language }}\n      cancel-in-progress: true'
+      "      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-codeql-${{ matrix.language }}\n      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}"
     );
     expect(codeql).toContain(
-      '        language: [javascript-typescript, actions]'
+      '        language: [javascript-typescript, actions, rust, python]'
     );
     expect(codeql).toContain('      actions: read');
     expect(codeql).toContain('      security-events: write');
     expect(codeql).toContain('uses: actions/checkout@v7');
     expect(codeql).toContain('uses: github/codeql-action/init@v4');
     expect(codeql).toContain('languages: ${{ matrix.language }}');
-    expect(codeql).toContain('uses: github/codeql-action/autobuild@v4');
+    expect(codeql).toContain('build-mode: none');
     expect(codeql).toContain('uses: github/codeql-action/analyze@v4');
   });
 
@@ -81,7 +81,7 @@ describe('security workflow', () => {
       "needs.dependency-graph.outputs.enabled == 'true'"
     );
     expect(dependencyReview).toContain(
-      '      group: check-${{ github.workflow }}-${{ github.ref }}-dependency-review\n      cancel-in-progress: true'
+      "      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-dependency-review\n      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}"
     );
     expect(dependencyReview).toContain('      pull-requests: write');
     expect(dependencyReview).toContain(
@@ -160,6 +160,13 @@ it('excludes historical experiments while scanning shipped examples', () => {
   const config = readFileSync('.github/codeql/codeql-config.yml', 'utf8');
   expect(config).toContain('paths-ignore:');
   expect(config).toMatch(/- experiments\b/);
+  expect(config).toContain(
+    '- docs/case-studies/template-issue-40/rust-template/create-github-release.rs'
+  );
+  expect(config).toContain(
+    '- docs/case-studies/template-issue-41/data/rust-template-check-file-size.rs'
+  );
+  expect(config).not.toMatch(/- crates/);
   expect(config).not.toMatch(/- examples\b/);
 });
 
@@ -181,4 +188,40 @@ it('keeps the unpatched sprintf-js advisory out of the example app lock', () => 
   expect(packages['node_modules/global-agent'].version).toMatch(/^4\./);
   expect(installed).not.toContain('roarr');
   expect(installed).not.toContain('sprintf-js');
+});
+
+it('requires the RustSec audit of workspace and nested locks', () => {
+  const audit = getJobBlock('cargo-audit');
+  const setup = audit.indexOf('rustup toolchain install');
+  expect(setup).toBeGreaterThan(-1);
+  expect(setup).toBeLessThan(audit.indexOf('tool: cargo-audit@'));
+  expect(audit).toContain('[[ ! -f "$lock" || -L "$lock" ]]');
+  expect(audit).toContain("git ls-files -z -- 'Cargo.lock' '*/Cargo.lock'");
+  expect(audit).toContain('cargo audit --file "$lock" --deny warnings');
+  expect(getJobBlock('pipeline-status')).toContain('      - cargo-audit');
+});
+
+it('covers project locks and container tooling in weekly dependency updates', async () => {
+  const { parse } = await import('yaml');
+  const { updates } = parse(readFileSync('.github/dependabot.yml', 'utf8'));
+  const directories = (ecosystem) => {
+    const config = updates.find(
+      (item) => item['package-ecosystem'] === ecosystem
+    );
+    expect(config.schedule.interval).toBe('weekly');
+    expect(config.cooldown['default-days']).toBe(7);
+    return config.directories ?? [config.directory];
+  };
+  expect(directories('github-actions')).toContain('/');
+  expect(directories('docker')).toContain('/');
+  expect(directories('npm').sort()).toEqual([
+    '/',
+    '/.github/actions/artifact-transport',
+    '/examples/universal-app',
+    '/examples/universal-app/compat/temp-rimraf',
+  ]);
+  expect(directories('cargo').sort()).toEqual([
+    '/',
+    '/experiments/issue-24/bench',
+  ]);
 });

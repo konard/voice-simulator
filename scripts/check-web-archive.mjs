@@ -34,6 +34,8 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {
   extractErrorsSection,
+  REPORT_LINK,
+  reportLink,
   validateLycheeReport,
 } from './lychee-report.mjs';
 
@@ -76,10 +78,11 @@ export { extractErrorsSection } from './lychee-report.mjs';
  *   links that cannot be looked up in the Wayback Machine (local files,
  *   unresolvable root-relative links, ...)
  */
-export function extractBrokenLinks(content) {
+export function extractBrokenLinks(content, validate = false) {
   const section = [
     extractErrorsSection(content),
     extractErrorsSection(content, 'Timeouts'),
+    extractErrorsSection(content, 'Unknown'),
   ].join('\n');
   const urls = [];
   const others = [];
@@ -88,11 +91,15 @@ export function extractBrokenLinks(content) {
   // anchors the match. Any link shape then qualifies, including the non-HTTP
   // failures (a missing local file, an unresolvable root-relative link) that
   // the Wayback Machine cannot answer.
-  const entryPattern =
-    /^\s*(?:\*|-)\s+\[(?:4\d\d|5\d\d|ERROR|TIMEOUT|UNKNOWN)\]\s+<?([^\s>|)]+)>?/gim;
+  const entryPattern = new RegExp(
+    String.raw`^[ \t]*(?:\*|-)[ \t]+\[(?:4\d\d|5\d\d|ERROR|TIMEOUT|UNKNOWN)\][ \t]+${REPORT_LINK}`,
+    'gim'
+  );
+  let entries = 0;
   let match;
   while ((match = entryPattern.exec(section)) !== null) {
-    const link = match[1].trim().replace(/[.,;!?]+$/, '');
+    entries++;
+    const link = reportLink(match[1], match[2]);
     if (!link) {
       continue;
     }
@@ -105,6 +112,9 @@ export function extractBrokenLinks(content) {
     }
   }
 
+  if (validate) {
+    validateLycheeReport(content, entries);
+  }
   return { urls, others };
 }
 
@@ -400,14 +410,10 @@ function readRequiredReport(lycheeOutput) {
   }
 
   const content = readFileSync(lycheeOutput, 'utf-8');
-  const { urls: extractedUrls, others: unarchivableLinks } =
-    extractBrokenLinks(content);
-  const checkerFailed =
-    process.env.LYCHEE_EXIT_CODE !== undefined &&
-    process.env.LYCHEE_EXIT_CODE !== '0';
-  const hasFailures = extractedUrls.length + unarchivableLinks.length > 0;
-  validateLycheeReport(content, hasFailures, checkerFailed);
-
+  const { urls: extractedUrls, others: unarchivableLinks } = extractBrokenLinks(
+    content,
+    true
+  );
   return { extractedUrls, unarchivableLinks };
 }
 

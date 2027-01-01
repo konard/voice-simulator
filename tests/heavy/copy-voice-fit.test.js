@@ -18,7 +18,11 @@ import {
 } from '../../src/analysis/voice-fit-statistics.js';
 import { loadGolden } from '../helpers/golden.js';
 import { heavyLimit, writeReport } from './helpers/report.js';
-import { voiceFitGates, voiceFitMarkdown } from './helpers/voice-fit-report.js';
+import {
+  tractCoverage,
+  voiceFitGates,
+  voiceFitMarkdown,
+} from './helpers/voice-fit-report.js';
 const TEXT =
   'The north wind and the sun were disputing which was the stronger.';
 const errors = (head, truth) =>
@@ -77,7 +81,7 @@ describe('voice copy fit', () => {
           head: result.head,
           parameters: result.parameters,
           errors: errors(result.head, truth),
-          covered: Math.abs(p.value - truth.vocalTractLength) <= 3 * p.sd,
+          covered: tractCoverage(p, truth.vocalTractLength),
         };
         synthetic.push(row);
         console.log('voice fit synthetic', seed, transcript, row.errors);
@@ -149,8 +153,7 @@ describe('voice copy fit', () => {
       }
     }
     expect(golden.length > 0).toBe(true);
-    for (const row of golden) {
-      expect(row.distance <= row.presetDistance).toBe(true);
-    }
+    const gates = voiceFitGates({ synthetic: [], golden });
+    expect(gates.filter((gate) => !gate.passed)).toEqual([]);
   });
 });

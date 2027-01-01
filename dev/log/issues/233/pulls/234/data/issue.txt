@@ -1,0 +1,71 @@
+title:	Check for all false positives, false negatives, warnings and errors in CI/CD and fix them all
+state:	OPEN
+author:	konard (Konstantin Diachenko)
+labels:	bug
+comments:	0
+assignees:
+projects:
+milestone:
+issue-type:	Bug
+parent:
+sub-issues:
+sub-issues-completed:
+blocked-by:
+blocking:
+number:	233
+--
+### Recent CI/CD runs on `main`
+
+| Workflow | Status | Conclusion | Commit | Run |
+| --- | --- | --- | --- | --- |
+| Rerun unacquired jobs | completed | success | `5e353a8` | [run](https://github.com/konard/voice-simulator/actions/runs/52423531217) |
+| Example app | completed | success | `5e353a8` | [run](https://github.com/konard/voice-simulator/actions/runs/52422146620) |
+| Broken Link Checker | completed | success | `5e353a8` | [run](https://github.com/konard/voice-simulator/actions/runs/52422146531) |
+| Checks and release | completed | failure | `5e353a8` | [run](https://github.com/konard/voice-simulator/actions/runs/52422146566) |
+| Security | completed | success | `5e353a8` | [run](https://github.com/konard/voice-simulator/actions/runs/52422146595) |
+| Workflows | completed | success | `5e353a8` | [run](https://github.com/konard/voice-simulator/actions/runs/52422146572) |
+| Heavy checks | completed | failure | `2089515` | [run](https://github.com/konard/voice-simulator/actions/runs/46172406787) |
+
+Use all the best practices from CI/CD templates (check full file tree to compare for all GitHub workflow and CI/CD scripts file), if the same issue is found in template report issue also in templates:
+
+- https://github.com/link-foundation/js-ai-driven-development-pipeline-template
+- https://github.com/link-foundation/rust-ai-driven-development-pipeline-template
+- https://github.com/link-foundation/python-ai-driven-development-pipeline-template
+
+We should compare all files, so we don't have more CI/CD errors in the future and reuse all the best practices from these templates.
+
+Follow the CI/CD best practices collected in [https://github.com/link-assistant/hive-mind/blob/main/docs/CI-CD-BEST-PRACTICES.md](https://github.com/link-assistant/hive-mind/blob/main/docs/CI-CD-BEST-PRACTICES.md).
+
+Please plan and execute everything in this single pull request, you have unlimited time and context, as context auto-compacts and you can continue indefinitely, until it is each and every requirement fully addressed, and everything is totally done.
+
+---
+
+<details>
+<summary>Context collected by <code>/fix --ci-cd</code></summary>
+
+- **Repository:** [konard/voice-simulator](https://github.com/konard/voice-simulator)
+- **Default branch:** `main`
+- **Latest commit:** `5e353a8` ([commit](https://github.com/konard/voice-simulator/commit/5e353a83d38284d269853caf3f15225419ae681b)) — Merge pull request #231 from konard/issue-230-9422e08c80b6
+- **CI/CD runs found:** 7 (2 not passing)
+
+**Detected languages**
+
+- **JavaScript** — 89.4%
+- **Rust** — 9.3%
+- **Shell** — 0.9%
+- **Python** — 0.4%
+- **WebAssembly** — 0.0%
+- **TypeScript** — 0.0%
+- **Dockerfile** — 0.0%
+
+**Recommended CI/CD templates**
+
+Apply the best practices from these templates, in priority order (most-used language first):
+
+1. **JavaScript / TypeScript** — [link-foundation/js-ai-driven-development-pipeline-template](https://github.com/link-foundation/js-ai-driven-development-pipeline-template) _(detected: JavaScript, TypeScript)_
+2. **Rust** — [link-foundation/rust-ai-driven-development-pipeline-template](https://github.com/link-foundation/rust-ai-driven-development-pipeline-template) _(detected: Rust)_
+3. **Python** — [link-foundation/python-ai-driven-development-pipeline-template](https://github.com/link-foundation/python-ai-driven-development-pipeline-template) _(detected: Python)_
+
+Other detected languages without a dedicated template: Shell, WebAssembly, Dockerfile.
+
+</details>

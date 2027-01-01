@@ -15,10 +15,18 @@ describe('issue 287 workflow coverage', () => {
       assert.match(condition, /!cancelled\(\)/);
       assert.match(condition, /github.event_name == 'workflow_dispatch'/);
       // Evaluate the actual expression with the skipped dependency's empty outputs.
-      const evaluate = (event, cancelled, outputs) => {
+      const evaluate = (
+        event,
+        cancelled,
+        outputs,
+        action = 'synchronize',
+        result = 'success'
+      ) => {
         const expression = condition
           .replaceAll('!cancelled()', String(!cancelled))
           .replaceAll('github.event_name', JSON.stringify(event))
+          .replaceAll('github.event.action', JSON.stringify(action))
+          .replaceAll('needs.detect-changes.result', JSON.stringify(result))
           .replace(/needs.detect-changes.outputs.([\w-]+)/g, (_, name) =>
             JSON.stringify(outputs[name] || '')
           );
@@ -27,7 +35,18 @@ describe('issue 287 workflow coverage', () => {
       };
       assert.equal(evaluate('workflow_dispatch', false, {}), true);
       assert.equal(evaluate('workflow_dispatch', true, {}), false);
-      assert.equal(evaluate('pull_request', false, {}), false);
+      assert.equal(
+        evaluate('pull_request', false, {}),
+        job === 'check-file-line-limits'
+      );
+      assert.equal(
+        evaluate('pull_request', false, {}, 'ready_for_review'),
+        true
+      );
+      assert.equal(
+        evaluate('pull_request', false, {}, 'synchronize', 'failure'),
+        false
+      );
       assert.equal(
         evaluate('pull_request', false, {
           'js-changed': 'true',

@@ -15,6 +15,7 @@ import { itUnless, sandboxed } from './helpers/skip.js';
 const script = resolve('scripts/check-release-needed.mjs');
 
 async function probe({
+  flags = {},
   npmStatus = 200,
   githubStatus = 200,
   hasChangesets = false,
@@ -34,11 +35,19 @@ async function probe({
       }
       response.writeHead(githubStatus, { 'content-type': 'application/json' });
       response.end(
-        malformed ? '{}' : JSON.stringify({ id: 42, tag_name: tag })
+        malformed
+          ? '{}'
+          : JSON.stringify({
+              id: 42,
+              tag_name: tag,
+              draft: false,
+              prerelease: false,
+              ...flags,
+            })
       );
     } else {
       response.writeHead(npmStatus, { 'content-type': 'application/json' });
-      response.end(JSON.stringify({ version: '1.2.3' }));
+      response.end(JSON.stringify({ name: 'fixture', version: '1.2.3' }));
     }
   });
   try {
@@ -120,6 +129,7 @@ describe('complete release gate (offline HTTP)', () => {
         const result = await probe({ githubStatus });
         expect(result.outputs).toContain('should_release=false');
         expect(result.output).toContain('unknown');
+        expect(result.status).toBe(1);
       }
     );
   }
@@ -129,6 +139,7 @@ describe('complete release gate (offline HTTP)', () => {
       const result = await probe({ malformed: true });
       expect(result.outputs).toContain('should_release=false');
       expect(result.output).toContain('unknown');
+      expect(result.status).toBe(1);
     }
   );
   itUnless(sandboxed)(
@@ -137,6 +148,7 @@ describe('complete release gate (offline HTTP)', () => {
       const result = await probe({ disconnect: true });
       expect(result.outputs).toContain('should_release=false');
       expect(result.output).toContain('unknown');
+      expect(result.status).toBe(1);
     }
   );
   itUnless(sandboxed)(
@@ -157,4 +169,12 @@ describe('complete release gate (offline HTTP)', () => {
       expect(result.requests.length).toBe(0);
     }
   );
+});
+
+itUnless(sandboxed)('recovers staged pages without bumping', async () => {
+  for (const flags of [{ draft: true }, { prerelease: true }]) {
+    const result = await probe({ flags });
+    expect(result.outputs).toContain('should_release=true');
+    expect(result.outputs).toContain('skip_bump=true');
+  }
 });

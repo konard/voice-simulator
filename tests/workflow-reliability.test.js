@@ -108,6 +108,7 @@ function evaluateWorkflowIf(expression, context) {
       "Object.values(context.needs).some((job) => job.result === 'cancelled')"
     )
     .replaceAll('!cancelled()', '!context.cancelled')
+    .replaceAll('github.event.action', 'context.github.event.action')
     .replaceAll('github.event_name', 'context.github.event_name')
     .replaceAll(
       'github.event.inputs.release_mode',
@@ -147,7 +148,7 @@ function expectCancellableCheckConcurrency(
   matrixSuffix = ''
 ) {
   expect(jobBlock).toContain(
-    `    concurrency:\n      group: check-\${{ github.workflow }}-\${{ github.ref }}-${jobName}${matrixSuffix}\n      cancel-in-progress: true`
+    `    concurrency:\n      group: check-\${{ github.workflow }}-\${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-${jobName}${matrixSuffix}\n      cancel-in-progress: \${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}`
   );
 }
 
@@ -187,7 +188,7 @@ function createTestJobContext({
 
 describe('workflow concurrency policy', () => {
   for (const ref of ['refs/heads/main', 'refs/pull/293/merge']) {
-    it(`cancels all read-only checks and preserves writers on ${ref}`, () => {
+    it(`cancels only superseded synchronize checks and preserves writers on ${ref}`, () => {
       for (const file of listWorkflowPaths()) {
         const source = parse(readWorkflow(file));
         for (const job of Object.values(source.jobs)) {
@@ -197,8 +198,15 @@ describe('workflow concurrency policy', () => {
           }
           const group = policy.group.replaceAll('${{ github.ref }}', ref);
           if (group.startsWith('check-')) {
-            // Literal true must hold on both main and PR refs.
-            expect(policy['cancel-in-progress']).toBe(true);
+            expect(group).toContain('github.run_id');
+            if (file.endsWith('heavy.yml')) {
+              expect(policy['cancel-in-progress']).toBe(false);
+            } else {
+              expect(group).toContain('github.sha');
+              expect(policy['cancel-in-progress']).toBe(
+                "${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}"
+              );
+            }
             for (const dimension of Object.keys(job.strategy?.matrix || {})) {
               if (['include', 'exclude'].includes(dimension)) {
                 continue;
@@ -587,6 +595,9 @@ describe('workflow artifact and writer reliability', () => {
     expect(desktopPackageJob).not.toContain("node-version: '20.x'");
     expect(desktopPackageJob).toContain('shell: bash');
     expect(desktopPackageJob).toContain('npm run example:desktop:package');
+    expect(desktopPackageJob).toContain(
+      'if bash scripts/check-desktop-payload.sh; then'
+    );
     expect(desktopPackageJob).toContain('find examples/universal-app/out');
     expect(desktopPackageJob).toContain(
       'Desktop package output was not created at examples/universal-app/out'
@@ -653,6 +664,14 @@ describe('manual release quality gates', () => {
     });
 
     context.cancelled = cancelled;
+    for (const id of [
+      'test-compilation',
+      'check-file-line-limits',
+      'simulation',
+      'validate-docs',
+    ]) {
+      context.needs[id] = { result: 'success' };
+    }
     context.needs.lint.result = lintResult;
     context.needs.test = { result: testResult };
     context.needs.rust = { result: rustResult };
@@ -676,6 +695,29 @@ describe('manual release quality gates', () => {
     expect(
       evaluateWorkflowIf(getMultilineIfExpression(instantReleaseJob), context)
     ).toBe(true);
+  });
+
+  it('blocks instant publication if any mandatory check was skipped', () => {
+    const condition = getMultilineIfExpression(
+      getJobBlock(
+        readWorkflow('.github/workflows/release.yml'),
+        'instant-release'
+      )
+    );
+    for (const id of [
+      'test-compilation',
+      'check-file-line-limits',
+      'simulation',
+      'validate-docs',
+      'rust',
+      'test',
+      'lint',
+      'release-preflight',
+    ]) {
+      const context = getManualReleaseContext({ releaseMode: 'instant' });
+      context.needs[id].result = 'skipped';
+      expect(evaluateWorkflowIf(condition, context)).toBe(false);
+    }
   });
 
   it('blocks an instant manual release after either quality gate fails', () => {
@@ -726,7 +768,9 @@ describe('manual release quality gates', () => {
     const changesetPrJob = getJobBlock(workflow, 'changeset-pr');
     const condition = getMultilineIfExpression(changesetPrJob);
 
-    expect(changesetPrJob).toContain('    needs: [lint]');
+    expect(changesetPrJob).toContain(
+      '    needs: [lint, test-compilation, check-file-line-limits]'
+    );
     expect(
       evaluateWorkflowIf(
         condition,
@@ -774,7 +818,12 @@ describe('npm publish token bootstrap', () => {
       const job = getJobBlock(workflow, jobName);
 
       expect(job).toContain('node scripts/publish-to-npm.mjs');
-      expect(job).toContain('NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}');
+      expect(job).toContain(
+        "NODE_AUTH_TOKEN: ${{ needs.release-preflight.outputs.bootstrap == 'true' && secrets.NPM_TOKEN || '' }}"
+      );
+      expect(job).toContain(
+        'PACKAGED_COMMIT: ${{ steps.publish.outputs.packaged_commit }}'
+      );
     });
   }
 });

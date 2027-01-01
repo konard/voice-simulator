@@ -30,6 +30,7 @@ import {
   loadRefused,
   loadRegistry,
   readDataset,
+  readDatasetTexts,
   validateRegistry,
 } from '../scripts/datasets.mjs';
 import { dictionaryEntries, snappyPrefix } from '../scripts/sova-rows.mjs';
@@ -417,6 +418,15 @@ describe('speech dataset downloads', () => {
 });
 
 describe('speech dataset rows', () => {
+  run('refuses file downloads in text-only mode', async () => {
+    const error = await failure(
+      fetchDataset('aishell3-train-index', {
+        textOnly: true,
+        maxBytes: 0,
+      })
+    );
+    expect(error.code).toBe(EXIT.usage);
+  });
   run('fetches rows', () => {
     const audio = [wav(800, 1), wav(1200, 2), wav(1000, 3)];
     let texts = ['Первая фраза.', 'Вторая фраза.', 'Третья фраза.'];
@@ -466,6 +476,14 @@ describe('speech dataset rows', () => {
           endpoint: `${base}/rows`,
           delay: 1,
         };
+        const text = await fetchDataset('rows-sample', {
+          ...options,
+          textOnly: true,
+        });
+        expect(text.files).toEqual([]);
+        expect(requests.length).toBe(1);
+        expect(readDataset('rows-sample', options)).toEqual([]);
+        expect(readDatasetTexts('rows-sample', options)).toEqual(texts);
         const result = await fetchDataset('rows-sample', options);
         expect(result.files.map((file) => file.status)).toEqual([
           'downloaded',
@@ -503,6 +521,15 @@ describe('speech dataset rows', () => {
           'cached',
         ]);
         expect(requests.length).toBe(before);
+
+        await fetchDataset('rows-sample', { ...options, textOnly: true });
+        expect(requests.length).toBe(before);
+        expect(readDataset('rows-sample', options)).toEqual(items);
+        writeFileSync(
+          path.join(result.dir, 'rows.json'),
+          '[{"text":"changed"}]'
+        );
+        expect(() => readDatasetTexts('rows-sample', options)).toThrow();
 
         texts = ['Первая фраза.', 'Другая фраза.', 'Третья фраза.'];
         const fresh = { ...options, cache: path.join(dir, 'fresh') };

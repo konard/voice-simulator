@@ -186,3 +186,15 @@ describe('universal app size guard', () => {
     expect(thrown?.message).toContain('index.js (520.00 kB)');
   });
 });
+
+it('bounds the intermediate copy module separately from deployed chunks', () => {
+  const worker = readFileSync(
+    'examples/universal-app/vite.copy-worker.config.js',
+    'utf8'
+  );
+  expect(worker).toContain('chunkSizeGuard(workerLimitKb)');
+  expect(worker).toContain('chunkSizeWarningLimit: workerLimitKb');
+  expect(worker).toContain('const workerLimitKb = 7000');
+  expect(CHUNK_SIZE_LIMIT_KB).toBe(500);
+  expect(viteConfig).toContain('chunkSizeGuard()');
+});

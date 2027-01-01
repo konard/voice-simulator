@@ -107,7 +107,11 @@ it('fits golden speakers and measures every render-back', () => {
     });
     const mcd = melCepstralDistortion(samples, rendered, sampleRate);
     const constant = constantCepstrumDistortion(samples, sampleRate);
-    assert.ok(Number.isFinite(mcd));
+    assert.ok(Number.isFinite(mcd) && mcd >= 0, `Invalid MCD for ${id}`);
+    assert.ok(
+      Number.isFinite(constant) && constant >= 0,
+      `Invalid constant MCD for ${id}`
+    );
     rows.push({
       id,
       lang,
@@ -123,6 +127,7 @@ it('fits golden speakers and measures every render-back', () => {
   const totals = summary(rows);
   checkBlockedGate({
     criterion: `golden-set render-back MCD at most ${TARGET_DB} dB (issue 150)`,
+    values: [totals.mean, totals.constant],
     passed: totals.mean <= TARGET_DB,
     measured:
       `mean ${totals.mean.toFixed(3)} dB over ${totals.count} utterances, ` +

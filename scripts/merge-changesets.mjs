@@ -6,7 +6,7 @@
  * Key behavior:
  * - Combines all pending changesets into a single changeset file
  * - Uses the highest version bump type (major > minor > patch)
- * - Preserves all descriptions in chronological order (by file modification time)
+ * - Preserves all descriptions in stable filename order
  * - Removes the individual changeset files after merging
  * - Does nothing if there's only one or no changesets
  * - Fails if any changeset cannot be parsed
@@ -15,21 +15,12 @@
  * even when multiple PRs have merged before a release cycle.
  */
 
-import {
-  readdirSync,
-  readFileSync,
-  writeFileSync,
-  unlinkSync,
-  statSync,
-} from 'fs';
+import { readdirSync, readFileSync, writeFileSync, unlinkSync } from 'fs';
 import { join } from 'path';
 
+import { parseChangesetEntry } from './changeset-entry.mjs';
 import { getChangesetDir, getJsRoot, parseJsRootConfig } from './js-paths.mjs';
-import {
-  formatChangesetHeader,
-  getChangesetVersionTypeRegex,
-  readPackageInfo,
-} from './package-info.mjs';
+import { formatChangesetHeader, readPackageInfo } from './package-info.mjs';
 import { printUntrusted } from './github-actions-log.mjs';
 
 // Version bump type priority (higher number = higher priority)
@@ -114,52 +105,6 @@ function generateChangesetName() {
 }
 
 /**
- * Parse a changeset file and extract its metadata
- * @param {string} filePath
- * @param {string} packageName
- * @returns {{type: string, description: string, mtime: Date}}
- */
-function parseChangeset(filePath, packageName) {
-  let content;
-  let stats;
-
-  try {
-    content = readFileSync(filePath, 'utf-8');
-    stats = statSync(filePath);
-  } catch (error) {
-    throw new Error(`Failed to read ${filePath}: ${error.message}`, {
-      cause: error,
-    });
-  }
-
-  // Extract version type - support both quoted and unquoted package names
-  const versionTypeRegex = getChangesetVersionTypeRegex(packageName, {
-    requireQuotes: false,
-  });
-  const versionTypeMatch = content.match(versionTypeRegex);
-
-  if (!versionTypeMatch) {
-    throw new Error(
-      `Could not parse version type from ${filePath}. Expected a changeset header like ${formatChangesetHeader(
-        packageName,
-        'patch'
-      )} with version type major, minor, or patch.`
-    );
-  }
-
-  // Extract description
-  const parts = content.split('---');
-  const description =
-    parts.length >= 3 ? parts.slice(2).join('---').trim() : '';
-
-  return {
-    type: versionTypeMatch[1],
-    description,
-    mtime: stats.mtime,
-  };
-}
-
-/**
  * Get the highest priority bump type
  * @param {string[]} types
  * @returns {string}
@@ -216,27 +161,18 @@ function main() {
   console.log('Multiple changesets found, merging...');
   changesetFiles.forEach((file) => console.log(`  - ${file}`));
 
-  // Parse all changesets
-  const parsedChangesets = [];
-  for (const file of changesetFiles) {
+  // Git does not preserve mtimes. Repeated checkouts need the same notes.
+  const parsedChangesets = changesetFiles.sort().map((file) => {
     const filePath = join(changesetDir, file);
-    const parsed = parseChangeset(filePath, packageName);
-    if (parsed) {
-      parsedChangesets.push({
-        file,
-        filePath,
-        ...parsed,
+    const content = readFileSync(filePath, 'utf8');
+    try {
+      return { file, filePath, ...parseChangesetEntry(content, packageName) };
+    } catch (error) {
+      throw new Error(`${JSON.stringify(file)}: ${error.message}`, {
+        cause: error,
       });
     }
-  }
-
-  if (parsedChangesets.length === 0) {
-    console.error('Error: No valid changesets could be parsed');
-    process.exit(1);
-  }
-
-  // Sort by modification time (oldest first) to preserve chronological order
-  parsedChangesets.sort((a, b) => a.mtime.getTime() - b.mtime.getTime());
+  });
 
   // Determine the highest bump type
   const bumpTypes = parsedChangesets.map((c) => c.type);
@@ -246,10 +182,7 @@ function main() {
   console.log(`  Bump types found: ${[...new Set(bumpTypes)].join(', ')}`);
   console.log(`  Using highest: ${highestBumpType}`);
 
-  // Collect descriptions in chronological order
-  const descriptions = parsedChangesets
-    .filter((c) => c.description)
-    .map((c) => c.description);
+  const descriptions = parsedChangesets.map((c) => c.description);
 
   console.log(`  Descriptions to merge: ${descriptions.length}`);
 
@@ -265,7 +198,7 @@ function main() {
   const mergedFilePath = join(changesetDir, mergedFileName);
 
   // Write the merged changeset
-  writeFileSync(mergedFilePath, mergedContent);
+  writeFileSync(mergedFilePath, mergedContent, { flag: 'wx' });
   console.log(`\nCreated merged changeset: ${mergedFileName}`);
 
   // Remove the original changeset files

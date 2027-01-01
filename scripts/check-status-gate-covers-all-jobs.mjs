@@ -22,69 +22,14 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { parse } from 'yaml';
 
-function listJobs(workflowText) {
-  const jobsStart = workflowText.indexOf('\njobs:\n');
-
-  if (jobsStart === -1) {
-    return [];
-  }
-
-  const jobsBody = workflowText.slice(jobsStart);
-
-  return Array.from(
-    jobsBody.matchAll(/^ {2}([a-zA-Z0-9_-]+):\s*$/gm),
-    (match) => match[1]
-  );
+function readJobs(file) {
+  return parse(readFileSync(file, 'utf8'))?.jobs ?? {};
 }
 
-function getJobBlock(workflowText, jobName) {
-  const lines = workflowText.split('\n');
-  const start = lines.findIndex((line) => line === `  ${jobName}:`);
-
-  if (start === -1) {
-    return '';
-  }
-
-  const end = lines.findIndex(
-    (line, index) => index > start && /^ {2}[a-zA-Z0-9_-]+:\s*$/.test(line)
-  );
-
-  return lines.slice(start, end === -1 ? lines.length : end).join('\n');
-}
-
-// `needs` accepts both the flow form (`needs: [a, b]`) and the block form
-// (one `- name` list item per line); the shipped workflows use the block.
-function listNeededJobs(jobBlock) {
-  const flow = jobBlock.match(/^ {4}needs:\s*\[(.+)\]\s*$/m);
-
-  if (flow) {
-    return flow[1]
-      .split(',')
-      .map((job) => job.trim().replace(/^['"]|['"]$/g, ''))
-      .filter(Boolean);
-  }
-
-  const lines = jobBlock.split('\n');
-  const needsStart = lines.findIndex((line) => line === '    needs:');
-
-  if (needsStart === -1) {
-    return [];
-  }
-
-  const neededJobs = [];
-
-  for (const line of lines.slice(needsStart + 1)) {
-    const item = line.match(/^ {6}- ([a-zA-Z0-9_-]+)\s*$/);
-
-    if (!item) {
-      break;
-    }
-
-    neededJobs.push(item[1]);
-  }
-
-  return neededJobs;
+function requiredJobs(job) {
+  return Array.isArray(job.needs) ? job.needs : [job.needs];
 }
 
 function main() {
@@ -114,12 +59,10 @@ function main() {
   let broken = false;
 
   for (const file of files) {
-    let workflowText;
+    let definitions;
 
     try {
-      // Normalise line endings: a Windows checkout stores CRLF, and the
-      // job-block matcher below compares whole lines.
-      workflowText = readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
+      definitions = readJobs(file);
     } catch (error) {
       console.error(
         `::error file=${file}::cannot read workflow: ${error.message}`
@@ -128,7 +71,7 @@ function main() {
       continue;
     }
 
-    const jobs = listJobs(workflowText);
+    const jobs = Object.keys(definitions);
 
     if (jobs.length === 0) {
       console.error(`::error file=${file}::no jobs found`);
@@ -136,9 +79,9 @@ function main() {
       continue;
     }
 
-    const gateBlock = getJobBlock(workflowText, gateName);
+    const gateBlock = definitions[gateName];
 
-    if (!gateBlock) {
+    if (!Object.hasOwn(definitions, gateName) || !gateBlock) {
       console.error(
         `::error file=${file}::no '${gateName}' job: this workflow has no terminal status gate`
       );
@@ -146,7 +89,7 @@ function main() {
       continue;
     }
 
-    const neededJobs = listNeededJobs(gateBlock);
+    const neededJobs = requiredJobs(gateBlock);
     const missingJobs = jobs.filter(
       (job) => job !== gateName && !neededJobs.includes(job)
     );

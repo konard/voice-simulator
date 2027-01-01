@@ -341,6 +341,15 @@ describe('CI timeout policy', () => {
     );
   });
 
+  it('uses all four Ubuntu cores for the long Deno bulk queue and three workers for Bun', () => {
+    expect(getStepBlock(releaseWorkflow, 'Run tests (Deno)')).toContain(
+      'DENO_JOBS: 4'
+    );
+    expect(getStepBlock(releaseWorkflow, 'Run tests (Bun)')).toContain(
+      'BUN_QUEUE_WORKERS: 3'
+    );
+  });
+
   it('documents that the Bun flag bounds a test and not the suite', () => {
     const bunStep = getStepBlock(releaseWorkflow, 'Run tests (Bun)');
 

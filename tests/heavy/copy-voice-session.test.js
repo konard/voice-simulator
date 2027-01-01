@@ -11,6 +11,7 @@ import {
 } from '../../src/index.js';
 import { loadGolden } from '../helpers/golden.js';
 import { heavyLimit, writeReport } from './helpers/report.js';
+import { validDistance } from './helpers/voice-fit-report.js';
 
 const RATE = 16000;
 const TEXT =
@@ -139,11 +140,11 @@ describe('voice session', () => {
         ['speechRate', 0.05],
       ]) {
         const error = row.last?.[key];
-        if (error === undefined || error > threshold * truth[key]) {
+        if (!validDistance(error) || error > threshold * truth[key]) {
           failures.push({ id, key, error, threshold });
         }
         const sd = row.uncertainty?.[key];
-        if (error === undefined || sd === undefined || error > 3 * sd) {
+        if (!validDistance(error) || !validDistance(sd) || error > 3 * sd) {
           failures.push({ id, key, error, sd });
         }
       }
@@ -188,6 +189,7 @@ describe('voice session', () => {
       const readings = distances(history);
       const passed =
         readings.length > 1 &&
+        readings.every(validDistance) &&
         readings.at(-1) <= 0.9 * readings[0] &&
         readings.slice(1).every((distance, i) => distance <= readings[i]);
       golden.push({ id: item.id, distances: readings, passed });

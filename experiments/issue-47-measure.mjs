@@ -11,7 +11,7 @@
  * (aishell3-train-index) that hanziToPinyin reads as the transcript does.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { readDataset } from '../scripts/datasets.mjs';
+import { readDatasetTexts } from '../scripts/datasets.mjs';
 import {
   aishellAccuracy,
   coverage,
@@ -27,7 +27,7 @@ for (const [lang, id] of [
   ['en', 'fleurs-en'],
   ['hi', 'fleurs-hi'],
 ]) {
-  const lines = readDataset(id).map((row) => row.text);
+  const lines = readDatasetTexts(id);
   if (lines.length === 0) {
     console.log(`${id}: not fetched`);
     continue;

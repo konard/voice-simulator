@@ -30,7 +30,7 @@ describe('pull-request Docker build check', () => {
     expect(dockerBuildJob).not.toBe('');
     expect(dockerBuildJob).toContain('needs: [detect-changes]');
     expect(dockerBuildJob).toContain(
-      "if: github.event_name == 'pull_request' && needs.detect-changes.outputs.any-code-changed == 'true'"
+      "github.event_name == 'pull_request' && (needs.detect-changes.outputs.any-code-changed == 'true' || github.event.action == 'ready_for_review')"
     );
     expect(dockerBuildJob).toContain('timeout-minutes:');
   });

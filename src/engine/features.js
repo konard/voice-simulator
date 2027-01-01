@@ -16,7 +16,11 @@ export const ENGINE_FEATURES = Object.freeze([
   ]),
   feature(
     'solver.fdtd3d',
-    ['src/acoustics/fdtd3d.js', 'src/acoustics/fdtd-kernel.js'],
+    [
+      'src/acoustics/fdtd3d.js',
+      'src/acoustics/fdtd-geometry.js',
+      'src/acoustics/fdtd-kernel.js',
+    ],
     { solver: 'fdtd3d', dx: 3 },
     'ˈa'
   ),

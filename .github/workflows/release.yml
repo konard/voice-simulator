@@ -5,18 +5,16 @@ on:
     branches:
       - main
   pull_request:
-    types: [opened, synchronize, reopened]
-  # Manual release support - consolidated here to work with npm trusted publishing
-  # npm only allows ONE workflow file as trusted publisher, so all publishing
-  # must go through this workflow (release.yml)
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       release_mode:
         description: 'Manual release mode'
         required: true
         type: choice
-        default: 'instant'
+        default: 'checks'
         options:
+          - checks
           - instant
           - changeset-pr
       bump_type:
@@ -33,27 +31,19 @@ on:
         required: false
         type: string
 
-# Least-privilege default for the highest-value token in the repository.
-# Every job starts read-only; the publishing jobs escalate individually.
 permissions:
   contents: read
 
-# Provide Git config to actions/checkout itself; checkout runs git init before
-# any workflow step can configure Git.
 env:
   GIT_CONFIG_COUNT: '1'
   GIT_CONFIG_KEY_0: init.defaultBranch
   GIT_CONFIG_VALUE_0: main
 
 jobs:
-  # === DETECT CHANGES - determines which jobs should run ===
   detect-changes:
     name: Detect Changes
     runs-on: ubuntu-24.04
-    # Typical run: ~6s. Cap at 5min so a hung detection step
-    # surfaces quickly instead of stalling the whole pipeline.
     timeout-minutes: 5
-    # Job-level permissions replace the workflow defaults for this job.
     permissions:
       contents: read
       # The detector asks the Actions API whether the previous head of the
@@ -61,10 +51,13 @@ jobs:
       # its incremental range.
       actions: read
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-detect-changes
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-detect-changes
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     if: github.event_name != 'workflow_dispatch'
     outputs:
+      compare-base: ${{ steps.changes.outputs.compare-base }}
+      release-metadata-changed: ${{ steps.changes.outputs.release-metadata-changed }}
+      test-input-changed: ${{ steps.changes.outputs.test-input-changed }}
       js-changed: ${{ steps.changes.outputs.js-changed }}
       docs-changed: ${{ steps.changes.outputs.docs-changed }}
       any-code-changed: ${{ steps.changes.outputs.any-code-changed }}
@@ -77,29 +70,26 @@ jobs:
       - name: Detect changes
         id: changes
         env:
-          GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GITHUB_BEFORE_SHA: ${{ github.event.before }}
           GITHUB_AFTER_SHA: ${{ github.event.after }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_WORKFLOW_REF: ${{ github.workflow_ref }}
         run: node scripts/detect-code-changes.mjs
 
-  # === FAST CHECKS - run before slow tests for fastest feedback ===
-  # See: hive-mind CI/CD best practices principle #5 (fast-fail job ordering)
-
-  # Syntax check every tracked JavaScript file recursively with node --check.
   test-compilation:
     name: Test Compilation
     runs-on: ubuntu-24.04
-    # Typical run: <10s. Tight cap fails fast on syntax-check hangs.
     timeout-minutes: 5
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-test-compilation
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-test-compilation
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     needs: [detect-changes]
     if: |
-      !cancelled() &&
-      (github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.js-changed == 'true')
+      !cancelled() && (
+        github.event_name == 'workflow_dispatch' || needs.detect-changes.outputs.js-changed == 'true' ||
+        (github.event_name == 'push' && needs.detect-changes.outputs.any-code-changed == 'true') ||
+        github.event.action == 'ready_for_review' ||
+        (github.event_name == 'push' && needs.detect-changes.outputs.release-metadata-changed == 'true')
+      )
     steps:
       - uses: actions/checkout@v7
         with:
@@ -113,21 +103,18 @@ jobs:
       - name: Check tracked JavaScript syntax
         run: bash scripts/check-mjs-syntax.sh
 
-  # Enforce 1500-line limit on .mjs files and release.yml
   check-file-line-limits:
     name: Check File Line Limits
     runs-on: ubuntu-24.04
-    # Typical run: <10s. This job only walks tracked files and counts lines.
     timeout-minutes: 5
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-check-file-line-limits
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-check-file-line-limits
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     needs: [detect-changes]
     if: |
-      !cancelled() &&
-      (github.event_name == 'workflow_dispatch' ||
-      needs.detect-changes.outputs.docs-changed == 'true' ||
-      needs.detect-changes.outputs.any-code-changed == 'true')
+      !cancelled() && (
+        github.event_name == 'workflow_dispatch' || needs.detect-changes.result == 'success'
+      )
     steps:
       - uses: actions/checkout@v7
         with:
@@ -140,22 +127,16 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: bash scripts/simulate-fresh-merge.sh
 
-      # Enforces the 1500-line limit on JavaScript (.js/.mjs/.cjs) and
-      # Markdown (.md) files plus release.yml. This is the single source
-      # of truth for the line limit; validate-docs no longer re-checks it.
       - name: Check file line limits
         run: bash scripts/check-file-line-limits.sh
 
-  # === VERSION CHANGE CHECK ===
-  # Prohibit manual version changes in package.json - versions should only be changed by CI/CD
   version-check:
     name: Check for Manual Version Changes
     runs-on: ubuntu-24.04
-    # Typical run: ~6s. Read-only package.json diff inspection.
     timeout-minutes: 5
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-version-check
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-version-check
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     if: github.event_name == 'pull_request'
     steps:
       - uses: actions/checkout@v7
@@ -172,18 +153,19 @@ jobs:
           RELEASE_PR_ACTOR: ${{ vars.RELEASE_PR_ACTOR }}
         run: node scripts/check-version.mjs
 
-  # === CHANGESET CHECK - only runs on PRs with code changes ===
-  # Docs-only PRs (./docs folder, markdown files) don't require changesets
   changeset-check:
     name: Check for Changesets
     runs-on: ubuntu-24.04
-    # Typical run: <30s including npm ci. 10min covers cold runners.
     timeout-minutes: 10
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-changeset-check
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-changeset-check
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     needs: [detect-changes]
-    if: github.event_name == 'pull_request' && needs.detect-changes.outputs.any-code-changed == 'true'
+    if: |
+      !cancelled() && (
+        github.event_name == 'pull_request' && (needs.detect-changes.outputs.any-code-changed == 'true' ||
+        needs.detect-changes.outputs.release-metadata-changed == 'true')
+      )
     steps:
       - uses: actions/checkout@v7
         with:
@@ -200,7 +182,6 @@ jobs:
 
       - name: Check for changesets
         env:
-          # Pass PR context to the validation script
           GITHUB_BASE_REF: ${{ github.base_ref }}
           GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GITHUB_HEAD_REF: ${{ github.head_ref }}
@@ -208,9 +189,6 @@ jobs:
           RELEASE_PR_ACTOR: ${{ vars.RELEASE_PR_ACTOR }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
-          # Run changeset validation script
-          # This validates that exactly ONE changeset was ADDED by this PR
-          # Pre-existing changesets from other merged PRs are ignored
           node scripts/validate-changeset.mjs
 
   # === LINT AND FORMAT CHECK ===
@@ -221,24 +199,18 @@ jobs:
   lint:
     name: Lint and Format Check
     runs-on: ubuntu-24.04
-    # Typical run: <1min including install, ESLint, Prettier, jscpd,
-    # and secretlint. 10min protects against a hung lint plugin.
     timeout-minutes: 10
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-lint
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-lint
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     needs: [detect-changes]
     if: |
-      !cancelled() &&
-      (
-        github.event_name == 'workflow_dispatch' ||
-        needs.detect-changes.outputs.docs-changed == 'true' ||
-        needs.detect-changes.outputs.any-code-changed == 'true'
+      !cancelled() && (
+        github.event_name == 'workflow_dispatch' || needs.detect-changes.result == 'success'
       )
     steps:
       - uses: actions/checkout@v7
         with:
-          # For PRs, fetch enough history to merge with base branch
           fetch-depth: 0
           persist-credentials: false
 
@@ -259,9 +231,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Exercise versioning without credentials, even if release-preflight fails.
-      # Restore consumed changesets and metadata on success or failure so lint
-      # checks the fresh merge rather than generated release files.
       - name: Dry-run release versioning (PR only)
         if: github.event_name == 'pull_request'
         env:
@@ -275,8 +244,6 @@ jobs:
       - name: Check npm tarball size
         run: node scripts/check-npm-tarball-size.mjs
 
-      # Pull requests are held to warnings in the files they change; main
-      # must stay free of warnings everywhere.
       - name: Run ESLint
         env:
           LINT_ALL_WARNINGS: ${{ github.event_name != 'pull_request' && '1' || '0' }}
@@ -294,26 +261,16 @@ jobs:
       - name: Check published quality claims
         run: npm run check:claims
 
-  # Run Node.js, Bun, and Deno on Ubuntu. Keep the OS in the matrix to
-  # preserve the existing Ubuntu check names.
-  # IMPORTANT: Tests must validate the ACTUAL merge result, not a stale merge preview.
-  # See docs/case-studies/template-issue-23 for why this is critical.
-  # Fast-fail: slow test matrix only runs after fast checks pass (hive-mind principle #5)
   test:
     # GitHub evaluates `if` before it expands the matrix, so a skipped job
     # would show a literal matrix expression in its name. A static name gets
     # the matrix values appended instead: "Test (node, ubuntu-24.04)".
     name: Test
     runs-on: ${{ matrix.os }}
-    # Each test step owns an explicit budget (see
-    # scripts/run-with-budget-warning.sh). This cap is
-    # only the backstop behind those budgets, sized so the budgets always
-    # expire first. A job killed by timeout-minutes reports *cancelled*,
-    # which hides the failure -- see docs/CI-TIMEOUT-BUDGETS.md.
     timeout-minutes: 15
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-test-${{ matrix.runtime }}-${{ matrix.os }}
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-test-${{ matrix.runtime }}-${{ matrix.os }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     needs:
       [
         detect-changes,
@@ -322,18 +279,14 @@ jobs:
         lint,
         check-file-line-limits,
       ]
-    # Use !cancelled() instead of always() so cancellation propagates correctly (hive-mind issue #1278)
-    # Run for relevant code/package/workflow changes, or for an instant manual
-    # release. Skipped fast checks count as non-failures only after one of
-    # those positive gates passes.
     if: |
       !cancelled() &&
       (
         needs.detect-changes.outputs.any-code-changed == 'true' ||
-        (
-          github.event_name == 'workflow_dispatch' &&
-          github.event.inputs.release_mode == 'instant'
-        )
+        needs.detect-changes.outputs.test-input-changed == 'true' ||
+        github.event.action == 'ready_for_review' ||
+        (github.event_name == 'push' && needs.detect-changes.outputs.release-metadata-changed == 'true') ||
+        (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode != 'changeset-pr')
       ) &&
       (needs.changeset-check.result == 'success' || needs.changeset-check.result == 'skipped') &&
       (needs.test-compilation.result == 'success' || needs.test-compilation.result == 'skipped') &&
@@ -353,7 +306,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # For PRs, fetch enough history to merge with base branch
           fetch-depth: 0
           persist-credentials: false
 
@@ -382,18 +334,6 @@ jobs:
       - name: Run tests (Node.js)
         if: matrix.runtime == 'node'
         shell: bash
-        # Node sorts CLI file paths before scheduling. Start the expensive
-        # matching tests (split in two by test name), voice-fit with
-        # recognition-modes, and the ordinary files in four processes, so
-        # none starts after most of the budget has elapsed.
-        # 600s, as for Bun: the 40-render matchVoice tests (spec item 10 of
-        # issue 63) are CPU-bound on the JS engine, 34-56s each on Ubuntu and
-        # macOS and 71-88s on windows-2025. With four processes on three or
-        # four vCPUs, windows-2025 passed 300s (run 44289126498), and runner
-        # speed alone moved Deno/Ubuntu from 218s to 295s (runs 44292683632
-        # and 44294933958). With 420s, Node/macOS took 347s (run
-        # 44300276132) and Deno/macOS 401s (run 44309721274), while other
-        # macOS runners took 194-294s. The warning at 420s reports drift.
         run: bash scripts/run-with-budget-warning.sh 600 "Node.js test suite" bash scripts/run-runtime-tests.sh node
 
       - name: Verify inverse-filter CPU target
@@ -436,25 +376,11 @@ jobs:
           bun-version: '1.x'
 
       - name: Run tests (Bun)
+        # Bun --timeout is a per-test bound and does not bound the suite.
         if: matrix.runtime == 'bun'
         shell: bash
-        # --timeout caps an *individual* test at 30s, matching Node's
-        # --test-timeout budget while leaving headroom for cold runners.
-        # It is a per-test bound and does not bound the suite: 25 tests of
-        # 29s each pass every per-test check. The suite budget below is
-        # what bounds the whole run.
-        # Two deterministic file shards use ordinary Bun processes, with
-        # sequential execution inside each. Bun's --parallel workers can
-        # still lose a child's exit (oven-sh/bun#45483, #41024, #39987).
-        # The 222-file sequential suite exceeded 500s on macOS in issue 71
-        # while making progress, after all mode assertions passed. Keep
-        # every test; the deadline is now 600s (warning at 420s).
-        # Run matching alone first, then put recognition-modes after
-        # whichever shard finishes first, to balance work without native
-        # parallel workers. 600s: with the 40-render matchVoice tests of
-        # issue 63, matching alone takes 108-176s, and the whole suite took
-        # 280s, 399s and 465s of 500s on Ubuntu, macOS and Windows (run
-        # 44292683632), and runner speed alone varies by up to 1.35x.
+        env:
+          BUN_QUEUE_WORKERS: 3
         run: bash scripts/run-with-budget-warning.sh 600 "Bun test suite" bash scripts/run-bun-tests.sh
 
       - name: Setup Deno
@@ -463,9 +389,6 @@ jobs:
         with:
           deno-version: v2.x
 
-      # Resolve Deno's own frozen module graph before the timed suite, as npm
-      # ci does for the other runtimes. --no-run executes no test assertions,
-      # so the suite budget below still measures every acceptance test.
       - name: Prepare Deno test dependencies
         if: matrix.runtime == 'deno'
         run: deno test -A --parallel --no-run --frozen
@@ -473,46 +396,26 @@ jobs:
       - name: Run tests (Deno)
         if: matrix.runtime == 'deno'
         shell: bash
-        # The manual heavy GPU suite requires a WebGPU adapter.
-        # 600s, as for Node.js: with the 40-render matchVoice tests of issue
-        # 63 the suite took 297s on windows-2025 (run 44289126498), 218s and
-        # 295s on the same Ubuntu image (runs 44292683632, 44294933958), and
-        # 401s of 420s on a slow macos-15 runner (run 44309721274).
-        # Before issue 63, on windows-2025 it took 87-150s on main and PR #116
-        # (issue 115), mostly in tests that spawn git and shell fixtures.
-        # Split matching into two concurrent lanes to shorten the macOS
-        # critical path. The ordinary suite uses two Deno workers.
+        env:
+          # Matching finishes early. Let the long file queue use all four Ubuntu CPUs.
+          DENO_JOBS: 4
         run: bash scripts/run-with-budget-warning.sh 600 "Deno test suite" bash scripts/run-runtime-tests.sh deno
 
-  # === RUST ENGINE ===
-  # Lints and tests the Rust workspace, builds src/engine/voice-simulator.wasm
-  # with the compiler pinned in rust-toolchain.toml, checks it against the
-  # JavaScript reference bit for bit and hands it to the publishing jobs as
-  # an artifact (docs/RUST-ENGINE.md). The rustup of the runner image reads
-  # rust-toolchain.toml, so `rustup show` installs the pinned toolchain.
   rust:
     name: Rust Engine
     runs-on: ubuntu-24.04
-    # Typical run: about 1min (toolchain install, then a few seconds per
-    # cargo step for three small crates), plus several minutes for the threads
-    # build and its tests (issue 24). Each step owns a budget below; this
-    # cap is only the backstop behind them (35min: 70 % of it covers the
-    # budgets, the package check included).
     timeout-minutes: 35
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-rust
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-rust
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     needs: [detect-changes]
-    # The same gate as the test job, so every run that can publish has
-    # built the file the publishing jobs download.
     if: |
       !cancelled() &&
       (
         needs.detect-changes.outputs.any-code-changed == 'true' ||
-        (
-          github.event_name == 'workflow_dispatch' &&
-          github.event.inputs.release_mode == 'instant'
-        )
+        github.event.action == 'ready_for_review' ||
+        (github.event_name == 'push' && needs.detect-changes.outputs.release-metadata-changed == 'true') ||
+        (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode != 'changeset-pr')
       )
     permissions:
       contents: read
@@ -542,12 +445,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # `rustup toolchain install` without arguments installs the toolchain
-      # that rust-toolchain.toml selects; `rustup show` would install it too,
-      # but rustup 1.29 warns that this auto-installation is deprecated
-      # (rust-lang/rustup#4836). `rustup show` then logs what is active.
-      # The install took 10s (issue 23); its budget gave 60s to the parity
-      # tests, which gained the 3D solver, within the 630s of the backstop.
       - name: Install the pinned Rust toolchain
         run: |
           bash scripts/run-with-budget-warning.sh 90 "Rust toolchain install" rustup toolchain install
@@ -559,7 +456,6 @@ jobs:
       - name: Check Rust formatting
         run: bash scripts/run-with-budget-warning.sh 30 "cargo fmt" cargo fmt --all --check
 
-      # RUSTFLAGS covers rustc, but Cargo's own manifest warnings still exit 0.
       - name: Fail on Cargo manifest warnings
         run: bash scripts/run-with-budget-warning.sh 60 "cargo check" bash scripts/check-cargo-warnings.sh --workspace
 
@@ -583,8 +479,6 @@ jobs:
       - name: Build the WebAssembly engine
         run: bash scripts/run-with-budget-warning.sh 90 "wasm build" node scripts/build-wasm.mjs --require --check-size
 
-      # The native CLI renders the jobs of tests/rust-render-job.test.js,
-      # which checks that it prints the SHA-256 of the WebAssembly render.
       - name: Build the native CLI
         run: bash scripts/run-with-budget-warning.sh 60 "CLI build" cargo build --release --locked -p voice-simulator-cli
 
@@ -592,11 +486,6 @@ jobs:
         env:
           REQUIRE_WASM: '1'
           REQUIRE_CLI: '1'
-        # tests/rust-fdtd.test.js renders 'Hello.' on the 3D tier `high`
-        # three times and the first 50 ms in a 40 cm room (about 17s on a
-        # developer machine, issue 23), hence the larger budget.
-        # tests/performance-smoke.test.js (issue 31) runs in npm test too,
-        # but only here with the engine: Rust is not slower than JavaScript.
         run: bash scripts/run-with-budget-warning.sh 90 "Rust parity tests" node --test tests/engine-parity.test.js tests/engine-features.test.js tests/rust-parity.test.js tests/rust-recognition.test.js tests/rust-inverse-filter.test.js tests/rust-modes.test.js tests/rust-whisper.test.js tests/rust-landmarks.test.js tests/rust-inversion.test.js tests/rust-decode.test.js tests/rust-rescoring.test.js tests/rust-recognizer.test.js tests/voice-fit-rust-parity.test.js tests/voice-session-rust-parity.test.js tests/rust-waveguide.test.js tests/rust-fdtd.test.js tests/rust-render-job.test.js tests/engine-layout.test.js tests/engine.test.js tests/engine-worker.test.js tests/engine-size.test.js tests/adaptive-stream.test.js tests/stream-governor.test.js tests/performance-smoke.test.js
 
       - name: Set up Bun for recognition parity
@@ -621,14 +510,9 @@ jobs:
       - name: Build recognition language models
         run: node scripts/build-recognition-models.mjs
 
-      # The publishing jobs run the same check after they download the files.
       - name: Check the package lists the engine and recognition models
         run: bash scripts/run-with-budget-warning.sh 30 "package file check" node scripts/check-package-files.mjs
 
-      # The threads build (issue 24) needs the nightly compiler that
-      # THREADS_TOOLCHAIN of build-wasm.mjs pins, with the standard library
-      # sources: it rebuilds std with atomics. The file is tested here and
-      # neither uploaded nor published (the app stays on one thread, #25).
       - name: Install the nightly toolchain of the threads build
         run: |
           THREADS_TOOLCHAIN=$(node --input-type=module -e "import { THREADS_TOOLCHAIN } from './scripts/build-wasm.mjs'; console.log(THREADS_TOOLCHAIN)")
@@ -637,8 +521,6 @@ jobs:
       - name: Build the threads engine
         run: bash scripts/run-with-budget-warning.sh 240 "threads wasm build" node scripts/build-wasm.mjs --require --threads
 
-      # Renders 'Hello.' for 0.2 s in a 40 cm room on 1, 2 and 4 threads and
-      # compares the bits (about 2 min on a developer machine).
       - name: Run the threads tests
         env:
           REQUIRE_THREADS_WASM: '1'
@@ -648,7 +530,6 @@ jobs:
         uses: ./.github/actions/artifact-transport
         with:
           name: voice-simulator-wasm
-          # The artifact transport resolves literal paths without its glob matcher.
           path: |
             src/engine/voice-simulator.wasm
             src/engine/voice-simulator-oral-codebook.bin
@@ -675,22 +556,18 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # === DOCKER IMAGE BUILD CHECK (pull requests) ===
-  # Builds the Dockerfile without pushing so a broken image fails the pull
-  # request instead of surfacing only after publish (issue #106).
-  # push: false + load: true keeps this working for fork pull requests,
-  # which have no registry credentials. Skipped when no Dockerfile exists.
   docker-build:
     name: Docker Image Build Check
     runs-on: ubuntu-24.04
-    # Typical run: a few minutes with a warm GHA layer cache. 30min covers
-    # a cold, uncached build without allowing a 6h hang.
     timeout-minutes: 30
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-docker-build
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-docker-build
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     needs: [detect-changes]
-    if: github.event_name == 'pull_request' && needs.detect-changes.outputs.any-code-changed == 'true'
+    if: |
+      !cancelled() && (
+        github.event_name == 'pull_request' && (needs.detect-changes.outputs.any-code-changed == 'true' || github.event.action == 'ready_for_review')
+      )
     permissions:
       contents: read
     env:
@@ -711,10 +588,6 @@ jobs:
 
       - name: Build Docker image (no push)
         if: steps.docker_config.outputs.enabled == 'true'
-        # A `uses:` step cannot be wrapped by run-with-budget-warning.sh, so
-        # it declares its deadline with a step-level timeout-minutes: an
-        # exhausted step budget fails the step, while an exhausted job cap
-        # only cancels the job.
         timeout-minutes: 20
         uses: docker/build-push-action@v7
         with:
@@ -723,28 +596,22 @@ jobs:
           push: false
           load: true
           tags: pr-check:${{ github.sha }}
-          # Read shared layers without exporting PR-only caches that main
-          # cannot restore and that consume the repository cache quota.
           cache-from: type=gha,scope=docker-image
 
-  # === HEAVY SIMULATION CHECKS ===
-  # Fine-grid 3D FDTD resonances, every language on every audio tier up to
-  # the 3D solver, random heads and a tier benchmark. Too heavy for the unit
-  # tests on development machines, so it runs here; the WAV files and the
-  # report are uploaded as an artifact for listening.
   simulation:
     name: Simulation Checks
     runs-on: ubuntu-24.04
-    # Typical run: 1-3min. The check step owns a 15min budget; this cap is
-    # the backstop behind it.
     timeout-minutes: 25
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-simulation
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-simulation
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     needs: [detect-changes]
     if: |
-      !cancelled() &&
-      needs.detect-changes.outputs.any-code-changed == 'true'
+      !cancelled() && (
+        needs.detect-changes.outputs.any-code-changed == 'true' || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode != 'changeset-pr') ||
+        github.event.action == 'ready_for_review' ||
+        (github.event_name == 'push' && needs.detect-changes.outputs.release-metadata-changed == 'true')
+      )
     permissions:
       contents: read
     steps:
@@ -770,38 +637,30 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
-  # === DOCUMENTATION VALIDATION ===
-  # Validate documentation files when docs change (hive-mind principle #12)
   validate-docs:
     name: Validate Documentation
     runs-on: ubuntu-24.04
-    # Typical run: <10s. Pure shell checks over documentation files.
     timeout-minutes: 5
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-validate-docs
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-validate-docs
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     needs: [detect-changes]
     if: |
-      needs.detect-changes.outputs.docs-changed == 'true'
+      !cancelled() && (
+        needs.detect-changes.outputs.docs-changed == 'true' ||
+        (github.event_name == 'push' && needs.detect-changes.outputs.any-code-changed == 'true') || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_mode != 'changeset-pr') ||
+        github.event.action == 'ready_for_review' ||
+        (github.event_name == 'push' && needs.detect-changes.outputs.release-metadata-changed == 'true')
+      )
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      # Documentation line limits (1500 lines, matching the architecture
-      # limit) are enforced by the check-file-line-limits job, which scans
-      # every .md file. This job validates that the required documents
-      # exist AND still carry the sections readers depend on -- a deleted
-      # section is an ordinary diff hunk, and is exactly what review skims
-      # past. The requirement table lives in
-      # scripts/check-required-docs.sh; `--list` prints it for tests and
-      # reviewers.
       - name: Check required documentation sections
         run: bash scripts/check-required-docs.sh
 
-  # Principle 16 of the shared CI/CD best practices: prove the release
-  # credentials can write before the expensive jobs spend their minutes
-  # (issues #176, #181). A non-empty secret proves nothing -- an expired
+  # Verify credentials early (issues #176, #181). A non-empty secret proves nothing -- an expired
   # token is non-empty -- and a login proves authentication, not
   # authorisation, so scripts/preflight-credentials.sh probes with an
   # attempted write: a refused credential fails the run seconds in instead
@@ -810,6 +669,8 @@ jobs:
     name: Release Preflight
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      bootstrap: ${{ steps.probe.outputs.bootstrap }}
     permissions:
       contents: read
       # The runner injects ACTIONS_ID_TOKEN_REQUEST_URL only when the job may
@@ -822,7 +683,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Verify release identity
+        run: node scripts/check-release-identity.mjs
+
       - name: Probe every release credential
+        id: probe
         env:
           # Release mode (push to main, manual instant release) fails the run
           # on a refused credential. Report mode (pull requests -- a fork has
@@ -872,10 +737,15 @@ jobs:
       !cancelled() &&
       github.ref == 'refs/heads/main' &&
       github.event_name == 'push' &&
+      (needs.detect-changes.outputs.any-code-changed == 'true' || needs.detect-changes.outputs.release-metadata-changed == 'true') &&
       needs.release-preflight.result == 'success' &&
       needs.lint.result == 'success' &&
       needs.test.result == 'success' &&
       needs.rust.result == 'success' &&
+      needs.simulation.result == 'success' &&
+      needs.check-file-line-limits.result == 'success' &&
+      needs.test-compilation.result == 'success' &&
+      needs.validate-docs.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-24.04
@@ -886,6 +756,7 @@ jobs:
       checks: write
       id-token: write
     outputs:
+      should_release: ${{ steps.check_release.outputs.should_release }}
       published: ${{ steps.publish.outputs.published }}
       published_version: ${{ steps.publish.outputs.published_version }}
     steps:
@@ -974,15 +845,9 @@ jobs:
           steps.version.outputs.already_released == 'true' ||
           (steps.check_release.outputs.should_release == 'true' && steps.check_release.outputs.skip_bump == 'true')
         id: publish
-        # Optional NPM_TOKEN bootstrap fallback. OIDC trusted publishing is the
-        # steady-state mechanism, but it cannot create a brand-new package (the
-        # first publish returns E404 because a trusted publisher can only be
-        # configured for a package that already exists). When NPM_TOKEN is set,
-        # the first publish succeeds; once the package exists and a trusted
-        # publisher is configured, OIDC takes over and the token can be removed.
-        # See issue #77.
+        # Only expose the bootstrap token when preflight selected it.
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ needs.release-preflight.outputs.bootstrap == 'true' && secrets.NPM_TOKEN || '' }}
         run: bash scripts/run-with-budget-warning.sh 1800 "npm publish and registry verification" node scripts/publish-to-npm.mjs --should-pull
 
       - name: Smoke-test published npm package
@@ -997,6 +862,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PACKAGE_VERSION: ${{ steps.publish.outputs.published_version }}
           REPOSITORY: ${{ github.repository }}
+          PACKAGED_COMMIT: ${{ steps.publish.outputs.packaged_commit }}
         run: node scripts/create-github-release.mjs --release-version "$PACKAGE_VERSION" --repository "$REPOSITORY"
 
       - name: Format GitHub release notes
@@ -1023,6 +889,7 @@ jobs:
         changeset-check,
         lint,
         test,
+        simulation,
         docker-build,
         validate-docs,
         release-preflight,
@@ -1036,6 +903,10 @@ jobs:
       needs.lint.result == 'success' &&
       needs.test.result == 'success' &&
       needs.rust.result == 'success' &&
+      needs.simulation.result == 'success' &&
+      needs.check-file-line-limits.result == 'success' &&
+      needs.test-compilation.result == 'success' &&
+      needs.validate-docs.result == 'success' &&
       !contains(needs.*.result, 'failure') &&
       !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-24.04
@@ -1111,10 +982,9 @@ jobs:
         # Run if version was committed OR if a previous attempt already committed (for re-runs)
         if: steps.version.outputs.version_committed == 'true' || steps.version.outputs.already_released == 'true'
         id: publish
-        # Optional NPM_TOKEN bootstrap fallback; OIDC trusted publishing is used
-        # when the secret is unset. See the release job above for details (#77).
+        # Only expose the bootstrap token when preflight selected it.
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ needs.release-preflight.outputs.bootstrap == 'true' && secrets.NPM_TOKEN || '' }}
         run: bash scripts/run-with-budget-warning.sh 1800 "npm publish and registry verification" node scripts/publish-to-npm.mjs
 
       - name: Smoke-test published npm package
@@ -1129,6 +999,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PACKAGE_VERSION: ${{ steps.publish.outputs.published_version }}
           REPOSITORY: ${{ github.repository }}
+          PACKAGED_COMMIT: ${{ steps.publish.outputs.packaged_commit }}
         run: node scripts/create-github-release.mjs --release-version "$PACKAGE_VERSION" --repository "$REPOSITORY"
 
       - name: Format GitHub release notes
@@ -1324,12 +1195,14 @@ jobs:
   changeset-pr:
     name: Create Changeset PR
     # PR creation does not publish, but it must still pass the fast lint gate.
-    needs: [lint]
+    needs: [lint, test-compilation, check-file-line-limits]
     if: |
       !cancelled() &&
       github.event_name == 'workflow_dispatch' &&
       github.event.inputs.release_mode == 'changeset-pr' &&
-      needs.lint.result == 'success'
+      needs.lint.result == 'success' &&
+      needs.test-compilation.result == 'success' &&
+      needs.check-file-line-limits.result == 'success'
     runs-on: ubuntu-24.04
     # PR creation only: install, create a changeset, format, and open a PR.
     timeout-minutes: 10
@@ -1411,8 +1284,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     concurrency:
-      group: check-${{ github.workflow }}-${{ github.ref }}-pipeline-status
-      cancel-in-progress: true
+      group: check-${{ github.workflow }}-${{ (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.ref) || (github.event_name == 'push' && github.sha) || github.run_id }}-pipeline-status
+      cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
     if: >-
       !cancelled()
     needs:
@@ -1439,6 +1312,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      checks: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -1451,6 +1325,9 @@ jobs:
 
       - name: Fail the run when a required job was cancelled or failed
         env:
+          STATUS_POLICY: release
+          PR_ACTION: ${{ github.event.action }}
+          RELEASE_MODE: ${{ inputs.release_mode }}
           NEEDS_JSON: ${{ toJSON(needs) }}
           GH_TOKEN: ${{ github.token }}
           RUN_SHA: ${{ github.event.pull_request.head.sha || github.sha }}

@@ -18,8 +18,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import { parse } from 'yaml';
+import { summarizeJunit } from '../scripts/run-heavy.mjs';
 import { heavyLimit, writeReport } from './heavy/helpers/report.js';
-import { itUnless, sandboxed } from './helpers/skip.js';
+import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
 
 const scriptPath = fileURLToPath(
   new URL('../scripts/run-heavy.mjs', import.meta.url)
@@ -47,6 +48,7 @@ function runHeavy(args, extraEnv = {}, node = 'node') {
     GITHUB_STEP_SUMMARY: '',
     HEAVY_LIMIT: '',
     REQUIRE_GPU: '',
+    REQUIRE_HEAVY_RESULTS: '',
     ...extraEnv,
   };
   const result = spawnSync(node, [scriptPath, ...args], {
@@ -142,6 +144,24 @@ describe('run-heavy.mjs', () => {
     expect(runHeavy(['--limit', 'many']).status).toBe(2);
   });
 
+  itUnless(sandboxed)(
+    'rejects unsafe limits and empty or incomplete CI selections',
+    () => {
+      withTemporaryDir((dir) => {
+        const strict = { REQUIRE_HEAVY_RESULTS: '1' };
+        const args = ['--suite', 'copy', '--dir', dir, '--out', dir];
+        expect(runHeavy([...args, '--limit', '9007199254740992']).status).toBe(
+          2
+        );
+        expect(runHeavy(args, strict).status).toBe(1);
+        writeFileSync(path.join(dir, 'copy-a.test.js'), PASSING_TEST);
+        expect(runHeavy(args, strict).status).toBe(0);
+        expect(runHeavy(['--dir', dir, '--out', dir], strict).status).toBe(1);
+      });
+      expect(readWorkflow()).toContain("REQUIRE_HEAVY_RESULTS: '1'");
+    }
+  );
+
   itUnless(sandboxed)('reports an empty suite', () => {
     withTemporaryDir((dir) => {
       const result = runHeavy(['--suite', 'copy', '--dir', dir]);
@@ -149,6 +169,46 @@ describe('run-heavy.mjs', () => {
       expect(result.status).toBe(0);
       expect(result.output).toContain('suite copy: no test files');
     });
+  });
+
+  itUnless(sandboxed)(
+    'requires an executed test in each selected CI file',
+    () => {
+      withTemporaryDir((dir) => {
+        const args = ['--suite', 'copy', '--dir', dir, '--out', dir];
+        const strict = { REQUIRE_HEAVY_RESULTS: '1' };
+        writeFileSync(path.join(dir, 'copy-empty.test.js'), '');
+        writeFileSync(
+          path.join(dir, 'copy-skipped.test.js'),
+          `
+        import { describe, test } from 'node:test';
+        describe('group', () => {
+          test.skip('missing');
+          test.todo('later');
+        });
+      `
+        );
+        writeFileSync(path.join(dir, 'copy-real.test.js'), PASSING_TEST);
+        const result = runHeavy(args, strict);
+        expect(result.status).toBe(1);
+        const rows = summaryRows(dir).join('\n');
+        expect(rows).toContain('| copy-empty.test.js | no result |');
+        expect(rows).toContain('| copy-skipped.test.js | no result |');
+        expect(rows).toContain('| copy-real.test.js | pass |');
+      });
+    }
+  );
+
+  it('does not count ignored or missing Deno cases as executed tests', () => {
+    const file = path.resolve('gpu-a.test.js');
+    const report = (disabled, cases) =>
+      summarizeJunit(
+        [file],
+        `<testsuite name="./gpu-a.test.js" tests="1" disabled="${disabled}" failures="0" errors="0">${cases}</testsuite>`
+      )[0].result;
+    expect(report(1, '<testcase><skipped/></testcase>')).toBe('no result');
+    expect(report(0, '')).toBe('no result');
+    expect(report(0, '<testcase time="0.01"/>')).toBe('pass');
   });
 
   itUnless(sandboxed)('runs only the chosen suite and writes a summary', () => {
@@ -227,6 +287,13 @@ describe('run-heavy.mjs and the gpu suite', () => {
           '| quality-a.test.js | pass |'
         );
 
+        const strict = runHeavy(
+          [...args, '--suite', 'gpu'],
+          withoutDeno({ REQUIRE_HEAVY_RESULTS: '1' }),
+          nodePath
+        );
+        expect(strict.status).toBe(1);
+
         const required = runHeavy(
           args,
           withoutDeno({ REQUIRE_GPU: '1' }),
@@ -278,6 +345,32 @@ function readWorkflow() {
 }
 
 describe('heavy test isolation', () => {
+  itUnless(sandboxed, noPosixShell)(
+    'uploads only reports from this dispatch',
+    () => {
+      const { run } = parse(readWorkflow()).jobs.heavy.steps.find(
+        (step) => step.name === 'Record inputs and validate the item limit'
+      );
+      withTemporaryDir((dir) => {
+        const out = path.join(dir, 'reports', 'heavy');
+        mkdirSync(out, { recursive: true });
+        writeFileSync(path.join(out, 'recognition-decode.md'), 'from checkout');
+        const result = spawnSync(
+          'bash',
+          ['-ec', `git() { echo fixture; }\n${run}`],
+          {
+            cwd: dir,
+            env: { ...process.env, RUNNER_TEMP: dir, SUITE: 'copy', LIMIT: '' },
+          }
+        );
+        expect(result.status).toBe(0);
+        expect(existsSync(path.join(out, 'recognition-decode.md'))).toBe(false);
+        expect(readFileSync(path.join(out, 'inputs.txt'), 'utf8')).toContain(
+          'revision=fixture\nsuite=copy'
+        );
+      });
+    }
+  );
   it('keeps heavy tests out of the regular runs', () => {
     expect(readFileSync('bunfig.toml', 'utf8')).toContain('tests/heavy/**');
     const deno = JSON.parse(readFileSync('deno.json', 'utf8'));
@@ -378,5 +471,107 @@ describe('heavy test isolation', () => {
     expect(backstop * 60 - Math.max(...budgets)).toBeGreaterThanOrEqual(
       20 * 60
     );
+  });
+});
+
+describe('copy suite evidence', () => {
+  it('rejects invalid measurements even when other rows meet the median', async () => {
+    const { voiceFitGates } =
+      await import('./heavy/helpers/voice-fit-report.js');
+    const errors = {
+      vocalTractLength: 0,
+      pitch: 0,
+      speechRate: 0,
+      tenseness: 0,
+      breathiness: 0,
+    };
+    const row = {
+      transcript: true,
+      covered: true,
+      truth: { vocalTractLength: 16 },
+      parameters: { vocalTractLength: { value: 16, sd: 0.1 } },
+      errors,
+    };
+    for (const invalid of [NaN, Infinity, null]) {
+      const gates = voiceFitGates({
+        synthetic: [
+          row,
+          row,
+          { ...row, errors: { ...errors, pitch: invalid } },
+        ],
+        golden: [
+          { id: 'a', transcript: true, distance: 1, presetDistance: invalid },
+        ],
+      });
+      expect(
+        gates.filter(({ passed }) => !passed).map(({ metric }) => metric)
+      ).toEqual(['median pitch error', 'a distance']);
+    }
+  });
+  it('requires valid uncertainty readings even when 80% of heads are covered', async () => {
+    const { tractCoverage, voiceFitGates } =
+      await import('./heavy/helpers/voice-fit-report.js');
+    const row = (value, sd, covered) => ({
+      transcript: false,
+      truth: { vocalTractLength: 16 },
+      parameters: { vocalTractLength: { value, sd } },
+      errors: {},
+      covered,
+    });
+    const passes = (last) =>
+      voiceFitGates({
+        synthetic: [...Array(4).fill(row(16, 0.1, true)), last],
+        golden: [],
+      }).find(({ metric }) => metric === 'tract 3 SD coverage').passed;
+    expect(tractCoverage({ value: 17.5, sd: 0.5 }, 16)).toBe(true);
+    expect(passes(row(17, 0.1, false))).toBe(true);
+    expect(passes(row(17, 0.1, true))).toBe(false);
+    expect(passes(row(17, Number.MAX_VALUE, true))).toBe(false);
+    for (const invalid of [NaN, Infinity, -1, null, undefined, '1']) {
+      expect(tractCoverage({ value: 17, sd: invalid }, 16)).toBe(null);
+      expect(tractCoverage({ value: 17, sd: 0.1 }, invalid)).toBe(null);
+      expect(passes(row(17, invalid, true))).toBe(false);
+      expect(passes(row(invalid, 0.1, false))).toBe(false);
+    }
+  });
+  it('rejects incomplete, invalid and late CPU measurements', async () => {
+    const { assertCopyResults } = await import('../scripts/check-app-copy.mjs');
+    const normal = {
+      rate: 1,
+      stable: true,
+      elapsed: 20000,
+      longest: 100,
+      requests: [],
+    };
+    const slow = { ...normal, rate: 6 };
+    assertCopyResults([normal, slow]);
+    expect(() => assertCopyResults([normal])).toThrow();
+    for (const patch of [
+      { elapsed: NaN },
+      { elapsed: -1 },
+      { longest: NaN },
+      { longest: -1 },
+      { elapsed: 20001 },
+      { stable: false },
+      { longest: 101 },
+      { requests: ['unexpected'] },
+    ]) {
+      expect(() =>
+        assertCopyResults([normal, { ...slow, ...patch }])
+      ).toThrow();
+    }
+  });
+  it('requires Chromium for manual copy checks and defaults tracing off', () => {
+    const workflow = parse(readFileSync('.github/workflows/heavy.yml', 'utf8'));
+    const step = workflow.jobs.heavy.steps.find(
+      ({ name }) => name === 'Run heavy checks'
+    );
+    expect(step.env.REQUIRE_COPY_BROWSER).toContain(
+      "inputs.suite == 'copy' || inputs.suite == 'all'"
+    );
+    expect(
+      workflow.on.workflow_dispatch.inputs['copy-diagnostics'].default
+    ).toBe(false);
+    expect(step.env.COPY_DIAGNOSTICS).toContain('inputs.copy-diagnostics');
   });
 });

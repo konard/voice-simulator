@@ -6,6 +6,8 @@ import {
   mkdtempSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
+  utimesSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -136,3 +138,54 @@ ordinary release note
     }
   );
 });
+
+itUnless(sandboxed)(
+  'refuses a forged bump in the body and leaves both files intact',
+  () => {
+    const { changesetDir, root } = createFixture();
+    try {
+      writeChangeset(
+        changesetDir,
+        'a.md',
+        "---\n'fixture-package': patch\n---\n\nA change\n"
+      );
+      writeChangeset(
+        changesetDir,
+        'b.md',
+        "---\n'unknown': patch\n---\n\n'fixture-package': major\n"
+      );
+      expect(runMergeChangesets(root).status).toBe(1);
+      expect(readdirSync(changesetDir).sort()).toEqual(['a.md', 'b.md']);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+);
+
+itUnless(sandboxed)(
+  'reproduces the same notes across checkout times and preserves Markdown separators',
+  () => {
+    const { changesetDir, root } = createFixture();
+    try {
+      writeChangeset(
+        changesetDir,
+        'a.md',
+        "---\r\n'fixture-package': minor\r\n---\r\n\r\nFirst\n---\nDetails\n"
+      );
+      writeChangeset(
+        changesetDir,
+        'z.md',
+        '---\nfixture-package: patch\n---\n\nLast\n'
+      );
+      utimesSync(path.join(changesetDir, 'z.md'), 1, 1);
+      expect(runMergeChangesets(root).status).toBe(0);
+      const files = readdirSync(changesetDir);
+      expect(files.length).toBe(1);
+      const merged = readFileSync(path.join(changesetDir, files[0]), 'utf8');
+      expect(merged).toContain('minor');
+      expect(merged).toContain('First\n---\nDetails\n\nLast');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+);
