@@ -14,6 +14,8 @@ npm run mobile:ios:add
 npm run mobile:ios:run
 ```
 
+For an unsigned compilation check on macOS, run `bash native/check-ios.sh` after `npm run build` in a fresh checkout without an `ios` folder. The script runs the portable Swift timing tests and builds the Capacitor app with the iOS Simulator SDK. This check cannot exercise camera capture.
+
 For a previously generated project or after editing the Swift source, run `node native/install.mjs` in place of the add command. The installer updates a marked block in the compiled AppDelegate source, changes the storyboard bridge and adds missing purpose strings. Preserve those markers. [Capacitor's native code guide](https://capacitorjs.com/docs/v7/ios/custom-code) explains the bridge registration.
 
 1. Open **Head scan with voice**. Select front TrueDepth for self-recording or rear LiDAR with an assistant. The picker only lists cameras discovered on the device. Rear LiDAR capture requires iOS 15.4 or newer.

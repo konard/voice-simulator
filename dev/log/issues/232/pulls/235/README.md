@@ -1,0 +1,42 @@
+# California voices, motion and recording
+
+This folder holds the evidence for [issue 232](https://github.com/konard/voice-simulator/issues/232)
+and [PR 235](https://github.com/konard/voice-simulator/pull/235). The
+[case study](../../../../../../docs/case-studies/issue-232/README.md) maps each request
+to its implementation, tests and outstanding measurements.
+
+## Inputs
+
+- [Issue snapshot](data/issue.json) with its [reference screenshot](https://github.com/user-attachments/assets/546599e0-090c-4cd2-be67-66549626d504).
+  The downloaded image had SHA-256 `0f63330cf541fa37f847e507b88a330665e23478f5c6303dffd4acfcadc4d7f5`. GitHub reported no formal sub-issues or issue comments during the investigation.
+- [Project history](history/issues.tsv) and [checks after PR 231](history/checks-231.tsv).
+  The Pages deployment 8918699690 used `5e353a83` on December 29, 2026. This explains why the released site could still show the earlier interface. The npm workflow failed separately.
+- The [CHIMERA interface](https://chimera.audio/) and [source repository](https://github.com/jamesondh/chimera-vocal-synth) informed the choice of displays and modes. The controls in the issue image specify a presentation and a voice family. They supply no audio target, tissue coefficients or calibration data.
+- [LiNo palettes](https://github.com/konard/konard.github.io/blob/main/src/ui/palettes.lino) and [site presets](https://github.com/konard/konard.github.io/blob/main/src/settings/presets.js) informed the Mission, Matrix and Amber choices. The studio uses [Link Foundation UI](https://github.com/link-foundation/ui) for navigation. The [motion study](../../../../../../docs/case-studies/issue-232/motion.md) compares analytic gestures with published models and VocalTractLab.
+
+## Listening and regression data
+
+- [WAVs, transcripts, hashes and scores](listen/metrics.json) and [listening guide with provenance](../../../../../../docs/case-studies/issue-232/listen.md).
+- [Calibration and transfer by reader](calibration/transfer.csv), [pitch uncertainty](history/pitch-truth.jsonl) and [local inverse-filter results](history/inverse-filter.txt).
+- Reproduce the deployed view with [the Pages preview seed](https://konard.github.io/voice-simulator/?seed=preview) on the base commit. For the local view follow the [app instructions](../../../../../../examples/universal-app/README.md) and open `?preset=californiaBoy&seed=232`. The screenshots below use Chromium at 1440 × 960.
+
+| [Before](data/before.png)                       | [After](data/after.png)                                     |
+| ----------------------------------------------- | ----------------------------------------------------------- |
+| ![Deployed editor](data/before.png)             | ![California selection and replay](data/after.png)          |
+| ![Reviewing a recorded vowel](data/monitor.png) | ![Instrument with airway measurements](data/instrument.png) |
+
+## Browser checks
+
+1. At telephone quality, synthesize “One, two, three.” and edit only “two” to “eleven”. Speak reused two of three clips. Change the text again and select **Replay last take**. In a separate run with the original text as the completed take, all three clips replayed with zero reported underruns while the new input stayed intact.
+2. Switch physics mode. The previous clips no longer match. Open the monitor after playback and scrub through the recording. The example vowel at 1.14 s had estimated resonances near 460, 1015 and 3115 Hz.
+3. Export a WAV with reusable settings and recover the head. Play an instrument score and record the viewport with audio. The camera-free MP4 contained 1280 × 720 VP9 and Opus, 8.869 seconds. Live cameras, separate hardware microphones and iPhone sensors still need physical tests.
+4. Select Amber, reload and check the layout at widths of 320, 390, 768 and 1366 CSS pixels. The selection persisted with no page-level horizontal overflow.
+
+## CI investigation
+
+| Workflow run                                                                      | Diagnostic from downloaded logs                                                                                                                                                                               | Change                                                                                                                                                                          |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [53192283700](https://github.com/konard/voice-simulator/actions/runs/53192283700) | Line 7076 reported the app dependency advisory GHSA-2xrw-5p2q-h55j.                                                                                                                                           | Applied the audited dependency locks from [PR 234](https://github.com/konard/voice-simulator/pull/234).                                                                         |
+| [53194270042](https://github.com/konard/voice-simulator/actions/runs/53194270042) | Lines 1423, 2070 and 8604 reported an oversized lifecycle function, a reference feature error of 0.004643 and four changesets.                                                                                | Extracted viewer lifecycle handling, restored the offline waveform contract and kept one minor changeset.                                                                       |
+| [53195018689](https://github.com/konard/voice-simulator/actions/runs/53195018689) | Node job 164729566565 lines 6377, 6552 and 6619 showed a seeded hash mismatch, split whispered stops and the “pen or nine” substitution. Preflight line 164 reported an npm trusted publisher lookup failure. | Kept the offline model default and reference vectors. Tested short whispered gaps against quiet voiced speech in JS and Rust. Publication requires package owner configuration. |
+| [53196235604](https://github.com/konard/voice-simulator/actions/runs/53196235604) | Line 1459 reported complexity in the gesture implementation.                                                                                                                                                  | Shared the default target between integrators.                                                                                                                                  |

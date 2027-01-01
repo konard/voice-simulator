@@ -9,6 +9,12 @@ and 0.45861 at 105 ms. A body initially at rest should have moved 0 and
 0.20324 respectively. These numbers use the target after the planner's
 intentional anticipatory shift. The numerical advance was additional.
 
+In the studio, **Motion and pulse** defaults to **Continuous motion and balanced flow**.
+The public synthesis and planning APIs opt in with `physics: 'continuous'`.
+Their default `physics: 'classic'` preserves existing offline recordings,
+recognizer fixtures and seeded output. Switching modes changes the plan and
+invalidates clip reuse. Both modes share their plan with the viewer.
+
 ## Model
 
 [Saltzman and Munhall (1989)](https://doi.org/10.1207/s15326969eco0104_2)

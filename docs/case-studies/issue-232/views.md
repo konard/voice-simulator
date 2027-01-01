@@ -23,13 +23,19 @@ It requests a refresh no more often than every 32 ms, so short events can
 fall between refreshes. The displayed time follows the speech plan and ends
 at its duration. Reverberation after the end of that plan is outside review.
 
-Each independently synthesized sentence has its own plan. The score uses
-global plan time, articulation uses local sentence time, and PCM reads add
-the sentence's actual sample-aligned audio offset. This keeps trills and
+Each independently synthesized phrase has its own plan. The score uses
+global plan time, articulation uses local phrase time, and PCM reads add
+the phrase's actual sample-aligned audio offset. This keeps trills and
 short pauses aligned across independently rounded clips. See
 [monitor-data.js](../../../examples/universal-app/src/components/monitor-data.js).
 Stopping early can leave planned gestures beyond the available recording.
 A missing audio window stays empty.
+
+**Replay last take** plays completed PCM even after editing the text. The
+phrase cache retains up to 128 clips or 64 MiB of sample and field data.
+For a larger take some pressure data may be gone when the audio replays.
+The engine preserves the recorded tier changes during replay. It keeps
+consent-sensitive voice copies out of this shortcut.
 
 | Display        | Plotted quantity and interpretation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

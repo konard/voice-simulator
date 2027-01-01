@@ -56,7 +56,10 @@ outside the fit.
 - The editor opens on California Male. Pick any of the four California
   voices, an artistic style or an older preset. Use `?preset=californiaGirl&seed=1`
   to reproduce a particular voice. A seed alone retains the earlier unrestricted range.
-- Replay reuses completed audio and pressure fields. With ordinary speech,
+- **Motion and pulse** defaults to continuous motion and balanced airflow.
+  Select **Classic simulation** to use the library's default model.
+- **Replay last take** plays the completed recording even after editing the text.
+  **Speak** reuses cached audio and pressure fields. With ordinary speech,
   editing a pause-delimited phrase preserves other phrases in the cache.
   Continuous gestures, listener effects and breathing keep the whole take together.
 - **Monitor** lets you scrub through the recorded score, airway and audio.
