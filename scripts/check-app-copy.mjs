@@ -187,18 +187,29 @@ async function checkWaveformSelection(page) {
     mimeType: 'audio/wav',
     buffer: Buffer.from(encodeWav(samples, sampleRate)),
   };
+  const verifyRecovery = async (input, expected) => {
+    await file.setInputFiles(input);
+    const status = group.getByRole('status');
+    await status.filter({ hasText: /\S/, hasNotText: labels.busy }).waitFor();
+    const message = await status.innerText();
+    assert.ok(
+      message.includes(expected),
+      `Expected "${expected}", received "${message}"`
+    );
+  };
   await group.getByLabel(labels.presetOnly).check();
-  await file.setInputFiles(wav);
-  await group.getByText(labels.template, { exact: false }).waitFor();
+  await verifyRecovery(wav, labels.template);
   assert.equal(await page.locator('#speech-preset').inputValue(), preset);
   assert.equal(await page.locator('#head-seed').inputValue(), seed);
   await page.selectOption('#speech-preset', 'californiaGirl');
   await group.getByLabel(labels.transcript).fill(text);
-  await file.setInputFiles({
-    ...wav,
-    buffer: Buffer.from(encodeWav(samples, sampleRate, { bitDepth: 24 })),
-  });
-  await group.getByText(labels.waveform, { exact: false }).waitFor();
+  await verifyRecovery(
+    {
+      ...wav,
+      buffer: Buffer.from(encodeWav(samples, sampleRate, { bitDepth: 24 })),
+    },
+    labels.waveform
+  );
   assert.equal(await page.locator('#head-preset').inputValue(), preset);
   assert.equal(await page.locator('#speech-preset').inputValue(), preset);
   assert.equal(await page.locator('#head-seed').inputValue(), seed);

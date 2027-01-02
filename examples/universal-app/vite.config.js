@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import {
   CHUNK_SIZE_LIMIT_KB,
+  checkChunkWarning,
   chunkSizeGuard,
   engineDefines,
   vendorChunk,
@@ -50,8 +51,10 @@ export default defineConfig({
     emptyOutDir: true,
     chunkSizeWarningLimit: CHUNK_SIZE_LIMIT_KB,
     rollupOptions: {
+      onwarn: checkChunkWarning,
       output: {
-        manualChunks: (id) => offlineWorkerChunk(id) ?? vendorChunk(id),
+        manualChunks: (id, graph) =>
+          offlineWorkerChunk(id) ?? vendorChunk(id, graph),
       },
     },
   },

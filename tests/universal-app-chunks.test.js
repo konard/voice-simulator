@@ -2,6 +2,7 @@ import { describe, it, expect } from 'test-anywhere';
 import { readFileSync } from 'node:fs';
 import {
   CHUNK_SIZE_LIMIT_KB,
+  checkChunkWarning,
   chunkSizeGuard,
   vendorChunk,
 } from '../examples/universal-app/build-chunks.js';
@@ -140,11 +141,49 @@ describe('universal app chunking', () => {
       undefined
     );
   });
+});
+
+describe('worker chunk dependencies', () => {
+  it('keeps the shared render envelope independent of both worker entry chunks', () => {
+    for (const sep of ['/', '\\']) {
+      for (const [folder, file] of [
+        ['recognition', 'render-envelope'],
+        ['metrics', 'spectrum'],
+        ['recognition', 'fft'],
+        ['acoustics', 'constants'],
+      ]) {
+        expect(
+          vendorChunk(['repo', 'src', folder, `${file}.js`].join(sep))
+        ).toBe('recognition-dsp');
+      }
+    }
+  });
+
+  it('avoids empty chunks for modules removed from this worker', () => {
+    const id = '/repo/src/recognition/data/hmm-model-0.js';
+    const graph = (isIncluded) => ({ getModuleInfo: () => ({ isIncluded }) });
+    expect(vendorChunk(id, graph(false))).toBe(undefined);
+    expect(vendorChunk(id, graph(true))).toBe('recognition-hmm-0');
+  });
+
+  it('fails on circular chunks and forwards other warnings', () => {
+    const seen = [];
+    const report = (warning) => seen.push(warning);
+    const warning = {
+      code: 'CIRCULAR_CHUNK',
+      message: 'Circular chunk: a -> b -> a',
+    };
+    expect(() => checkChunkWarning(warning, report)).toThrow(/a -> b -> a/);
+    const other = { code: 'OTHER', message: 'unrelated' };
+    checkChunkWarning(other, report);
+    expect(seen).toEqual([other]);
+  });
 
   it('wires the chunking and the size guard into the Vite config', () => {
     expect(viteConfig).toContain('manualChunks: vendorChunk');
+    expect(viteConfig).toContain('onwarn: checkChunkWarning');
     expect(viteConfig).toContain(
-      'manualChunks: (id) => offlineWorkerChunk(id) ?? vendorChunk(id)'
+      'offlineWorkerChunk(id) ?? vendorChunk(id, graph)'
     );
     expect(viteConfig).toContain('offlineWorkerChunks()');
     expect(viteConfig).toContain('chunkSizeGuard()');
