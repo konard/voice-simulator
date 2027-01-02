@@ -28,13 +28,6 @@ function read(name) {
 const limits = JSON.parse(
   readFileSync('tests/heavy/copy-thresholds.json', 'utf8')
 );
-const app = read('app');
-assertCopyResults(app);
-console.log(
-  'Chromium',
-  app.map(({ rate, elapsed, longest }) => ({ rate, elapsed, longest }))
-);
-
 const { rows, commit, engine } = read('synthesis');
 const failures = copyFailures(
   rows,
@@ -80,10 +73,23 @@ console.log(
   'Telephone',
   session.realtime
 );
-for (const { id, last, uncertainty } of session.synthetic) {
-  for (const key of ['pitch', 'speechRate', 'vocalTractLength']) {
+const thresholds = { pitch: 0.02, speechRate: 0.05, vocalTractLength: 0.03 };
+for (const { id, last, uncertainty, truth } of session.synthetic) {
+  for (const [key, threshold] of Object.entries(thresholds)) {
     const value = last?.[key];
     const sd = uncertainty?.[key];
+    if (
+      !(Number.isFinite(value) && value >= 0 && value <= threshold * truth[key])
+    ) {
+      console.log(
+        'Recovery miss',
+        id,
+        key,
+        value / truth[key],
+        'limit',
+        threshold
+      );
+    }
     if (!tractCoverage({ value, sd }, 0)) {
       console.log('Uncovered', id, key, { value, sd, sigma: value / sd });
     }
@@ -99,4 +105,22 @@ for (const { id, distances } of session.golden) {
       1 - distances.at(-1) / distances[0]
     );
   }
+}
+// A workspace failure can abort the browser run before its JSON is saved.
+if (
+  ['json', 'json.gz'].some((suffix) =>
+    existsSync(`${archive}/copy-app.${suffix}`)
+  )
+) {
+  const app = read('app');
+  assertCopyResults(app);
+  console.log(
+    'Chromium',
+    app.map(({ rate, elapsed, longest }) => ({ rate, elapsed, longest }))
+  );
+} else {
+  console.error(
+    'Missing copy-app.json. Both Chromium rates remain unverified.'
+  );
+  process.exitCode = 1;
 }
