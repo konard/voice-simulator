@@ -4,6 +4,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import {
+  improvedDistance,
+  refinementSummary,
+} from '../tests/heavy/helpers/copy-gates.js';
+import { voiceFitGates } from '../tests/heavy/helpers/voice-fit-report.js';
 import { heavyInputs } from './sota/artifacts.mjs';
 import { GOALS, MET, goalResult } from './sota/goals.mjs';
 import { goldenRecognition } from './sota/golden-recognition.mjs';
@@ -275,16 +280,17 @@ function loadInputs(heavy, docs) {
     copy: fromHeavy('copy-synthesis'),
     speakers: fromHeavy('speakers'),
     copyStages: (fit || session || refinement) && {
-      gates: fit?.gates,
-      refinement: refinement && {
-        improved: refinement.improved,
-        total: refinement.rows.length,
-      },
+      // Recompute verdicts from the pinned measurements.
+      gates: fit && voiceFitGates(fit),
+      refinement: refinement && refinementSummary(refinement.rows),
       session: session && {
-        converged: session.synthetic.filter(({ converged }) => converged)
-          .length,
+        converged: session.synthetic.filter(
+          ({ converged }) => converged === true
+        ).length,
         synthetic: session.synthetic.length,
-        passed: session.golden.filter(({ passed }) => passed).length,
+        passed: session.golden.filter(({ distances }) =>
+          improvedDistance(distances)
+        ).length,
         golden: session.golden.length,
         speakerChanges: session.speakerChange.changes,
         telephoneCpu: session.realtime.cpu,

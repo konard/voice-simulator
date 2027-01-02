@@ -57,10 +57,27 @@ export function copyFailures(rows, recordings, tiers, limits) {
 
 export function improvedDistance(readings) {
   return (
+    Array.isArray(readings) &&
     readings.length > 1 &&
     readings.every(validDistance) &&
     readings[0] > 0 &&
     readings.at(-1) <= 0.9 * readings[0] &&
     readings.slice(1).every((distance, i) => distance <= readings[i])
   );
+}
+
+export function refinementSummary(rows) {
+  const valid = rows.filter(
+    ({ base, refined }) => validDistance(base) && validDistance(refined)
+  );
+  const improved = valid.filter(({ base, refined }) => refined < base).length;
+  return { improved, total: rows.length, invalid: rows.length - valid.length };
+}
+
+/** Absent evidence cannot establish a measured miss. */
+export function meetsRefinementLimit({ improved, total, invalid }, limit) {
+  if (!total || !validDistance(limit) || limit > 1) {
+    return null;
+  }
+  return !invalid && (total - improved) / total <= limit;
 }

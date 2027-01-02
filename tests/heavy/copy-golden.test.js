@@ -18,7 +18,11 @@ import {
 } from '../../src/index.js';
 import { loadGolden } from '../helpers/golden.js';
 import { heavyLimit, writeReport } from './helpers/report.js';
-import { copyFailures } from './helpers/copy-gates.js';
+import {
+  copyFailures,
+  meetsRefinementLimit,
+  refinementSummary,
+} from './helpers/copy-gates.js';
 import { validDistance } from './helpers/voice-fit-report.js';
 
 const thresholds = JSON.parse(
@@ -103,7 +107,8 @@ it('refinement helps', async () => {
       refined: metrics.lsd,
     };
   });
-  const improved = rows.filter(({ base, refined }) => refined < base).length;
+  const summary = refinementSummary(rows);
+  const { improved } = summary;
   const lines = [
     '# Copy refinement',
     '',
@@ -113,9 +118,7 @@ it('refinement helps', async () => {
   ];
   writeReport('copy-refinement', lines.join('\n'), { rows, improved });
   assert.ok(
-    rows.every(
-      ({ base, refined }) => validDistance(base) && validDistance(refined)
-    ),
+    summary.invalid === 0,
     'Invalid spectral distance in copy-refinement.json'
   );
   assert.ok(
@@ -124,7 +127,7 @@ it('refinement helps', async () => {
     'Invalid copy threshold for refinementMissRate'
   );
   assert.ok(
-    (rows.length - improved) / rows.length <= thresholds.refinementMissRate,
+    meetsRefinementLimit(summary, thresholds.refinementMissRate),
     `${improved}/${rows.length} recordings improved`
   );
 });

@@ -8,6 +8,7 @@ import { describe, expect, it } from 'test-anywhere';
 import {
   buildReport,
   goalStatus,
+  main,
 } from '../scripts/state-of-the-art-report.mjs';
 import { analyzeStudy, validateResult } from '../scripts/sota/listening.mjs';
 import { loadManifest } from '../scripts/golden.mjs';
@@ -53,6 +54,62 @@ describe('copy evaluation', () => {
         'not met'
       );
     }
+  });
+  it('recomputes copy stage results when saved pass flags disagree', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'copy-report-'));
+    const commit = 'a'.repeat(40);
+    const write = (name, data) =>
+      writeFileSync(
+        join(folder, `${name}.json`),
+        JSON.stringify({ commit, ...data })
+      );
+    try {
+      write('evaluation', {});
+      write('copy-synthesis', { rows });
+      write('copy-voice-fit', {
+        gates: [{ passed: true }],
+        synthetic: [],
+        golden: [{ id: 'a', transcript: true, distance: 2, presetDistance: 1 }],
+      });
+      write('copy-refinement', {
+        improved: 2,
+        rows: [
+          { base: 2, refined: 1 },
+          { base: 2, refined: null },
+        ],
+      });
+      write('copy-voice-session', {
+        synthetic: [{ converged: 'false' }],
+        golden: [
+          { distances: [1, 1.1, 0.8], passed: true },
+          { distances: [1, 0.9], passed: false },
+          { distances: [], passed: true },
+        ],
+        speakerChange: { changes: [] },
+        realtime: {},
+      });
+      main(['--docs', folder, '--heavy', folder]);
+      const data = JSON.parse(
+        readFileSync(join(folder, 'state-of-the-art.json'), 'utf8')
+      );
+      expect(goalStatus('copy-fit', data)).toBe('not met');
+      expect(data.copyStages.refinement.improved).toBe(1);
+      expect(data.copyStages.refinement.invalid).toBe(1);
+      expect(data.copyStages.session.passed).toBe(1);
+      expect(data.copyStages.session.converged).toBe(0);
+      expect(goalStatus('copy-passes', data)).toBe('not met');
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+  it('reports missed refinement even without a session summary', () => {
+    const status = (improved) =>
+      goalStatus('copy-passes', {
+        copyStages: { refinement: { improved, total: 5 } },
+        copyThresholds: { refinementMissRate: 0.2 },
+      });
+    expect(status(3)).toBe('not met');
+    expect(status(4)).toBe('not measured');
   });
 });
 
