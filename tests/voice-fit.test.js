@@ -12,6 +12,7 @@ import {
   saveVoice,
   loadVoice,
 } from '../src/index.js';
+import { debug } from '../scripts/debug-print.mjs';
 import { checkBlockedGate } from './helpers/blocked-gate.js';
 const TEXT = 'The north wind and the sun.';
 const HEADS = [
@@ -54,9 +55,16 @@ function verifyPitchUncertainty(result) {
   const mad = median(
     pitches.map((hz) => Math.abs(hz - centre)).sort((x, y) => x - y)
   );
-  expect(Math.abs(sd - (1.4826 * mad) / Math.sqrt(frames / 20)) < 1e-9).toBe(
-    true
-  );
+  const expected = (1.4826 * mad) / Math.sqrt(frames / 20);
+  debug('Head A pitch uncertainty (Hz)', {
+    frames,
+    centre,
+    mad,
+    sd,
+    expected,
+    occupiedBins: bins.flatMap((count, i) => (count ? [[i, count]] : [])),
+  });
+  expect(Math.abs(sd - expected) < 1e-9).toBe(true);
   return { sd, frames };
 }
 
@@ -138,7 +146,7 @@ describe('fitVoice', () => {
       warnThrough: 5.948061,
       measured: `head A gives ${sd.toFixed(6)} Hz from ${frames} voiced frames under the specified 1.4826 * MAD / sqrt(frames / 20)`,
       action:
-        'the issue author changes the SD formula, the fixture of head A or the 5 Hz gate in issue 63, then this check becomes a plain assertion',
+        'the issue author must decide whether to change the SD formula, head A fixture or 5 Hz gate in issue 63. Compare the planned pitch with node experiments/issue-63/pitch-truth.mjs',
     });
   });
   it('continues from a state', () => {
