@@ -1,6 +1,6 @@
-// Re-score the January 1 copy measurements without rerunning synthesis.
-// Usage from the repository root: node experiments/issue-251-replay.mjs
-import { readFileSync } from 'node:fs';
+// Re-score copy measurements without rerunning synthesis.
+// Usage: node experiments/issue-251-replay.mjs [downloaded artifact folder]
+import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { COPY_TIERS } from '../scripts/copy-report.mjs';
 import { loadManifest } from '../scripts/golden.mjs';
@@ -8,12 +8,23 @@ import { assertCopyResults } from '../scripts/check-app-copy.mjs';
 import {
   copyFailures,
   improvedDistance,
+  meetsRefinementLimit,
+  refinementSummary,
 } from '../tests/heavy/helpers/copy-gates.js';
-import { voiceFitGates } from '../tests/heavy/helpers/voice-fit-report.js';
+import {
+  tractCoverage,
+  voiceFitGates,
+} from '../tests/heavy/helpers/voice-fit-report.js';
 
-const archive = 'dev/log/issues/233/pulls/234/data/copy';
-const read = (name) =>
-  JSON.parse(gunzipSync(readFileSync(`${archive}/copy-${name}.json.gz`)));
+const archive = process.argv[2] ?? 'dev/log/issues/233/pulls/234/data/copy';
+function read(name) {
+  const path = `${archive}/copy-${name}.json`;
+  return JSON.parse(
+    existsSync(path)
+      ? readFileSync(path)
+      : gunzipSync(readFileSync(`${path}.gz`))
+  );
+}
 const limits = JSON.parse(
   readFileSync('tests/heavy/copy-thresholds.json', 'utf8')
 );
@@ -24,7 +35,7 @@ console.log(
   app.map(({ rate, elapsed, longest }) => ({ rate, elapsed, longest }))
 );
 
-const { rows, commit } = read('synthesis');
+const { rows, commit, engine } = read('synthesis');
 const failures = copyFailures(
   rows,
   loadManifest().utterances,
@@ -34,6 +45,7 @@ const failures = copyFailures(
 console.log(
   'Archived render',
   commit,
+  engine,
   failures.length,
   'misses of',
   rows.length
@@ -47,12 +59,12 @@ for (const tier of COPY_TIERS) {
   }
   console.log(tier, counts);
 }
-const refinement = read('refinement').rows;
+const refinement = refinementSummary(read('refinement').rows);
 console.log(
   'Improved spectral distance',
-  refinement.filter(({ refined, base }) => refined < base).length,
-  'of',
-  refinement.length
+  refinement,
+  'passed',
+  meetsRefinementLimit(refinement, limits.refinementMissRate)
 );
 const gates = voiceFitGates(read('voice-fit'));
 console.log(
@@ -62,16 +74,29 @@ console.log(
   gates.length
 );
 const session = read('voice-session');
+console.log(
+  'Speaker changes',
+  session.speakerChange.changes,
+  'Telephone',
+  session.realtime
+);
 for (const { id, last, uncertainty } of session.synthetic) {
   for (const key of ['pitch', 'speechRate', 'vocalTractLength']) {
-    const sigma = last[key] / uncertainty[key];
-    if (!(sigma <= 3)) {
-      console.log('Uncovered', id, key, sigma, 'SD');
+    const value = last?.[key];
+    const sd = uncertainty?.[key];
+    if (!tractCoverage({ value, sd }, 0)) {
+      console.log('Uncovered', id, key, { value, sd, sigma: value / sd });
     }
   }
 }
 for (const { id, distances } of session.golden) {
   if (!improvedDistance(distances)) {
-    console.log('Golden miss', id, distances);
+    console.log(
+      'Golden miss',
+      id,
+      distances,
+      'reduction',
+      1 - distances.at(-1) / distances[0]
+    );
   }
 }
