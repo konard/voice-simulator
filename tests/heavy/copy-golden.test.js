@@ -24,10 +24,16 @@ import { validDistance } from './helpers/voice-fit-report.js';
 const thresholds = JSON.parse(
   readFileSync(new URL('./copy-thresholds.json', import.meta.url), 'utf8')
 );
+// A local checkout may have no Wasm. CI explicitly builds it for this suite.
+const copyEngine = () =>
+  createEngine({
+    engine: process.env.REQUIRE_WASM === '1' ? 'rust' : 'auto',
+    threads: 1,
+  });
 const golden = loadGolden().slice(0, heavyLimit(24));
 
 it('copies the golden set', async () => {
-  const engine = await createEngine({ threads: 1 });
+  const engine = await copyEngine();
   const context = copyReportContext(
     'npm run test:heavy -- --suite copy',
     engine.name
@@ -81,7 +87,7 @@ if (whispery) {
 }
 
 it('refinement helps', async () => {
-  const engine = await createEngine({ threads: 1 });
+  const engine = await copyEngine();
   const options = { engine, tier: 'medium' };
   const rows = golden.map((item) => {
     const { score, metrics } = copyRecording(item.samples, item.sampleRate, {
