@@ -79,7 +79,23 @@ describe('copy evaluation', () => {
         ],
       });
       write('copy-voice-session', {
-        synthetic: [{ converged: 'false' }],
+        synthetic: [
+          {
+            id: 'child',
+            converged: true,
+            truth: { pitch: 200, speechRate: 1, vocalTractLength: 14 },
+            last: { pitch: 4, speechRate: 0.08, vocalTractLength: 0 },
+            uncertainty: { pitch: 2, speechRate: 0.01, vocalTractLength: 0 },
+          },
+          {
+            id: 'at-limit',
+            converged: true,
+            truth: { pitch: 200, speechRate: 1, vocalTractLength: 14 },
+            last: { pitch: 4, speechRate: 0.05, vocalTractLength: 0.42 },
+            uncertainty: { pitch: 2, speechRate: 0.02, vocalTractLength: 0.14 },
+          },
+          { id: 'missing', converged: 'false' },
+        ],
         golden: [
           { distances: [1, 1.1, 0.8], passed: true },
           { distances: [1, 0.9], passed: false },
@@ -96,7 +112,13 @@ describe('copy evaluation', () => {
       expect(data.copyStages.refinement.improved).toBe(1);
       expect(data.copyStages.refinement.invalid).toBe(1);
       expect(data.copyStages.session.passed).toBe(1);
-      expect(data.copyStages.session.converged).toBe(0);
+      expect(data.copyStages.session.converged).toBe(2);
+      expect(data.copyStages.session.recovered).toBe(1);
+      expect(
+        readFileSync(join(folder, 'state-of-the-art.md'), 'utf8')
+      ).toContain(
+        '1/3 synthetic voices met all recovery and uncertainty limits'
+      );
       expect(goalStatus('copy-passes', data)).toBe('not met');
     } finally {
       rmSync(folder, { recursive: true, force: true });

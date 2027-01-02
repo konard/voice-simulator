@@ -8,13 +8,11 @@ import { assertCopyResults } from '../scripts/check-app-copy.mjs';
 import {
   copyFailures,
   improvedDistance,
+  recoveryFailures,
   meetsRefinementLimit,
   refinementSummary,
 } from '../tests/heavy/helpers/copy-gates.js';
-import {
-  tractCoverage,
-  voiceFitGates,
-} from '../tests/heavy/helpers/voice-fit-report.js';
+import { voiceFitGates } from '../tests/heavy/helpers/voice-fit-report.js';
 
 const archive = process.argv[2] ?? 'dev/log/issues/233/pulls/234/data/copy';
 function read(name) {
@@ -73,25 +71,23 @@ console.log(
   'Telephone',
   session.realtime
 );
-const thresholds = { pitch: 0.02, speechRate: 0.05, vocalTractLength: 0.03 };
-for (const { id, last, uncertainty, truth } of session.synthetic) {
-  for (const [key, threshold] of Object.entries(thresholds)) {
-    const value = last?.[key];
-    const sd = uncertainty?.[key];
-    if (
-      !(Number.isFinite(value) && value >= 0 && value <= threshold * truth[key])
-    ) {
+for (const row of session.synthetic) {
+  for (const { id, key, error, threshold, sd } of recoveryFailures(row)) {
+    if (threshold) {
       console.log(
         'Recovery miss',
         id,
         key,
-        value / truth[key],
+        error / row.truth[key],
         'limit',
         threshold
       );
-    }
-    if (!tractCoverage({ value, sd }, 0)) {
-      console.log('Uncovered', id, key, { value, sd, sigma: value / sd });
+    } else {
+      console.log('Uncovered', id, key, {
+        value: error,
+        sd,
+        sigma: error / sd,
+      });
     }
   }
 }

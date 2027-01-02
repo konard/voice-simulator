@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
   improvedDistance,
+  recoveryFailures,
   refinementSummary,
 } from '../tests/heavy/helpers/copy-gates.js';
 import { voiceFitGates } from '../tests/heavy/helpers/voice-fit-report.js';
@@ -288,6 +289,9 @@ function loadInputs(heavy, docs) {
           ({ converged }) => converged === true
         ).length,
         synthetic: session.synthetic.length,
+        recovered: session.synthetic.filter(
+          (row) => recoveryFailures(row).length === 0
+        ).length,
         passed: session.golden.filter(({ distances }) =>
           improvedDistance(distances)
         ).length,

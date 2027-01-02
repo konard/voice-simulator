@@ -404,6 +404,8 @@ export function listening(data) {
       `Refinement reduced log-spectral distance for ${refinement.improved}/${refinement.total} golden recordings.`,
     session &&
       `The multi-pass session met the distance gate on ${session.passed}/${session.golden} golden recordings and converged for ${session.converged}/${session.synthetic} synthetic voices. It reported ${session.speakerChanges.length} speaker changes and used ${fixed(session.telephoneCpu)} CPU seconds on the telephone check.`,
+    Number.isInteger(session?.recovered) &&
+      `${session.recovered}/${session.synthetic} synthetic voices met all recovery and uncertainty limits.`,
     ...speakerTables(data),
   ]
     .filter(Boolean)
