@@ -1,40 +1,54 @@
 /** Validate the complete recording × tier matrix before evaluating gates. */
 import { validDistance } from './voice-fit-report.js';
 
+export class InvalidCopyEvidence extends Error {}
+
+function missedMetrics({ f0, timingError, mcd }, limits) {
+  const metrics = {
+    f0RmseCents: f0?.rmseCents,
+    voicingError: f0?.vde,
+    timingErrorMs: timingError,
+    mcdDb: mcd,
+  };
+  const missed = [];
+  for (const [key, value] of Object.entries(metrics)) {
+    const limit = limits?.[key];
+    if (!validDistance(limit) || (key === 'voicingError' && limit > 1)) {
+      throw new InvalidCopyEvidence(`Invalid copy threshold for ${key}`);
+    }
+    if (!validDistance(value) || value > limit) {
+      missed.push(key);
+    }
+  }
+  return missed;
+}
+
 export function copyFailures(rows, recordings, tiers, limits) {
   const expected = new Set(
     recordings.flatMap(({ id }) => tiers.map((tier) => `${id}/${tier}`))
   );
   if (!expected.size || expected.size !== recordings.length * tiers.length) {
-    throw new Error('Empty or duplicate golden inputs');
+    throw new InvalidCopyEvidence('Empty or duplicate golden inputs');
   }
   const failures = [];
-  for (const { id, tier, f0, timingError, mcd } of rows) {
-    if (!expected.delete(`${id}/${tier}`)) {
-      throw new Error(`Unexpected or duplicate measurement for ${id}/${tier}`);
+  for (const row of rows) {
+    const { id, tier } = row ?? {};
+    if (
+      typeof id !== 'string' ||
+      typeof tier !== 'string' ||
+      !expected.delete(`${id}/${tier}`)
+    ) {
+      throw new InvalidCopyEvidence(
+        `Unexpected or duplicate measurement for ${id}/${tier}`
+      );
     }
-    const metrics = {
-      f0RmseCents: f0?.rmseCents,
-      voicingError: f0?.vde,
-      timingErrorMs: timingError,
-      mcdDb: mcd,
-    };
-    const missed = [];
-    for (const [key, value] of Object.entries(metrics)) {
-      const limit = limits[key];
-      if (!validDistance(limit) || (key === 'voicingError' && limit > 1)) {
-        throw new Error(`Invalid copy threshold for ${key}`);
-      }
-      if (!validDistance(value) || value > limit) {
-        missed.push(key);
-      }
-    }
+    const missed = missedMetrics(row, limits);
     if (missed.length) {
       failures.push({ id, tier, missed });
     }
   }
   if (expected.size) {
-    throw new Error(
+    throw new InvalidCopyEvidence(
       `Missing golden measurements for ${[...expected].join(', ')}`
     );
   }
