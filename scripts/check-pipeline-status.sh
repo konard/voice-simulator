@@ -55,7 +55,20 @@ required_skips() {
   node --input-type=module -e '
     const needs = JSON.parse(process.env.NEEDS_JSON);
     for (const job of (process.env.REQUIRED_SUCCESS_JOBS ?? "").trim().split(/\s+/).filter(Boolean)) {
-      if (!needs[job] || needs[job].result === "skipped") console.log(job);
+      if (needs[job] && needs[job].result !== "skipped") continue;
+      // Both publication jobs explicitly require these checks. A failed
+      // prerequisite already turns the run red. Still reject missing jobs,
+      // unexplained skips and skipped prerequisites.
+      if (needs[job] && ["release", "instant-release"].includes(job)) {
+        const blockers = ["release-preflight", "lint", "test", "rust", "simulation",
+          "check-file-line-limits", "test-compilation", "validate-docs"]
+          .filter(id => needs[id]?.result === "failure");
+        if (blockers.length) {
+          console.error("::notice title=Publication blocked::" + job + " skipped after failure of " + blockers.join(", "));
+          continue;
+        }
+      }
+      console.log(job);
     }
   '
 }

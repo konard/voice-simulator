@@ -686,3 +686,26 @@ describe('required jobs', () => {
     }
   );
 });
+
+itUnless(sandboxed, noPosixShell)(
+  'explains skipped publication after a failed prerequisite and keeps the failure',
+  () => {
+    for (const id of ['release', 'instant-release']) {
+      const check = (test) =>
+        runGate(
+          { test: { result: test }, [id]: { result: 'skipped' } },
+          { REQUIRED_SUCCESS_JOBS: `test ${id}` }
+        );
+      const blocked = check('failure');
+      expect(blocked.status).toBe(1);
+      expect(blocked.stdout).toContain('Failing jobs: test');
+      expect(blocked.stderr).toContain(
+        `::notice title=Publication blocked::${id}`
+      );
+      expect(blocked.stdout).not.toContain('Required checks did not run');
+      const missing = check('success');
+      expect(missing.status).toBe(1);
+      expect(missing.stdout).toContain(`Required checks did not run::${id}`);
+    }
+  }
+);
