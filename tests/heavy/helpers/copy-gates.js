@@ -1,5 +1,5 @@
 /** Validate the complete recording × tier matrix before evaluating gates. */
-import { validDistance } from './voice-fit-report.js';
+import { tractCoverage, validDistance } from './voice-fit-report.js';
 
 export class InvalidCopyEvidence extends Error {}
 
@@ -57,10 +57,53 @@ export function copyFailures(rows, recordings, tiers, limits) {
 
 export function improvedDistance(readings) {
   return (
+    Array.isArray(readings) &&
     readings.length > 1 &&
     readings.every(validDistance) &&
     readings[0] > 0 &&
     readings.at(-1) <= 0.9 * readings[0] &&
     readings.slice(1).every((distance, i) => distance <= readings[i])
   );
+}
+
+export function refinementSummary(rows) {
+  const valid = rows.filter(
+    ({ base, refined }) => validDistance(base) && validDistance(refined)
+  );
+  const improved = valid.filter(({ base, refined }) => refined < base).length;
+  return { improved, total: rows.length, invalid: rows.length - valid.length };
+}
+
+/** Absent evidence cannot establish a measured miss. */
+export function meetsRefinementLimit({ improved, total, invalid }, limit) {
+  if (!total || !validDistance(limit) || limit > 1) {
+    return null;
+  }
+  return !invalid && (total - improved) / total <= limit;
+}
+
+/** Convergence alone says nothing about accuracy or uncertainty coverage. */
+export function recoveryFailures({ id, truth, last, uncertainty }) {
+  const failures = [];
+  for (const [key, threshold] of [
+    ['vocalTractLength', 0.03],
+    ['pitch', 0.02],
+    ['speechRate', 0.05],
+  ]) {
+    const error = last?.[key];
+    const reference = truth?.[key];
+    if (
+      !validDistance(error) ||
+      !validDistance(reference) ||
+      reference === 0 ||
+      error > threshold * reference
+    ) {
+      failures.push({ id, key, error, threshold });
+    }
+    const sd = uncertainty?.[key];
+    if (!tractCoverage({ value: error, sd }, 0)) {
+      failures.push({ id, key, error, sd });
+    }
+  }
+  return failures;
 }

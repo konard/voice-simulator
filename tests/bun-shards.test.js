@@ -328,3 +328,68 @@ itUnless(
     }
   }
 );
+
+itUnless(sandboxed, noPosixShell)(
+  'partitions the Node matrix without losing failures or duplicating files',
+  async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'node-matrix-'));
+    try {
+      const record = path.join(root, 'record.sh');
+      writeFileSync(
+        record,
+        `#!/usr/bin/env bash
+group=$1
+shift
+printf '%s\\n' "$@" > "$group-$$"
+exit 7
+`
+      );
+      const collect = async (group) => {
+        let status = 0;
+        try {
+          await runBounded(
+            'bash',
+            [
+              'scripts/run-runtime-tests.sh',
+              'node',
+              `--${group}`,
+              'bash',
+              record,
+              path.join(root, group),
+            ],
+            { timeout: HANG_GUARD_MS }
+          );
+        } catch (error) {
+          status = error.code;
+        }
+        expect(status).toBe(7);
+        return readdirSync(root)
+          .filter((name) => name.startsWith(`${group}-`))
+          .flatMap((name) =>
+            readFileSync(path.join(root, name), 'utf8').trim().split('\n')
+          );
+      };
+      const bulk = await collect('bulk');
+      const fitting = await collect('fitting');
+      expect(fitting).toContain('--test-name-pattern=matches a');
+      expect(fitting).toContain('--test-skip-pattern=matches a');
+      const files = (args) =>
+        args.filter((arg) => arg.startsWith('tests/')).sort();
+      expect(files(fitting)).toEqual([
+        'tests/recognition-modes.test.js',
+        'tests/voice-fit.test.js',
+        'tests/voice-match.test.js',
+        'tests/voice-match.test.js',
+      ]);
+      const expected = readdirSync('tests')
+        .filter((name) => name.endsWith('.test.js'))
+        .map((name) => `tests/${name}`)
+        .sort();
+      expect(files(bulk)).toEqual(
+        expected.filter((file) => !fitting.includes(file))
+      );
+    } finally {
+      removeFixture(root);
+    }
+  }
+);

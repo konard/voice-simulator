@@ -5,6 +5,7 @@ import { loadManifest } from '../golden.mjs';
 import {
   copyFailures,
   InvalidCopyEvidence,
+  meetsRefinementLimit,
 } from '../../tests/heavy/helpers/copy-gates.js';
 import { SOURCES } from './artifacts.mjs';
 import { LANGUAGES, MIN_LISTENERS, STUDIES } from './listening.mjs';
@@ -223,8 +224,12 @@ function copyPasses(data) {
   if (!refinement && !session) {
     return decision();
   }
+  const limit = data.copyThresholds?.refinementMissRate;
+  const missed =
+    (session?.golden && session.passed < session.golden) ||
+    (refinement && meetsRefinementLimit(refinement, limit) === false);
   return decision(
-    session?.golden && session.passed < session.golden ? NOT_MET : MISSING,
+    missed ? NOT_MET : MISSING,
     [
       refinement &&
         `${refinement.improved}/${refinement.total} recordings improved in LSD`,

@@ -206,6 +206,14 @@ export function summarizeFiles(files, events) {
     let result = 'no result';
     if (failed) {
       result = 'fail';
+    } else if (
+      executed &&
+      path.basename(file).startsWith('copy-') &&
+      own.some((event) => event.skipped)
+    ) {
+      // The copy gates are mandatory. Other suites include optional
+      // measurements, e.g. recognition-pitch needs a licensed corpus.
+      result = 'incomplete';
     } else if (executed) {
       result = 'pass';
     }
@@ -239,49 +247,45 @@ export function summarizeJunit(files, xml, cwd = process.cwd()) {
   ].map(([text]) => {
     const tag = text.slice(0, text.indexOf('>') + 1);
     const times = [...text.matchAll(/<testcase\b[^>]*>/g)].map(([caseTag]) =>
-      Number(xmlAttribute(caseTag, 'time') ?? 0)
+      Number(xmlAttribute(caseTag, 'time')?.trim() || NaN)
     );
     const tests = Number(xmlAttribute(tag, 'tests'));
-    const disabled = Number(
-      xmlAttribute(tag, 'disabled') ?? xmlAttribute(tag, 'skipped') ?? 0
+    const noSkips = ['disabled', 'skipped'].every(
+      (key) => Number(xmlAttribute(tag, key) ?? 0) === 0
     );
     const finished = text.match(/<testcase\b[^>]*\/>|<\/testcase>/g) ?? [];
-    const skips = text.match(/<skipped\b/g) ?? [];
+    const durationMs = times.reduce((sum, time) => sum + time, 0) * 1000;
     const complete =
       times.length === tests &&
       finished.length === tests &&
-      skips.length === disabled &&
+      noSkips &&
+      !/<skipped\b/.test(text) &&
+      Number.isFinite(durationMs) &&
       times.every((time) => Number.isFinite(time) && time >= 0);
     return {
       file: path.resolve(cwd, xmlAttribute(tag, 'name') ?? ''),
-      tests: complete ? tests - disabled : 0,
+      tests: complete ? tests : 0,
       failed:
         /<(?:failure|error)\b/.test(text) ||
         ['failures', 'errors'].some(
           (key) => Number(xmlAttribute(tag, key) ?? 0) !== 0
         ),
-      durationMs: times.reduce((sum, time) => sum + time, 0) * 1000,
+      durationMs: complete ? durationMs : null,
     };
   });
   return files.map((file) => {
-    const suite = suites.find((entry) => entry.file === path.resolve(file));
-    if (!suite) {
-      return {
-        file: path.basename(file),
-        result: 'no result',
-        durationMs: null,
-      };
-    }
+    const matches = suites.filter((entry) => entry.file === path.resolve(file));
+    const suite = matches.length === 1 ? matches[0] : null;
     let result = 'no result';
-    if (suite.failed) {
+    if (matches.some((entry) => entry.failed)) {
       result = 'fail';
-    } else if (suite.tests > 0) {
+    } else if (suite && suite.tests > 0) {
       result = 'pass';
     }
     return {
       file: path.basename(file),
       result,
-      durationMs: suite.durationMs,
+      durationMs: suite?.durationMs ?? null,
     };
   });
 }
@@ -311,16 +315,26 @@ export function formatSummary({ suite, limit, rows, reports, exitCode }) {
   return lines.join('\n');
 }
 
-/**
- * Markdown reports the tests wrote into out during this run.
- * @param {string} out
- * @param {number} sinceMs
- */
-function readReports(out, sinceMs) {
-  return readdirSync(out)
-    .filter((name) => name.endsWith('.md') && name !== 'summary.md')
+// File identity and timestamps distinguish fresh reports in a reused directory.
+function reportSnapshot(out) {
+  const reports = new Map();
+  for (const name of readdirSync(out)) {
+    if (name.endsWith('.md') && name !== 'summary.md') {
+      const stat = statSync(path.join(out, name), { bigint: true });
+      reports.set(
+        name,
+        `${stat.ino}/${stat.mtimeNs}/${stat.ctimeNs}/${stat.size}`
+      );
+    }
+  }
+  return reports;
+}
+
+function readReports(out, before) {
+  return [...reportSnapshot(out)]
+    .filter(([name, stamp]) => before.get(name) !== stamp)
+    .map(([name]) => name)
     .sort()
-    .filter((name) => statSync(path.join(out, name)).mtimeMs >= sinceMs)
     .map((name) => ({
       name,
       markdown: readFileSync(path.join(out, name), 'utf8'),
@@ -475,8 +489,7 @@ export function main(argv) {
   if (options.limit !== null) {
     env.HEAVY_LIMIT = String(options.limit);
   }
-  // File times have a coarse resolution on some file systems.
-  const startedMs = Date.now() - 2000;
+  const before = reportSnapshot(out);
 
   console.log(
     `suite ${options.suite}: ${names.length} test file(s), limit ${
@@ -499,7 +512,7 @@ export function main(argv) {
     suite: options.suite,
     limit: options.limit,
     rows,
-    reports: readReports(out, startedMs),
+    reports: readReports(out, before),
     exitCode,
   });
   const summaryPath = path.join(out, 'summary.md');

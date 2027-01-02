@@ -37,9 +37,12 @@ const vendorChunks = [
     /[\\/]src[\\/]recognition[\\/]data[\\/]simulated-(?:whisper-)?phones\.js$/,
     'recognition-phones',
   ],
-  // Standalone numerical kernels have no dependencies on the app or workers.
+  // Both the renderer and recognizer use the envelope and spectrum.
+  // Keep their dependencies here too so neither imports the other at startup.
+  [/[\\/]src[\\/]acoustics[\\/]constants\.js$/, 'recognition-dsp'],
+  [/[\\/]src[\\/]metrics[\\/]spectrum\.js$/, 'recognition-dsp'],
   [
-    /[\\/]src[\\/]recognition[\\/](fft|lpc|pitch|pitch-rust|inverse-dsp|wasm-memory|formants|phonotactics)\.js$/,
+    /[\\/]src[\\/]recognition[\\/](fft|lpc|pitch|pitch-rust|inverse-dsp|wasm-memory|formants|phonotactics|render-envelope)\.js$/,
     'recognition-dsp',
   ],
   [
@@ -50,7 +53,11 @@ const vendorChunks = [
   [/[\\/]src[\\/]acoustics[\\/]/, 'acoustics'],
 ];
 
-export function vendorChunk(id) {
+export function vendorChunk(id, graph) {
+  // Each worker uses a different subset of the recognition models.
+  if (graph?.getModuleInfo(id)?.isIncluded === false) {
+    return undefined;
+  }
   // Keep the acoustic centroids for each sample rate and the measured
   // duration tables out of both the recognizer and the worker entry.
   const tract = id.match(
@@ -76,6 +83,14 @@ export function vendorChunk(id) {
     return `recognition-hmm-${model[1] ?? model[2] ?? 'metadata'}`;
   }
   return vendorChunks.find(([pattern]) => pattern.test(id))?.[1];
+}
+
+// A circular manual chunk can leave a worker reading uninitialized exports.
+export function checkChunkWarning(warning, report) {
+  if (warning.code === 'CIRCULAR_CHUNK') {
+    throw new Error(warning.message);
+  }
+  report(warning);
 }
 
 // Size in UTF-8 bytes, as Vite's reporter measures it (Buffer.byteLength).

@@ -128,6 +128,53 @@ function withHeavyEnv(values, callback) {
   }
 }
 
+describe('Deno GPU reports', () => {
+  it('does not count ignored or missing Deno cases as executed tests', () => {
+    const file = path.resolve('gpu-a.test.js');
+    const report = (disabled, cases) =>
+      summarizeJunit(
+        [file],
+        `<testsuite name="./gpu-a.test.js" tests="1" disabled="${disabled}" failures="0" errors="0">${cases}</testsuite>`
+      )[0].result;
+    expect(report(1, '<testcase><skipped/></testcase>')).toBe('no result');
+    expect(report(0, '')).toBe('no result');
+    expect(report(0, '<testcase><skipped/></testcase>')).toBe('no result');
+    expect(report(-1, '<testcase/>')).toBe('no result');
+    expect(report(0, '<testcase>')).toBe('no result');
+    expect(report(0, '<testcase><failure/></testcase>')).toBe('fail');
+    expect(report(0, '<testcase><error/></testcase>')).toBe('fail');
+    expect(report(0, '<testcase time="0.01"/>')).toBe('pass');
+    for (const test of [
+      '<testcase/>',
+      '<testcase time=""/>',
+      '<testcase time="1e308"/>',
+    ]) {
+      expect(report(0, test)).toBe('no result');
+    }
+    const suite =
+      '<testsuite name="./gpu-a.test.js" tests="1"><testcase time="0.1"/></testsuite>';
+    expect(summarizeJunit([file], suite + suite)[0].result).toBe('no result');
+    expect(
+      summarizeJunit(
+        [file],
+        suite + suite.replace('tests="1"', 'tests="1" failures="1"')
+      )[0].result
+    ).toBe('fail');
+    const partial = suite
+      .replace('tests="1"', 'tests="2" disabled="1"')
+      .replace(
+        '</testsuite>',
+        '<testcase time="0"><skipped/></testcase></testsuite>'
+      );
+    expect(summarizeJunit([file], partial)[0].result).toBe('no result');
+    const contradictory = suite.replace(
+      'tests="1"',
+      'tests="1" disabled="0" skipped="1"'
+    );
+    expect(summarizeJunit([file], contradictory)[0].result).toBe('no result');
+  });
+});
+
 describe('run-heavy.mjs', () => {
   itUnless(sandboxed)('rejects an unknown suite', () => {
     const result = runHeavy(['--suite', 'nope']);
@@ -189,32 +236,21 @@ describe('run-heavy.mjs', () => {
       `
         );
         writeFileSync(path.join(dir, 'copy-real.test.js'), PASSING_TEST);
+        writeFileSync(
+          path.join(dir, 'copy-partial.test.js'),
+          "import test from 'node:test'; test('measured', () => {});" +
+            "\ntest.skip('unmeasured');"
+        );
         const result = runHeavy(args, strict);
         expect(result.status).toBe(1);
         const rows = summaryRows(dir).join('\n');
         expect(rows).toContain('| copy-empty.test.js | no result |');
         expect(rows).toContain('| copy-skipped.test.js | no result |');
+        expect(rows).toContain('| copy-partial.test.js | incomplete |');
         expect(rows).toContain('| copy-real.test.js | pass |');
       });
     }
   );
-
-  it('does not count ignored or missing Deno cases as executed tests', () => {
-    const file = path.resolve('gpu-a.test.js');
-    const report = (disabled, cases) =>
-      summarizeJunit(
-        [file],
-        `<testsuite name="./gpu-a.test.js" tests="1" disabled="${disabled}" failures="0" errors="0">${cases}</testsuite>`
-      )[0].result;
-    expect(report(1, '<testcase><skipped/></testcase>')).toBe('no result');
-    expect(report(0, '')).toBe('no result');
-    expect(report(0, '<testcase><skipped/></testcase>')).toBe('no result');
-    expect(report(-1, '<testcase/>')).toBe('no result');
-    expect(report(0, '<testcase>')).toBe('no result');
-    expect(report(0, '<testcase><failure/></testcase>')).toBe('fail');
-    expect(report(0, '<testcase><error/></testcase>')).toBe('fail');
-    expect(report(0, '<testcase time="0.01"/>')).toBe('pass');
-  });
 
   itUnless(sandboxed)('runs only the chosen suite and writes a summary', () => {
     withTemporaryDir((root) => {
@@ -224,6 +260,8 @@ describe('run-heavy.mjs', () => {
       writeFileSync(path.join(dir, 'copy-b.test.js'), FAILING_TEST);
 
       const qualityOut = path.join(root, 'out-quality');
+      mkdirSync(qualityOut);
+      writeFileSync(path.join(qualityOut, 'previous.md'), 'stale measurement');
       const quality = runHeavy([
         '--suite',
         'quality',
@@ -243,6 +281,7 @@ describe('run-heavy.mjs', () => {
         path.join(qualityOut, 'summary.md'),
         'utf8'
       );
+      expect(qualitySummary.includes('stale measurement')).toBe(false);
       expect(qualitySummary).toContain('## Report of a, limit 4');
 
       const allOut = path.join(root, 'out-all');
@@ -376,6 +415,13 @@ describe('heavy test isolation', () => {
       });
     }
   );
+  it('adds evaluation to the selected suite and requires the copy engine built in CI', () => {
+    const step = parse(readWorkflow()).jobs.heavy.steps.find(
+      ({ name }) => name === 'Run heavy checks'
+    );
+    expect(step.if.includes('inputs.evaluation')).toBe(false);
+    expect(step.env.REQUIRE_WASM).toContain("inputs.suite == 'copy'");
+  });
   it('keeps heavy tests out of the regular runs', () => {
     expect(readFileSync('bunfig.toml', 'utf8')).toContain('tests/heavy/**');
     const deno = JSON.parse(readFileSync('deno.json', 'utf8'));
@@ -447,7 +493,7 @@ describe('heavy test isolation', () => {
     const runtimeTests = release.jobs.test;
 
     expect(runtimeTests.strategy.matrix).toEqual({
-      runtime: ['node', 'bun', 'deno'],
+      runtime: ['node', 'node-fitting', 'bun', 'deno'],
       os: ['ubuntu-24.04'],
     });
     expect(runtimeTests.env?.REQUIRE_GPU).toBe(undefined);

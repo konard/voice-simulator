@@ -51,15 +51,6 @@ select_by_result() {
   '
 }
 
-required_skips() {
-  node --input-type=module -e '
-    const needs = JSON.parse(process.env.NEEDS_JSON);
-    for (const job of (process.env.REQUIRED_SUCCESS_JOBS ?? "").trim().split(/\s+/).filter(Boolean)) {
-      if (!needs[job] || needs[job].result === "skipped") console.log(job);
-    }
-  '
-}
-
 join_names() {
   local result="" name
   while IFS= read -r name; do
@@ -182,7 +173,8 @@ if [[ -n "${STATUS_POLICY:-}" ]]; then
   fi
   export REQUIRED_SUCCESS_JOBS="${REQUIRED_SUCCESS_JOBS:-} $selected"
 fi
-skipped="$(join_names "$(required_skips)")"
+skipped_lines="$(node "$script_dir/required-jobs.mjs" --skipped)"
+skipped="$(join_names "${skipped_lines}")"
 if [ -n "${skipped}" ]; then
   echo "::error title=Required checks did not run::${skipped}"
   status=1

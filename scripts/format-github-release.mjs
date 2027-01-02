@@ -73,24 +73,24 @@ const {
   jsRoot: configuredJsRoot,
 } = config;
 
-if (!version || !repository || !commitSha) {
-  console.error('Error: Missing required arguments');
-  console.error(
-    'Usage: node scripts/format-github-release.mjs --release-version <version> --repository <repository> --commit-sha <commit_sha> [--tag-prefix <prefix>] [--js-root <path>]'
-  );
-  process.exit(1);
-}
+async function main() {
+  if (!version || !repository || !commitSha) {
+    console.error('Error: Missing required arguments');
+    console.error(
+      'Usage: node scripts/format-github-release.mjs --release-version <version> --repository <repository> --commit-sha <commit_sha> [--tag-prefix <prefix>] [--js-root <path>]'
+    );
+    return 1;
+  }
 
-const jsRoot = getJsRoot({
-  jsRoot: configuredJsRoot || parseJsRootConfig() || undefined,
-});
-const tag = buildReleaseTag(version, {
-  jsRoot,
-  tagPrefix: configuredTagPrefix || undefined,
-});
-const normalizedVersion = normalizeReleaseVersion(version);
+  const jsRoot = getJsRoot({
+    jsRoot: configuredJsRoot || parseJsRootConfig() || undefined,
+  });
+  const tag = buildReleaseTag(version, {
+    jsRoot,
+    tagPrefix: configuredTagPrefix || undefined,
+  });
+  const normalizedVersion = normalizeReleaseVersion(version);
 
-try {
   // Get the release ID for this version
   const release = await readGhJson(() =>
     $`gh api "repos/${repository}/releases/tags/${tag}"`.run({ capture: true })
@@ -104,7 +104,12 @@ try {
     await $`node scripts/format-release-notes.mjs --release-id "${releaseId}" --release-version "${normalizedVersion}" --repository "${repository}" --commit-sha "${commitSha}"`;
     console.log(`\u2705 Formatted release notes for ${tag}`);
   }
+  return 0;
+}
+
+try {
+  process.exitCode = await main();
 } catch (error) {
   console.error('Error formatting release:', error.message);
-  process.exit(1);
+  process.exitCode = 1;
 }

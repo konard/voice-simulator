@@ -69,7 +69,7 @@ if (process.argv.includes('--check')) {
     console.error(
       'src/geometry/tract-template.js is out of date: run node scripts/build-tract-template.mjs'
     );
-    process.exit(1);
+    process.exitCode = 1;
   }
 } else {
   writeFileSync(TARGET, text);

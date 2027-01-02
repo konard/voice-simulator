@@ -85,50 +85,56 @@ console.log('Parsed configuration:', {
 console.log('Description:');
 printUntrusted(description || '(none)');
 
-// Detect if positional arguments were used (common mistake)
-const args = process.argv.slice(2);
-if (args.length > 0 && !args[0].startsWith('--')) {
-  console.error('Error: Positional arguments detected!');
-  console.error('Command line arguments:', args);
-  console.error('');
-  console.error(
-    'This script requires named arguments (--mode, --bump-type, --description, --js-root).'
-  );
-  console.error('Usage:');
-  console.error('  Changeset mode:');
-  console.error(
-    '    node scripts/version-and-commit.mjs --mode changeset [--js-root <path>]'
-  );
-  console.error('  Instant mode:');
-  console.error(
-    '    node scripts/version-and-commit.mjs --mode instant --bump-type <major|minor|patch> [--description <desc>] [--js-root <path>]'
-  );
-  console.error('');
-  console.error('Examples:');
-  console.error(
-    '  node scripts/version-and-commit.mjs --mode instant --bump-type patch --description "Fix bug"'
-  );
-  console.error('  node scripts/version-and-commit.mjs --mode changeset');
-  console.error(
-    '  node scripts/version-and-commit.mjs --mode changeset --js-root js'
-  );
-  process.exit(1);
-}
+function validArguments() {
+  // Detect if positional arguments were used (common mistake)
+  const args = process.argv.slice(2);
+  if (args.length > 0 && !args[0].startsWith('--')) {
+    console.error('Error: Positional arguments detected!');
+    console.error('Command line arguments:', args);
+    console.error('');
+    console.error(
+      'This script requires named arguments (--mode, --bump-type, --description, --js-root).'
+    );
+    console.error('Usage:');
+    console.error('  Changeset mode:');
+    console.error(
+      '    node scripts/version-and-commit.mjs --mode changeset [--js-root <path>]'
+    );
+    console.error('  Instant mode:');
+    console.error(
+      '    node scripts/version-and-commit.mjs --mode instant --bump-type <major|minor|patch> [--description <desc>] [--js-root <path>]'
+    );
+    console.error('');
+    console.error('Examples:');
+    console.error(
+      '  node scripts/version-and-commit.mjs --mode instant --bump-type patch --description "Fix bug"'
+    );
+    console.error('  node scripts/version-and-commit.mjs --mode changeset');
+    console.error(
+      '  node scripts/version-and-commit.mjs --mode changeset --js-root js'
+    );
+    return false;
+  }
 
-// Validation: Ensure mode is set correctly
-if (mode !== 'changeset' && mode !== 'instant') {
-  console.error(`Invalid mode: "${mode}". Expected "changeset" or "instant".`);
-  console.error('Command line arguments:', process.argv.slice(2));
-  process.exit(1);
-}
+  // Validation: Ensure mode is set correctly
+  if (mode !== 'changeset' && mode !== 'instant') {
+    console.error(
+      `Invalid mode: "${mode}". Expected "changeset" or "instant".`
+    );
+    console.error('Command line arguments:', process.argv.slice(2));
+    return false;
+  }
 
-// Validation: Ensure bump type is provided for instant mode
-if (mode === 'instant' && !bumpType) {
-  console.error('Error: --bump-type is required for instant mode');
-  console.error(
-    'Usage: node scripts/version-and-commit.mjs --mode instant --bump-type <major|minor|patch> [--description <desc>] [--js-root <path>]'
-  );
-  process.exit(1);
+  // Validation: Ensure bump type is provided for instant mode
+  if (mode === 'instant' && !bumpType) {
+    console.error('Error: --bump-type is required for instant mode');
+    console.error(
+      'Usage: node scripts/version-and-commit.mjs --mode instant --bump-type <major|minor|patch> [--description <desc>] [--js-root <path>]'
+    );
+    return false;
+  }
+
+  return true;
 }
 
 // Store the original working directory to restore after cd commands
@@ -289,8 +295,12 @@ async function main() {
     // Restore cwd on error
     process.chdir(originalCwd);
     console.error('Error:', error.message);
-    process.exit(1);
+    process.exitCode = 1;
   }
 }
 
-main();
+if (validArguments()) {
+  await main();
+} else {
+  process.exitCode = 1;
+}

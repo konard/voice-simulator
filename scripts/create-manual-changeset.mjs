@@ -52,7 +52,7 @@ const config = makeConfig({
       }),
 });
 
-try {
+async function main() {
   const { bumpType, description: descriptionArg, jsRoot: jsRootArg } = config;
 
   // Use provided description or default based on bump type
@@ -62,7 +62,7 @@ try {
     console.error(
       'Usage: node scripts/create-manual-changeset.mjs --bump-type <major|minor|patch> [--description <description>]'
     );
-    process.exit(1);
+    return 1;
   }
 
   const jsRootConfig = jsRootArg || parseJsRootConfig();
@@ -94,10 +94,15 @@ ${description}
   await $`npx prettier --write "${changesetFile}"`;
 
   console.log('\n✅ Changeset created and formatted successfully');
+  return 0;
+}
+
+try {
+  process.exitCode = await main();
 } catch (error) {
   console.error('Error creating changeset:', error.message);
   if (process.env.DEBUG) {
     console.error('Stack trace:', error.stack);
   }
-  process.exit(1);
+  process.exitCode = 1;
 }

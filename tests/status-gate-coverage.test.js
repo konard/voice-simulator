@@ -20,8 +20,8 @@ const releaseWorkflow = readFileSync(
   'utf8'
 ).replaceAll('\r\n', '\n');
 
-function runChecker(args, cwd) {
-  return spawnSync('node', [scriptPath, ...args], {
+function runChecker(args, cwd, flags = []) {
+  return spawnSync('node', [...flags, scriptPath, ...args], {
     cwd,
     encoding: 'utf8',
   });
@@ -241,6 +241,44 @@ itUnless(sandboxed, noPosixShell)(
         env: { ...process.env, RESULT: result },
       });
       expect(child.status).toBe(result === 'success' ? 0 : 1);
+    }
+  }
+);
+
+itUnless(sandboxed)(
+  'lets Node drain piped gate diagnostics on every exit path',
+  () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'gate-output-'));
+    try {
+      const workflow = writeWorkflow(dir, 'gate.yml', [
+        'jobs:',
+        '  lint: {}',
+        '  pipeline-status:',
+        '    needs: lint',
+      ]);
+      const hole = writeWorkflow(dir, 'gap.yml', [
+        'jobs:',
+        '  test: {}',
+        '  pipeline-status: {}',
+      ]);
+      for (const [files, status, text] of [
+        [[workflow], 0, 'covers all 1'],
+        [[hole], 1, "job 'test'"],
+        [[], 2, 'Usage:'],
+      ]) {
+        // A delayed reader only loses output once the OS pipe fills.
+        // Trace forced exits to catch the same bug even on a large pipe.
+        const {
+          stdout,
+          stderr,
+          status: code,
+        } = runChecker(files, dir, ['--trace-exit']);
+        expect(code).toBe(status);
+        expect(stdout + stderr).toContain(text);
+        expect(stderr).not.toContain('Exited the environment with code');
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   }
 );

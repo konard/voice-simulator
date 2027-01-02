@@ -686,3 +686,65 @@ describe('required jobs', () => {
     }
   );
 });
+
+itUnless(sandboxed, noPosixShell)(
+  'explains skipped publication after a failed prerequisite and keeps the failure',
+  () => {
+    for (const id of ['release', 'instant-release']) {
+      const check = (test) =>
+        runGate(
+          { test: { result: test }, [id]: { result: 'skipped' } },
+          { REQUIRED_SUCCESS_JOBS: `test ${id}` }
+        );
+      const blocked = check('failure');
+      expect(blocked.status).toBe(1);
+      expect(blocked.stdout).toContain('Failing jobs: test');
+      expect(blocked.stderr).toContain(
+        `::notice title=Publication blocked::${id}`
+      );
+      expect(blocked.stdout).not.toContain('Required checks did not run');
+      const missing = check('success');
+      expect(missing.status).toBe(1);
+      expect(missing.stdout).toContain(`Required checks did not run::${id}`);
+    }
+  }
+);
+
+itUnless(sandboxed, noPosixShell)(
+  'identifies blocked tests, packaging and deployment without excusing unrelated skips',
+  () => {
+    for (const [cause, jobs] of [
+      ['lint', ['test', 'changeset-pr']],
+      [
+        'wasm-build',
+        [
+          'web-build',
+          'desktop-package',
+          'pages-deploy',
+          'preview-regen',
+          'android-build',
+          'ios-build',
+        ],
+      ],
+      ['docker-publish-build', ['docker-publish']],
+    ]) {
+      const needs = Object.fromEntries(
+        [...jobs, 'unrelated'].map((id) => [id, { result: 'skipped' }])
+      );
+      needs[cause] = { result: 'failure' };
+      const blocked = runGate(needs, {
+        REQUIRED_SUCCESS_JOBS: [...jobs, 'unrelated', 'missing'].join(' '),
+      });
+      expect(blocked.status).toBe(1);
+      expect(blocked.stdout).toContain(`Failing jobs: ${cause}`);
+      expect(blocked.stdout).toContain(
+        'Required checks did not run::unrelated, missing'
+      );
+      for (const job of jobs) {
+        expect(blocked.stderr).toContain(
+          `${job} skipped after failure of ${cause}`
+        );
+      }
+    }
+  }
+);

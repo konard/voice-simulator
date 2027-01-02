@@ -71,7 +71,7 @@ function main() {
     pkg = JSON.parse(readFileSync('package.json', 'utf8'));
   } catch (error) {
     console.error(`::error::cannot read package.json: ${error.message}`);
-    process.exit(1);
+    return 1;
   }
 
   const rawDeclared =
@@ -121,7 +121,7 @@ function main() {
       );
     }
 
-    process.exit(1);
+    return 1;
   }
 
   const foreignNote =
@@ -132,6 +132,7 @@ function main() {
   console.log(
     `Package manager check passed: declared "${rawDeclared}", ${foreignNote}`
   );
+  return 0;
 }
 
-main();
+process.exitCode = main();

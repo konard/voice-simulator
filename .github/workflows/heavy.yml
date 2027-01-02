@@ -252,7 +252,7 @@ jobs:
           taskset -c "$core" node .evaluation-tools/experiments/issue-83-evaluation.mjs --mode recognition-8khz
 
       - name: Run heavy checks
-        if: inputs.suite != 'intelligibility' && inputs.suite != 'voice-evaluation' && inputs.suite != 'recognition-performance' && inputs.suite != 'recognition-memory-trace' && (inputs.suite != 'lowest' || inputs.lowest-row == '') && !(inputs.evaluation && (inputs.suite == 'quality' || inputs.suite == 'recognition'))
+        if: inputs.suite != 'intelligibility' && inputs.suite != 'voice-evaluation' && inputs.suite != 'recognition-performance' && inputs.suite != 'recognition-memory-trace' && (inputs.suite != 'lowest' || inputs.lowest-row == '')
         shell: bash
         env:
           SUITE: ${{ inputs.suite }}
@@ -264,7 +264,7 @@ jobs:
           # author. Keep the same branch policy as the regular PR tests.
           BLOCKED_GATES: ${{ inputs.suite == 'recognition' && github.ref_type == 'branch' && github.ref_name != github.event.repository.default_branch && 'warn' || '' }}
           REQUIRE_GPU: ${{ (inputs.suite == 'gpu' || inputs.suite == 'all') && '1' || '' }}
-          REQUIRE_WASM: ${{ (inputs.suite == 'performance' || inputs.suite == 'all') && '1' || '' }}
+          REQUIRE_WASM: ${{ (inputs.suite == 'copy' || inputs.suite == 'performance' || inputs.suite == 'all') && '1' || '' }}
           REQUIRE_CLI: ${{ (inputs.suite == 'performance' || inputs.suite == 'all') && '1' || '' }}
           REQUIRE_THREADS_WASM: ${{ (inputs.suite == 'performance' || inputs.suite == 'all') && '1' || '' }}
           # Lowest settings: each cell still runs pinned to one core of its

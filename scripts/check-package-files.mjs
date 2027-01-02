@@ -73,11 +73,12 @@ function main() {
     console.error(
       `::error::npm pack does not list ${missing.join(', ')}; download the voice-simulator-wasm artifact into src/engine/ first (npm run build:wasm locally)`
     );
-    process.exit(1);
+    return 1;
   }
   console.log(`package: ok (${REQUIRED_FILES.length} required engine files)`);
+  return 0;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main();
+  process.exitCode = main();
 }

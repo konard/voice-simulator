@@ -11,8 +11,7 @@ import {
 } from '../../src/index.js';
 import { loadGolden } from '../helpers/golden.js';
 import { heavyLimit, writeReport } from './helpers/report.js';
-import { improvedDistance } from './helpers/copy-gates.js';
-import { tractCoverage, validDistance } from './helpers/voice-fit-report.js';
+import { improvedDistance, recoveryFailures } from './helpers/copy-gates.js';
 
 const RATE = 16000;
 const TEXT =
@@ -66,15 +65,18 @@ function report() {
     const columns = keys.map(
       (key) => `${percent(row, 'first', key)} → ${percent(row, 'last', key)}`
     );
-    return `| ${row.id} | ${columns.join(' | ')} | ${row.passes} | ${row.converged} |`;
+    const misses = recoveryFailures(row).map(
+      ({ key, threshold }) => `${key} ${threshold ? 'error' : '3 SD'}`
+    );
+    return `| ${row.id} | ${columns.join(' | ')} | ${row.passes} | ${row.converged} | ${misses.join(', ') || 'none'} |`;
   });
   writeReport(
     'copy-voice-session',
     [
       '# Voice session recovery',
       '',
-      '| Speaker | Tract length error | Pitch error | Rate error | Passes | Converged |',
-      '| --- | --- | --- | --- | --- | --- |',
+      '| Speaker | Tract length error | Pitch error | Rate error | Passes | Converged | Missed recovery checks |',
+      '| --- | --- | --- | --- | --- | --- | --- |',
       ...rows,
       '',
       'Columns show first and last passes. The JSON records errors in parameter units for every head parameter.',
@@ -135,20 +137,7 @@ describe('voice session', () => {
       };
       synthetic.push(row);
       report();
-      for (const [key, threshold] of [
-        ['vocalTractLength', 0.03],
-        ['pitch', 0.02],
-        ['speechRate', 0.05],
-      ]) {
-        const error = row.last?.[key];
-        if (!validDistance(error) || error > threshold * truth[key]) {
-          failures.push({ id, key, error, threshold });
-        }
-        const sd = row.uncertainty?.[key];
-        if (!tractCoverage({ value: error, sd }, 0)) {
-          failures.push({ id, key, error, sd });
-        }
-      }
+      failures.push(...recoveryFailures(row));
     }
     expect(failures).toEqual([]);
   });

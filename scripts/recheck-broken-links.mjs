@@ -409,6 +409,6 @@ const isDirectExecution =
 if (isDirectExecution) {
   main().catch((error) => {
     console.error(`Re-check crashed (treating as no recovery): ${error}`);
-    process.exit(0);
+    process.exitCode = 0;
   });
 }
