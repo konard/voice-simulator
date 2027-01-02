@@ -63,7 +63,7 @@ env -u BLOCKED_GATES node --test --test-name-pattern='reports uncertainty' tests
 
 ## Template comparison and research
 
-The inventory compares modes and object IDs of every non-directory path in main, the implementation at `9f897afb` before refreshing the evidence, and three complete template trees. The union is 4,859 paths with 3,857 local entries. The pipeline view includes root files, all scripts, hooks, workflows and actions. The three changes tables compare extracted .github, scripts and .husky content to a Git archive of the implementation. Counts below are identical / different / template-only / project-only pipeline paths.
+The inventory compares modes and object IDs of every non-directory path in main, the implementation at `33e02e99` before refreshing the evidence, and three complete template trees. The union is 4,878 paths with 3,876 local entries. The pipeline view includes root files, all scripts, hooks, workflows and actions. The three changes tables compare extracted .github, scripts and .husky content to a Git archive of the implementation. Counts below are identical / different / template-only / project-only pipeline paths.
 
 | Priority                                                                                                                                  | Counts            | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -76,7 +76,7 @@ Regenerate the inventories from the root with the stored tree responses.
 ```sh
 sed -e 's@233/pulls/234@251/pulls/252@' \
     -e 's/5e353a83d38284d269853caf3f15225419ae681b/56912f5a460d745f382f48810a07d306b50fa684/' \
-    experiments/issue-233-compare.mjs | node --input-type=module - 9f897afb
+    experiments/issue-233-compare.mjs | node --input-type=module - 33e02e99
 ```
 
 [Node's process documentation](https://nodejs.org/docs/latest-v24.x/api/process.html#processexitcode) explains how forced termination can lose pending stdout and stderr writes. A delayed reader got 1,072 of 3,072 status lines with exit 0. The corrected checker emitted all 3,072. A bounded link-retry error produced 65,536 bytes through a pipe and 90,099 in a file in both templates. Locally both now receive 90,099. See the two drain logs, link-recheck.log and the trace-exit regression. Return early on argument and validation errors and let Node drain output through process.exitCode across CI entry points. Explicit cancellation in deploy-pages and the separate offline tone-builder usage path do not implement a CI report.
@@ -163,7 +163,7 @@ Rollup had warned about circular chunks at lines 632–668. [Manual chunks can c
 
 ### Verifying the fix
 
-On January 2 the [Example app build](https://github.com/konard/voice-simulator/actions/runs/53307395360) at `dc39b9c2` produced the same web artifact type as the [failing version](https://github.com/konard/voice-simulator/actions/runs/53296639832). The local Vite process hit its 675 MiB V8 limit before completing the build. For both comparisons use the hosted binaries with the compiled Wasm. The [measurement archive](data/measurements.tar.gz) includes the build logs, original worker error, failing and passing regression tests, app check, both replays and the pitch probe.
+On January 2 the [Example app build](https://github.com/konard/voice-simulator/actions/runs/53307395360) at `dc39b9c2` produced the same web artifact type as the [failing version](https://github.com/konard/voice-simulator/actions/runs/53296639832). The local Vite process hit its 675 MiB V8 limit before completing the build. For both comparisons use the hosted binaries with the compiled Wasm. The [measurement archive](data/measurements.tar.gz) includes the build logs, original WAV rejection, failing and passing regression tests, app check, both replays and the pitch probe.
 
 | [Before](data/before.png)              | [After](data/after.png)                    |
 | -------------------------------------- | ------------------------------------------ |
