@@ -167,6 +167,11 @@ describe('Deno GPU reports', () => {
         '<testcase time="0"><skipped/></testcase></testsuite>'
       );
     expect(summarizeJunit([file], partial)[0].result).toBe('no result');
+    const contradictory = suite.replace(
+      'tests="1"',
+      'tests="1" disabled="0" skipped="1"'
+    );
+    expect(summarizeJunit([file], contradictory)[0].result).toBe('no result');
   });
 });
 

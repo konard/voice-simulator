@@ -250,15 +250,15 @@ export function summarizeJunit(files, xml, cwd = process.cwd()) {
       Number(xmlAttribute(caseTag, 'time')?.trim() || NaN)
     );
     const tests = Number(xmlAttribute(tag, 'tests'));
-    const disabled = Number(
-      xmlAttribute(tag, 'disabled') ?? xmlAttribute(tag, 'skipped') ?? 0
+    const noSkips = ['disabled', 'skipped'].every(
+      (key) => Number(xmlAttribute(tag, key) ?? 0) === 0
     );
     const finished = text.match(/<testcase\b[^>]*\/>|<\/testcase>/g) ?? [];
     const durationMs = times.reduce((sum, time) => sum + time, 0) * 1000;
     const complete =
       times.length === tests &&
       finished.length === tests &&
-      disabled === 0 &&
+      noSkips &&
       !/<skipped\b/.test(text) &&
       Number.isFinite(durationMs) &&
       times.every((time) => Number.isFinite(time) && time >= 0);
