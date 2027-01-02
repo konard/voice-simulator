@@ -1,5 +1,11 @@
 /** Decision rules and the goals covered by the two sections of VISION.md. Unlicense. */
 import { wilsonInterval } from '../listening-test.mjs';
+import { COPY_TIERS } from '../copy-report.mjs';
+import { loadManifest } from '../golden.mjs';
+import {
+  copyFailures,
+  InvalidCopyEvidence,
+} from '../../tests/heavy/helpers/copy-gates.js';
 import { SOURCES } from './artifacts.mjs';
 import { LANGUAGES, MIN_LISTENERS, STUDIES } from './listening.mjs';
 import { AUDIO_TIERS } from '../../src/index.js';
@@ -178,22 +184,23 @@ function certified(data, row, column, metric) {
 
 function copy(data) {
   const rows = data.copy?.rows ?? [];
-  if (!rows.length) {
+  if (!Array.isArray(rows) || !rows.length) {
     return decision();
   }
-  const thresholds = data.copyThresholds ?? {};
-  const failed = rows.filter((row) =>
-    [
-      [row.f0?.rmseCents, thresholds.f0RmseCents],
-      [row.f0?.vde, thresholds.voicingError],
-      [row.timingError, thresholds.timingErrorMs],
-      [row.mcd, thresholds.mcdDb],
-    ].some(
-      ([value, limit]) => finite(limit) && (!finite(value) || value > limit)
-    )
-  );
-  if (!finite(thresholds.mcdDb)) {
-    return decision(MISSING, `${rows.length} objective comparisons`);
+  // A limited run can pass its selected cases without measuring the full goal.
+  let failed;
+  try {
+    failed = copyFailures(
+      rows,
+      loadManifest().utterances,
+      COPY_TIERS,
+      data.copyThresholds
+    );
+  } catch (error) {
+    if (!(error instanceof InvalidCopyEvidence)) {
+      throw error;
+    }
+    return decision(MISSING, 'Incomplete copy measurements or thresholds');
   }
   return decision(
     failed.length ? NOT_MET : MET,

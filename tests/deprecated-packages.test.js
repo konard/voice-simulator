@@ -15,7 +15,7 @@ import { describe, expect, it } from 'test-anywhere';
  */
 const LOCKFILES = [
   'package-lock.json',
-  '.github/actions/artifact-transport/package-lock.json',
+  'scripts/artifact-transport/package-lock.json',
   'examples/universal-app/package-lock.json',
 ];
 

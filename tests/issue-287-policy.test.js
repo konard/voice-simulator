@@ -113,7 +113,7 @@ describe('issue 287 workflow coverage', () => {
   for (const root of [
     '.',
     'examples/universal-app',
-    '.github/actions/artifact-transport',
+    'scripts/artifact-transport',
   ]) {
     it(`replaces vulnerable modern dependency ranges in ${root} while keeping legacy APIs`, () => {
       const { packages } = JSON.parse(read(`${root}/package-lock.json`));

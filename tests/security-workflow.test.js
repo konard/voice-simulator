@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { describe, it, expect } from 'test-anywhere';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -22,7 +23,7 @@ function getJobBlock(jobName) {
   return lines.slice(start, end === -1 ? lines.length : end).join('\n');
 }
 
-function listPackageLocks(directory = '.') {
+function listPackageLocks(directory = '.', filename = 'package-lock.json') {
   const locks = [];
 
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
@@ -32,8 +33,8 @@ function listPackageLocks(directory = '.') {
 
     const path = join(directory, entry.name);
     if (entry.isDirectory()) {
-      locks.push(...listPackageLocks(path));
-    } else if (entry.name === 'package-lock.json') {
+      locks.push(...listPackageLocks(path, filename));
+    } else if (entry.name === filename) {
       locks.push(relative('.', path).replaceAll('\\', '/'));
     }
   }
@@ -213,15 +214,69 @@ it('covers project locks and container tooling in weekly dependency updates', as
     return config.directories ?? [config.directory];
   };
   expect(directories('github-actions')).toContain('/');
+  expect(directories('rust-toolchain')).toEqual(['/']);
   expect(directories('docker')).toContain('/');
-  expect(directories('npm').sort()).toEqual([
-    '/',
-    '/.github/actions/artifact-transport',
-    '/examples/universal-app',
-    '/examples/universal-app/compat/temp-rimraf',
-  ]);
+  // The hosted updater can resolve these packages but rejects the resulting
+  // PR under .github (dependabot/dependabot-core#15721).
+  for (const directory of directories('npm')) {
+    expect(directory).not.toMatch(/^\/\.github(?:\/|$)/);
+    expect(existsSync(join('.', directory, 'package.json'))).toBe(true);
+  }
+  expect(directories('npm').sort()).toEqual(
+    listPackageLocks('.', 'package.json')
+      .map((file) => `/${file.replace(/(?:^|\/)package\.json$/, '')}`)
+      .sort()
+  );
   expect(directories('cargo').sort()).toEqual([
     '/',
     '/experiments/issue-24/bench',
   ]);
+});
+
+it('checks later pages for stale and repeatedly rebasing Dependabot updates', async () => {
+  const { stuckUpdates } =
+    await import('../scripts/check-dependency-updates.mjs');
+  const bot = {
+    user: { login: 'dependabot[bot]' },
+    created_at: '2027-01-01T00:00:00Z',
+    number: 1,
+  };
+  const banner = 'Dependabot is rebasing this PR';
+  const api = (_, url) =>
+    url.endsWith('page=1')
+      ? Array(100).fill({ user: { login: 'human' } })
+      : [
+          bot,
+          { ...bot, number: 2, created_at: '2026-12-31T23:59:59Z' },
+          { ...bot, number: 3, body: banner.repeat(3) },
+        ];
+  expect(
+    await stuckUpdates(api, 'org/repo', Date.parse('2027-01-15T00:00:00Z'))
+  ).toEqual([2, 3]);
+  const audit = getJobBlock('npm-audit');
+  expect(audit).toContain('pull-requests: read');
+  expect(audit).toContain(
+    "matrix.directory == '.' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')"
+  );
+  expect(audit).toContain('node scripts/check-dependency-updates.mjs');
+});
+
+it('compares locked CI tools and workflow pins with the correct npm package', async () => {
+  const { toolPins, latestVersion } =
+    await import('../scripts/check-dependency-updates.mjs');
+  const tools = [...toolPins()];
+  for (const name of [
+    '@zip.js/zip.js',
+    'eslint',
+    'secretlint',
+    'browser-commander',
+  ]) {
+    expect(tools.some((pin) => pin.startsWith(`${name}@`))).toBe(true);
+  }
+  const response = async () => ({
+    ok: true,
+    json: async () => ({ name: 'eslint', version: '10.0.0' }),
+  });
+  expect(await latestVersion('eslint', response)).toBe('10.0.0');
+  await assert.rejects(latestVersion('other', response), /Invalid registry/);
 });

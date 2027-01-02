@@ -10,6 +10,7 @@ import {
   goalStatus,
 } from '../scripts/state-of-the-art-report.mjs';
 import { analyzeStudy, validateResult } from '../scripts/sota/listening.mjs';
+import { loadManifest } from '../scripts/golden.mjs';
 
 const fixtures = () =>
   JSON.parse(
@@ -18,6 +19,42 @@ const fixtures = () =>
       'utf8'
     )
   );
+
+describe('copy evaluation', () => {
+  const rows = loadManifest().utterances.flatMap(({ id }) =>
+    ['medium', 'studio'].map((tier) => ({
+      id,
+      tier,
+      f0: { rmseCents: 100, vde: 0.1 },
+      timingError: 20,
+      mcd: 70,
+    }))
+  );
+  const copyThresholds = {
+    f0RmseCents: 100,
+    voicingError: 0.1,
+    timingErrorMs: 20,
+    mcdDb: 70,
+  };
+  const status = (measurements, limits = copyThresholds) =>
+    goalStatus('copy-quality', {
+      copy: { rows: measurements },
+      copyThresholds: limits,
+    });
+  it('cannot certify a limited run or a duplicated recording and tier', () => {
+    expect(status(rows)).toBe('met');
+    expect(status(rows.slice(0, 2))).toBe('not measured');
+    expect(status([rows[1], ...rows.slice(1)])).toBe('not measured');
+  });
+  it('requires all four limits and rejects impossible measurements', () => {
+    expect(status(rows, { mcdDb: 70 })).toBe('not measured');
+    for (const timingError of [null, -1, 21]) {
+      expect(status([{ ...rows[0], timingError }, ...rows.slice(1)])).toBe(
+        'not met'
+      );
+    }
+  });
+});
 
 describe('public evaluation', () => {
   it('builds all five parts and the goals table', () => {

@@ -1,6 +1,6 @@
 // Exercise the actual SDK archive dependencies; mocks cannot prove overrides
 // preserve ZIP contents. Run with node --throw-deprecation after
-// `npm ci --prefix .github/actions/artifact-transport --ignore-scripts`.
+// `npm ci --prefix scripts/artifact-transport --ignore-scripts`.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createWriteStream } from 'node:fs';
@@ -17,17 +17,14 @@ import {
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, win32 } from 'node:path';
-import {
-  artifactSearch,
-  splitPattern,
-} from '../.github/actions/artifact-transport/search.mjs';
+import { artifactSearch, splitPattern } from './artifact-transport/search.mjs';
 import { collectArtifactFiles } from './artifact-files.mjs';
 import { URL } from 'node:url';
 import {
   downloadArtifactArchive,
   entryTarget,
   extractArchive,
-} from '../.github/actions/artifact-transport/extract.mjs';
+} from './artifact-transport/extract.mjs';
 
 async function checkSearch(base) {
   const cwd = join(base, 'build[1]');
@@ -87,11 +84,11 @@ async function checkSearch(base) {
 }
 
 const require = createRequire(
-  new URL('../.github/actions/artifact-transport/package.json', import.meta.url)
+  new URL('./artifact-transport/package.json', import.meta.url)
 );
 const sdkRequire = createRequire(
   new URL(
-    '../.github/actions/artifact-transport/node_modules/@actions/artifact/package.json',
+    './artifact-transport/node_modules/@actions/artifact/package.json',
     import.meta.url
   )
 );

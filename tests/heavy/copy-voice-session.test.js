@@ -11,7 +11,8 @@ import {
 } from '../../src/index.js';
 import { loadGolden } from '../helpers/golden.js';
 import { heavyLimit, writeReport } from './helpers/report.js';
-import { validDistance } from './helpers/voice-fit-report.js';
+import { improvedDistance } from './helpers/copy-gates.js';
+import { tractCoverage, validDistance } from './helpers/voice-fit-report.js';
 
 const RATE = 16000;
 const TEXT =
@@ -144,7 +145,7 @@ describe('voice session', () => {
           failures.push({ id, key, error, threshold });
         }
         const sd = row.uncertainty?.[key];
-        if (!validDistance(error) || !validDistance(sd) || error > 3 * sd) {
+        if (!tractCoverage({ value: error, sd }, 0)) {
           failures.push({ id, key, error, sd });
         }
       }
@@ -185,13 +186,17 @@ describe('voice session', () => {
     for (const item of loadGolden().slice(0, heavyLimit(Infinity))) {
       const { history } = copyVoice(item.samples, item.sampleRate, {
         languages: [item.lang],
+        profile:
+          process.env.COPY_DIAGNOSTICS === '1'
+            ? (event) => {
+                if (String(event).startsWith('Speaker ')) {
+                  console.log(item.id, event);
+                }
+              }
+            : undefined,
       });
       const readings = distances(history);
-      const passed =
-        readings.length > 1 &&
-        readings.every(validDistance) &&
-        readings.at(-1) <= 0.9 * readings[0] &&
-        readings.slice(1).every((distance, i) => distance <= readings[i]);
+      const passed = improvedDistance(readings);
       golden.push({ id: item.id, distances: readings, passed });
       report();
     }
@@ -222,6 +227,7 @@ describe('voice session', () => {
     realtime.passes = session.history.length;
     realtime.converged = session.converged;
     report();
+    expect(realtime.passes).toBeGreaterThan(0);
     expect(realtime.cpu).toBeLessThan(20);
   });
 });

@@ -245,13 +245,21 @@ export function summarizeJunit(files, xml, cwd = process.cwd()) {
     const disabled = Number(
       xmlAttribute(tag, 'disabled') ?? xmlAttribute(tag, 'skipped') ?? 0
     );
+    const finished = text.match(/<testcase\b[^>]*\/>|<\/testcase>/g) ?? [];
+    const skips = text.match(/<skipped\b/g) ?? [];
+    const complete =
+      times.length === tests &&
+      finished.length === tests &&
+      skips.length === disabled &&
+      times.every((time) => Number.isFinite(time) && time >= 0);
     return {
       file: path.resolve(cwd, xmlAttribute(tag, 'name') ?? ''),
-      tests: times.length === tests ? tests - disabled : 0,
+      tests: complete ? tests - disabled : 0,
       failed:
-        Number(xmlAttribute(tag, 'failures') ?? 0) +
-          Number(xmlAttribute(tag, 'errors') ?? 0) >
-        0,
+        /<(?:failure|error)\b/.test(text) ||
+        ['failures', 'errors'].some(
+          (key) => Number(xmlAttribute(tag, key) ?? 0) !== 0
+        ),
       durationMs: times.reduce((sum, time) => sum + time, 0) * 1000,
     };
   });

@@ -15,7 +15,7 @@ updates:
   - package-ecosystem: npm
     directories:
       - /
-      - /.github/actions/artifact-transport
+      - /scripts/artifact-transport
       - /examples/universal-app
       - /examples/universal-app/compat/temp-rimraf
     schedule:
@@ -26,6 +26,12 @@ updates:
     directories:
       - /
       - /experiments/issue-24/bench
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: rust-toolchain
+    directory: /
     schedule:
       interval: weekly
     cooldown:
