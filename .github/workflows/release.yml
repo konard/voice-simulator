@@ -262,9 +262,7 @@ jobs:
         run: npm run check:claims
 
   test:
-    # GitHub evaluates `if` before it expands the matrix, so a skipped job
-    # would show a literal matrix expression in its name. A static name gets
-    # the matrix values appended instead: "Test (node, ubuntu-24.04)".
+    # A static name also renders correctly when GitHub skips matrix expansion.
     name: Test
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
@@ -297,10 +295,7 @@ jobs:
       matrix:
         runtime: [node, node-fitting, bun, deno]
         os: [ubuntu-24.04]
-    # An acceptance criterion that only the issue author can unblock (a
-    # specified gate the specified formula and fixture cannot meet) only
-    # warns on pull requests; pushes to main still fail and name the human
-    # action (tests/helpers/blocked-gate.js).
+    # Only PRs may warn on the measured issue 63 miss (tests/helpers/blocked-gate.js).
     env:
       BLOCKED_GATES: ${{ github.event_name == 'pull_request' && 'warn' || '' }}
     steps:
@@ -316,10 +311,7 @@ jobs:
         shell: bash
         run: bash scripts/simulate-fresh-merge.sh
 
-      # Every runtime leg also exercises native Node fixtures (Changesets,
-      # pipeline scripts and the Pages adapter), so each leg pins Node 24 and
-      # installs the owning locks explicitly instead of relying on packages
-      # another runtime happened to resolve.
+      # Each runtime also runs native Node fixtures with both npm locks.
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
