@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 3,
+  "collectedAt": "2027-01-02T00:47:21.848Z",
+  "issueNumber": 248,
+  "prNumber": "249",
+  "branchName": "issue-248-213402886cd1",
+  "tool": "codex",
+  "sessionId": "01a2d39f-d948-76b2-a821-bfc3f0371ced",
+  "rawCommand": "/home/box/.nvm/versions/node/v26.15.1/bin/node /home/box/.bun/install/global/node_modules/@link-assistant/hive-mind/src/cli/solve.mjs https://github.com/konard/voice-simulator/issues/248 --development-log --deep-analysis --auto-merge --think high --attach-logs --verbose --no-tool-check --disable-report-issue --language en",
+  "developmentLogDirectory": "./dev/log/issues/248/pulls/249",
+  "caseStudyDirectory": "./docs/case-studies/issue-248",
+  "artifacts": {
+    "solveLog": "./dev/log/issues/248/pulls/249/sessions/01a2d39f-d948-76b2-a821-bfc3f0371ced/solve.log",
+    "solveLogRange": {
+      "startByte": 0,
+      "endByte": 2573331
+    },
+    "sessionFiles": [
+      "./dev/log/issues/248/pulls/249/sessions/01a2d39f-d948-76b2-a821-bfc3f0371ced/codex-01a2d39f-d948-76b2-a821-bfc3f0371ced.jsonl"
+    ]
+  }
+}
