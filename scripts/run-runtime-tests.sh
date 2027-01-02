@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
 # Schedule expensive fitting files before the ordinary file queue.
 # The caller owns the suite deadline and process-group cleanup.
-# Usage: bash scripts/run-runtime-tests.sh node|deno|bun [COMMAND ARG...]
+# Usage: bash scripts/run-runtime-tests.sh node|deno|bun [--bulk|--fitting] [COMMAND ARG...]
 # An optional command replaces the runtime for runner regression fixtures.
 set -uo pipefail
 
 runtime=${1:-}
 if [ "$#" -gt 0 ]; then shift; fi
+group=all
+if [ "$runtime" = node ]; then
+  case "${1:-}" in
+    --bulk|--fitting) group=${1#--}; shift ;;
+  esac
+fi
 if [ "$#" -eq 0 ]; then set -- "${runtime}"; fi
 case "${runtime}" in
   node) set -- "$@" --test --test-timeout=30000 ;;
@@ -28,6 +34,13 @@ for file in tests/*.test.js; do
 done
 
 status=0
+# In CI the fitting processes have their own runner. Keep the device
+# benchmark isolated, even when the ordinary tests fail.
+if [ "$group" = bulk ]; then
+  "$@" "${remaining[@]}" || status=$?
+  "$@" "${device_benchmark}" || status=$?
+  exit "$status"
+fi
 if [ "${runtime}" = bun ]; then
   # Bun's sequential DSP tests exceed their individual 30s limit when
   # competing with ordinary files on macOS/Windows. Run matching alone
@@ -92,6 +105,12 @@ elif [ "${runtime}" = node ]; then
   "$@" --test-concurrency=1 tests/voice-fit.test.js \
     tests/recognition-modes.test.js &
   fitting_pid=$!
+  if [ "$group" = fitting ]; then
+    for pid in "$first_pid" "$rest_pid" "$fitting_pid"; do
+      wait "$pid" || status=$?
+    done
+    exit "$status"
+  fi
   "$@" "${remaining[@]}" &
   second_pid=$!
 else

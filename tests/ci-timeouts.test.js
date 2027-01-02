@@ -331,8 +331,11 @@ describe('CI timeout policy', () => {
       'node --test --test-timeout=30000 tests/*.test.js'
     );
     expect(getStepBlock(releaseWorkflow, 'Run tests (Node.js)')).toContain(
-      'bash scripts/run-runtime-tests.sh node'
+      'bash scripts/run-runtime-tests.sh node --bulk'
     );
+    expect(
+      getStepBlock(releaseWorkflow, 'Run fitting tests (Node.js)')
+    ).toContain('bash scripts/run-runtime-tests.sh node --fitting');
     expect(getStepBlock(releaseWorkflow, 'Run tests (Bun)')).toContain(
       'bash scripts/run-bun-tests.sh'
     );

@@ -295,7 +295,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runtime: [node, bun, deno]
+        runtime: [node, node-fitting, bun, deno]
         os: [ubuntu-24.04]
     # An acceptance criterion that only the issue author can unblock (a
     # specified gate the specified formula and fixture cannot meet) only
@@ -335,7 +335,12 @@ jobs:
         id: node_tests
         if: matrix.runtime == 'node'
         shell: bash
-        run: bash scripts/run-with-budget-warning.sh 600 "Node.js test suite" bash scripts/run-runtime-tests.sh node
+        run: bash scripts/run-with-budget-warning.sh 600 "Node.js test suite" bash scripts/run-runtime-tests.sh node --bulk
+
+      - name: Run fitting tests (Node.js)
+        if: matrix.runtime == 'node-fitting'
+        shell: bash
+        run: bash scripts/run-with-budget-warning.sh 600 "Node.js fitting tests" bash scripts/run-runtime-tests.sh node --fitting
 
       - name: Verify inverse-filter CPU target
         if: >-

@@ -159,9 +159,13 @@ three processes to share recognition modes and eight chunks.
 Two workers finished at 423 seconds in run 52422146566. The default outside CI
 remains two. The queue uses separate processes because Bun parallel workers can
 lose child exit notifications (oven-sh/bun#45483). Node and Deno split matching
-by test name, and Node measures device speed after the other workers finish.
+by test name. In main run 53226756634 the Node bulk queue took 440 seconds
+while sharing a runner with both matching groups and the voice fitting and
+recognition modes tests. CI now runs those three processes on a second runner
+(`node-fitting`). The `node` leg measures device speed after its bulk queue
+exits. The local launcher without a group still runs both sets together.
 
-Deno uses three workers for the remaining Ubuntu files. In run 53163001599
+Deno uses four workers for the remaining Ubuntu files. In run 53163001599
 the two matching processes finished at 103 and 118 seconds. With only two
 workers for the remaining files, those took 422 seconds and left two cores
 unused for most of the run. Other runners keep the two-worker default.

@@ -447,7 +447,7 @@ describe('heavy test isolation', () => {
     const runtimeTests = release.jobs.test;
 
     expect(runtimeTests.strategy.matrix).toEqual({
-      runtime: ['node', 'bun', 'deno'],
+      runtime: ['node', 'node-fitting', 'bun', 'deno'],
       os: ['ubuntu-24.04'],
     });
     expect(runtimeTests.env?.REQUIRE_GPU).toBe(undefined);
