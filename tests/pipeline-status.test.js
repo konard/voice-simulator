@@ -709,3 +709,42 @@ itUnless(sandboxed, noPosixShell)(
     }
   }
 );
+
+itUnless(sandboxed, noPosixShell)(
+  'identifies blocked tests, packaging and deployment without excusing unrelated skips',
+  () => {
+    for (const [cause, jobs] of [
+      ['lint', ['test', 'changeset-pr']],
+      [
+        'wasm-build',
+        [
+          'web-build',
+          'desktop-package',
+          'pages-deploy',
+          'preview-regen',
+          'android-build',
+          'ios-build',
+        ],
+      ],
+      ['docker-publish-build', ['docker-publish']],
+    ]) {
+      const needs = Object.fromEntries(
+        [...jobs, 'unrelated'].map((id) => [id, { result: 'skipped' }])
+      );
+      needs[cause] = { result: 'failure' };
+      const blocked = runGate(needs, {
+        REQUIRED_SUCCESS_JOBS: [...jobs, 'unrelated', 'missing'].join(' '),
+      });
+      expect(blocked.status).toBe(1);
+      expect(blocked.stdout).toContain(`Failing jobs: ${cause}`);
+      expect(blocked.stdout).toContain(
+        'Required checks did not run::unrelated, missing'
+      );
+      for (const job of jobs) {
+        expect(blocked.stderr).toContain(
+          `${job} skipped after failure of ${cause}`
+        );
+      }
+    }
+  }
+);

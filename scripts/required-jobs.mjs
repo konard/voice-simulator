@@ -133,11 +133,69 @@ export function requiredJobs(needs, env) {
   return jobs;
 }
 
+// Only a failed prerequisite explains a skip. The gate separately fails
+// every failed job, even if it was not selected by the event policy.
+const fastChecks = ['lint', 'test-compilation', 'check-file-line-limits'];
+const publication = [
+  ...fastChecks,
+  'release-preflight',
+  'test',
+  'rust',
+  'simulation',
+  'validate-docs',
+];
+const prerequisites = new Map([
+  ['test', [...fastChecks, 'changeset-check']],
+  ['changeset-pr', fastChecks],
+  ['release', publication],
+  ['instant-release', publication],
+  ['docker-publish-build', ['docker-publish-config']],
+  ['docker-publish', ['docker-publish-build']],
+  ['dependency-review', ['dependency-graph']],
+  ['web-build', ['wasm-build']],
+  ['desktop-package', ['wasm-build']],
+  ['android-build', ['wasm-build']],
+  ['ios-build', ['wasm-build']],
+  ['preview-regen', ['preview-tools', 'wasm-build']],
+  ['pages-deploy', ['web-build']],
+]);
+
+function failures(needs, job) {
+  return (prerequisites.get(job) ?? []).flatMap((id) => {
+    if (needs[id]?.result === 'failure') {
+      return [id];
+    }
+    return needs[id]?.result === 'skipped' ? failures(needs, id) : [];
+  });
+}
+
+function reportSkips(needs, required) {
+  for (const job of required.split(/\s+/).filter(Boolean)) {
+    if (!Object.hasOwn(needs, job)) {
+      console.log(job);
+    } else if (needs[job]?.result === 'skipped') {
+      const blockers = [...new Set(failures(needs, job))];
+      if (!blockers.length) {
+        console.log(job);
+        continue;
+      }
+      const title =
+        prerequisites.get(job) === publication ? 'Publication' : 'Job';
+      console.error(
+        `::notice title=${title} blocked::${job} skipped after failure of ${blockers.join(', ')}`
+      );
+    }
+  }
+}
+
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  console.log(
-    requiredJobs(JSON.parse(process.env.NEEDS_JSON), process.env).join(' ')
-  );
+  const needs = JSON.parse(process.env.NEEDS_JSON);
+  if (process.argv[2] === '--skipped') {
+    reportSkips(needs, process.env.REQUIRED_SUCCESS_JOBS ?? '');
+  } else {
+    console.log(requiredJobs(needs, process.env).join(' '));
+  }
 }
