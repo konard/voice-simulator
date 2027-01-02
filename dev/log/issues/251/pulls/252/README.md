@@ -63,7 +63,7 @@ env -u BLOCKED_GATES node --test --test-name-pattern='reports uncertainty' tests
 
 ## Template comparison and research
 
-The inventory compares modes and object IDs of every non-directory path in main, the implementation at `a79f1c24` before refreshing the evidence, and three complete template trees. The union is 4,858 paths with 3,856 local entries. The pipeline view includes root files, all scripts, hooks, workflows and actions. The three changes tables compare extracted .github, scripts and .husky content to a Git archive of the implementation. Counts below are identical / different / template-only / project-only pipeline paths.
+The inventory compares modes and object IDs of every non-directory path in main, the implementation at `9f897afb` before refreshing the evidence, and three complete template trees. The union is 4,859 paths with 3,857 local entries. The pipeline view includes root files, all scripts, hooks, workflows and actions. The three changes tables compare extracted .github, scripts and .husky content to a Git archive of the implementation. Counts below are identical / different / template-only / project-only pipeline paths.
 
 | Priority                                                                                                                                  | Counts            | Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -76,7 +76,7 @@ Regenerate the inventories from the root with the stored tree responses.
 ```sh
 sed -e 's@233/pulls/234@251/pulls/252@' \
     -e 's/5e353a83d38284d269853caf3f15225419ae681b/56912f5a460d745f382f48810a07d306b50fa684/' \
-    experiments/issue-233-compare.mjs | node --input-type=module - a79f1c24
+    experiments/issue-233-compare.mjs | node --input-type=module - 9f897afb
 ```
 
 [Node's process documentation](https://nodejs.org/docs/latest-v24.x/api/process.html#processexitcode) explains how forced termination can lose pending stdout and stderr writes. A delayed reader got 1,072 of 3,072 status lines with exit 0. The corrected checker emitted all 3,072. A bounded link-retry error produced 65,536 bytes through a pipe and 90,099 in a file in both templates. Locally both now receive 90,099. See the two drain logs, link-recheck.log and the trace-exit regression. Return early on argument and validation errors and let Node drain output through process.exitCode across CI entry points. Explicit cancellation in deploy-pages and the separate offline tone-builder usage path do not implement a CI report.
@@ -119,3 +119,22 @@ At 12:05 UTC the push and ready-for-review runs on `8bc01030` both failed secret
 The fixture reproduced the cascading error in the [JavaScript template](https://github.com/link-foundation/js-ai-driven-development-pipeline-template/issues/443) and the [Python template](https://github.com/link-foundation/python-ai-driven-development-pipeline-template/issues/241). The Rust template reported only lint in that case. It already has a [report on unexplained skips](https://github.com/link-foundation/rust-ai-driven-development-pipeline-template/issues/365).
 
 A Deno report with disabled="0" and skipped="1" also passed because the parser stopped at the first counter. Require both counters to be zero when present. With the new cases in pipeline-status.test.js and heavy-runner.test.js, both regressions failed before the edits. The focused run passed 70 tests on Node including required-jobs and status-gate-coverage, and 60 each on Bun and Deno without the coverage file.
+
+### Rechecking the public evaluation
+
+The [first rerun after redaction](data/8bf478d8.tar.gz) and [next push](data/8cd3eb99.tar.gz) preserve all ten automatic workflows. In last/53296639757.log, Secretlint scanned 3,857 tracked files (10621), the Node bulk queue took 236.50 seconds (20681) and all five CPU checks passed (20721, 20743, 20767, 20788, 20808). Fitting took 107 seconds including setup. The only warning annotations were the same pitch decision on three runtimes (21554, 28379, 34637).
+
+The public evaluation checked the revision of each detail report, then trusted its stored verdicts. A saved pass could conceal a distance that got worse before improving. A failed refinement alone appeared as missing evidence. The regression in tests/state-of-the-art-report.test.js supplies conflicting raw and cached results to the report generator. A second case distinguishes three improvements in five recordings from four in five at the 20% allowed miss rate. Both tests failed before the changes. Recompute fit, refinement and session distance from the raw rows and check the same refinement limit as the heavy test. In particular, a null spectral distance cannot count as an improvement. A successful stage alone still cannot certify the complete goal. The three focused files state-of-the-art-report, evaluation-publication and heavy-runner passed 51 cases on each of Node, Bun and Deno.
+
+### Locating pitch error
+
+For each sample, the extended probe compares the observed pitch to the imposed score at the centre of each 40 ms window, compares that score to the output, then measures input against output before and after alignment. All four original measurements reproduced exactly. The columns show pitch RMSE in cents over mutually voiced frames. They use different sets of frames and cannot be added.
+
+| Input           | Input to score | Score to output | Chronological | Official aligned |
+| --------------- | -------------: | --------------: | ------------: | ---------------: |
+| ru-03 audio     |         126.71 |          430.63 |        520.94 |           572.51 |
+| ru-03 with text |         132.26 |          444.84 |        463.18 |           444.22 |
+| hi-01 audio     |         108.42 |          386.89 |        387.17 |           395.84 |
+| hi-01 with text |         135.46 |          186.70 |        203.78 |           249.85 |
+
+All four exceed 100 cents before rendering. The imposed track in src/session/copy-prosody.js uses the recognition pitch tracker, octave repair, interpolation, smoothing and phonation handling. The comparison in src/metrics/pitch.js uses YIN. They can disagree even on the source. The score-to-output measurement includes synthesis and re-estimation error. Resampling, trimming and alignment on mel cepstra in src/metrics/compare.js can change the measured error in either direction. Alignment alone cannot explain these misses. Timing compares the score's syllable starts with a fresh recognition of the render, so correct input text does not guarantee correct output boundaries. Independent pitch and syllable labels would distinguish estimator bias from rendering error. Preserve the original comparison until that distinction is measured.
