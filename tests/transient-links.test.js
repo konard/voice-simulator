@@ -1,4 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { parse } from 'yaml';
+import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
 import { describe, expect, it } from 'test-anywhere';
 import {
   parseLycheeFailures,
@@ -124,6 +127,40 @@ describe('transient link failures', () => {
   it('pins every Bun setup to the supported major line', () => {
     const workflow = readFileSync('.github/workflows/release.yml', 'utf8');
     expect(workflow).not.toContain('bun-version: latest');
-    expect(workflow).toContain("bun-version: '1.x'");
+    const setups = Object.values(parse(workflow).jobs)
+      .flatMap((job) => job.steps ?? [])
+      .filter((step) => step.uses?.endsWith('/setup-bun'));
+    expect(setups.map((step) => step.with['bun-version'])).toEqual([
+      '1.x',
+      '1.x',
+    ]);
   });
 });
+
+itUnless(sandboxed, noPosixShell)(
+  'verifies the selected Bun executable after the bounded retry',
+  () => {
+    const { steps } = parse(
+      readFileSync('.github/actions/setup-bun/action.yml', 'utf8')
+    ).runs;
+    expect(steps[2].uses).toBe(steps[0].uses);
+    expect(steps[2].if).toContain("steps.first.outputs.bun-path == ''");
+    const verify = (version, path = 'bun') =>
+      spawnSync(
+        'bash',
+        ['-ec', `bun() { echo "$VERSION"; }\n${steps.at(-1).run}`],
+        {
+          env: {
+            ...process.env,
+            VERSION: version,
+            BUN_PATH: path,
+            REQUESTED: '1.x',
+          },
+        }
+      ).status;
+    expect(verify('1.3.10')).toBe(0);
+    expect(verify('2.0.0')).toBe(1);
+    expect(verify('')).toBe(1);
+    expect(verify('1.3.10', '')).toBe(1);
+  }
+);
