@@ -9,6 +9,10 @@ import type { PitchTrack } from './pitch.js';
 export interface IpaDecodeOptions {
   /** Voice geometry. If omitted, the fast acoustic fit estimates the head. */
   voice?: HeadConfig;
+  /** Omit to use calibrated phone alignment where available. Set false for
+   * LPC templates, true for rendered spectra or 'tuned' for rendered spectra
+   * with matching search weights. All three bypass calibrated alignment. */
+  renderedSeeds?: boolean | 'tuned';
   /** Detect whisper by default, disable it, or supply time spans in seconds. */
   whisper?:
     | 'auto'

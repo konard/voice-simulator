@@ -1,0 +1,22 @@
+{
+  "format": "voice-simulator/voice",
+  "version": 1,
+  "name": "Acoustic fit · ru-01",
+  "preset": "californiaFemale",
+  "anatomy": {
+    "vocalTractLength": 13.79518316833973
+  },
+  "folds": {
+    "pitch": 250.98398541700342,
+    "tenseness": 0.7012500000000004,
+    "breathiness": 0.3833892434079136,
+    "jitter": 1.0743899803923163,
+    "shimmer": 5.773455973433531
+  },
+  "articulation": {
+    "speechRate": 1.203536329691316
+  },
+  "expression": {
+    "pitchRange": 5.571050761283222
+  }
+}

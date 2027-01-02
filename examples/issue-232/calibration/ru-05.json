@@ -1,0 +1,21 @@
+{
+  "format": "voice-simulator/voice",
+  "version": 1,
+  "name": "Acoustic fit · ru-05",
+  "preset": "californiaGirl",
+  "anatomy": {
+    "vocalTractLength": 12.8367633164915
+  },
+  "folds": {
+    "pitch": 320,
+    "breathiness": 0.5017699115044247,
+    "jitter": 1.5051870963293763,
+    "shimmer": 6.621457350552945
+  },
+  "articulation": {
+    "speechRate": 1.240370148245785
+  },
+  "expression": {
+    "pitchRange": 6.9844479264463475
+  }
+}

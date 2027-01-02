@@ -132,6 +132,10 @@ export function wallAdmittance(frequency, surface, wall = {}) {
     stiffness = WALL_STIFFNESS,
   } = wall;
   const omega = 2 * Math.PI * frequency;
+  // A static pressure displaces a spring but cannot sustain wall flow.
+  if (omega === 0) {
+    return { re: stiffness === 0 ? surface / resistance : 0, im: 0 };
+  }
   const reactance = omega * mass - stiffness / omega;
   const scale = surface / (resistance * resistance + reactance * reactance);
   return { re: resistance * scale, im: -reactance * scale };

@@ -96,6 +96,10 @@ function mostlyPeriodic(periodicity, from, to) {
   return periodic >= PERIODIC_SHARE * (to - from);
 }
 
+function needsPeriodicityCheck(sampleRate, edge, ratio, base) {
+  return sampleRate <= 8000 && (edge === 'interior' || ratio < base);
+}
+
 function measure(
   samples,
   sampleRate,
@@ -126,11 +130,11 @@ function measure(
   if (ratio < threshold || (edge && edge !== 'trailing' && ratio > -10)) {
     return null;
   }
-  // A weak telephone-band edge can lose its pitch track even when the
-  // waveform is periodic. Require the absolute ratio in that case.
+  // A quiet gap bounded on both sides by pitched telephone speech can
+  // retain strong periodicity after its f0 track drops out. Frication
+  // inside that gap can lift the band ratio above the absolute threshold.
   if (
-    sampleRate <= 8000 &&
-    ratio < base &&
+    needsPeriodicityCheck(sampleRate, edge, ratio, base) &&
     mostlyPeriodic(frames.periodicity, from, to)
   ) {
     return null;
@@ -240,9 +244,13 @@ export function whisperVoiceEdges(
 
 function nearest(runs, index) {
   const { start, end } = runs[index];
-  const back = index > 0 ? start - runs[index - 1].end : Infinity;
-  const forward =
-    index + 1 < runs.length ? runs[index + 1].start - end : Infinity;
+  // A second sub-300 ms run cannot be classified independently. Two
+  // short fragments can each inherit from the full run on their side.
+  const anchor = (run) => run && run.end - run.start >= 0.3 - EPSILON;
+  const left = runs[index - 1];
+  const right = runs[index + 1];
+  const back = anchor(left) ? start - left.end : Infinity;
+  const forward = anchor(right) ? right.start - end : Infinity;
   return Math.min(back, forward) <= NEARBY_RUN + EPSILON
     ? index + (back <= forward ? -1 : 1)
     : -1;
@@ -359,6 +367,10 @@ export function findWhisper(samples, sampleRate, frames, pitch) {
       }
       if (end - start >= 0.3 - EPSILON) {
         return decisions[index];
+      }
+      const { from, to } = runs[index];
+      if (sampleRate <= 8000 && mostlyPeriodic(frames.periodicity, from, to)) {
+        return [];
       }
       const neighbour = nearest(runs, index);
       const source =

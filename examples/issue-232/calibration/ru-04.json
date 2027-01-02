@@ -1,0 +1,22 @@
+{
+  "format": "voice-simulator/voice",
+  "version": 1,
+  "name": "Acoustic fit · ru-04",
+  "preset": "californiaMale",
+  "anatomy": {
+    "vocalTractLength": 15.770880645975273
+  },
+  "folds": {
+    "pitch": 122.40535433046553,
+    "tenseness": 0.8000000000000004,
+    "breathiness": 0.4576060764937542,
+    "jitter": 1.7763634923156886,
+    "shimmer": 11.58453132340616
+  },
+  "articulation": {
+    "speechRate": 1.4149226599606437
+  },
+  "expression": {
+    "pitchRange": 3.2535492505974575
+  }
+}

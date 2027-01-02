@@ -1,0 +1,22 @@
+{
+  "format": "voice-simulator/voice",
+  "version": 1,
+  "name": "Acoustic fit · LJ037-0171",
+  "preset": "californiaBoy",
+  "anatomy": {
+    "vocalTractLength": 14.153354425875245
+  },
+  "folds": {
+    "pitch": 183.40080864093423,
+    "tenseness": 0.9375000000000006,
+    "breathiness": 0.49657378542728103,
+    "jitter": 1.73129506075787,
+    "shimmer": 8.650833252720828
+  },
+  "articulation": {
+    "speechRate": 1.5135822331891915
+  },
+  "expression": {
+    "pitchRange": 5.4575664848731575
+  }
+}

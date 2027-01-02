@@ -235,6 +235,26 @@ export function AnatomyControls({ simulator, locale }) {
     ? ['Голова', 'Разрез', 'Дыхательные пути', 'Артикуляторы']
     : ['Head', 'Cross section', 'Airways', 'Articulators'];
   const [section, setSection] = useState('full');
+  const output = useRef(null);
+  const [layers, setLayers] = useState({
+    pressure: true,
+    airflow: false,
+    measure: false,
+    grid: false,
+    position: 0.5,
+  });
+  const { viewerRef } = simulator;
+  useEffect(() => {
+    // On first mount the parent installs the viewer in its effect.
+    const handle = requestAnimationFrame(() => {
+      viewerRef.current?.setLayers({
+        ...layers,
+        locale,
+        output: output.current,
+      });
+    });
+    return () => cancelAnimationFrame(handle);
+  }, [layers, locale, viewerRef]);
   if (simulator.webglError) {
     return null;
   }
@@ -259,6 +279,59 @@ export function AnatomyControls({ simulator, locale }) {
         },
         modes[i]
       )
-    )
+    ),
+    [
+      ['pressure', ru ? 'Давление' : 'Pressure'],
+      ['airflow', ru ? 'Поток' : 'Airflow'],
+      ['measure', ru ? 'Измерить' : 'Measure'],
+      ['grid', ru ? 'Сетка' : 'Grid'],
+    ].map(([key, label]) =>
+      h(
+        'button',
+        {
+          key,
+          type: 'button',
+          'aria-pressed': layers[key],
+          onClick: () =>
+            setLayers((current) => ({ ...current, [key]: !current[key] })),
+        },
+        label
+      )
+    ),
+    layers.measure &&
+      h(
+        'label',
+        { style: { gridColumn: '1 / -1', flexBasis: '100%' } },
+        ru ? 'Сечение от гортани до губ' : 'Section from glottis to lips',
+        h('input', {
+          type: 'range',
+          min: 0,
+          max: 1,
+          step: 0.01,
+          value: layers.position,
+          style: { width: '100%' },
+          onChange: (event) => {
+            const position = event.target.valueAsNumber;
+            setLayers((current) => ({ ...current, position }));
+          },
+        })
+      ),
+    h('div', {
+      ref: output,
+      className: 'hint',
+      style: {
+        gridColumn: '1 / -1',
+        flexBasis: '100%',
+        fontVariantNumeric: 'tabular-nums',
+      },
+    }),
+    layers.airflow &&
+      h(
+        'small',
+        { className: 'hint', style: { gridColumn: '1 / -1' } },
+        ru
+          ? 'Стрелки показывают оценку стационарного потока по площади отверстий и давлению в лёгких.'
+          : 'Arrows estimate steady flow from the openings and lung pressure.'
+      )
   );
 }

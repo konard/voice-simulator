@@ -166,6 +166,11 @@ against that target, then uses the usual motion costs and smoother.
 Whispered frames, poor matches and smaller codebooks keep the original
 envelope and formant search.
 
+For comparisons, set `renderedSeeds: false` to force that original search,
+or `renderedSeeds: true` to score [waveguide-rendered phonetic seeds](case-studies/issue-232/inversion-gates.md).
+These options bypass the centroid table. Whispered frames retain their
+specialized table.
+
 Offline render-back includes a residual spectral correction. On finalization
 the inverter keeps 40 mel band powers per 25 ms window at 10 ms intervals.
 The renderer matches those energies with eight overlap-add passes at the
@@ -177,6 +182,15 @@ pass `equalize: false` to the inverter. Live rendering and renders at a
 different sample rate use the controls alone.
 
 ## Audio to IPA
+
+By default, `audioToIpa` and `createIpaDecoder` use [simulator calibration](#simulator-calibration)
+where available. To bypass calibrated phone alignment and compare templates,
+set `renderedSeeds: false` for LPC or `renderedSeeds: true` for waveguide
+spectra. Use `renderedSeeds: 'tuned'` to also select search weights calibrated
+on the rendered model with `node scripts/tune-decoder.mjs --rendered`.
+All choices use the whisper table for whispered frames.
+[Compare the searches](case-studies/issue-232/decoding.md#comparing-acoustic-models)
+before using this option with rescoring.
 
 `audioToIpa(samples, sampleRate, { voice, language: 'en', nbest: 5 })` scores inverted articulation and broad sound classes against the synthesizer's phone templates. Provide a head as `voice` or leave it out to fit the head from the recording. A single `language` or several `languages` selects text-derived phone transitions for `en`, `ru`, `hi` and `zh`. With neither option the decoder uses the full IPA inventory and zero transition costs.
 
@@ -203,7 +217,8 @@ In streams the acoustic search can run as soon as pitch is committed.
 The duration models cover English, Russian, Hindi and Mandarin. Without
 a language the decoder compares the four alignments and scores the
 best one against the universal inventory. Units missing from the duration
-table use articulatory template scores. Poor acoustic matches, mixed-language lists,
+table use articulatory template scores. The decoder uses the [mean speech distance](case-studies/issue-232/decoding.md#checking-the-calibration-range)
+to reject sustained mismatches. Poor acoustic matches, mixed-language lists,
 custom articulation offsets, whispers, other languages and other analysis
 settings retain the template search.
 

@@ -143,6 +143,28 @@ describe('voice fitting calibration', () => {
     const small = { pitch: 260, vocalTractLength: 12.9 };
     expect(nearestPreset(small, undefined, start).name).toBe('child');
   });
+  it('retains pending nuclei when a resumed recording changes sample rate', () => {
+    const { samples, sampleRate } = synthesize('Hello world.', {
+      engine: 'js',
+      sampleRate: 16000,
+      solver: 'waveguide',
+      seed: 1,
+    });
+    // Stop while the last syllable is still in the pending interval.
+    const first = createVoiceFitter().update(
+      samples.subarray(0, Math.round(samples.length * 0.8)),
+      sampleRate
+    );
+    const saved = JSON.parse(JSON.stringify(first.state));
+    expect(saved.landmarks.pending).toBeGreaterThan(0);
+    const resumed = createVoiceFitter({ state: saved });
+    resumed.update(new Float32Array(2000), 8000);
+    const after = resumed.state;
+    expect(after.landmarks.pending).toBe(0);
+    expect(after.nuclei).toBe(totalNuclei(saved));
+    expect(after.voicedSeconds).toBe(saved.voicedSeconds);
+    expect(after.voicedFrames).toBe(saved.voicedFrames);
+  });
   it('counts landmark nuclei across updates like the whole recording', () => {
     const { samples, sampleRate } = synthesize('The north wind and the sun.', {
       head: {

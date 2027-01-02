@@ -16,6 +16,9 @@ export interface InversionOptions {
   formants?: FormantTrack;
   /** Speech candidates per frame, 1 to 64. Defaults to 16. */
   candidates?: number;
+  /** Omit to use simulator calibration where available. Use true to compare
+   * rendered seed spectra or false to use LPC without calibration. */
+  renderedSeeds?: boolean;
   /** Multiplier on squared, planner-scaled motion. Defaults to 1. */
   smoothness?: number;
   /** Batch-only oral refinement, off by default. */

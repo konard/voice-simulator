@@ -23,7 +23,7 @@
     "mobile:android:open": "cap open android",
     "mobile:android:run": "npm run build && cap sync android && cap run android",
     "mobile:android:build": "npm run build && cap sync android && cap build android",
-    "mobile:ios:add": "cap add ios",
+    "mobile:ios:add": "cap add ios && node native/install.mjs",
     "mobile:ios:open": "cap open ios",
     "mobile:ios:run": "npm run build && cap sync ios && cap run ios",
     "mobile:ios:build": "npm run build && cap sync ios && cap build ios"

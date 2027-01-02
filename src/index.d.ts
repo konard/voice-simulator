@@ -409,6 +409,7 @@ export interface Timeline {
 }
 
 export interface Plan {
+  physics?: 'classic' | 'continuous';
   tokens: object[];
   segments: object[];
   head: HeadConfig;
@@ -515,6 +516,8 @@ export interface RenderOptions {
 export type GPUDeviceLike = object;
 
 export interface SynthesizeOptions {
+  /** Exact gesture dynamics and flow-balanced LF pulses. Defaults to classic for PCM compatibility. */
+  physics?: 'classic' | 'continuous';
   lang?: 'auto' | LanguageCode;
   articulationOffsets?: ArticulationOffsets;
   /** Accent of the language (code, region such as "GB", {code, strength} or definition). */
@@ -527,6 +530,15 @@ export interface SynthesizeOptions {
   lexicon?: CallLexicon;
   /** Treat the text as IPA. */
   ipa?: boolean;
+  /** One note per IPA word. Timed IPA pauses act as rests. */
+  instrument?: {
+    seconds: number;
+    hz: number;
+    /** Peak vibrato depth in cents, 0–100. */
+    vibrato?: number;
+    gain?: number;
+    style?: 'sing' | 'kick' | 'snare' | 'hat' | 'growl' | 'chirp';
+  }[];
   /** Explicit word/sound modes, overriding marks in the input. */
   modes?: ModeSpan<PartialMode>[];
   /**
@@ -1085,6 +1097,7 @@ export declare const TRACT_SECTIONS: number;
 export declare function planUtterance(
   ipa: string | object[],
   options?: {
+    physics?: 'classic' | 'continuous';
     head?: HeadConfig;
     articulationOffsets?: ArticulationOffsets;
     language?: string;
@@ -1452,3 +1465,8 @@ export declare function timelineAt(
   timeline: Timeline | null | undefined,
   time: number
 ): { word: number; syllable: number } | null;
+export {
+  embedWavHead,
+  readWavHead,
+  estimateHead,
+} from './analysis/head-recovery.js';

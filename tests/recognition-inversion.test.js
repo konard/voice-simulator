@@ -235,11 +235,13 @@ it('keeps stop-burst ringing out of the 8 kHz pitch track', () => {
   assert.ok(errors(audio).f0 <= 0.03);
 });
 
-it('finds the lips in a closure', () => {
+function checkStopClosures(physics, seed, renderedSeeds) {
   const amounts = [];
   for (const ipa of ['apa', 'ata', 'aka']) {
     const { plan, samples, sampleRate } = synthesize(ipa, {
       ...settings,
+      physics,
+      seed,
       head,
       ipa: true,
       sampleRate: 16000,
@@ -248,6 +250,7 @@ it('finds the lips in a closure', () => {
     const track = invertArticulation(frames, {
       voice: head,
       codebook: book(head),
+      renderedSeeds,
     });
     const { start, end } = plan.segments.find(
       ({ kind }) => kind === 'consonant'
@@ -273,8 +276,19 @@ it('finds the lips in a closure', () => {
   }
   assert.ok(
     Number.isFinite(amounts[0]) && amounts[0] > 0.5,
-    `lip amounts for apa, ata, aka: ${amounts.join(', ')}`
+    `Missing lip closure in apa (${physics}, seed ${seed}): ${amounts[0]}`
   );
+}
+
+it('finds the lips in a closure', () => {
+  checkStopClosures(undefined, 1);
+});
+
+it('finds the lips in a closure with rendered seeds', () => {
+  checkStopClosures('classic', 1, true);
+  checkStopClosures('classic', 8, true);
+  checkStopClosures('continuous', 1, true);
+  checkStopClosures('continuous', 8, true);
 });
 
 it('moves no faster than the planner', () => {

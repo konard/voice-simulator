@@ -32,6 +32,8 @@ import {
   Scene,
   SphereGeometry,
 } from 'three';
+import { TractOverlay } from './tract-overlay.js';
+import { playbackNose, playbackShape, voxelPath } from './tract-probe.js';
 import { prepareMeshes } from './prepare-meshes.js';
 import { createRenderer } from './renderer.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -120,10 +122,10 @@ function colorTube(geometry, ring, values, peak) {
   const color = new Color();
   for (let section = 0; section < sections; section++) {
     const position = sections > 1 ? section / (sections - 1) : 0;
-    const value = values
+    const value = values?.length
       ? values[Math.round(position * (values.length - 1))] / peak
-      : 0.08 * position;
-    pressureColor(values ? Math.sqrt(value) : value, color);
+      : 0;
+    pressureColor(Math.sqrt(value), color);
     for (let step = 0; step < ring; step++) {
       colors.setXYZ(section * ring + step, color.r, color.g, color.b);
     }
@@ -183,8 +185,11 @@ function* buildHead(head, lod) {
   );
   yield;
   const nose = noseShape(head);
-  const velumDistance =
-    ((neutral.velumIndex + 0.5) / neutral.areas.length) * neutral.length;
+  next.portFraction = (neutral.velumIndex + 0.5) / neutral.areas.length;
+  next.restLength = neutral.length;
+  next.noseTier = null;
+  next.rise = undefined;
+  const velumDistance = next.portFraction * neutral.length;
   next.noseMesh = tubeMesh(
     nasalCenterline(head, {
       sections: nose.areas.length,
@@ -200,9 +205,14 @@ function* buildHead(head, lod) {
     new MeshStandardMaterial({ vertexColors: true, side: DoubleSide })
   );
   yield;
+  next.restLipArea = neutral.lipOpening;
   next.lips = new Mesh(
     geometryFrom(lipsMesh(head, { area: neutral.areas.at(-1), lod })),
-    new MeshStandardMaterial({ color: 0xc0505a, roughness: 0.6 })
+    new MeshStandardMaterial({
+      color: 0xc0505a,
+      roughness: 0.6,
+      side: DoubleSide,
+    })
   );
   yield;
   next.anatomy = {};
@@ -237,6 +247,8 @@ export class HeadViewer {
     this.container = container;
     this.renderer = createRenderer();
     container.appendChild(this.renderer.domElement);
+    this.overlay = new TractOverlay(container);
+    this.layers = { pressure: true };
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(32, 1, 1, 600);
     this.camera.position.set(62, 4, 26);
@@ -272,6 +284,7 @@ export class HeadViewer {
       return;
     }
     this.renderer.setSize(clientWidth, clientHeight, false);
+    this.overlay.resize(clientWidth, clientHeight);
     this.camera.aspect = clientWidth / clientHeight;
     this.camera.updateProjectionMatrix();
     this.dirty = true;
@@ -324,6 +337,19 @@ export class HeadViewer {
     this.dirty = true;
   }
 
+  setLayers(layers) {
+    this.layers = layers;
+    this.#refreshField();
+    this.dirty = true;
+  }
+
+  #refreshField() {
+    if (this.frame && this.head) {
+      const { field, showCells } = this.frame;
+      this.#updateField(this.layers.pressure ? field : null, showCells);
+    }
+  }
+
   /** A sagittal clipping plane follows the same live tract and teeth. */
   setSection(section = 'full') {
     this.section = section;
@@ -342,6 +368,7 @@ export class HeadViewer {
     }
     this.tract.visible = section !== 'organs';
     this.nose.visible = section !== 'organs';
+    this.#refreshField();
     this.dirty = true;
   }
 
@@ -412,7 +439,11 @@ export class HeadViewer {
       this.cellPoints.material.dispose();
       this.cellPoints = null;
     }
+    if (this.cells !== cells) {
+      this.rise = undefined;
+    }
     this.cells = cells;
+    this.dirty = true;
     if (!cells) {
       return;
     }
@@ -432,25 +463,79 @@ export class HeadViewer {
         depthWrite: false,
       })
     );
+    this.cellPoints.visible = false;
     this.cellPoints.renderOrder = 1;
     this.group.add(this.cellPoints);
     this.dirty = true;
   }
 
-  #updateTract(state) {
-    const shape = tractShape(state, this.head);
-    const path = tractCenterline(this.head, {
-      sections: shape.areas.length,
-      length: shape.length,
-    });
-    updateTubeMesh(this.tractMesh, path, shape.areas, {
-      lod: this.lod,
-      axes: this.tractAxes,
-    });
-    const attribute = this.tract.geometry.getAttribute('position');
-    attribute.array.set(this.tractMesh.positions);
+  #updateTube(name, path, areas, axes) {
+    const key = `${name}Mesh`;
+    const mesh = this[key];
+    const object = this[name];
+    const options = { lod: this.lod, axes };
+    // A tier change can resize either tube. Keep the rest of the head live.
+    if (path.count * mesh.ring * 3 !== mesh.positions.length) {
+      this[key] = tubeMesh(path, areas, options);
+      object.geometry.dispose();
+      object.geometry = geometryFrom(this[key], true);
+      return;
+    }
+    updateTubeMesh(mesh, path, areas, options);
+    const attribute = object.geometry.getAttribute('position');
+    attribute.array.set(mesh.positions);
     attribute.needsUpdate = true;
-    this.tract.geometry.computeVertexNormals();
+    object.geometry.computeVertexNormals();
+  }
+
+  #updateNose(tier, shape) {
+    const port = tier?.solver === 'waveguide' ? shape.velumArea : 0;
+    if (tier === this.noseTier && port === this.nosePort) {
+      return;
+    }
+    const nose = playbackNose(this.head, tier, port);
+    if (tier !== this.noseTier || !this.nosePath) {
+      const tractLength =
+        tier?.solver === 'fdtd3d'
+          ? this.head.vocalTractLength
+          : this.restLength;
+      this.nosePath = nasalCenterline(this.head, {
+        sections: nose.areas.length,
+        velumDistance: this.portFraction * tractLength,
+        length: nose.length,
+        tractLength,
+      });
+    }
+    this.nosePort = port;
+    this.noseTier = tier;
+    this.#updateTube('nose', this.nosePath, nose.areas, noseAxes);
+  }
+
+  #updateTract({ state, plan, tier }) {
+    const shape = playbackShape(state, plan?.head ?? this.head, tier);
+    const voxel = tier?.solver === 'fdtd3d';
+    const previous =
+      tier === this.frame?.tier && plan === this.frame?.plan
+        ? this.rise
+        : undefined;
+    const path = voxel
+      ? voxelPath(this.head, shape, tier, previous)
+      : tractCenterline(this.head, {
+          sections: shape.areas.length,
+          length: shape.length,
+        });
+    this.rise = path.rise;
+    if (voxel) {
+      // The nasal opening and incisors stay fixed on the rest voxel grid.
+      const distance =
+        path.length - (1 - this.portFraction) * this.head.vocalTractLength;
+      shape.portIndex = Math.floor((distance * path.count) / path.length);
+      shape.teeth.start += path.length - shape.length;
+      shape.teeth.end += path.length - shape.length;
+      shape.length = path.length;
+    }
+    this.#updateTube('tract', path, shape.areas, this.tractAxes);
+    this.#updateNose(tier, shape);
     return shape;
   }
 
@@ -486,7 +571,7 @@ export class HeadViewer {
   }
 
   #updateMouth(shape, state, animate) {
-    const area = animate ? shape.areas.at(-1) : 1.2;
+    const area = animate ? shape.areas.at(-1) : this.restLipArea;
     // The jaw carries the chin and the lower teeth to the acoustic gap.
     const rest = this.head.restGap ?? REST_GAP;
     const gap = animate ? (shape.teeth?.gap ?? rest) : rest;
@@ -509,7 +594,11 @@ export class HeadViewer {
   }
 
   #updateField(field, showCells) {
-    const waveguide = field && !this.cells ? field : null;
+    const waveguide =
+      field && !this.cells && field.pressure.length === this.shape?.areas.length
+        ? field
+        : null;
+    this.pressureVisible = Boolean(waveguide && this.tract.visible);
     const peak = waveguide ? this.normalizer.update(waveguide.pressure) : 1;
     colorTube(
       this.tract.geometry,
@@ -521,12 +610,14 @@ export class HeadViewer {
     if (!this.cellPoints) {
       return;
     }
-    this.cellPoints.visible = showCells;
-    if (
-      !showCells ||
-      !field ||
-      field.pressure.length * 3 !== this.cells.positions.length
-    ) {
+    this.cellPoints.visible = Boolean(
+      showCells &&
+      field &&
+      this.tract.visible &&
+      field.pressure.length * 3 === this.cells.positions.length
+    );
+    this.pressureVisible = this.cellPoints.visible;
+    if (!this.cellPoints.visible) {
       return;
     }
     const cellPeak = this.cellNormalizer.update(field.pressure);
@@ -541,12 +632,16 @@ export class HeadViewer {
 
   /**
    * Update the meshes for an articulator state and pressure field.
-   * @param {{state: object, field: object|null, animateMouth: boolean, showCells: boolean}} frame
+   * @param {{state: object, field: object|null, plan?: object, tier?: object, animateMouth: boolean, showCells: boolean}} frame
    */
   update(frame) {
-    const shape = this.#updateTract(frame.state);
-    this.#updateMouth(shape, frame.state, frame.animateMouth);
-    this.#updateField(frame.field, frame.showCells);
+    if (!this.head) {
+      return;
+    }
+    this.shape = this.#updateTract(frame);
+    this.frame = frame;
+    this.#updateMouth(this.shape, frame.state, frame.animateMouth);
+    this.#refreshField();
     this.dirty = true;
   }
 
@@ -561,6 +656,9 @@ export class HeadViewer {
     }
     this.dirty = false;
     this.renderer.render(this.scene, this.camera);
+    this.overlay.draw(this);
+    // Copy both layers before WebGL discards the presented frame.
+    this.onBroadcastFrame?.(this.renderer.domElement, this.overlay.canvas);
     return true;
   }
 
@@ -572,5 +670,6 @@ export class HeadViewer {
     this.controls.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
+    this.overlay.canvas.remove();
   }
 }

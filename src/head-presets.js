@@ -171,6 +171,73 @@ const DERIVED_PRESETS = {
   alto: { base: 'female', label: 'Alto', tract: 15.3, pitch: 185 },
   mezzo: { base: 'female', label: 'Mezzo-soprano', tract: 14.8, pitch: 210 },
   soprano: { base: 'female', label: 'Soprano', tract: 14.2, pitch: 240 },
+
+  // Original design targets for issue 232. California names a collection,
+  // not a pronunciation rule. These are individual characters with overlapping
+  // ranges, not population estimates or measurements of third-party audio.
+  californiaMale: {
+    base: 'male',
+    label: 'California · adult man',
+    tract: 17.1,
+    pitch: 124,
+    ranges: { pitchRange: [3.5, 3.5, 0.5], breathiness: [0.19, 0.15, 0.04] },
+  },
+  // Keep the adult source and proportions, moving tract length, f0 and
+  // intonation toward the mid-size child (13.8 cm, 239 Hz, 4 semitones).
+  californiaFemale: {
+    base: 'female',
+    label: 'California · adult woman',
+    tract: 14.1,
+    pitch: 235,
+    ranges: { pitchRange: [4, 4, 0.5], speechRate: [0.98, 0.98, 0.05] },
+  },
+  californiaBoy: {
+    base: 'child',
+    label: 'California · boy',
+    tract: 13.7,
+    pitch: 229,
+    ranges: { tenseness: [0.6, 0.6, 0.06], breathiness: [0.21, 0.21, 0.05] },
+  },
+  californiaGirl: {
+    base: 'child',
+    label: 'California · girl',
+    tract: 12.9,
+    pitch: 258,
+    ranges: { pitchRange: [4.5, 4.5, 0.5], speechRate: [0.96, 0.96, 0.05] },
+  },
+  animeSpark: {
+    base: 'female',
+    label: 'Anime · Spark',
+    tract: 13.6,
+    pitch: 266,
+    ranges: {
+      pitchRange: [6, 6, 0.5],
+      speechRate: [1.18, 1.18, 0.06],
+      vibrato: [0.42, 0.42, 0.06],
+    },
+  },
+  animeHero: {
+    base: 'male',
+    label: 'Anime · Hero',
+    tract: 16.4,
+    pitch: 151,
+    ranges: {
+      pitchRange: [5, 5, 0.5],
+      tenseness: [0.72, 0.75, 0.05],
+      accentStrength: [1.4, 1.4, 0.1],
+    },
+  },
+  noirNarrator: {
+    base: 'male',
+    label: 'Noir · Narrator',
+    tract: 18,
+    pitch: 100,
+    ranges: {
+      pitchRange: [1.8, 1.8, 0.3],
+      speechRate: [0.82, 0.82, 0.04],
+      breathiness: [0.36, 0.33, 0.06],
+    },
+  },
 };
 
 /** Defaults of the values that the elderly presets change (head-config.js). */
@@ -188,7 +255,14 @@ function centred([small, large, spread], middle, geometric) {
   return [(small * middle) / centre, (large * middle) / centre, spread];
 }
 
-function derivePreset({ base, label, tract, pitch, elderly }) {
+function derivePreset({
+  base,
+  label,
+  tract,
+  pitch,
+  elderly,
+  ranges: overrides,
+}) {
   const { ranges } = BASE_PRESETS[base];
   const basePitch = Math.sqrt(ranges.pitch[0] * ranges.pitch[1]);
   const [foldSmall, foldLarge] = ranges.foldLength;
@@ -198,6 +272,7 @@ function derivePreset({ base, label, tract, pitch, elderly }) {
     vocalTractLength: centred(ranges.vocalTractLength, tract, false),
     pitch: centred(ranges.pitch, pitch, true),
     foldLength: centred(ranges.foldLength, fold, false),
+    ...overrides,
   };
   if (elderly) {
     const breathiness = ranges.breathiness ?? [0.2, 0.2, 0.06];

@@ -1,0 +1,33 @@
+name	conclusion	url
+Optional Docker Hub Publish	skipped	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162165096314
+Pipeline Status	failure	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162165094395
+Build Docker Image	skipped	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162165094120
+Configure Docker Hub Publish	skipped	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162165093423
+Release	skipped	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162165093231
+Instant Release	skipped	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162165092490
+Pipeline Status	success	https://github.com/konard/voice-simulator/actions/runs/52422146620/job/162162036633
+Create Changeset PR	skipped	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162161542600
+Test (deno, ubuntu-24.04)	failure	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162161541547
+Test (node, ubuntu-24.04)	failure	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162161541221
+Test (bun, ubuntu-24.04)	failure	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162161541130
+Deploy GitHub Pages	success	https://github.com/konard/voice-simulator/actions/runs/52422146620/job/162161429349
+Build iOS app	skipped	https://github.com/konard/voice-simulator/actions/runs/52422146620/job/162160983114
+Build Android app	skipped	https://github.com/konard/voice-simulator/actions/runs/52422146620/job/162160982630
+Package desktop app (windows-2025)	success	https://github.com/konard/voice-simulator/actions/runs/52422146620/job/162160980746
+Package desktop app (ubuntu-24.04)	success	https://github.com/konard/voice-simulator/actions/runs/52422146620/job/162160980723
+Package desktop app (macos-15)	success	https://github.com/konard/voice-simulator/actions/runs/52422146620/job/162160980652
+Build web app	success	https://github.com/konard/voice-simulator/actions/runs/52422146620/job/162160980618
+Regenerate Preview Images	success	https://github.com/konard/voice-simulator/actions/runs/52422146620/job/162160776318
+Check for Changesets	skipped	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162160629326
+Docker Image Build Check	skipped	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162160628836
+Check File Line Limits	success	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162160627000
+Simulation Checks	success	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162160626965
+Test Compilation	success	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162160626901
+Validate Documentation	success	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162160626861
+Rust Engine	success	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162160626860
+Lint and Format Check	success	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162160626677
+Check for Manual Version Changes	skipped	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162160491607
+Detect Changes	success	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162160490144
+Release Preflight	failure	https://github.com/konard/voice-simulator/actions/runs/52422146566/job/162160489648
+Build WebAssembly engine	success	https://github.com/konard/voice-simulator/actions/runs/52422146620/job/162160489614
+Preview container tools	success	https://github.com/konard/voice-simulator/actions/runs/52422146620/job/162160489253

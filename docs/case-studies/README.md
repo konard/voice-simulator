@@ -30,6 +30,7 @@ the first table below when you create a new folder;
 | [#150](https://github.com/konard/voice-simulator/issues/150) | Golden-set render-back against the 9 dB target            | [issue-150/README.md](issue-150/README.md) |
 | [#153](https://github.com/konard/voice-simulator/issues/153) | Golden-set IPA decoding accuracy                          | [issue-153/README.md](issue-153/README.md) |
 | [#230](https://github.com/konard/voice-simulator/issues/230) | Calibrating speech and measuring 3D detail                | [issue-230/README.md](issue-230/README.md) |
+| [#232](https://github.com/konard/voice-simulator/issues/232) | California voices, reconstruction and live visualization  | [issue-232/README.md](issue-232/README.md) |
 
 | [#82](https://github.com/konard/voice-simulator/issues/82) | Complete Rust engine parity | [issue-82/plan.md](issue-82/plan.md) |
 

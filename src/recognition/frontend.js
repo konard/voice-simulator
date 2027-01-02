@@ -315,6 +315,7 @@ function createFrameSet(settings, samples, storage, features) {
     size: settings.size,
     order: settings.order,
     melBands: settings.melBands,
+    preEmphasis: settings.preEmphasis,
     cepstra: settings.cepstra,
     capacity: rows,
     count: 0,

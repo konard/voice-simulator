@@ -11,6 +11,7 @@ import {
   lossFilterGain,
   publishedBandwidth,
   viscothermalLoss,
+  wallAdmittance,
 } from '../src/acoustics/losses.js';
 import {
   Waveguide,
@@ -192,6 +193,19 @@ describe('silent nose', () => {
 });
 
 describe('yielding walls', () => {
+  it('blocks steady flow through elastic tissue and dissipates energy', () => {
+    expect(wallAdmittance(0, 4)).toEqual({ re: 0, im: 0 });
+    expect(wallAdmittance(0, 4, { stiffness: 0, resistance: 8 })).toEqual({
+      re: 0.5,
+      im: 0,
+    });
+    for (const frequency of [1, 30, 190, 500, 4000, 8000]) {
+      const { re, im } = wallAdmittance(frequency, 4);
+      expect(re).toBeGreaterThan(0);
+      expect(Number.isFinite(im)).toBe(true);
+    }
+  });
+
   it('resonates on its walls when closed', () => {
     // 17 cm of 3 cm², closed at the glottis and at the lips: rigid walls
     // would hold the injected volume (0 Hz), yielding ones spring back.

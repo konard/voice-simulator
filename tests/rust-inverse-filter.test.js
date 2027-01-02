@@ -6,6 +6,7 @@ import { describe, expect } from 'test-anywhere';
 import {
   analyzeFrames,
   inverseFilter,
+  presetHeadConfig,
   synthesize,
   trackPitch,
 } from '../src/index.js';
@@ -253,6 +254,15 @@ describe('Rust inverse filter parity', () => {
     const frames = analyzeFrames(out.samples, 8000);
     await parity(frames);
     await parity(frames, trackPitch(frames));
+  });
+  it('matches the local pitch of a higher voice at 16 kHz', async () => {
+    const out = synthesize('Hello world.', {
+      sampleRate: 16000,
+      solver: 'waveguide',
+      seed: 1,
+      head: presetHeadConfig('female'),
+    });
+    await parity(analyzeFrames(out.samples, 16000));
   });
   it('matches empty/unvoiced output and rejects malformed layouts', async () => {
     for (const n of [0, 1, 400]) {

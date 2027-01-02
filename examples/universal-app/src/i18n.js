@@ -18,6 +18,11 @@ const STRINGS = {
     },
     spoken: 'Spoken text, current word and syllable highlighted',
     speak: 'Speak',
+    replay: 'Replay last take',
+    narrator: 'English narration',
+    narrate: 'Read with the narrator',
+    narratorHint:
+      'Experimental fixed reader from LJ Speech. Uses the motion and pulse setting, a 16 kHz output and studio acoustics. Replaces the selected voice for this take. Pressure data is unavailable.',
     stop: 'Stop',
     mode: 'Mode',
     both: 'Sound + 3D',
@@ -36,6 +41,28 @@ const STRINGS = {
     quality: 'Audio quality',
     autoQuality: 'Auto: best for this device (20% headroom)',
     download: 'Download',
+    includeHead: 'Include reusable head settings in this WAV',
+    headRecovery: {
+      title: 'Recover head from WAV',
+      hint: 'Choose a WAV up to 16 MiB. Saved settings restore the simulator head. Without settings, speech gives a rough estimate. Facial proportions come from a preset. Processing stays on this device.',
+      ignore: 'Ignore saved settings and estimate from speech',
+      recipe: 'Compare California presets (optional)',
+      presetOnly:
+        'This recording used a simulator preset. Guess which one without the text.',
+      template:
+        'Estimated preset from pitch and spectrum. All settings assumed',
+      allPresets: 'Include all other named presets (slower)',
+      recipeHint:
+        'Use default voice and listening settings, the JavaScript engine and a fixed waveguide tier. Leave seed blank for a reset preset. For WAVs exported here, enter the text to compare every sample at the original precision. Different head shapes can produce identical samples.',
+      transcript: 'Original text or IPA',
+      waveform: 'Matching waveform',
+      busy: 'Reading WAV…',
+      settings:
+        'Restored saved head settings. The file’s source is unverified.',
+      estimate: 'Estimated from speech. Assumed controls',
+      invalid:
+        'Use a valid WAV up to 16 MiB with clear voiced speech or saved settings.',
+    },
     audioFormat: 'Audio file format',
     bits: 'bit',
     float: 'float',
@@ -44,8 +71,20 @@ const STRINGS = {
     seed: 'Seed',
     randomize: 'Randomize',
     preset: 'Voice type',
+    presetGroups: {
+      california: 'California',
+      artistic: 'Artistic styles',
+      other: 'Other voices',
+    },
     presets: {
       any: 'any',
+      californiaMale: 'California · adult man',
+      californiaFemale: 'California · adult woman',
+      californiaBoy: 'California · boy',
+      californiaGirl: 'California · girl',
+      animeSpark: 'Anime · Spark',
+      animeHero: 'Anime · Hero',
+      noirNarrator: 'Noir · Narrator',
       male: 'male',
       female: 'female',
       child: 'child',
@@ -256,6 +295,9 @@ const STRINGS = {
     voiceSettings: {
       title: 'Speech settings',
       accentLevel: 'Accent strength',
+      physics: 'Motion and pulse',
+      continuous: 'Continuous motion and balanced flow',
+      classic: 'Classic simulation',
       source: 'Voice source',
       sources: {
         lf: 'Glottal pulse model (LF)',
@@ -327,6 +369,11 @@ const STRINGS = {
     },
     spoken: 'Произносимый текст, текущие слово и слог выделены',
     speak: 'Произнести',
+    replay: 'Повторить запись',
+    narrator: 'Диктор на английском',
+    narrate: 'Прочитать голосом диктора',
+    narratorHint:
+      'Экспериментальный голос по записям LJ Speech. Учитывает настройку движения и импульса. Звук студии, 16 кГц. Заменяет выбранный голос на одну запись. Данные о давлении недоступны.',
     stop: 'Стоп',
     mode: 'Режим',
     both: 'Звук + 3D',
@@ -345,6 +392,29 @@ const STRINGS = {
     quality: 'Качество звука',
     autoQuality: 'Авто: лучшее для устройства (запас 20%)',
     download: 'Скачать',
+    includeHead:
+      'Сохранить параметры головы в WAV для повторного использования',
+    headRecovery: {
+      title: 'Восстановить голову из WAV',
+      hint: 'Выберите WAV до 16 МиБ. Сохранённые параметры восстановят модель. Без них оценка по речи приблизительна, пропорции лица берутся из шаблона. Файл обрабатывается на устройстве.',
+      ignore: 'Игнорировать сохранённые параметры и оценить по речи',
+      recipe: 'Сравнить с шаблонами California (необязательно)',
+      presetOnly:
+        'Запись создана с шаблоном симулятора. Подобрать шаблон без текста.',
+      template:
+        'Шаблон подобран по высоте и спектру. Все параметры предположительны',
+      allPresets: 'Проверить все остальные именованные шаблоны (медленнее)',
+      recipeHint:
+        'Используйте исходные настройки голоса и акустики, движок JavaScript и фиксированный волноводный режим. После сброса шаблона оставьте зерно пустым. Для экспортированных здесь WAV введите текст, чтобы сравнить все отсчёты с исходной точностью. Разные формы головы могут давать одинаковый звук.',
+      transcript: 'Исходный текст или МФА',
+      waveform: 'Совпадение всех отсчётов',
+      busy: 'Чтение WAV…',
+      settings:
+        'Восстановлены параметры головы. Происхождение файла не проверено.',
+      estimate: 'Оценка по речи. Число параметров, принятых по умолчанию',
+      invalid:
+        'Нужен корректный WAV до 16 МиБ с отчётливой речью или сохранёнными параметрами.',
+    },
     audioFormat: 'Формат аудиофайла',
     bits: 'бит',
     float: 'float',
@@ -353,8 +423,20 @@ const STRINGS = {
     seed: 'Зерно',
     randomize: 'Случайно',
     preset: 'Тип голоса',
+    presetGroups: {
+      california: 'Калифорния',
+      artistic: 'Художественные стили',
+      other: 'Другие голоса',
+    },
     presets: {
       any: 'любой',
+      californiaMale: 'Калифорния · мужчина',
+      californiaFemale: 'Калифорния · женщина',
+      californiaBoy: 'Калифорния · мальчик',
+      californiaGirl: 'Калифорния · девочка',
+      animeSpark: 'Аниме · Искра',
+      animeHero: 'Аниме · Герой',
+      noirNarrator: 'Нуар · Рассказчик',
       male: 'мужской',
       female: 'женский',
       child: 'детский',
@@ -563,6 +645,9 @@ const STRINGS = {
     voiceSettings: {
       title: 'Настройки речи',
       accentLevel: 'Сила акцента',
+      physics: 'Движение и импульс',
+      continuous: 'Плавное движение и баланс потока',
+      classic: 'Классическая симуляция',
       source: 'Источник голоса',
       sources: {
         lf: 'Модель голосового импульса (LF)',
