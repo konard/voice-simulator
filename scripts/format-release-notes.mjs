@@ -90,36 +90,7 @@ const jsRootConfig = config.jsRoot || parseJsRootConfig();
 const jsRoot = getJsRoot({ jsRoot: jsRootConfig, verbose: true });
 const { name: packageName } = readPackageInfo({ jsRoot });
 
-if (!releaseId || !version || !repository) {
-  console.error(
-    'Usage: format-release-notes.mjs --release-id <releaseId> --release-version <version> --repository <repository> [--commit-sha <sha>]'
-  );
-  process.exit(1);
-}
-
-try {
-  // Get current release body
-  const release = await readGhJson(() =>
-    $`gh api "repos/${repository}/releases/${releaseId}"`.run({ capture: true })
-  );
-  const releaseData = validateReleaseData(release, { id: releaseId });
-
-  const currentBody = releaseData.body || '';
-
-  // Skip only a generated npm badge image.
-  if (hasGeneratedNpmBadge(currentBody)) {
-    console.log('ℹ️ Release notes already formatted');
-    process.exit(0);
-  }
-
-  const parsed = buildReleaseDescription(currentBody);
-  if (!parsed?.description) {
-    console.log('⚠️ Could not parse changes from release notes');
-    console.log('   Looking for pattern: ### [Major|Minor|Patch] Changes');
-    process.exit(1);
-  }
-  const { description: cleanDescription, commitHashes } = parsed;
-
+async function relatedPullRequests(commitHashes) {
   // Link the pull requests of every changelog entry; fall back to the
   // commit the workflow passed when no entry names one. No PR, no link.
   const commitShas =
@@ -150,6 +121,41 @@ try {
     }
   }
 
+  return prNumbers;
+}
+
+async function main() {
+  if (!releaseId || !version || !repository) {
+    console.error(
+      'Usage: format-release-notes.mjs --release-id <releaseId> --release-version <version> --repository <repository> [--commit-sha <sha>]'
+    );
+    return 1;
+  }
+
+  // Get current release body
+  const release = await readGhJson(() =>
+    $`gh api "repos/${repository}/releases/${releaseId}"`.run({ capture: true })
+  );
+  const releaseData = validateReleaseData(release, { id: releaseId });
+
+  const currentBody = releaseData.body || '';
+
+  // Skip only a generated npm badge image.
+  if (hasGeneratedNpmBadge(currentBody)) {
+    console.log('ℹ️ Release notes already formatted');
+    return 0;
+  }
+
+  const parsed = buildReleaseDescription(currentBody);
+  if (!parsed?.description) {
+    console.log('⚠️ Could not parse changes from release notes');
+    console.log('   Looking for pattern: ### [Major|Minor|Patch] Changes');
+    return 1;
+  }
+  const { description: cleanDescription, commitHashes } = parsed;
+
+  const prNumbers = await relatedPullRequests(commitHashes);
+
   // Build formatted release notes
   const versionWithoutV = normalizeReleaseVersionForBadge(version);
   const npmBadge = buildNpmVersionBadge(packageName, version);
@@ -177,7 +183,12 @@ try {
     console.log(`   - Added link to PR #${prNumber}`);
   }
   console.log('   - Added shields.io npm badge');
+  return 0;
+}
+
+try {
+  process.exitCode = await main();
 } catch (error) {
   console.error('❌ Error formatting release notes:', error.message);
-  process.exit(1);
+  process.exitCode = 1;
 }

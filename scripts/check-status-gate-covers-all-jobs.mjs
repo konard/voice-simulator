@@ -40,7 +40,7 @@ function main() {
 
   if (!gateName) {
     console.error('::error::--gate requires a job name');
-    process.exit(2);
+    return 2;
   }
 
   const files = args.filter(
@@ -52,7 +52,7 @@ function main() {
     console.error(
       'Usage: node scripts/check-status-gate-covers-all-jobs.mjs [--gate <name>] <workflow.yml>...'
     );
-    process.exit(2);
+    return 2;
   }
 
   let holes = false;
@@ -115,14 +115,14 @@ function main() {
   // check could not run") name different fixes; a hole wins when both
   // appear because the holes are the actionable findings.
   if (holes) {
-    process.exit(1);
+    return 1;
   }
 
   if (broken) {
-    process.exit(2);
+    return 2;
   }
 
-  process.exit(0);
+  return 0;
 }
 
-main();
+process.exitCode = main();

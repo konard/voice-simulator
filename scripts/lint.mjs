@@ -117,7 +117,7 @@ async function main() {
     );
   }
 
-  process.exit(lintExitCode(reported));
+  process.exitCode = lintExitCode(reported);
 }
 
 await main();

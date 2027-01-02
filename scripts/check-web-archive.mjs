@@ -441,7 +441,7 @@ async function main() {
     console.log('No broken URLs found in lychee output.');
     const clean = unarchivableLinks.length === 0;
     setOutput('all_archived', clean ? 'true' : 'false');
-    process.exit(clean ? 0 : 1);
+    return clean ? 0 : 1;
   }
 
   console.log(
@@ -472,14 +472,12 @@ async function main() {
     await new Promise((resolve) => globalThis.setTimeout(resolve, 500));
   }
 
-  process.exit(
-    reportLookupSummary({
-      withArchive,
-      withoutArchive,
-      lookupFailures,
-      unarchivableLinks,
-    })
-  );
+  return reportLookupSummary({
+    withArchive,
+    withoutArchive,
+    lookupFailures,
+    unarchivableLinks,
+  });
 }
 
 const isDirectExecution =
@@ -487,9 +485,11 @@ const isDirectExecution =
   fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
 
 if (isDirectExecution) {
-  main().catch((error) => {
+  try {
+    process.exitCode = await main();
+  } catch (error) {
     setOutput('all_archived', 'false');
     console.error('Unexpected error:', error);
-    process.exit(1);
-  });
+    process.exitCode = 1;
+  }
 }

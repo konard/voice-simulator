@@ -98,7 +98,7 @@ function getAddedChangesetFiles(changesetDir, jsRoot, packageName) {
   return added;
 }
 
-try {
+function main() {
   console.log('Validating changesets added by this PR...');
   const jsRootConfig = parseJsRootConfig();
   const jsRoot = getJsRoot({ jsRoot: jsRootConfig, verbose: true });
@@ -113,7 +113,7 @@ try {
     packageName
   );
   if (addedChangesetFiles === null) {
-    process.exit(0);
+    return 0;
   }
   const changesetCount = addedChangesetFiles.length;
 
@@ -128,7 +128,7 @@ try {
     console.error(
       "::error::No changeset found in this PR. Please add a changeset by running 'npm run changeset' and commit the result."
     );
-    process.exit(1);
+    return 1;
   } else if (changesetCount > 1) {
     console.error(
       `::error::Multiple changesets found in this PR (${changesetCount}). Each PR should add exactly ONE changeset.`
@@ -138,7 +138,7 @@ try {
     console.error(
       '\n::error::Please combine these into a single changeset or remove the extras.'
     );
-    process.exit(1);
+    return 1;
   }
 
   // Validate the single changeset file
@@ -152,17 +152,22 @@ try {
   } catch (error) {
     console.error(`::error::${error.message}`);
     printUntrusted(content, { stream: process.stderr });
-    process.exit(1);
+    return 1;
   }
 
   console.log('Changeset validation passed');
   console.log(`   Type: ${validation.type}`);
   console.log('   Description:');
   printUntrusted(validation.description);
+  return 0;
+}
+
+try {
+  process.exitCode = main();
 } catch (error) {
   console.error('Error during changeset validation:', error.message);
   if (process.env.DEBUG) {
     console.error('Stack trace:', error.stack);
   }
-  process.exit(1);
+  process.exitCode = 1;
 }

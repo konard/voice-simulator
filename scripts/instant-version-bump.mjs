@@ -70,7 +70,7 @@ const config = makeConfig({
 // IMPORTANT: command-stream's cd is a virtual command that calls process.chdir()
 const originalCwd = process.cwd();
 
-try {
+async function main() {
   const { bumpType, description, jsRoot: jsRootArg } = config;
 
   // Get JavaScript package root (auto-detect or use explicit config)
@@ -84,7 +84,7 @@ try {
     console.error(
       'Usage: node scripts/instant-version-bump.mjs --bump-type <major|minor|patch> [--description <description>] [--js-root <path>]'
     );
-    process.exit(1);
+    return 1;
   }
 
   console.log(`\nBumping version (${bumpType})...`);
@@ -162,6 +162,11 @@ try {
 
   console.log('\n✅ Instant version bump complete');
   console.log(`Version: ${oldVersion} → ${newVersion}`);
+  return 0;
+}
+
+try {
+  process.exitCode = await main();
 } catch (error) {
   // Restore cwd on error
   process.chdir(originalCwd);
@@ -169,5 +174,5 @@ try {
   if (process.env.DEBUG) {
     console.error('Stack trace:', error.stack);
   }
-  process.exit(1);
+  process.exitCode = 1;
 }

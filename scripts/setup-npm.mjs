@@ -186,8 +186,7 @@ function failUnsupportedNodeVersion(nodeVersion) {
   console.error(
     `ERROR: Node.js ${NODE_MIN_VERSION} or later is required for npm OIDC trusted publishing setup.`
   );
-  console.error(`Current Node.js version is ${nodeVersion}.`);
-  process.exit(1);
+  throw new Error(`Current Node.js version is ${nodeVersion}.`);
 }
 
 function failUnsupportedNpmVersion(npmVersion) {
@@ -195,8 +194,7 @@ function failUnsupportedNpmVersion(npmVersion) {
     `ERROR: Could not update npm to >= ${NPM_MIN_VERSION} for OIDC trusted publishing.`
   );
   console.error(`Current npm version ${npmVersion} does not support OIDC.`);
-  console.error('See: https://github.com/actions/runner-images/issues/13883');
-  process.exit(1);
+  throw new Error('See: https://github.com/actions/runner-images/issues/13883');
 }
 
 export async function setupNpm($, fetchFn = fetch) {
@@ -268,6 +266,6 @@ if (isMainModule()) {
     await setupNpm($);
   } catch (error) {
     console.error('Error updating npm:', error.message);
-    process.exit(1);
+    process.exitCode = 1;
   }
 }
